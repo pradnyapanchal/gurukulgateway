@@ -5,5 +5,4 @@ staticfiles/
 backups/
 .venv/
 db.sqlite3
-build.sh
 README.md
