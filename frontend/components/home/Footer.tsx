@@ -1,0 +1,88 @@
+import BackToTop from './BackToTop'
+import Reveal from './Reveal'
+import { CONTACT, FOOTER_COLUMNS, SOCIALS } from './data'
+import { LeafLogo, MailIcon, PhoneIcon, PinIcon, SocialIcon, ThinArrow } from './FooterIcons'
+import FooterCities from './FooterCities'
+import FooterLink from './FooterLink'
+import FooterSearches from './FooterSearches'
+
+const LEGAL = ['Privacy Policy', 'Terms of Use', 'Refund Policy'] as const
+
+export default function Footer() {
+  return (
+    <footer id="footer" className="bg-linear-to-b from-[#0a1d52] to-[#051238] pb-8 pt-14 text-white md:pt-[4.5rem]">
+      <div className="container-x">
+        <Reveal>
+        <div className="grid gap-10 lg:grid-cols-[minmax(300px,380px)_1fr] xl:gap-14">
+          <div className="lg:border-r lg:border-white/10 lg:pr-10">
+            <div className="flex items-center gap-3">
+              <LeafLogo />
+              <span className="text-h3 font-bold tracking-tight">Gurukul<span className="text-[#4b83f5]">Gateway</span></span>
+            </div>
+            <p className="mt-4 text-[0.9375rem] text-white/85">Better Schools. Brighter Futures.</p>
+
+            <ul className="mt-6 space-y-4 text-[0.8rem] leading-[1.5]">
+              <li className="flex gap-4"><span className="mt-1"><PinIcon /></span>
+                <span>Office address<br />{CONTACT.address[0]}<br />{CONTACT.address[1]}</span>
+              </li>
+              <li className="flex items-center gap-4"><MailIcon /><a href={`mailto:${CONTACT.email}`} className="hover:text-gold">{CONTACT.email}</a></li>
+              <li className="flex items-center gap-4"><PhoneIcon /><a href={`tel:${CONTACT.phone.replace(/\s/g, '')}`} className="hover:text-gold">{CONTACT.phone}</a></li>
+            </ul>
+
+            <ul className="mt-6 flex gap-3">
+              {SOCIALS.map((s) => (
+                <li key={s.key}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={s.label}
+                    className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-white/5 transition duration-200 hover:-translate-y-1 hover:bg-white/15 active:scale-90"
+                  >
+                    <SocialIcon name={s.key} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <nav aria-label="Footer" className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:pl-2">
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.title}>
+                <h3 className="text-h4 font-bold tracking-tight">{col.title}</h3>
+                <span className="mt-3 block h-[3px] w-[35px] rounded-full bg-[#3b6cf0]" />
+                <ul className="mt-5 space-y-3.5">
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      <FooterLink href={l.href} className="group flex w-fit max-w-full items-center gap-2.5 text-[0.8rem] leading-6 text-white/90 transition hover:text-gold">
+                        <span>{l.label}</span><span className="text-white/60 transition-transform duration-200 group-hover:translate-x-1"><ThinArrow /></span>
+                      </FooterLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+        </Reveal>
+
+        <div className="mt-12">
+          <FooterCities />
+          <FooterSearches />
+        </div>
+
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-[0.75rem] text-white/80 md:flex-row md:items-center">
+          <p>© {new Date().getFullYear()} GurukulGateway. All rights reserved.</p>
+          <ul className="flex flex-wrap items-center">
+            {LEGAL.map((label) => (
+              <li key={label} className="border-r border-white/20 px-4 first:pl-0">
+                <FooterLink href="/about" className="hover:text-white">{label}</FooterLink>
+              </li>
+            ))}
+            <li className="pl-4"><BackToTop /></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  )
+}

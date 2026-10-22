@@ -1,0 +1,129 @@
+"""Access-token (gg_at cookie) handling. Same cookie names, secret and claims as backend/src/utils/auth.ts,
+so users who are already signed in stay signed in after the switch."""
+import hashlib
+import secrets
+import uuid
+from datetime import timedelta
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
+from django.conf import settings
+from django.utils import timezone
+
+from .errors import ApiError
+from .models import RefreshSession, SchoolRegistration, User
+
+ACCESS_COOKIE = 'gg_at'
+REFRESH_COOKIE = 'gg_rt'
+
+
+def verify_access_token(token: str) -> dict | None:
+    try:
+        p = jwt.decode(token, settings.JWT_ACCESS_SECRET, algorithms=['HS256'])
+    except jwt.PyJWTError:
+        return None
+    return p if isinstance(p.get('sub'), str) else None
+
+
+def sha256(s: str) -> str:
+    return hashlib.sha256(s.encode()).hexdigest()
+
+
+def load_user(request) -> User | None:
+    """Checks the database each time, so suspending an account works immediately (same as the Express version)."""
+    token = request.COOKIES.get(ACCESS_COOKIE)
+    payload = verify_access_token(token) if token else None
+    if not payload:
+        return None
+    return User.objects.filter(pk=payload['sub'], status='active').first()
+
+
+def clear_session_cookies(response) -> None:
+    response.delete_cookie(ACCESS_COOKIE, path='/', samesite='Lax')
+    response.delete_cookie(REFRESH_COOKIE, path='/api/auth', samesite='Lax')
+
+
+def authenticate(request) -> User:
+    user = request.get_user()
+    if user is None:
+        raise ApiError(401, 'Please sign in')
+    return user
+
+
+def require_roles(request, *roles: str) -> User:
+    user = authenticate(request)
+    if user.role not in roles:
+        raise ApiError(403, 'You do not have access to this')
+    return user
+
+
+def require_admin(request) -> User:
+    return require_roles(request, 'admin')
+
+
+_hasher = PasswordHasher()  # argon2id; verifies hashes created by the Node `argon2` package (standard PHC strings)
+
+
+def hash_password(plain: str) -> str:
+    return _hasher.hash(plain)
+
+
+def verify_password(hashed: str, plain: str) -> bool:
+    try:
+        return _hasher.verify(hashed, plain)
+    except (VerificationError, InvalidHashError):
+        return False
+
+
+def sign_access_token(user: User) -> str:
+    now = timezone.now()
+    return jwt.encode({'sub': user.id, 'role': user.role, 'iat': now,
+                       'exp': now + timedelta(minutes=settings.ACCESS_TOKEN_MINUTES)}, settings.JWT_ACCESS_SECRET, algorithm='HS256')
+
+
+def start_session(request, response, user: User, family_id: str | None = None) -> None:
+    """Creates a refresh-token row and sets both cookies (same names/paths/lifetimes as the Express version)."""
+    from .middleware import client_ip
+    refresh = secrets.token_urlsafe(48)
+    RefreshSession.objects.create(
+        user=user, family_id=family_id or str(uuid.uuid4()), token_hash=sha256(refresh),
+        expires_at=timezone.now() + timedelta(days=settings.REFRESH_TOKEN_DAYS),
+        user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:200] or None, ip=client_ip(request),
+    )
+    flags = {'httponly': True, 'secure': settings.IS_PROD, 'samesite': 'Lax'}
+    response.set_cookie(ACCESS_COOKIE, sign_access_token(user), max_age=settings.ACCESS_TOKEN_MINUTES * 60, path='/', **flags)
+    response.set_cookie(REFRESH_COOKIE, refresh, max_age=settings.REFRESH_TOKEN_DAYS * 86400, path='/api/auth', **flags)
+
+
+def rotate_session(refresh: str) -> RefreshSession | None:
+    """A token that was already used revokes its whole family (theft detection)."""
+    row = RefreshSession.objects.filter(token_hash=sha256(refresh)).first()
+    if not row:
+        return None
+    now = timezone.now()
+    if row.revoked_at or row.expires_at < now:
+        RefreshSession.objects.filter(family_id=row.family_id, revoked_at__isnull=True).update(revoked_at=now)
+        return None
+    row.revoked_at = now
+    row.save(update_fields=['revoked_at'])
+    return row
+
+
+def owner_access_block(owner_id: str) -> str | None:
+    """A school owner may sign in only once an admin approved their registration."""
+    regs = list(SchoolRegistration.objects.filter(owner_id=owner_id).order_by('-created_at'))
+    if not regs or any(r.status == 'approved' for r in regs):
+        return None
+    latest = regs[0]
+    note = f' Reason: {latest.review_note}' if latest.review_note else ''
+    return {
+        'rejected': f'Your school registration was not approved.{note} Please contact support if you think this is a mistake.',
+        'suspended': f'Your school account has been suspended.{note} Please contact support.',
+        'info_requested': f'The admin needs more information about your registration.{note} Check your email, or contact support.',
+    }.get(latest.status, 'Your registration is pending admin approval. We will email you as soon as it is approved, then you can sign in here.')
+
+
+def revoke_all_sessions(user_id) -> None:
+    """Signs a user out everywhere (suspend / reject / delete)."""
+    RefreshSession.objects.filter(user_id=str(user_id), revoked_at__isnull=True).update(revoked_at=timezone.now())

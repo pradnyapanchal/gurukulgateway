@@ -1,0 +1,4 @@
+/** Shared look for the school sign-up form, matching the site: navy text, brand blue focus, soft rounded corners. 16px text on phones stops iOS from zooming in. */
+export const fieldInput = 'h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-[#0e1a3d] placeholder:text-slate-400 outline-none transition hover:border-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/15 read-only:bg-slate-50 sm:text-[0.9rem] aria-invalid:border-rose-400 aria-invalid:ring-rose-100'
+export const fieldLabel = 'mb-1.5 block text-[0.8125rem] font-semibold text-slate-700'
+export const smallBtn = 'inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-brand/30 bg-blue-50 px-4 text-[0.8125rem] font-semibold text-brand transition hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-blue-50 disabled:hover:text-brand'

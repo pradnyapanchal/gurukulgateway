@@ -1,0 +1,175 @@
+"""Business rules shared by the JSON API (owner panel, admin screens) and the Django admin actions."""
+import ipaddress
+import socket
+from urllib.parse import urlparse
+
+import requests
+from django.db.models import Q
+from django.utils import timezone
+
+from .auth import revoke_all_sessions
+from .errors import ApiError
+from .helpers import slug_for
+from .middleware import client_ip
+from .models import AuditLog, Photo, School, SchoolRegistration
+from .notify import notify_listing_decision, notify_owner_decision, notify_photo_decision
+from .photo_service import apply_approved
+
+
+# ------------------------------------------------------------------ audit
+def audit(actor, action: str, target_type: str, target_id, meta=None, request=None) -> None:
+    AuditLog.objects.create(actor=actor, action=action, target_type=target_type, target_id=str(target_id), meta=meta,
+                            ip=client_ip(request) if request is not None else None)
+
+
+# ------------------------------------------------------------------ School.verification is a JSON object (kept nested like in Mongo)
+def vget(s: School, key: str):
+    return (s.verification or {}).get(key)
+
+
+def vset(s: School, **kw) -> None:
+    v = dict(s.verification or {})
+    for k, val in kw.items():
+        if val is None:
+            v.pop(k, None)
+        else:
+            v[k] = val
+    s.verification = v
+
+
+def now_iso() -> str:
+    from .serializers import iso
+    return iso(timezone.now())
+
+
+def unique_slug(name: str, area: str, city: str) -> str:
+    base = slug_for(name, area, city)
+    for n in range(1, 200):
+        slug = base if n == 1 else f'{base}-{n}'
+        if not School.objects.filter(slug=slug).exists():
+            return slug
+    raise ApiError(500, 'Could not generate a unique slug')
+
+
+# ------------------------------------------------------------------ wizard: website check (SSRF-safe) and the submit gate
+def check_website(url: str) -> dict:
+    """Is the school's website reachable right now? Only public http(s) hosts are contacted."""
+    url = url.strip()
+    if not url.lower().startswith(('http://', 'https://')):
+        url = 'https://' + url
+    p = urlparse(url)
+    if not p.hostname or '.' not in p.hostname:
+        return {'ok': False, 'url': url, 'reason': 'Enter a full website address such as https://myschool.edu.in'}
+    try:
+        for info in socket.getaddrinfo(p.hostname, p.port or (443 if p.scheme == 'https' else 80)):
+            ip = ipaddress.ip_address(info[4][0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                return {'ok': False, 'url': url, 'reason': 'This address is not a public website.'}
+    except socket.gaierror:
+        return {'ok': False, 'url': url, 'reason': 'We could not find this website. Check the spelling.'}
+    try:
+        r = requests.get(url, timeout=6, allow_redirects=True, headers={'User-Agent': 'GurukulGatewayBot/1.0 (+website check)'}, stream=True)
+        r.close()
+        if r.status_code < 400:
+            return {'ok': True, 'url': r.url, 'status': r.status_code}
+        return {'ok': False, 'url': url, 'reason': f'The website answered with an error ({r.status_code}).'}
+    except requests.RequestException:
+        return {'ok': False, 'url': url, 'reason': 'The website did not answer in time. Check that it is online.'}
+
+
+REQUIRED_FIELDS = [('name', 'School name'), ('type', 'School type'), ('city', 'City'), ('state', 'State'), ('classes', 'Classes'), ('boards', 'Boards'),
+                   ('description', 'Description'), ('address', 'Address'), ('phone', 'Phone'), ('email', 'Email'), ('website', 'Website')]
+
+
+def missing_for_submit(s: School, recheck_site: bool = True) -> list[dict]:
+    """Server-side gate (never trusted from the browser). Returns [{field, message}]; empty = may submit."""
+    out = [{'field': f, 'message': f'{label} is required'} for f, label in REQUIRED_FIELDS if not getattr(s, f)]
+    if not vget(s, 'udiseCode'):
+        out.append({'field': 'udiseCode', 'message': 'UDISE code is required'})
+    if not vget(s, 'emailVerifiedAt'):
+        out.append({'field': 'email', 'message': 'Verify the school email'})
+    if s.website and recheck_site:
+        res = check_website(s.website)
+        if not res['ok']:
+            out.append({'field': 'website', 'message': res['reason']})
+    if not Photo.objects.filter(school=s).exclude(status='rejected').exists():
+        out.append({'field': 'photos', 'message': 'Upload at least one photo (it can still be pending approval)'})
+    return out
+
+
+def content_score(s: School) -> int:
+    """0-100: how complete the public profile is (shown in the owner's school table)."""
+    checks = [s.description, s.address, s.phone, s.email, s.website, s.image, s.logo, s.boards, s.facilities, s.highlights, s.gallery,
+              s.fee_max, s.lat, s.founded, s.alumni, s.results, s.languages, s.medium, vget(s, 'emailVerifiedAt'), vget(s, 'udiseCode')]
+    return round(100 * sum(1 for c in checks if c) / len(checks))
+
+
+def todo_for(s: School, pending_photos: int) -> list[str]:
+    todo = []
+    if s.status in ('rejected', 'info_requested') and s.review_note:
+        todo.append(f'Fix rejected item: {s.review_note}')
+    if not vget(s, 'emailVerifiedAt'):
+        todo.append('Verify email')
+    if not s.website:
+        todo.append('Verify website')
+    if not (s.image or s.gallery):
+        todo.append('Add photos')
+    if not s.description:
+        todo.append('Write a description')
+    return [f'{s.name}: {t}' for t in todo]
+
+
+# ------------------------------------------------------------------ admin decisions (API + Django admin actions use the same code)
+def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: str | None = None, request=None) -> bool:
+    """decision: approved | rejected | suspended | info_requested | pending. Returns whether the owner email was handed to the mail provider."""
+    if decision == 'approved':
+        if reg.status == 'approved':
+            raise ApiError(409, 'Already approved')
+        school = School.objects.filter(pk=reg.school_id).first() if reg.school_id else None
+        if school:
+            school.status = 'approved'
+            school.save()
+        else:
+            school = School(name=reg.school_name, city=reg.city, state=reg.state, area=reg.locality, type=reg.school_type, classes='Nursery - 12',
+                            address=reg.address, email=reg.school_email, phone=reg.school_phone, website=reg.website, owner_id=reg.owner_id,
+                            status='approved', verified=False, slug=unique_slug(reg.school_name, reg.locality or '', reg.city))
+            school.save()
+            reg.school = school
+        reg.status = 'approved'
+        reg.review_note = reason if reason is not None else reg.review_note
+        action = 'registration.approve'
+    else:
+        if decision == 'pending' and reg.status == 'approved':
+            raise ApiError(409, 'An approved registration cannot go back to pending. Use Suspend instead.')
+        reg.status, reg.review_note = decision, reason or ''
+        action = {'rejected': 'registration.reject', 'suspended': 'registration.suspend', 'info_requested': 'registration.request_info', 'pending': 'registration.pending'}[decision]
+        if decision == 'suspended' and reg.school_id:
+            School.objects.filter(pk=reg.school_id).update(status='suspended')
+        if decision in ('rejected', 'suspended'):
+            revoke_all_sessions(reg.owner_id)  # signed out everywhere at once
+    reg.reviewed_by, reg.reviewed_at = actor, timezone.now()
+    reg.save()
+    audit(actor, action, 'SchoolRegistration', reg.pk, {'reason': reason} if reason else None, request)
+    return notify_owner_decision(reg, decision)
+
+
+def review_listing(school: School, decision: str, actor, note: str | None = None, request=None) -> bool:
+    if school.status != 'pending':
+        raise ApiError(404, 'No pending submission for this school')
+    school.status, school.review_note = decision, note or ''
+    if decision == 'approved' and vget(school, 'emailVerifiedAt'):
+        school.verified = True
+    school.save()
+    audit(actor, f'school.review.{decision}', 'School', school.pk, {'note': note}, request)
+    return notify_listing_decision(school, decision)
+
+
+def review_photo(photo: Photo, decision: str, actor, note: str | None = None, request=None) -> None:
+    school = School.objects.filter(pk=photo.school_id).first()
+    photo.status, photo.review_note, photo.reviewed_at = decision, note or '', timezone.now()
+    photo.save()
+    if decision == 'approved':
+        apply_approved(photo.pk)
+    audit(actor, f'photo.{decision}', 'Photo', photo.pk, {'note': note}, request)
+    if school and photo.owner_id:
+        notify_photo_decision(school, photo.role, decision, note)

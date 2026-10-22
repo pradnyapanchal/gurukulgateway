@@ -1,0 +1,140 @@
+'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { Badge, btn, btnPrimary, Card, input, State, useLoad } from '@/components/admin/ui'
+import PhotoManager from '@/components/admin/PhotoManager'
+import NotificationBell from '@/components/ui/NotificationBell'
+import { api, type AppUser, type Institution, type OwnerSchool } from '@/lib/admin-api'
+
+const FACILITIES = ['Hostel', 'Transport', 'Sports ground', 'Swimming pool', 'Science labs', 'Computer lab', 'Library', 'Smart classes', 'Medical room', 'CCTV', 'Canteen', 'Music and arts']
+const EMPTY = { name: '', branchName: '', type: 'Day School', gender: 'Co-ed', city: '', state: '', area: '', classes: 'Nursery - 12', boards: '', address: '', phone: '', email: '', website: '', description: '', feeMin: '', feeMax: '', applicationFee: '', founded: '', udiseCode: '', hostel: false, admissionsOpen: true, facilities: [] as string[], isMainCampus: false }
+type Form = typeof EMPTY
+const TEXT: ReadonlyArray<readonly [keyof Form, string]> = [['name', 'School name'], ['branchName', 'Branch name (optional)'], ['city', 'City'], ['state', 'State'], ['area', 'Area'], ['classes', 'Classes'], ['boards', 'Boards (comma separated)'], ['udiseCode', 'UDISE code (11 digits)'], ['phone', 'Phone'], ['email', 'School email'], ['website', 'Website'], ['founded', 'Founded year'], ['feeMin', 'Fee from (₹/year)'], ['feeMax', 'Fee up to (₹/year)'], ['applicationFee', 'Application fee (₹)']]
+const LOCKED: ReadonlyArray<keyof Form> = ['name', 'branchName', 'city', 'state', 'udiseCode']
+
+/** School owner panel (under the school login). Institution, many schools and branches, verification, submit for review. */
+export default function OwnerDashboard() {
+  const router = useRouter()
+  const [owner, setOwner] = useState<AppUser | null>(null)
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [form, setForm] = useState<Form>(EMPTY); const [msg, setMsg] = useState<string | null>(null)
+  const [q, setQ] = useState(''); const [fs, setFs] = useState('')
+  const [branchOf, setBranchOf] = useState<OwnerSchool | null>(null); const [br, setBr] = useState({ branchName: '', city: '', state: '', area: '', address: '' })
+  const [photosFor, setPhotosFor] = useState<number | null>(null)
+  const [codeFor, setCodeFor] = useState<{ id: number; demo?: string } | null>(null); const [code, setCode] = useState('')
+  const [instEdit, setInstEdit] = useState(false); const [inst, setInst] = useState({ name: '', trustName: '', website: '', description: '' })
+  const schools = useLoad(() => api<{ data: OwnerSchool[] }>('/owner/schools'), [owner])
+  const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; unreadNotifications: number; todo: string[] } }>('/owner/dashboard'), [owner])
+  const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner])
+
+  useEffect(() => { api<{ data: AppUser }>('/auth/me').then((r) => (r.data.role === 'school_owner' ? setOwner(r.data) : router.replace('/owner/login'))).catch(() => router.replace('/owner/login')) }, [router])
+  const all = schools.data?.data ?? []
+  const shown = all.filter((s) => (!fs || s.status === fs) && (!q || `${s.name} ${s.branchName ?? ''} ${s.city}`.toLowerCase().includes(q.toLowerCase())))
+  const count = (st: string) => all.filter((s) => s.status === st).length
+
+  async function run(fn: () => Promise<unknown>, ok: string) { setMsg(null); try { await fn(); setMsg(ok); schools.reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') } }
+  const open = (s?: OwnerSchool) => {
+    setMsg(null); setEditing(s ? s.id : 'new')
+    setForm(s ? { ...EMPTY, name: s.name, branchName: s.branchName ?? '', type: s.type, gender: s.gender ?? 'Co-ed', city: s.city, state: s.state, area: s.area ?? '', classes: s.classes, boards: s.boards?.join(', ') ?? '', address: s.address ?? '', phone: s.phone ?? '', email: s.email ?? '', website: s.website ?? '', description: s.description ?? '', feeMin: String(s.feeMin ?? ''), feeMax: String(s.feeMax ?? ''), applicationFee: String(s.applicationFee ?? ''), founded: String(s.founded ?? ''), udiseCode: s.verification?.udiseCode ?? '', hostel: Boolean(s.hostel), admissionsOpen: s.admissionsOpen !== false, facilities: s.facilities ?? [], isMainCampus: Boolean(s.isMainCampus) } : EMPTY)
+  }
+  const cur = schools.data?.data.find((s) => s.id === editing); const locked = Boolean(cur) && !['draft', 'rejected', 'info_requested'].includes(cur!.status)
+  const payload = () => {
+    const b: Record<string, unknown> = { classes: form.classes, area: form.area, address: form.address, phone: form.phone, email: form.email, website: form.website, description: form.description, gender: form.gender, hostel: form.hostel, admissionsOpen: form.admissionsOpen, facilities: form.facilities, boards: form.boards.split(',').map((x) => x.trim()).filter(Boolean) }
+    if (form.feeMin) b['feeMin'] = Number(form.feeMin); if (form.feeMax) b['feeMax'] = Number(form.feeMax); if (form.applicationFee) b['applicationFee'] = Number(form.applicationFee); if (form.founded) b['founded'] = Number(form.founded)
+    if (!locked) Object.assign(b, { name: form.name, branchName: form.branchName || undefined, type: form.type, city: form.city, state: form.state, ...(form.udiseCode ? { udiseCode: form.udiseCode } : {}) })
+    return b
+  }
+  const save = () => run(async () => { if (editing === 'new') await api('/owner/schools', 'POST', payload()); else await api(`/owner/schools/${editing}`, 'PATCH', payload()); setEditing(null) }, editing === 'new' ? 'School created as a draft. You and the admin were emailed.' : 'Saved.')
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value })
+
+  const requestCode = (s: OwnerSchool) => run(async () => { const r = await api<{ demoCode?: string }>(`/owner/schools/${s.id}/verify/request`, 'POST'); setCodeFor({ id: s.id, ...(r.demoCode ? { demo: r.demoCode } : {}) }); setCode('') }, `Code emailed to ${owner?.email}.`)
+  const confirmCode = () => codeFor && run(async () => { await api(`/owner/schools/${codeFor.id}/verify/confirm`, 'POST', { code }); setCodeFor(null) }, 'Verified.')
+  const saveInst = () => run(async () => { await api('/owner/institution', 'PUT', Object.fromEntries(Object.entries(inst).filter(([, v]) => v))); setInstEdit(false); instQ.reload() }, 'Institution saved.')
+
+  if (!owner) return <main className="bg-(--ad-bg) text-(--ad-ink) grid min-h-screen place-items-center">Checking your sign-in…</main>
+  const I = instQ.data?.data
+  return (
+    <main className="bg-(--ad-bg) text-(--ad-ink) min-h-screen  p-4 md:p-8"><div className="mx-auto max-w-4xl space-y-4">
+      <div className="flex items-center justify-between gap-2"><div><h1 className="text-2xl font-bold text-navy">Owner panel</h1><p className="text-sm text-slate-500">Signed in as {owner.email}</p></div>
+        <div className="flex items-center gap-2"><NotificationBell /><Link href="/owner/admissions" className={btn}>Applications</Link><Link href="/owner/schools/new" className={btnPrimary}>Add school</Link><Link href="/owner/enquiries" className={btn}>Enquiries</Link>
+          <button className={btn} onClick={async () => { await api('/auth/logout', 'POST').catch(() => null); router.replace('/owner/login') }}>Sign out</button></div></div>
+      {msg && <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800" role="status">{msg}</p>}
+
+      {dash.data && (
+        <div className="grid gap-3 sm:grid-cols-4">
+          {([['Schools', dash.data.data.schools], ['Pending photos', dash.data.data.pendingPhotos], ['Open enquiries', dash.data.data.openEnquiries], ['Unread alerts', dash.data.data.unreadNotifications]] as const).map(([l, n]) => (
+            <div key={l} className="rounded-2xl border border-(--ad-line) bg-white p-4 shadow-(--ad-shadow)"><p className="text-xs font-medium text-(--ad-muted)">{l}</p><p className="mt-1 text-2xl font-bold">{n}</p></div>
+          ))}
+          {dash.data.data.todo.length > 0 && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:col-span-4"><p className="mb-1 font-semibold">To do</p><ul className="list-inside list-disc space-y-0.5">{dash.data.data.todo.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul></div>)}
+        </div>)}
+
+      <Card title="Institution" action={<button className={btn} onClick={() => { setInst({ name: I?.name ?? '', trustName: I?.trustName ?? '', website: I?.website ?? '', description: I?.description ?? '' }); setInstEdit(!instEdit) }}>{instEdit ? 'Close' : 'Edit'}</button>}>
+        {!instEdit ? <p className="text-sm text-slate-600"><b className="text-navy">{I?.name ?? '…'}</b>{I?.trustName ? ` · ${I.trustName}` : ''}{I?.website ? ` · ${I.website}` : ''}<br />{all.length} school{all.length === 1 ? '' : 's'}: {count('approved')} live, {count('pending')} in review, {count('draft')} draft, {count('rejected')} need changes.</p> : (
+          <div className="grid gap-3 sm:grid-cols-2">{(['name', 'trustName', 'website', 'description'] as const).map((k) => <label key={k} className="text-sm text-slate-600">{k === 'trustName' ? 'Trust name' : k[0]!.toUpperCase() + k.slice(1)}<input className={`${input} mt-1`} value={inst[k]} onChange={(e) => setInst({ ...inst, [k]: e.target.value })} /></label>)}
+            <div><button className={btnPrimary} onClick={saveInst}>Save institution</button></div></div>)}
+      </Card>
+
+      {editing !== null && (
+        <Card title={editing === 'new' ? 'New school' : `Edit ${form.name}`}>
+          {locked && <p className="mb-3 text-sm text-amber-700">This school is {cur!.status}. Name, city, state and UDISE are locked; the admin can change them.</p>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {TEXT.map(([k, l]) => <label key={k} className="text-sm text-slate-600">{l}<input className={`${input} mt-1`} value={String(form[k])} onChange={set(k)} disabled={locked && LOCKED.includes(k)} /></label>)}
+            <label className="text-sm text-slate-600">Type<select className={`${input} mt-1`} value={form.type} onChange={set('type')} disabled={locked}><option>Day School</option><option>Boarding School</option><option>Play School</option></select></label>
+            <label className="text-sm text-slate-600">Students<select className={`${input} mt-1`} value={form.gender} onChange={set('gender')}><option>Co-ed</option><option>Boys</option><option>Girls</option></select></label>
+            <label className="text-sm text-slate-600 sm:col-span-2">Address<input className={`${input} mt-1`} value={form.address} onChange={set('address')} /></label>
+            <label className="text-sm text-slate-600 sm:col-span-2">Description<textarea className={`${input} mt-1`} rows={3} value={form.description} onChange={set('description')} /></label>
+            <fieldset className="sm:col-span-2"><legend className="mb-1 text-sm text-slate-600">Facilities</legend><div className="flex flex-wrap gap-x-4 gap-y-1">{FACILITIES.map((f) => <label key={f} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={form.facilities.includes(f)} onChange={(e) => setForm({ ...form, facilities: e.target.checked ? [...form.facilities, f] : form.facilities.filter((x) => x !== f) })} />{f}</label>)}</div></fieldset>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.hostel} onChange={(e) => setForm({ ...form, hostel: e.target.checked })} />Hostel available</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.admissionsOpen} onChange={(e) => setForm({ ...form, admissionsOpen: e.target.checked })} />Admissions open</label>
+          </div>
+          <div className="mt-3 flex gap-2"><button className={btnPrimary} onClick={save}>Save school</button><button className={btn} onClick={() => setEditing(null)}>Cancel</button></div>
+        </Card>)}
+
+      {branchOf && (
+        <Card title={`Add a branch of ${branchOf.name}`}>
+          <p className="mb-2 text-sm text-slate-500">Copies type, boards, fees, facilities and description. The branch gets its own location, verification and review.</p>
+          <div className="grid gap-3 sm:grid-cols-2">{(['branchName', 'city', 'state', 'area', 'address'] as const).map((k) => <label key={k} className="text-sm text-slate-600">{k === 'branchName' ? 'Branch name' : k[0]!.toUpperCase() + k.slice(1)}<input className={`${input} mt-1`} value={br[k]} onChange={(e) => setBr({ ...br, [k]: e.target.value })} /></label>)}</div>
+          <div className="mt-3 flex gap-2"><button className={btnPrimary} onClick={() => run(async () => { await api(`/owner/schools/${branchOf.id}/branch`, 'POST', Object.fromEntries(Object.entries(br).filter(([, v]) => v))); setBranchOf(null); setBr({ branchName: '', city: '', state: '', area: '', address: '' }) }, 'Branch created as a draft.')}>Create branch</button><button className={btn} onClick={() => setBranchOf(null)}>Cancel</button></div>
+        </Card>)}
+
+      <div className="flex flex-wrap gap-2">
+        <input className={`${input} max-w-xs`} placeholder="Search your schools" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className={`${input} w-auto`} value={fs} onChange={(e) => setFs(e.target.value)}><option value="">All statuses</option>{['draft', 'pending', 'approved', 'rejected', 'archived', 'suspended'].map((x) => <option key={x}>{x}</option>)}</select>
+      </div>
+      <State loading={schools.loading && !schools.data} error={schools.error} empty={shown.length === 0}>
+        {shown.map((s) => {
+          const v = s.verification; const editable = ['draft', 'rejected', 'info_requested'].includes(s.status)
+          return (
+            <Card key={s.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><p className="font-semibold text-navy">{s.name}{s.branchName ? ` (${s.branchName})` : ''} {s.isMainCampus && <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Main campus</span>}</p><p className="text-sm text-slate-500">{s.type} · {s.city}, {s.state}</p></div><Badge value={s.status} /></div>
+              {s.reviewNote && <p className="mt-2 text-sm text-slate-600">Admin note: {s.reviewNote}</p>}
+              {editable && (
+                <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
+                  <p className="mb-1 font-semibold text-navy">Verify before submitting</p>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                    <span>{v?.udiseCode ? '✓' : '○'} UDISE code {v?.udiseCode ?? 'missing'}</span>
+                    <span>{v?.emailVerifiedAt ? '✓' : '○'} Email{!v?.emailVerifiedAt && <button className="ml-2 font-semibold text-brand" onClick={() => requestCode(s)}>Send code</button>}</span>
+                  </div>
+                  {codeFor?.id === s.id && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2"><input className={`${input} w-32`} inputMode="numeric" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} /><button className={btnPrimary} onClick={confirmCode}>Confirm</button>
+                      <span className="text-xs text-slate-500">Demo mode: use code {codeFor.demo ?? '123456'} (also emailed to {owner.email}).</span></div>)}
+                </div>)}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {editable && <Link href={`/owner/schools/new?id=${s.id}`} className={btnPrimary}>Continue in wizard</Link>}
+                <button className={btn} onClick={() => open(s)}>Edit</button>
+                <button className={btn} onClick={() => setPhotosFor(photosFor === s.id ? null : s.id)}>Photos</button>
+                <button className={btn} onClick={() => { setBranchOf(s); setBr({ branchName: '', city: '', state: s.state, area: '', address: '' }) }}>Add branch</button>
+                {editable && <button className={btnPrimary} onClick={() => run(() => api(`/owner/schools/${s.id}/submit`, 'POST'), 'Submitted for review. The admin and you were emailed.')}>Submit for review</button>}
+                {s.status === 'approved' && <><button className={btn} onClick={() => run(() => api(`/owner/schools/${s.id}`, 'PATCH', { admissionsOpen: !(s.admissionsOpen !== false) }), 'Admissions updated.')}>{s.admissionsOpen !== false ? 'Close admissions' : 'Open admissions'}</button><Link className={btn} href={`/schools/${s.slug}`} target="_blank">View public page</Link></>}
+                <button className={btn} onClick={() => confirm(`Delete ${s.name}?`) && run(() => api(`/owner/schools/${s.id}`, 'DELETE'), 'Deleted.')}>Delete</button>
+              </div>
+              {photosFor === s.id && <div className="mt-3 border-t border-(--ad-line) pt-3"><PhotoManager schoolId={s.id} base="/owner" /></div>}
+            </Card>)
+        })}
+      </State>
+    </div></main>
+  )
+}

@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrahead %}<link rel="stylesheet" href="{% static 'gg/panel.css' %}">{% endblock %}
+{% block content %}
+<div class="gg-panel">
+<div class="flex gap-2 mb-4 flex-wrap">{% for k,label in tabs %}<a href="?tab={{ k }}" class="px-3 py-2 rounded {% if tab == k %}bg-slate-900 text-white{% else %}border{% endif %}">{{ label }}{% if k == 'schools' %} ({{ counts.schools }}){% elif k == 'registrations' %} ({{ counts.registrations }}){% endif %}</a>{% endfor %}</div>
+{% if not page %}<p>No data source exists yet for this tab (needs its own model: pending identity changes, verification cases, claims, facility requests). Schools and registrations are live.</p>{% endif %}
+{% for it in page %}<div class="border rounded p-4 mb-3" {% if it.created_at < sla %}style="border-color:#b45309;background:#fffbeb"{% endif %}>
+ {% if tab == 'schools' %}<b>{{ it.name }}</b> &middot; {{ it.city }}, {{ it.state }} &middot; {{ it.type }}
+  <table class="text-sm mt-2"><tr><th class="pr-6">Field</th><th class="pr-6">Current (live)</th><th>Requested</th></tr><tr><td>Status</td><td>-</td><td>{{ it.status }}</td></tr>
+  <tr><td>Phone / Email</td><td>-</td><td>{{ it.phone }} / {{ it.email }}</td></tr><tr><td>Website</td><td>-</td><td>{{ it.website }}</td></tr><tr><td>UDISE</td><td>-</td><td>{{ it.verification.udiseCode|default:"missing" }}</td></tr></table>
+  <p class="text-sm"><a href="{% url 'admin:core_school_change' it.pk %}">Open full record</a> {% if it.owner_id %}&middot; <a href="{% url 'admin:gg_owner' it.owner_id %}">Owner</a>{% endif %}</p>
+ {% else %}<b>{{ it.school_name }}</b> &middot; {{ it.city }}, {{ it.state }} &middot; {{ it.school_type }} &middot; {{ it.status }}
+  <p class="text-sm">Owner {{ it.owner_name }} ({{ it.owner_email }}) &middot; email verified: {{ it.email_verified }} &middot; phone verified: {{ it.phone_verified }} &middot; <a href="{% url 'admin:gg_owner' it.owner_id %}">Owner page</a></p>{% endif %}
+ <p class="text-xs">Submitted {{ it.created_at|date:"d M Y H:i" }}{% if it.created_at < sla %} <b style="color:#b45309">&middot; over 48 h</b>{% endif %}</p>
+ <form method="post" class="flex gap-2 flex-wrap mt-2">{% csrf_token %}<input type="hidden" name="kind" value="{% if tab == 'schools' %}school{% else %}registration{% endif %}"><input type="hidden" name="id" value="{{ it.pk }}">
+  <input name="reason" placeholder="Reason / message to owner" class="border rounded px-2 py-1 w-72">
+  <button name="decision" value="approved" class="px-3 py-1 rounded bg-green-700 text-white">Approve</button>
+  <button name="decision" value="rejected" class="px-3 py-1 rounded bg-red-700 text-white">Reject + reason</button>
+  <button name="decision" value="info_requested" class="px-3 py-1 rounded border">Ask for info</button>
+  <button name="decision" value="pending" class="px-3 py-1 rounded border">Keep pending</button></form></div>
+{% empty %}{% if page %}<div class="gg-empty">Queue is empty.</div>{% endif %}{% endfor %}
+{% include "admin/gg/_pager.html" %}
+</div>
+{% endblock %}

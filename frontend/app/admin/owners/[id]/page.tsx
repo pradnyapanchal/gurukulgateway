@@ -1,0 +1,38 @@
+'use client'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { Badge, btn, Card, State, useLoad } from '@/components/admin/ui'
+import { api, thumb, type OwnerSchool, type PhotoRec, type Registration } from '@/lib/admin-api'
+
+interface Rec { user: { firstName: string; lastName: string; email: string; phone?: string; status: string; emailVerified: boolean; createdAt: string; lastLoginAt?: string }; registrations: Registration[]; institution: { name: string; trustName?: string; website?: string; description?: string } | null; schools: OwnerSchool[]; photos: PhotoRec[]; logs: { _id: string; action: string; targetType: string; targetId: string; createdAt: string; ip?: string }[] }
+
+/** Everything about one owner: account, registration, institution, every school and branch with its fees and facilities, photos and activity. */
+export default function OwnerRecord() {
+  const { id } = useParams<{ id: string }>()
+  const { data, error, loading } = useLoad(() => api<{ data: Rec }>(`/admin/owners/${id}`), [id])
+  const r = data?.data
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold text-navy">Owner record</h1><Link className={btn} href="/admin/owners">Back to owners</Link></div>
+      <State loading={loading && !data} error={error}>
+        {r && <>
+          <Card title="Account"><p className="text-sm text-slate-700">{r.user.firstName} {r.user.lastName} · {r.user.email}{r.user.phone ? ` · ${r.user.phone}` : ''}<br />Email verified: {r.user.emailVerified ? 'yes' : 'no'} · Joined {new Date(r.user.createdAt).toLocaleDateString('en-IN')} · Last sign-in {r.user.lastLoginAt ? new Date(r.user.lastLoginAt).toLocaleString('en-IN') : 'never'} <Badge value={r.user.status} /></p></Card>
+          <Card title="Institution"><p className="text-sm text-slate-700">{r.institution ? <>{r.institution.name}{r.institution.trustName ? ` · ${r.institution.trustName}` : ''}{r.institution.website ? ` · ${r.institution.website}` : ''}<br />{r.institution.description}</> : 'Not created yet.'}</p></Card>
+          <Card title={`Registrations (${r.registrations.length})`}>{r.registrations.map((g) => <p key={g.id} className="text-sm text-slate-700"><Badge value={g.status} /> {g.schoolName}, {g.city} · {new Date(g.createdAt).toLocaleDateString('en-IN')}{g.reviewNote ? ` · ${g.reviewNote}` : ''}</p>)}</Card>
+          <Card title={`Schools and branches (${r.schools.length})`}>
+            <div className="space-y-3">{r.schools.map((s) => (
+              <div key={s.id} className="rounded-xl border border-(--ad-line) p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-navy">{s.name}{s.branchName ? ` (${s.branchName})` : ''}{s.isMainCampus ? ' · Main campus' : ''}</b><span className="flex items-center gap-2"><Badge value={s.status} /><Link className={btn} href={`/admin/schools/${s.id}`}>Edit</Link></span></div>
+                <p className="text-slate-600">{s.type} · {s.city}, {s.state} · {s.classes} · {s.boards?.join(', ')}</p>
+                <p className="text-slate-600">Fees ₹{s.feeMin ?? 0} to ₹{s.feeMax ?? 0} · Application fee ₹{s.applicationFee ?? 0} · Admissions {s.admissionsOpen === false ? 'closed' : 'open'} · {s.hostel ? 'Hostel' : 'No hostel'}</p>
+                <p className="text-slate-600">Facilities: {s.facilities?.join(', ') || 'none listed'}</p>
+                <p className="text-slate-600">UDISE {s.verification?.udiseCode ?? '–'} · Email verified {s.verification?.emailVerifiedAt ? 'yes' : 'no'}{s.partner ? ' · Featured' : ''}{s.pinRecommended ? ' · Pinned' : ''}</p>
+              </div>))}</div>
+          </Card>
+          <Card title={`Photos (${r.photos.length})`}><div className="grid grid-cols-3 gap-2 sm:grid-cols-6">{r.photos.map((p) => (<figure key={p.id} className="text-xs">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={thumb(p.url, 160)} alt={p.role} className="h-16 w-full rounded-lg object-cover" /><figcaption className="mt-1 flex justify-between"><span>{p.role}</span><Badge value={p.status} /></figcaption></figure>))}</div></Card>
+          <Card title="Recent activity"><ul className="space-y-1 text-sm text-slate-600">{r.logs.map((l) => <li key={l._id}>{new Date(l.createdAt).toLocaleString('en-IN')} · {l.action} · {l.targetType} {l.targetId}</li>)}</ul></Card>
+        </>}
+      </State>
+    </div>
+  )
+}

@@ -1,0 +1,16 @@
+import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
+import CollectionPage, { COLLECTIONS, type CollectionKey } from '@/components/home/CollectionPage'
+
+export const dynamicParams = false
+export const generateStaticParams = () => (Object.keys(COLLECTIONS) as CollectionKey[]).map((collection) => ({ collection }))
+
+export default async function BrowseRoute({ params }: Readonly<{ params: Promise<{ collection: string }> }>) {
+  const { collection } = await params
+  if (!(collection in COLLECTIONS)) notFound()
+  return (
+    <Suspense fallback={null}>
+      <CollectionPage collection={collection as CollectionKey} />
+    </Suspense>
+  )
+}

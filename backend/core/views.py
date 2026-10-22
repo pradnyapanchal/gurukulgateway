@@ -1,0 +1,389 @@
+"""API views for Home, Listing and Profile. Response shapes match the Express controllers exactly."""
+import math
+
+from django.db import connection
+from django.http import JsonResponse
+
+from .auth import (REFRESH_COOKIE, authenticate, clear_session_cookies, hash_password, owner_access_block, rotate_session,
+                   sha256, start_session, verify_password)
+from .errors import ApiError
+from .models import HIDDEN_SCHOOL_STATUSES, RATING_KEYS, Facility, Photo, RefreshSession, Review, School, User
+from .middleware import fail
+from .serializers import _clean, facility_json, photo_json, review_json, school_json, school_profile_json, user_json
+from .validators import json_body, login_body, public_review_body, register_body, related_list_query, school_list_query
+from django.utils import timezone
+
+
+def ok(data, status=200, **extra) -> JsonResponse:
+    return JsonResponse({'success': True, 'data': data, **extra}, status=status, json_dumps_params={'ensure_ascii': False})
+
+
+def meta(total, page, limit) -> dict:
+    return {'total': total, 'page': page, 'limit': limit, 'pages': max(1, math.ceil(total / limit))}
+
+
+def route(request, handlers: dict, *args, **kwargs):
+    h = handlers.get('GET' if request.method == 'HEAD' else request.method)
+    if h is None:
+        raise ApiError(405, f'Method not allowed: {request.method} {request.path}')
+    return h(request, *args, **kwargs)
+
+
+def is_admin(request) -> bool:
+    u = request.get_user()
+    return bool(u and u.role == 'admin')
+
+
+# ----------------------------------------------------------------------------- schools
+SCHOOL_SORTS = {
+    'rating': ['rating', '-reviews', 'id'], '-rating': ['-rating', '-reviews', 'id'],
+    'fee': ['fee_max', 'id'], '-fee': ['-fee_max', 'id'],
+    'name': ['name', 'id'], '-name': ['-name', 'id'],
+    'newest': ['-created_at', 'id'],
+}
+
+
+def published():
+    """Only published schools (same list the Express $nin filter used)."""
+    return School.objects.exclude(status__in=HIDDEN_SCHOOL_STATUSES)
+
+
+def by_id_or_slug(qs, key: str):
+    return qs.filter(id=int(key)) if key.isdigit() else qs.filter(slug=key)
+
+
+def build_school_qs(q: dict):
+    qs = published()
+    if q['q']:
+        from django.db.models import Q
+        qs = qs.filter(Q(name__icontains=q['q']) | Q(city__icontains=q['q']) | Q(area__icontains=q['q']) | Q(state__icontains=q['q']))
+    if q['city']:
+        qs = qs.filter(city__iexact=q['city'])
+    if q['state']:
+        qs = qs.filter(state__iexact=q['state'])
+    if q['type']:
+        qs = qs.filter(type=q['type'])
+    if q['board']:  # one of the boards equals the value, case-insensitive
+        qs = qs.extra(where=['EXISTS (SELECT 1 FROM unnest("schools"."boards") b WHERE lower(b) = lower(%s))'], params=[q['board']])
+    if q['gender']:
+        qs = qs.filter(gender=q['gender'])
+    if q['admissionsOpen'] is not None:
+        qs = qs.filter(admissions_open=q['admissionsOpen'])
+    if q['hostel'] is not None:
+        qs = qs.filter(hostel=q['hostel'])
+    # Fee range overlap; undisclosed (0) fees are excluded from minFee matches.
+    if q['minFee'] is not None:
+        qs = qs.filter(fee_max__gte=q['minFee'], fee_max__gt=0)
+    if q['maxFee'] is not None:
+        qs = qs.filter(fee_min__lte=q['maxFee'])
+    return qs
+
+
+def schools_list(request):
+    return route(request, {'GET': _schools_list})
+
+
+def _schools_list(request):
+    q = school_list_query(request.GET)
+    qs = build_school_qs(q)
+    total = qs.count()
+    start = (q['page'] - 1) * q['limit']
+    items = qs.order_by(*SCHOOL_SORTS[q['sort']])[start:start + q['limit']]
+    return ok([school_json(s) for s in items], meta=meta(total, q['page'], q['limit']))
+
+
+def school_detail(request, key):
+    return route(request, {'GET': _school_detail}, key)
+
+
+def _school_detail(request, key):
+    school = by_id_or_slug(published(), key).first()
+    if not school:
+        raise ApiError(404, 'School not found')
+    return ok(school_profile_json(school))
+
+
+def school_or_404(key: str, *, any_status: bool = False) -> School:
+    school = by_id_or_slug(School.objects if any_status else published(), key).first()
+    if not school:
+        raise ApiError(404, 'School not found')
+    return school
+
+
+# ----------------------------------------------------------------------------- review summary + profile
+def _round_half_up(x: float) -> int:
+    return math.floor(x + 0.5)  # JS Math.round
+
+
+def review_summary(school_id: int) -> dict:
+    rows = Review.objects.filter(school_id=school_id, status='published').values_list('rating', 'ratings')
+    stars = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
+    sums: dict[str, list[float]] = {}
+    total, count = 0.0, 0
+    for rating, ratings in rows:
+        count += 1
+        total += rating
+        stars[str(min(5, max(1, _round_half_up(rating))))] += 1
+        for p in RATING_KEYS:
+            v = (ratings or {}).get(p)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                acc = sums.setdefault(p, [0.0, 0])
+                acc[0] += v
+                acc[1] += 1
+    r1 = lambda n: _clean(_round_half_up(n * 10) / 10)  # noqa: E731
+    return {
+        'count': count, 'average': r1(total / count) if count else 0, 'stars': stars,
+        'parameters': {k: r1(s / n) for k, (s, n) in sums.items()},
+    }
+
+
+def school_profile(request, key):
+    return route(request, {'GET': _school_profile}, key)
+
+
+def _school_profile(request, key):
+    # Published schools only, approved photos only, published reviews only (the Express version also returned drafts and pending photos).
+    school = school_or_404(key)
+    reviews = Review.objects.filter(school_id=school.id, status='published').order_by('-reviewed_on')[:100]
+    facilities = Facility.objects.filter(school_id=school.id).order_by('group', 'sort_order', 'name')
+    photos = Photo.objects.filter(school_id=school.id).exclude(status__in=['pending', 'rejected']).order_by('-is_cover', 'sort_order', 'id')
+    return ok({
+        'school': school_profile_json(school),
+        'reviews': [review_json(r) for r in reviews],
+        'facilities': [facility_json(f) for f in facilities],
+        'photos': [photo_json(p) for p in photos],
+        'reviewSummary': review_summary(school.id),
+    })
+
+
+# ----------------------------------------------------------------------------- reviews / facilities / photos
+REVIEW_ORDER = {'oldest': ['reviewed_on'], 'helpful': ['-helpful', '-reviewed_on'], 'rating': ['rating', '-reviewed_on'],
+                '-rating': ['-rating', '-reviewed_on'], 'newest': ['-reviewed_on']}
+
+
+def _page(qs, q, to_json):
+    total = qs.count()
+    start = (q['page'] - 1) * q['limit']
+    return ok([to_json(o) for o in qs[start:start + q['limit']]], meta=meta(total, q['page'], q['limit']))
+
+
+def _review_qs(request, q, school_id=None):
+    qs = Review.objects.all()
+    # Only admins may read unpublished reviews (the Express list endpoint let anyone ask for ?status=pending).
+    status = q['status'] if (q['status'] and is_admin(request)) else 'published'
+    qs = qs.filter(status=status)
+    if q['minRating']:
+        qs = qs.filter(rating__gte=q['minRating'])
+    sid = school_id or q['schoolId']
+    if sid:
+        qs = qs.filter(school_id=sid)
+    return qs.order_by(*REVIEW_ORDER[q['sort']], 'id')
+
+
+def _facility_qs(q, school_id=None):
+    qs = Facility.objects.all()
+    if q['group']:
+        qs = qs.filter(group=q['group'])
+    sid = school_id or q['schoolId']
+    if sid:
+        qs = qs.filter(school_id=sid)
+    return qs.order_by('group', 'sort_order', 'name')
+
+
+def _photo_qs(q, school_id=None):
+    qs = Photo.objects.exclude(status__in=['pending', 'rejected'])
+    if q['category']:
+        qs = qs.filter(category=q['category'])
+    sid = school_id or q['schoolId']
+    if sid:
+        qs = qs.filter(school_id=sid)
+    return qs.order_by('-is_cover', 'sort_order', 'id')
+
+
+def reviews_list(request):
+    return route(request, {'GET': lambda r: _page(_review_qs(r, related_list_query(r.GET)), related_list_query(r.GET), review_json)})
+
+
+def facilities_list(request):
+    return route(request, {'GET': lambda r: _page(_facility_qs(related_list_query(r.GET)), related_list_query(r.GET), facility_json)})
+
+
+def photos_list(request):
+    return route(request, {'GET': lambda r: _page(_photo_qs(related_list_query(r.GET)), related_list_query(r.GET), photo_json)})
+
+
+def _pk(pk: str) -> int:
+    if not pk.isdigit():
+        raise ApiError(400, 'id must be a number')
+    return int(pk)
+
+
+def review_detail(request, pk):
+    def get(r, pk):
+        qs = Review.objects.filter(id=_pk(pk))
+        if not is_admin(r):
+            qs = qs.filter(status='published')
+        o = qs.first()
+        if not o:
+            raise ApiError(404, 'Review not found')
+        return ok(review_json(o))
+    return route(request, {'GET': get}, pk)
+
+
+def facility_detail(request, pk):
+    def get(r, pk):
+        o = Facility.objects.filter(id=_pk(pk)).first()
+        if not o:
+            raise ApiError(404, 'Facility not found')
+        return ok(facility_json(o))
+    return route(request, {'GET': get}, pk)
+
+
+def photo_detail(request, pk):
+    def get(r, pk):
+        qs = Photo.objects.filter(id=_pk(pk))
+        if not is_admin(r):
+            qs = qs.exclude(status__in=['pending', 'rejected'])
+        o = qs.first()
+        if not o:
+            raise ApiError(404, 'Photo not found')
+        return ok(photo_json(o))
+    return route(request, {'GET': get}, pk)
+
+
+def _school_id(key: str) -> int:
+    return school_or_404(key).id
+
+
+def school_reviews(request, key):
+    def get(r, key):
+        q = related_list_query(r.GET)
+        return _page(_review_qs(r, q, _school_id(key)), q, review_json)
+
+    def post(r, key):  # parents may post reviews; held as "pending" until an admin publishes them
+        body = public_review_body(json_body(r))
+        review = Review.objects.create(school_id=_school_id(key), **body)
+        return ok(review_json(review), status=201)
+    return route(request, {'GET': get, 'POST': post}, key)
+
+
+def school_facilities(request, key):
+    def get(r, key):
+        q = related_list_query(r.GET)
+        return _page(_facility_qs(q, _school_id(key)), q, facility_json)
+    return route(request, {'GET': get}, key)
+
+
+def school_photos(request, key):
+    def get(r, key):
+        q = related_list_query(r.GET)
+        return _page(_photo_qs(q, _school_id(key)), q, photo_json)
+    return route(request, {'GET': get}, key)
+
+
+# ----------------------------------------------------------------------------- health + auth
+def health(request):
+    try:
+        connection.ensure_connection()
+        db = 'connected'
+    except Exception:  # noqa: BLE001
+        db = 'disconnected'
+    return JsonResponse({'success': True, 'status': 'ok', 'db': db})
+
+
+_failed_logins: dict[str, list[float]] = {}  # ip -> timestamps of FAILED sign-ins (successes never count)
+
+
+def _login_throttled(ip: str, record: bool = False) -> bool:
+    import time
+    now = time.monotonic()
+    hits = [t for t in _failed_logins.get(ip, []) if now - t < 900]
+    if record:
+        hits.append(now)
+    _failed_logins[ip] = hits
+    return len(hits) >= 15
+
+
+def auth_register(request):
+    def post(r):
+        raw = json_body(r)
+        b = register_body(raw)
+        if User.objects.filter(email=b['email']).exists():
+            raise ApiError(409, 'An account with this email already exists')
+        from .signup_codes import consume_proof, read_proof  # email authentication: the 6-digit code must have been verified first
+        vid = read_proof(raw.get('emailProof'), 'email', b['email'])
+        if not vid or not consume_proof(vid, 'email', b['email']):
+            raise ApiError(400, 'Verify your email first', {'emailProof': ['Verify your email with the 6-digit code we send you']})
+        user = User.objects.create(first_name=b['firstName'], last_name=b['lastName'], class_applying=b['classApplying'], email=b['email'],
+                                   phone=b['phone'], role='parent', email_verified=True, password_hash=hash_password(b['password']))
+        resp = ok(user_json(user), status=201)
+        start_session(r, resp, user)
+        return resp
+    return route(request, {'POST': post})
+
+
+def auth_login(request):
+    def post(r):
+        from .middleware import client_ip
+        ip = client_ip(r)
+        if _login_throttled(ip):
+            return fail(429, 'Too many failed sign-in attempts. Please wait 15 minutes and try again.')
+        b = login_body(json_body(r))
+        user = User.objects.filter(email=b['email']).first()
+        good = bool(user and user.password_hash and verify_password(user.password_hash, b['password']))
+        if not good:  # same message for unknown email and wrong password
+            _login_throttled(ip, record=True)
+            raise ApiError(401, 'Incorrect email or password')
+        if user.status != 'active':
+            raise ApiError(403, 'This account is not active')
+        if b['portal'] == 'owner' and user.role != 'school_owner':
+            raise ApiError(403, 'This sign in is only for school owners. Please use the main sign in page.')
+        if user.role == 'school_owner':
+            blocked = owner_access_block(user.id)
+            if blocked:
+                raise ApiError(403, blocked)
+        user.last_login_at = timezone.now()
+        user.save(update_fields=['last_login_at'])
+        resp = ok(user_json(user))
+        start_session(r, resp, user)
+        return resp
+    return route(request, {'POST': post})
+
+
+def auth_refresh(request):
+    def post(r):
+        token = r.COOKIES.get(REFRESH_COOKIE)
+        old = rotate_session(token) if token else None
+        user = User.objects.filter(pk=old.user_id).first() if old else None
+        if not old or not user or user.status != 'active' or (user.role == 'school_owner' and owner_access_block(user.id)):
+            resp = fail(401, 'Session expired')
+            clear_session_cookies(resp)
+            return resp
+        resp = ok(user_json(user))
+        start_session(r, resp, user, old.family_id)
+        return resp
+    return route(request, {'POST': post})
+
+
+def auth_me(request):
+    return route(request, {'GET': lambda r: ok(user_json(authenticate(r)))})
+
+
+def auth_logout(request):
+    def post(r):
+        token = r.COOKIES.get(REFRESH_COOKIE)
+        if token:
+            RefreshSession.objects.filter(token_hash=sha256(token)).update(revoked_at=timezone.now())
+        resp = JsonResponse({'success': True})
+        clear_session_cookies(resp)
+        return resp
+    return route(request, {'POST': post})
+
+
+# ----------------------------------------------------------------------------- fallbacks
+def not_found(request, exception=None):
+    return fail(404, f'Route not found: {request.method} {request.get_full_path()}')
+
+
+def server_error(request):
+    return fail(500, 'Internal server error')

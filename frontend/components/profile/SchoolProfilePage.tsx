@@ -1,0 +1,37 @@
+import type { SchoolExtrasData } from '@/lib/api'
+import type { ListedSchool } from '@/components/schools/types'
+import AdmissionForm from './AdmissionForm'
+import Alumni from './AlumniSection'
+import { buildProfile } from './data'
+import Facilities from './FacilitiesSection'
+import FeeStructure from './FeeStructure'
+import { Overview } from './OverviewSections'
+import Photos from './PhotosSection'
+import ProfileFaqs from './ProfileFaqs'
+import ProfileHero from './ProfileHero'
+import ProfileTabs from './ProfileTabs'
+import Results from './RelatedSections'
+import Reviews from './ReviewsSection'
+import { ToastProvider } from './Toast'
+
+/** Full school profile: summary hero, sticky tabs, then one section per tab (same for every school). */
+export default function SchoolProfilePage({ school, extras = null }: Readonly<{ school: ListedSchool; extras?: SchoolExtrasData | null }>) {
+  const profile = buildProfile(school)
+  return (
+    <ToastProvider>
+      <div className="bg-[#f6f8fc]">
+        <ProfileHero school={school} profile={profile} />
+        <ProfileTabs />
+        <Overview school={school} profile={profile} />
+        <AdmissionForm school={school} applicationFee={profile.applicationFee} />
+        <FeeStructure school={school} />
+        <Facilities school={school} facilities={extras?.facilities} />
+        <Alumni school={school} />
+        <Photos school={school} photos={extras?.photos} />
+        <Reviews school={school} reviews={extras?.reviews} summary={extras?.reviewSummary} />
+        <Results school={school} />
+        <ProfileFaqs faqs={profile.faqs} />
+      </div>
+    </ToastProvider>
+  )
+}

@@ -1,0 +1,112 @@
+'use client'
+
+import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { validateCounselling, type CounsellingErrors, type CounsellingValues } from '@/lib/validation'
+import { CLASS_OPTIONS } from './data'
+import { Arrow } from './Icons'
+import Reveal from './Reveal'
+import SectionHeading from './SectionHeading'
+
+const EMPTY: CounsellingValues = { name: '', phone: '', email: '', classLevel: '' }
+const INPUT = 'h-12 w-full rounded-xl border bg-white px-4 text-[0.84rem] text-[#0e1f4d] outline-hidden transition duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:ring-4 focus:ring-brand/15'
+
+function Field({ label, htmlFor, error, children }: Readonly<{ label: string; htmlFor: string; error?: string | undefined; children: ReactNode }>) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="mb-1.5 block text-[0.8rem] font-medium text-[#0e1f4d]">{label}</label>
+      {children}
+      {error && <p id={`${htmlFor}-error`} className="mt-1 animate-dropdown text-[0.72rem] text-red-600">{error}</p>}
+    </div>
+  )
+}
+
+export default function Counselling() {
+  const uid = useId()
+  const [values, setValues] = useState<CounsellingValues>(EMPTY)
+  const [errors, setErrors] = useState<CounsellingErrors>({})
+  const [sent, setSent] = useState(false)
+
+  const set = (key: keyof CounsellingValues) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setValues((v) => ({ ...v, [key]: e.target.value }))
+    setErrors((prev) => {
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+    setSent(false)
+  }
+
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const found = validateCounselling(values)
+    setErrors(found)
+    if (Object.keys(found).length === 0) {
+      // No backend yet: replace this with a fetch() to your API route.
+      setSent(true)
+      setValues(EMPTY)
+    }
+  }
+
+  const id = (name: string) => `${uid}-${name}`
+  const border = (key: keyof CounsellingValues) => (errors[key] ? 'border-red-400' : 'border-slate-200')
+  const aria = (key: keyof CounsellingValues) => ({
+    'aria-invalid': errors[key] ? true : undefined,
+    'aria-describedby': errors[key] ? `${id(key)}-error` : undefined,
+  })
+
+  return (
+    <section id="counselling" className="bg-linear-to-br from-white to-[#f1f5fd] py-14 md:py-20">
+      <div className="container-x grid items-center gap-10 lg:grid-cols-2 lg:gap-16 xl:gap-24">
+        <Reveal variant="left">
+        <div
+          className="mx-auto grid h-[295px] w-full max-w-[490px] place-items-center rounded-t-full bg-linear-to-br from-[#b3c1f2] via-[#7088dd] to-[#2f56c8] shadow-[0_30px_60px_rgba(47,86,200,.25)] sm:h-[380px] lg:h-[430px] lg:max-w-[500px]"
+          role="img"
+          aria-label="Photo placeholder: students in a classroom"
+        >
+          <span className="text-[0.72rem] font-bold text-white">[PHOTO · students in a classroom]</span>
+        </div>
+        </Reveal>
+
+        <Reveal variant="right">
+        <div>
+          <SectionHeading eyebrow="Free counselling" title="Your next school is one conversation away" tight />
+          <p className="mt-5 text-[0.9375rem] text-slate-500">Share a few details and a counsellor will reach out.</p>
+
+          <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
+            <Field label="Parent name" htmlFor={id('name')} error={errors.name}>
+              <input id={id('name')} type="text" autoComplete="name" placeholder="Full name" value={values.name} onChange={set('name')} className={`${INPUT} ${border('name')}`} {...aria('name')} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Phone" htmlFor={id('phone')} error={errors.phone}>
+                <input id={id('phone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+91" value={values.phone} onChange={set('phone')} className={`${INPUT} ${border('phone')}`} {...aria('phone')} />
+              </Field>
+              <Field label="Email" htmlFor={id('email')} error={errors.email}>
+                <input id={id('email')} type="email" autoComplete="email" placeholder="you@email.com" value={values.email} onChange={set('email')} className={`${INPUT} ${border('email')}`} {...aria('email')} />
+              </Field>
+            </div>
+            <Field label="Class" htmlFor={id('classLevel')} error={errors.classLevel}>
+              <select id={id('classLevel')} value={values.classLevel} onChange={set('classLevel')} className={`${INPUT} ${border('classLevel')}`} {...aria('classLevel')}>
+                <option value="">Select class</option>
+                {CLASS_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+
+            <p className="pt-1 text-[0.78rem] text-slate-500">By submitting you agree to the [Privacy Policy] and [Terms].</p>
+
+            <button
+              type="submit"
+              className="btn-shine flex items-center gap-3 rounded-xl bg-linear-to-b from-[#2f63e8] to-[#1d4ed8] px-6 py-3 text-[0.84rem] font-bold text-white shadow-lg shadow-blue-600/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-110"
+            >
+              Get free counselling
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-white/25"><Arrow className="h-3.5 w-3.5" /></span>
+            </button>
+            <p className="min-h-6 animate-dropdown text-[0.78rem] font-medium text-green-700" aria-live="polite">
+              {sent ? 'Thank you! A counsellor will reach out to you soon.' : ''}
+            </p>
+          </form>
+        </div>
+        </Reveal>
+      </div>
+    </section>
+  )
+}

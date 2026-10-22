@@ -1,0 +1,95 @@
+import type { CSSProperties } from 'react'
+import ExploreTypeLauncher from './ExploreTypeLauncher'
+
+/** Index for staggered animations (CSS reads it as var(--i)). */
+const step = (i: number): CSSProperties => ({ '--i': i } as CSSProperties)
+
+/** Soft sky details drawn over a pixel-sized box: twinkling stars, a drifting cloud, and a small gold dot orbiting the ring. */
+function DesktopSky() {
+  const stars: readonly (readonly [number, number, number])[] = [[60, 50, 1.6], [150, 110, 1.2], [250, 40, 1.8], [330, 150, 1.2], [690, 70, 1.6], [740, 160, 1.2], [90, 210, 1.4], [600, 20, 1.2]]
+  return (
+    <svg className="pointer-events-none absolute left-0 top-0 h-[440px] w-[900px] overflow-visible" viewBox="0 0 900 440" role="presentation">
+      {stars.map(([x, y, r], i) => <circle key={`${x}-${y}`} className="animate-hero-twinkle origin-center [transform-box:fill-box] [animation-delay:calc(var(--i,0)*.55s)] motion-reduce:[animation-delay:0s]" style={step(i)} cx={x} cy={y} r={r} fill="#fff" />)}
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '60s' }} fill="#fff" fillOpacity=".08"><ellipse cx="40" cy="90" rx="46" ry="12" /><ellipse cx="70" cy="76" rx="28" ry="14" /><ellipse cx="20" cy="82" rx="22" ry="10" /></g>
+      <g className="animate-hero-orbit [transform-box:view-box] motion-reduce:animate-none" style={{ transformOrigin: '510px 240px' }}><circle cx="510" cy="30" r="6" fill="#f5c542" /><circle cx="510" cy="30" r="12" fill="#f5c542" fillOpacity=".2" /></g>
+    </svg>
+  )
+}
+
+function Illustration() {
+  const blueWindows = [0, 1, 2, 3].map((i) => 55 + i * 56)
+  const goldWindows = [0, 1, 2, 3].map((i) => 545 + i * 56)
+  return (
+    <div className="relative hidden h-[440px] animate-rise [animation-delay:350ms] lg:block" aria-hidden="true">
+      <DesktopSky />
+      <div className="absolute top-[30px] h-[420px] w-[420px] animate-glow rounded-full border border-white/20" style={{ left: 300 }} />
+      <div className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[110px]" style={{ left: 385 }}><div className="h-[270px] w-[270px] animate-float rounded-full bg-[#c9a84c]" /></div>
+      <div className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute left-0 right-[-120px] top-[335px] h-[300px] bg-[#0e1d4d]">
+        {blueWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] bg-[#3a5bd0]/60" style={{ left: x, ...step(i) }} />)}
+        {goldWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] bg-[#b8943f]" style={{ left: x, ...step(i + 4) }} />)}
+      </div>
+      <div className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[140px] h-0 w-0 border-x-[90px] border-b-[98px] border-x-transparent border-b-[#9b2c45]" style={{ left: 300 }} />
+      <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[238px] h-[400px] w-[140px] bg-[#0f2150]" style={{ left: 318 }}>
+        <div className="absolute left-[48px] top-[34px] h-[44px] w-[44px] rounded-full border-[3px] border-[#c9a84c]">
+          <span className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[10px] w-[2.5px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1.25px)' }} />
+          <span className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[15px] w-[2px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1px)' }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The same school scene, drawn as a scalable SVG so phones and tablets get the picture too. The base bleeds down behind the search card. */
+function MobileIllustration() {
+  const stars: readonly (readonly [number, number, number])[] = [[28, 34, 1.4], [64, 78, 1], [312, 30, 1.6], [334, 92, 1.1], [262, 20, 1.2], [46, 138, 1.2], [318, 150, 1]]
+  return (
+    <div className="relative -mx-[clamp(1.25rem,8vw,9.5rem)] mt-10 sm:mx-auto sm:max-w-[520px] lg:hidden" aria-hidden="true">
+      <svg viewBox="0 0 360 250" className="block h-auto w-full" role="presentation">
+        {stars.map(([x, y, r], i) => <circle key={`${x}-${y}`} className="animate-hero-twinkle origin-center [transform-box:fill-box] [animation-delay:calc(var(--i,0)*.55s)] motion-reduce:[animation-delay:0s]" style={step(i)} cx={x} cy={y} r={r} fill="#fff" />)}
+        <circle cx="180" cy="118" r="104" fill="none" stroke="#fff" strokeOpacity=".2" className="animate-glow" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+        <g className="animate-hero-orbit [transform-box:view-box] motion-reduce:animate-none" style={{ transformOrigin: '180px 118px' }}><circle cx="180" cy="14" r="3.5" fill="#f5c542" /><circle cx="180" cy="14" r="7" fill="#f5c542" fillOpacity=".22" /></g>
+        <g className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s]"><circle className="animate-hero-bob motion-reduce:animate-none" cx="180" cy="120" r="70" fill="#c9a84c" /></g>
+        <g className="animate-hero-cloud motion-reduce:animate-none" fill="#fff" fillOpacity=".1"><ellipse cx="20" cy="62" rx="22" ry="6" /><ellipse cx="34" cy="55" rx="14" ry="7" /><ellipse cx="10" cy="58" rx="10" ry="5" /></g>
+        <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '62s', animationDelay: '-24s' }} fill="#fff" fillOpacity=".08"><ellipse cx="20" cy="128" rx="26" ry="7" /><ellipse cx="38" cy="120" rx="15" ry="8" /></g>
+        <path className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s]" d="M118 120 180 66l62 54Z" fill="#9b2c45" />
+        <g className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
+          <rect y="170" width="360" height="80" fill="#0e1d4d" />
+          {[0, 1, 2, 3].map((i) => <rect key={`b${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i)} x={22 + i * 28} y="192" width="12" height="17" rx="1.5" fill="#3a5bd0" fillOpacity=".6" />)}
+          {[0, 1, 2, 3].map((i) => <rect key={`g${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i + 4)} x={236 + i * 28} y="192" width="12" height="17" rx="1.5" fill="#b8943f" />)}
+        </g>
+        <g className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
+          <rect x="145" y="118" width="70" height="132" fill="#0f2150" />
+          <circle cx="180" cy="148" r="12" fill="none" stroke="#c9a84c" strokeWidth="3" />
+          <line className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="148" x2="180" y2="142" stroke="#c9a84c" strokeWidth="2.5" strokeLinecap="round" style={{ transformOrigin: '180px 148px' }} />
+          <line className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="148" x2="180" y2="139" stroke="#c9a84c" strokeWidth="2" strokeLinecap="round" style={{ transformOrigin: '180px 148px' }} />
+          <path d="M167 250v-26a13 13 0 0 1 26 0v26Z" fill="#1d3a86" />
+        </g>
+      </svg>
+      <div className="absolute inset-x-0 top-full h-36 bg-[#0e1d4d]" />
+    </div>
+  )
+}
+
+export default function Hero() {
+  return (
+    <section id="top" className="relative overflow-hidden bg-linear-to-br from-[#0d2152] via-[#112c7a] to-[#1a43b8] text-white">
+      <div className="absolute left-[8%] top-24 h-[260px] w-[260px] animate-glow rounded-full bg-gold/20 blur-3xl" />
+      <div className="container-x relative grid grid-cols-1 items-center pb-36 pt-10 md:pt-12 lg:grid-cols-2">
+        <div>
+          <p className="mb-5 flex animate-rise items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold">
+            <span className="animate-hero-line origin-left motion-reduce:[animation-delay:0s] h-[2px] w-9 bg-linear-to-r from-red-500 to-orange-400" />A smarter way to choose a school
+          </p>
+          <h1 className="max-w-[640px] animate-rise text-display font-bold [animation-delay:120ms]">
+            Find the right school. <span className="animate-hero-shimmer bg-[linear-gradient(100deg,#f8e3a6_0%,#f8e3a6_35%,#fffaf0_50%,#f8e3a6_65%,#f8e3a6_100%)] bg-size-[200%_100%] bg-clip-text text-transparent motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-[#f8e3a6] font-semibold">Shape a brighter future.</span>
+          </h1>
+          <p className="mt-6 max-w-[560px] animate-rise text-lead text-white/85 [animation-delay:240ms]">
+            Discover, compare, and choose the right school for your child&apos;s future with trusted information and smarter school search tools.
+          </p>
+          <ExploreTypeLauncher />
+        </div>
+        <Illustration />
+        <MobileIllustration />
+      </div>
+    </section>
+  )
+}

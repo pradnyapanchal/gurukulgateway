@@ -1,0 +1,18 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{% block extrahead %}{{ block.super }}<script defer src="{% static 'gg/school_form.js' %}"></script>{% endblock %}
+{% block form_top %}
+<div class="gg-formbar">
+  <a class="gg-btn" href="{{ gg_list_url }}">&larr; All schools</a>
+  <b class="gg-formbar-title">{% if add %}Add a new school{% else %}Editing: {{ original.name }}{% endif %}</b>
+  {% if not add %}
+  <span class="gg-formbar-right">
+    <a class="gg-btn" href="{{ gg_site_url }}/schools/{{ original.slug }}" target="_blank" rel="noopener">View on website &#8599;</a>
+    {% if original.status == 'approved' %}<button type="submit" class="gg-act hide" formaction="{{ gg_toggle_url }}" formmethod="post" formnovalidate>Hide from website</button>
+    {% elif original.status == 'archived' or original.status == 'suspended' %}<button type="submit" class="gg-act show" formaction="{{ gg_toggle_url }}" formmethod="post" formnovalidate>Show on website</button>{% endif %}
+    <a class="gg-act del" href="{{ gg_delete_url }}">Delete school</a>
+  </span>
+  {% endif %}
+</div>
+<div class="gg-formintro">Use the tabs to move between sections, then press <b>Save</b> at the bottom. Logo, cover and gallery photos are in the <b>Photos</b> tab; the facility buttons are in <b>Facilities</b>.</div>
+{% endblock %}

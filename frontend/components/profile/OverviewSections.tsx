@@ -1,0 +1,162 @@
+import type { CSSProperties, ReactNode } from 'react'
+import Reveal from '@/components/home/Reveal'
+import type { ListedSchool } from '@/components/schools/types'
+import { levelTone, TONE, type SchoolProfile, type Tone } from './data'
+import { IconCalendar, IconCap, IconCheck, IconClock, IconList, IconTrend, IconUser } from './ProfileIcons'
+import { AnimatedNumber } from './motion'
+import { galleryOf, highlightsOf } from './extras'
+import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
+
+const SCROLL = 'scroll-mt-[3.9rem]'
+
+export function Gallery({ school }: Readonly<{ school: ListedSchool }>) {
+  const photos = galleryOf(school)
+  const [main, ...rest] = photos
+  const thumbs = rest.slice(0, 4)
+  return (
+    <div className="grid h-[clamp(16rem,34vw,34rem)] gap-2.5 md:grid-cols-[2fr_1fr]">
+      <div className="relative overflow-hidden rounded-[1.8rem]">
+        <div aria-hidden="true" className="anim-settle absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${main?.src ?? ''}")` }} />
+        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d]">{main?.label}</span>
+        <a href="#photos" className="btn-shine btn-shine-dark absolute bottom-5 right-5 rounded-full bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#0e1f4d] shadow-lg transition hover:-translate-y-0.5 active:scale-95">
+          View all {photos.length} photos
+        </a>
+      </div>
+      <div className="hidden grid-cols-2 grid-rows-2 gap-2.5 md:grid">
+        {thumbs.map((p) => (
+          <a key={p.label} href="#photos" className="zoom-frame relative overflow-hidden rounded-2xl">
+            <span aria-hidden="true" className="zoom-img absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${p.src}")` }} />
+            <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#050d26]/75 to-transparent px-3 pb-2 pt-6 text-[0.762rem] font-semibold text-white">{p.label}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Tile({ tone, icon, value, label }: Readonly<{ tone: Tone; icon: ReactNode; value: number; label: string }>) {
+  const t = TONE[tone]
+  return (
+    <div className="flex items-center gap-4 rounded-xl px-5 py-3 transition duration-300 hover:-translate-y-0.5 hover:shadow-md" style={{ background: t.bg, color: t.text }}>
+      <span className="shrink-0">{icon}</span>
+      <div>
+        <p className="text-[1.305rem] font-bold leading-none"><AnimatedNumber value={value} /></p>
+        <p className="mt-1 text-[0.791rem]" style={{ color: t.sub }}>{label}</p>
+      </div>
+    </div>
+  )
+}
+
+export function ApplyingStrip({ profile }: Readonly<{ profile: SchoolProfile }>) {
+  const { apply } = profile
+  return (
+    <div className={`${PANEL} flex flex-col gap-4 p-3.5! lg:flex-row lg:items-center`}>
+      <div className="flex items-center gap-4 px-2 lg:w-[21.5rem] lg:shrink-0">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e8f0ff] text-[#3441d6]"><IconTrend className="h-6 w-6" /></span>
+        <div>
+          <p className="text-[0.989rem] font-bold text-[#0e1f4d]">Parents are applying</p>
+          <p className="text-[0.791rem] text-slate-500">People who applied to this school</p>
+        </div>
+      </div>
+      <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal delay={80}><Tile tone="blue" icon={<IconClock className="h-7 w-7" />} value={apply.lastHour} label="applied · Last hour" /></Reveal>
+        <Reveal delay={160}><Tile tone="green" icon={<IconCalendar className="h-7 w-7" />} value={apply.last24} label="applied · Last 24 hours" /></Reveal>
+        <Reveal delay={240}><Tile tone="amber" icon={<IconTrend className="h-7 w-7" />} value={apply.month} label="applied · This month" /></Reveal>
+        <Reveal delay={320}><Tile tone="purple" icon={<IconUser className="h-7 w-7" />} value={apply.year} label="applied · This year" /></Reveal>
+      </div>
+    </div>
+  )
+}
+
+function About({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
+  return (
+    <Reveal variant="left" as="article" className={PANEL}>
+      <PanelHeading icon={<IconCap className="h-5 w-5" />} title={`About ${school.name}`} />
+      <p className={SUBTITLE_TOP}>A summary of the school, what it offers and how it is run.</p>
+      <p className="mt-5 text-[clamp(0.831rem,0.83rem+0.35vw,1.029rem)] leading-[1.6] text-slate-700">{school.description}</p>
+
+      <h3 className="mt-7 text-[1.092rem] font-bold text-[#0e1f4d]">Highlights</h3>
+      {/* Two columns, filled top to bottom like the design. */}
+      <ul className="mt-4 grid gap-x-10 gap-y-3 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--rows),auto)]" style={{ '--rows': Math.ceil([...new Set([...profile.highlights, ...highlightsOf(school)])].length / 2) } as CSSProperties}>
+        {[...new Set([...profile.highlights, ...highlightsOf(school)])].map((h, i) => (
+          <Reveal as="li" key={h} delay={i * 70} className="flex items-center gap-3 text-[0.949rem] text-slate-700">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#d9f3e8] text-[#1a9a6c]"><IconCheck className="h-4 w-4" /></span>{h}
+          </Reveal>
+        ))}
+      </ul>
+
+      <div className="mt-7 grid gap-8 md:grid-cols-2 md:gap-0">
+        <div className="md:pr-8">
+          <h3 className="text-[1.092rem] font-bold text-[#0e1f4d]">Class levels offered</h3>
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {school.classLevels.map((l, i) => {
+              const t = TONE[levelTone(l)]
+              return (
+                <Reveal as="li" key={`${l}-${i}`} variant="zoom" delay={i * 80}>
+                  <span className="block rounded-lg px-4 py-2 text-[0.91rem] font-semibold transition duration-200 hover:-translate-y-0.5 hover:shadow-md" style={{ background: t.bg, color: t.text }}>{l}</span>
+                </Reveal>
+              )
+            })}
+          </ul>
+        </div>
+        <div className="md:border-l md:border-slate-200 md:pl-8">
+          <h3 className="text-[1.092rem] font-bold text-[#0e1f4d]">Languages taught</h3>
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {profile.languages.map((l, i) => (
+              <Reveal as="li" key={`${l.name}-${i}`} variant="zoom" delay={i * 90}>
+                <span className="flex items-center gap-3 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-5 text-[0.949rem] font-medium text-[#0e1f4d] transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="grid h-[2.15rem] w-[2.15rem] place-items-center rounded-full text-[0.791rem] font-bold text-white" style={{ background: l.color }}>{l.name.charAt(0)}</span>{l.name}
+                </span>
+              </Reveal>
+            ))}
+          </ul>
+          <p className="mt-4 text-[0.831rem] leading-relaxed text-slate-500">{profile.languageNote}</p>
+        </div>
+      </div>
+    </Reveal>
+  )
+}
+
+const STEPS: readonly [title: string, text: string][] = [
+  ['Register', 'Create a free parent account'],
+  ['Shortlist', 'Compare schools and fees'],
+  ['Apply', 'Send one form to many schools'],
+  ['Pay & submit', 'Pay the application fee online'],
+  ['Track', 'Follow status on your dashboard'],
+]
+
+function HowToApply() {
+  return (
+    <Reveal variant="right" delay={120} as="aside" className={PANEL}>
+      <PanelHeading icon={<IconList className="h-5 w-5" />} title="How to apply" />
+      <ol className="mt-5">
+        {STEPS.map(([title, text], i) => (
+          <Reveal as="li" key={title} delay={120 + i * 110} className="relative flex gap-4 pb-6 last:pb-4">
+            {i < STEPS.length - 1 && <span aria-hidden="true" className="absolute left-[0.95rem] top-9 h-[calc(100%-1.6rem)] w-px bg-slate-200" />}
+            <span className="grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-[0.804rem] font-semibold text-[#0e1f4d]">{i + 1}</span>
+            <div>
+              <p className="text-[0.949rem] font-semibold leading-tight text-[#0e1f4d]">{title}</p>
+              <p className="mt-1 text-[0.839rem] text-slate-500">{text}</p>
+            </div>
+          </Reveal>
+        ))}
+      </ol>
+      <a href="#admissions" className="btn-shine btn-shine-dark mt-1 block rounded-xl border border-slate-200 bg-white py-3.5 text-center text-[0.949rem] font-semibold text-[#3441d6] transition duration-200 hover:-translate-y-0.5 hover:border-[#3441d6] hover:bg-[#f3f5ff] hover:shadow-md active:scale-[0.98]">
+        Start application
+      </a>
+    </Reveal>
+  )
+}
+
+export function Overview({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
+  return (
+    <section id="overview" className={`${WRAP} ${SCROLL} space-y-[1.4rem] pt-[1.4rem]`}>
+      <Reveal variant="zoom"><Gallery school={school} /></Reveal>
+      <Reveal><ApplyingStrip profile={profile} /></Reveal>
+      <div className="grid items-start gap-[1.4rem] lg:grid-cols-[2.03fr_1fr]">
+        <About school={school} profile={profile} />
+        <HowToApply />
+      </div>
+    </section>
+  )
+}
