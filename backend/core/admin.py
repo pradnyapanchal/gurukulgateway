@@ -10,6 +10,31 @@ from . import models as m
 
 admin.site.site_header = 'GurukulGateway Admin'
 admin.site.site_title = 'GurukulGateway'
+admin.site.index_title = 'Schools, owners and moderation'
+
+
+
+# --- Inline rows lost their hidden id (this is what blocked saving a school) ---
+# Django only prints the hidden "id" input of an inline row when the primary key is an AutoField.
+# Here the keys are plain integers / text ids, so existing rows were posted as brand-new rows.
+# Print the hidden id for every inline row whose primary key is not one of the visible fields.
+from django.contrib.admin import helpers as _helpers
+
+_orig_needs_pk = _helpers.InlineAdminForm.needs_explicit_pk_field
+
+
+def _needs_explicit_pk_field(self):
+    if _orig_needs_pk(self):
+        return True
+    fields = self.form._meta.fields
+    return fields is not None and self.form._meta.model._meta.pk.name not in fields
+_helpers.InlineAdminForm.needs_explicit_pk_field = _needs_explicit_pk_field
+
+
+
+
+
+
 
 
 class Base(admin.ModelAdmin):

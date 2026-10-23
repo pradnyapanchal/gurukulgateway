@@ -5,6 +5,25 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.models import Enquiry, School
+from core.models import Enquiry, Facility, School
+
+
+def test_school_edit_page_posts_hidden_ids_of_inline_rows(self):
+    s = School.objects.create(id=9003, slug='s3', name='S3', city='C', state='S', type='Day School', classes='1-5')
+    f = Facility.objects.create(school=s, group='Infrastructure', name='Library', available=True)
+    r = self.client.get(reverse('admin:core_school_change', args=[s.pk]))
+    self.assertContains(r, 'name="facility_set-0-id"')
+    self.assertContains(r, f'value="{f.pk}"')
+
+
+
+
+
+
+
+
+
+
 
 
 class AdminCrudTests(TestCase):
