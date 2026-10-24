@@ -39,3 +39,5 @@ services:
         value: ""
       - key: ADMIN_IDLE_MINUTES
         value: "20"
+      - key: COOKIE_SAMESITE
+        value: None
