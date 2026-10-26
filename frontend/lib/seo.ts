@@ -485,7 +485,7 @@ export const loadSchoolSeo = cache(
     try {
       const res = await fetch(
         `${SERVER_API_URL}/schools/${encodeURIComponent(slugOrId)}/seo`,
-        { next: { revalidate: 60, tags: ["seo", `seo:${slugOrId}`] } },
+        { next: { revalidate: 10, tags: ["seo", `seo:${slugOrId}`] } },
       );
       if (!res.ok) return null;
       const body = (await res.json()) as {
