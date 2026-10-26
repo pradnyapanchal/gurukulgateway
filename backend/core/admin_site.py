@@ -490,16 +490,26 @@ def dashboard():
     }
 
 
+
 def install(site=admin.site):
     """Adds the sidebar to every admin page and the dashboard data to the index page."""
     orig_ctx, orig_index = site.each_context, site.index
 
+    # def each_context(request):
+    #     ctx = orig_ctx(request)
+    #     if request.user.is_authenticated and request.user.is_staff:
+    #         ctx['gg_nav'] = nav(request)
+    #     return ctx
     def each_context(request):
         ctx = orig_ctx(request)
+        from .conf import FRONTEND_URL
+        ctx['gg_frontend_url'] = (FRONTEND_URL or '').rstrip('/')
         if request.user.is_authenticated and request.user.is_staff:
             ctx['gg_nav'] = nav(request)
         return ctx
-
+    
+    
+    
     def index(request, extra_context=None):
         extra = dict(extra_context or {})
         extra['gg_dashboard'] = dashboard()
