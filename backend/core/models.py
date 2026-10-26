@@ -1688,7 +1688,7 @@ class School(TimestampedModel):
             self.fee_label = fee_label_for(self.fee_min, self.fee_max)
         if self.fee_max < self.fee_min:
             self.fee_max = self.fee_min
-
+            
     def save(self, *args, **kwargs):
         if self._state.adding and self.id is None:
             self.id = Counter.next('school')
@@ -1699,8 +1699,7 @@ class School(TimestampedModel):
         if old_slug and self.slug and old_slug != self.slug:  # keep the old public URL alive with a permanent redirect
             SlugRedirect.objects.filter(old_slug=self.slug).delete()  # never redirect away from a live URL (no loops)
             SlugRedirect.objects.update_or_create(old_slug=old_slug, defaults={'school_id': self.pk})
-            self._orig_slug = self.slug
-
+        self._orig_slug = self.slug  # remember the saved slug, also for objects created in this same process
 
 class Review(TimestampedModel):
     id = models.IntegerField(primary_key=True)
