@@ -54,7 +54,8 @@
       <form class="gg-search" action="{% url 'admin:core_school_changelist' %}" method="get">
         <input name="q" placeholder="Search schools…" autocomplete="off"><kbd>Ctrl K</kbd>
       </form>
-      <a class="gg-btn ghost" href="http://localhost:3000" target="_blank" rel="noopener">View website &#8599;</a>
+      {% comment %} <a class="gg-btn ghost" href="http://localhost:3000" target="_blank" rel="noopener">View website &#8599;</a> {% endcomment %}
+            <a class="gg-btn ghost" href="https://frontend-gilt-one-61.vercel.app/home" target="_blank" rel="noopener">View website &#8599;</a>
     </header>
 
     <main class="gg-content" id="content-start">
