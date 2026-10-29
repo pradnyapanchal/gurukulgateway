@@ -5,7 +5,7 @@ import re
 from .errors import ApiError
 from .models import FACILITY_GROUPS, GENDERS, PHOTO_CATEGORIES, RATING_KEYS, SCHOOL_TYPES
 
-SCHOOL_SORTS = ['rating', '-rating', 'fee', '-fee', 'name', '-name', 'newest']
+SCHOOL_SORTS = ['rating', '-rating', 'fee', '-fee', 'name', '-name', 'newest','recommended', 'fee-low']
 REVIEW_SORTS = ['newest', 'oldest', 'helpful', 'rating', '-rating']
 REVIEW_STATUSES = ['published', 'pending', 'hidden']
 

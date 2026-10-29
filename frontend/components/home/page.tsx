@@ -1,17 +1,18 @@
-import BoardSchools from './BoardSchools'
-import BudgetSearch from './BudgetSearch'
-import AboutFaq from './AboutFaq'
-import Counselling from './Counselling'
-import HelpCta from './HelpCta'
-import ListSchoolCta from './ListSchoolCta'
-import NewsBlogs from './NewsBlogs'
-import ExploreSchools from './ExploreSchools'
-import FeaturedSchools from './FeaturedSchools'
-import Hero from './Hero'
-import RankingsSection from './RankingsSection'
-import RecommendedSchools from './RecommendedSchools'
-import SearchCard from './SearchCard'
-import WhyUs from './WhyUs'
+import BoardSchools from "./BoardSchools";
+import StateTiles from "./StateTiles";
+import BudgetSearch from "./BudgetSearch";
+import AboutFaq from "./AboutFaq";
+import Counselling from "./Counselling";
+import HelpCta from "./HelpCta";
+import ListSchoolCta from "./ListSchoolCta";
+import NewsBlogs from "./NewsBlogs";
+import ExploreSchools from "./ExploreSchools";
+import FeaturedSchools from "./FeaturedSchools";
+import Hero from "./Hero";
+import RankingsSection from "./RankingsSection";
+import RecommendedSchools from "./RecommendedSchools";
+import SearchCard from "./SearchCard";
+import WhyUs from "./WhyUs";
 
 export default function HomePage() {
   return (
@@ -20,6 +21,7 @@ export default function HomePage() {
       <SearchCard />
       <ExploreSchools />
       <BoardSchools />
+      <StateTiles />
       <FeaturedSchools />
       <RecommendedSchools />
       <WhyUs />
@@ -31,5 +33,5 @@ export default function HomePage() {
       <ListSchoolCta />
       <HelpCta />
     </>
-  )
+  );
 }

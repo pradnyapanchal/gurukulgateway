@@ -95,6 +95,7 @@
 "use client";
 
 import Link from "next/link";
+import { buildScopedUrl } from "@/lib/scope";
 import { useMemo, useState } from "react";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import { TYPE_FILTERS } from "./data";
@@ -131,10 +132,8 @@ export default function BoardSchools() {
   );
   const shown = visible.slice(0, HOME_LIMIT);
 
-  const params = new URLSearchParams();
-  params.set("type", type);
-  if (board) params.set("board", board);
-  const qs = params.toString();
+  // Scoped page: type (+ board when one is picked). Built by the shared helper.
+  const scopedHref = buildScopedUrl({ type, ...(board ? { board } : {}) });
 
   return (
     <section id="boards" className="bg-[#f6f8fc] py-14 md:py-20">
@@ -216,7 +215,7 @@ export default function BoardSchools() {
           </p>
           {visible.length > shown.length && (
             <Link
-              href={`/browse/boards${qs ? `?${qs}` : ""}`}
+              href={scopedHref}
               className="btn-shine rounded-xl border-2 border-[#0e1f4d] bg-white px-6 py-3 text-[0.84rem] font-semibold text-[#0e1f4d] transition duration-200 hover:-translate-y-0.5 hover:bg-[#0e1f4d] hover:text-white"
             >
               See all {visible.length} schools →
