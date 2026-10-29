@@ -1,119 +1,106 @@
-// // import { cache } from 'react'
-// // import type { ListedSchool } from '@/components/schools/types'
-// // import { fetchAllSchools, getSchoolExtras, type SchoolExtrasData } from './api'
+import { notFound } from "next/navigation";
+import type { ApiSchool } from "./api";
+import { normalizeSchool, getSchoolExtras, type SchoolExtrasData } from "./api";
+import {
+  SCOPE_PAGE_SIZE,
+  SORT_TO_API,
+  type Scope,
+  type ScopeSort,
+} from "./scope";
+import { SERVER_API_URL } from "./seo";
 
-// // /**
-// //  * Loads all schools from the backend for server components (layout, profile page).
-// //  * cache() makes the layout and the page share one request per render.
-// //  * If the backend is down this returns an empty list instead of crashing the whole site.
-// //  */
-// // export const loadSchools = cache(async (): Promise<ListedSchool[]> => {
-// //   try {
-// //     return await fetchAllSchools()
-// //   } catch (error) {
-// //     console.error('Could not load schools from the backend:', error)
-// //     return []
-// //   }
-// // })
-
-// // /** Reviews, facilities and photos of one school. Returns null if the backend is down, so the page falls back to its defaults. */
-// // export const loadSchoolExtras = cache(async (id: number | string): Promise<SchoolExtrasData | null> => {
-// //   try {
-// //     return await getSchoolExtras(id)
-// //   } catch (error) {
-// //     console.error(`Could not load reviews/facilities/photos for school ${id}:`, error)
-// //     return null
-// //   }
-// // })
-
-// import { cache } from "react";
-// import type { ListedSchool } from "@/components/schools/types";
-// import { fetchAllSchools, getSchoolExtras, type SchoolExtrasData } from "./api";
-
-// /** Next.js signals "this page must be rendered per request" by throwing; that signal must never be swallowed by a catch. */
-// function isNextSignal(error: unknown): boolean {
-//   const digest = (error as { digest?: unknown } | null)?.digest;
-//   return (
-//     typeof digest === "string" &&
-//     (digest.includes("DYNAMIC_SERVER_USAGE") ||
-//       digest.startsWith("NEXT_") ||
-//       digest.startsWith("BAILOUT"))
-//   );
-// }
-
-// /**
-//  * Loads all schools from the backend for server components (layout, profile page).
-//  * cache() makes the layout and the page share one request per render.
-//  * If the backend is down this returns an empty list instead of crashing the whole site.
-//  */
-// export const loadSchools = cache(async (): Promise<ListedSchool[]> => {
-//   try {
-//     return await fetchAllSchools();
-//   } catch (error) {
-//     if (isNextSignal(error)) throw error; // let Next.js render this page per request instead of baking in an empty list
-//     console.error("Could not load schools from the backend:", error);
-//     return [];
-//   }
-// });
-
-// /** Reviews, facilities and photos of one school. Returns null if the backend is down, so the page falls back to its defaults. */
-// export const loadSchoolExtras = cache(
-//   async (id: number | string): Promise<SchoolExtrasData | null> => {
-//     try {
-//       return await getSchoolExtras(id);
-//     } catch (error) {
-//       if (isNextSignal(error)) throw error;
-//       console.error(
-//         `Could not load reviews/facilities/photos for school ${id}:`,
-//         error,
-//       );
-//       return null;
-//     }
-//   },
-// );
-
-import { cache } from "react";
-import type { ListedSchool } from "@/components/schools/types";
-import { fetchAllSchools, getSchoolExtras, type SchoolExtrasData } from "./api";
-
-/** Next.js uses thrown errors to signal "render this page dynamically" or "not found"; they must never be swallowed. */
-function isNextSignal(error: unknown): boolean {
-  const digest = (error as { digest?: unknown } | null)?.digest;
-  return (
-    typeof digest === "string" &&
-    (digest === "DYNAMIC_SERVER_USAGE" ||
-      digest === "BAILOUT_TO_CLIENT_SIDE_RENDERING" ||
-      digest.startsWith("NEXT_"))
-  );
+export async function loadSchoolExtras(
+  id: number | string,
+): Promise<SchoolExtrasData | null> {
+  try {
+    return await getSchoolExtras(id);
+  } catch (error) {
+    console.error(`Could not load extras for school ${id}:`, error);
+    return null;
+  }
 }
 
-/**
- * Loads all schools from the backend for server components (layout, profile page).
- * cache() makes the layout and the page share one request per render.
- * If the backend is down this returns an empty list instead of crashing the whole site.
- */
-export const loadSchools = cache(async (): Promise<ListedSchool[]> => {
-  try {
-    return await fetchAllSchools();
-  } catch (error) {
-    if (isNextSignal(error)) throw error;
-    console.error("Could not load schools from the backend:", error);
-    return [];
-  }
-});
+export async function loadSchools(): Promise<ApiSchool[]> {
+  const all: ApiSchool[] = [];
+  let page = 1;
+  let pages = 1;
+  do {
+    const { data, meta } = await get<ApiSchool[]>(
+      `/schools?limit=100&sort=name&page=${page}`,
+      300, // remember for 5 minutes
+      ["schools"], // lets you clear this cache later with revalidateTag("schools")
+    );
+    all.push(...data.map(normalizeSchool));
+    pages = meta?.pages ?? 1;
+    page += 1;
+  } while (page <= pages);
 
-/** Reviews, facilities and photos of one school. Returns null if the backend is down, so the page falls back to its defaults. */
-export const loadSchoolExtras = cache(
-  async (id: number | string): Promise<SchoolExtrasData | null> => {
-    try {
-      return await getSchoolExtras(id);
-    } catch (error) {
-      if (isNextSignal(error)) throw error;
-      console.error(
-        `Could not load reviews/facilities/photos for school ${id}:`,
-        error,
-      );
-      return null;
-    }
-  },
-);
+  const seen = new Set<string>();
+  return all.filter((s) => {
+    const k = String(s.slug ?? s.id);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+export interface NearestScope {
+  label: string;
+  query: string;
+  scope: Scope;
+  total: number;
+}
+export interface ScopeInfo {
+  valid: boolean;
+  label: string;
+  total: number;
+  scope: Scope;
+  nearest_scopes: NearestScope[];
+}
+
+async function get<T>(
+  path: string,
+  revalidate = 60,
+  tags: string[] = ["scope"],
+): Promise<{ data: T; meta?: { total: number; pages: number; page: number } }> {
+  const res = await fetch(`${SERVER_API_URL}${path}`, {
+    next: { revalidate, tags },
+  });
+  if (!res.ok) throw new Error(`API ${res.status} for ${path}`);
+  return res.json();
+}
+
+/** Validates the scope on the server. Unknown values -> 404 page (never an empty page that looks valid). */
+export async function loadScope(scope: Scope): Promise<ScopeInfo> {
+  const qs = new URLSearchParams(scope as Record<string, string>);
+  const info = (await get<ScopeInfo>(`/schools/scope?${qs}`)).data; // backend down = 500, not a fake 404
+  if (!info.valid) notFound();
+  return info;
+}
+
+/** Clean URL version: /schools-in/maharashtra/cbse-boarding -> parts ['maharashtra','cbse-boarding']. Unknown path -> 404. */
+export async function loadScopeByPath(
+  parts: readonly string[],
+): Promise<ScopeInfo> {
+  const qs = new URLSearchParams({ path: parts.join("/") });
+  const info = (await get<ScopeInfo>(`/schools/scope?${qs}`)).data;
+  if (!info.valid) notFound();
+  return info;
+}
+
+/** The locked values go INTO the API call. Nothing is filtered on the client. */
+export async function loadScopedSchools(
+  scope: Scope,
+  page: number,
+  sort: ScopeSort,
+) {
+  const qs = new URLSearchParams(scope as Record<string, string>);
+  qs.set("limit", String(SCOPE_PAGE_SIZE));
+  qs.set("page", String(page));
+  qs.set("sort", SORT_TO_API[sort]);
+  const { data, meta } = await get<ApiSchool[]>(`/schools?${qs}`);
+  return {
+    schools: data.map(normalizeSchool),
+    total: meta?.total ?? data.length,
+    pages: meta?.pages ?? 1,
+  };
+}
