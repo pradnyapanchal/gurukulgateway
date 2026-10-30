@@ -239,5 +239,5 @@ def _browse(request):
             cache.set(key, facets, 30)
         extra['facets'] = facets
     resp = ok([school_json(s) for s in items], meta=meta(total, page, limit), **extra)
-    resp['Cache-Control'] = 'public, max-age=15'
+    resp['Cache-Control'] = 'public, max-age=1'
     return resp

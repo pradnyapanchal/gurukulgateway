@@ -27,7 +27,7 @@ export async function loadSchools(): Promise<ApiSchool[]> {
   do {
     const { data, meta } = await get<ApiSchool[]>(
       `/schools?limit=100&sort=name&page=${page}`,
-      300, // remember for 5 minutes
+      5, // remember for 5 minutes
       ["schools"], // lets you clear this cache later with revalidateTag("schools")
     );
     all.push(...data.map(normalizeSchool));

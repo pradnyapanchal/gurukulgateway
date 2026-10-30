@@ -120,7 +120,7 @@ def _home_sections(request):
         if ids:
             out.append({'key': sec.key, 'title': sec.title, 'order': sec.sort_order, 'schoolIds': ids})
     resp = ok(out)
-    resp['Cache-Control'] = 'public, max-age=30'
+    resp['Cache-Control'] = 'public, max-age=1'
     return resp
 
 
