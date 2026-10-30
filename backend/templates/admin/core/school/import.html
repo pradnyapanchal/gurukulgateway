@@ -1,4 +1,4 @@
-{% extends "admin/base_site.html" %}
+{% comment %} {% extends "admin/base_site.html" %}
 {% load i18n admin_urls %}
 
 {% block breadcrumbs %}
@@ -151,6 +151,182 @@
       if (!j.success) { show(j.message || 'Import failed.', 'imp-err'); return; }
       renderDone(j.data, j.skipped);
     }).catch(function () { commitBtn.disabled = false; show('Network error.', 'imp-err'); });
+  });
+})();
+</script>
+{% endblock %} {% endcomment %}
+
+
+
+
+
+
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a> &rsaquo;
+  <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a> &rsaquo;
+  <a href="{{ list_url }}">{{ opts.verbose_name_plural|capfirst }}</a> &rsaquo; Import from file
+</div>
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .imp-box { max-width: 1100px; }
+  .imp-help { color: var(--body-quiet-color); line-height: 1.5; margin: 0 0 14px; }
+  .imp-help code { background: var(--darkened-bg); padding: 1px 5px; border-radius: 3px; }
+  .imp-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  .imp-msg { padding: 10px 14px; border-radius: 4px; margin: 12px 0; }
+  .imp-err { background: var(--error-fg, #ba2121); color: #fff; }
+  .imp-ok { background: var(--message-success-bg, #dfd); color: var(--body-fg); border: 1px solid var(--hairline-color); }
+  .imp-warn { background: var(--message-warning-bg, #ffc); color: var(--body-fg); border: 1px solid var(--hairline-color); }
+  .imp-table { width: 100%; }
+  .imp-table td, .imp-table th { vertical-align: top; }
+  .imp-tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; background: var(--darkened-bg); border: 1px solid var(--hairline-color); }
+  .imp-small { font-size: 12px; color: var(--body-quiet-color); }
+  .imp-fail { color: var(--error-fg, #ba2121); font-weight: bold; }
+  [hidden] { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main" class="imp-box">
+  <p class="imp-help">
+    Upload one or many files: <code>.json</code> <code>.csv</code> <code>.xlsx</code> <code>.zip</code> or photos
+    (<code>.jpg</code> <code>.png</code> <code>.webp</code>). Separate files for schools, class fees and image links can be uploaded together &ndash;
+    they are matched by school name. Photos are matched by file name (or folder name inside a zip), e.g.
+    <code>Doon Valley.jpg</code>, <code>Doon Valley - cover.jpg</code>, <code>Doon Valley logo.png</code>.
+    Nothing is saved until you press <b>Import</b>. Existing schools (same name + city) are only filled in where a field is empty.
+  </p>
+
+  <form id="imp-form" method="post" enctype="multipart/form-data" action="{{ post_url }}">
+    {% csrf_token %}
+    <div class="imp-row">
+      <input type="file" id="imp-files" name="files" multiple accept=".json,.csv,.tsv,.xlsx,.xlsm,.zip,.jpg,.jpeg,.png,.webp">
+      <button type="submit" class="default" id="imp-preview">Preview</button>
+      <span class="imp-small">Max 60 MB in total.</span>
+    </div>
+  </form>
+
+  <div id="imp-msg" class="imp-msg" hidden></div>
+
+  <div id="imp-result" hidden>
+    <div class="imp-row">
+      <label>New schools are saved as
+        <select id="imp-status">
+          <option value="draft" selected>Draft (hidden)</option>
+          <option value="pending">Pending review</option>
+          <option value="approved">Approved (live)</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="imp-all" checked> Select all</label>
+      <button type="button" class="default" id="imp-commit">Import selected</button>
+    </div>
+    <table class="imp-table" id="imp-table">
+      <thead><tr><th></th><th>School</th><th>City / State</th><th>Type</th><th>Classes</th><th>Fees</th><th>Fee rows</th><th>Facilities</th><th>Photos</th><th>Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <ul id="imp-skipped" class="imp-small"></ul>
+  </div>
+
+  <p><a href="{{ list_url }}">&larr; Back to schools</a></p>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('imp-form'), files = document.getElementById('imp-files');
+  var msg = document.getElementById('imp-msg'), result = document.getElementById('imp-result');
+  var tbody = document.querySelector('#imp-table tbody'), skippedEl = document.getElementById('imp-skipped');
+  var allBox = document.getElementById('imp-all'), commitBtn = document.getElementById('imp-commit'), previewBtn = document.getElementById('imp-preview');
+  var rows = [];
+
+  function show(text, cls) { msg.className = 'imp-msg ' + cls; msg.textContent = text; msg.hidden = false; }
+  function td(tr, text) { var c = document.createElement('td'); c.textContent = text == null ? '' : text; tr.appendChild(c); return c; }
+
+  function post(extra) {
+    var fd = new FormData(form);
+    Object.keys(extra).forEach(function (k) { fd.set(k, extra[k]); });
+    return fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = { success: false, message: (r.redirected && /login/.test(r.url)) ? 'Your admin session has expired. Reload this page, sign in again, then retry.' : 'Server error (' + r.status + ').' }; } return j; }); });
+  }
+
+  function money(a, b) { return a == null ? '' : (b && b !== a ? a + ' - ' + b : String(a)); }
+
+  function renderPreview(data, skipped) {
+    rows = data; tbody.innerHTML = '';
+    data.forEach(function (d) {
+      var tr = document.createElement('tr');
+      var c = document.createElement('td'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = true; cb.dataset.index = d.index; c.appendChild(cb); tr.appendChild(c);
+      var name = td(tr, d.name);
+      if (d.exists) { name.appendChild(document.createElement('br')); var t = document.createElement('span'); t.className = 'imp-tag'; t.textContent = 'already exists - will only fill empty fields'; name.appendChild(t); }
+      (d.warnings || []).forEach(function (w) { var s = document.createElement('div'); s.className = 'imp-small'; s.textContent = '! ' + w; name.appendChild(s); });
+      td(tr, [d.city, d.state].filter(Boolean).join(', '));
+      td(tr, d.type); td(tr, d.classes); td(tr, money(d.feeMin, d.feeMax));
+      td(tr, d.classFees); td(tr, d.facilities); td(tr, d.photos);
+      td(tr, d.exists ? 'update' : 'new');
+      tbody.appendChild(tr);
+    });
+    skippedEl.innerHTML = '';
+    (skipped || []).forEach(function (s) { var li = document.createElement('li'); li.textContent = 'Skipped: ' + s; skippedEl.appendChild(li); });
+    allBox.checked = true; result.hidden = false;
+  }
+
+  function renderDone(data, skipped) {
+    var ok = data.filter(function (r) { return r.result !== 'failed'; }).length;
+    tbody.innerHTML = '';
+    data.forEach(function (r) {
+      var tr = document.createElement('tr'); td(tr, '');
+      var n = td(tr, r.name);
+      if (r.id) { var a = document.createElement('a'); a.href = '../' + r.id + '/change/'; a.textContent = ' open'; n.appendChild(a); }
+      td(tr, ''); td(tr, ''); td(tr, ''); td(tr, ''); td(tr, ''); td(tr, ''); td(tr, r.photos == null ? '' : r.photos);
+      var s = td(tr, r.result === 'failed' ? 'failed: ' + (r.error || '') : r.result + (r.status ? ' (' + r.status + ')' : ''));
+      if (r.result === 'failed') s.className = 'imp-fail';
+      tbody.appendChild(tr);
+    });
+    commitBtn.hidden = true;
+    show('Imported ' + ok + ' of ' + data.length + ' school(s).', ok === data.length ? 'imp-ok' : 'imp-warn');
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!files.files.length) { show('Choose at least one file first.', 'imp-err'); return; }
+    previewBtn.disabled = true; result.hidden = true; commitBtn.hidden = false; show('Reading files...', 'imp-warn');
+    post({ mode: 'preview' }).then(function (j) {
+      previewBtn.disabled = false;
+      if (!j.success) { show(j.message || 'Could not read the files.', 'imp-err'); return; }
+      msg.hidden = true; renderPreview(j.data, j.skipped);
+    }).catch(function () { previewBtn.disabled = false; show('Network error.', 'imp-err'); });
+  });
+
+  allBox.addEventListener('change', function () {
+    tbody.querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = allBox.checked; });
+  });
+
+  commitBtn.addEventListener('click', function () {
+    var pick = [].slice.call(tbody.querySelectorAll('input[type=checkbox]:checked')).map(function (c) { return +c.dataset.index; });
+    if (!pick.length) { show('Tick at least one school.', 'imp-err'); return; }
+    commitBtn.disabled = true;
+    // Import a few schools per request (each school can carry several photos), so one request never runs long enough to time out.
+    var BATCH = 3, status = document.getElementById('imp-status').value, done = [], skipped = [], pos = 0;
+    function next() {
+      if (pos >= pick.length) { commitBtn.disabled = false; renderDone(done, skipped); return; }
+      var chunk = pick.slice(pos, pos + BATCH);
+      show('Importing schools ' + (pos + 1) + '-' + (pos + chunk.length) + ' of ' + pick.length + '... please keep this page open.', 'imp-warn');
+      post({ mode: 'commit', select: JSON.stringify(chunk), status: status }).then(function (j) {
+        if (!j.success) {
+          commitBtn.disabled = false;
+          show((j.message || 'Import failed.') + ' (' + done.length + ' of ' + pick.length + ' schools were saved before this.)', 'imp-err');
+          if (done.length) renderDone(done, skipped);
+          return;
+        }
+        done = done.concat(j.data); skipped = skipped.concat(j.skipped || []);
+        pos += BATCH; next();
+      }).catch(function () { commitBtn.disabled = false; show('Network error. ' + done.length + ' of ' + pick.length + ' schools were saved.', 'imp-err'); });
+    }
+    next();
   });
 })();
 </script>
