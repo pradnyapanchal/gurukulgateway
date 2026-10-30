@@ -22,13 +22,16 @@ backend-express-legacy/   old Express API, only for routes not ported yet      -
 
 # 1) Django  (first time: create tables and copy the data; MongoDB must be running, it is only READ)
 cd backend
-python -m venv .venv && source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m venv .venv 
+.venv\Scripts\activate
 pip install -r requirements.txt
-python manage.py makemigrations core && python manage.py migrate
-python manage.py migrate_from_mongo --dry-run && python manage.py migrate_from_mongo
-python manage.py verify_migration                          # must say "All checks passed"
-python manage.py createsuperuser                           # login for http://localhost:5000/admin/
+python manage.py makemigrations core 
+python manage.py migrate
+python manage.py migrate_from_mongo --dry-run 
+python manage.py migrate_from_mongo
+python manage.py verify_migration                         
 python manage.py runserver 8000
+python manage.py createsuperuser                           # login for http://localhost:8000/admin/
 
 # 2) Old Express API (still serves the not-yet-ported routes; keeps using MongoDB)
 cd backend-express-legacy && npm install && npm run dev    # now on port 5001

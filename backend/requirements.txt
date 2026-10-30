@@ -17,3 +17,4 @@ requests>=2.32
 redis>=5.0   # only needed when REDIS_URL is set
 gunicorn>=23.0     # production web server (Render)
 whitenoise>=6.9    # serves admin CSS/JS in production
+openpyxl>=3.1   # Excel (.xlsx) import in the admin 'Import from file' button

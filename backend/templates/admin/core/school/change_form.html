@@ -5,6 +5,9 @@
 <div class="gg-formbar">
   <a class="gg-btn" href="{{ gg_list_url }}">&larr; All schools</a>
   <b class="gg-formbar-title">{% if add %}Add a new school{% else %}Editing: {{ original.name }}{% endif %}</b>
+  {% if add and can_import_schools %}
+  <span class="gg-formbar-right"><a class="gg-btn primary" href="{{ gg_import_url }}">&#11014; Import from file</a></span>
+  {% endif %}
   {% if not add %}
   <span class="gg-formbar-right">
     <a class="gg-btn" href="{{ gg_site_url }}/schools/{{ original.slug }}" target="_blank" rel="noopener">View on website &#8599;</a>

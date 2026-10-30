@@ -1,8 +1,234 @@
+// "use client";
+
+// /** Browser-side API client for auth + admin pages. Cookies are HttpOnly, so no token is ever kept in JS. */
+// const API_URL = (
+//   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
+// ).replace(/\/+$/, "");
+
+// export class ApiFail extends Error {
+//   constructor(
+//     public status: number,
+//     message: string,
+//     public details?: Record<string, string[]>,
+//   ) {
+//     super(message);
+//   }
+// }
+
+// export interface Page<T> {
+//   data: T[];
+//   meta: { total: number; page: number; pages: number; limit: number };
+// }
+// export interface AppUser {
+//   id: string;
+//   firstName: string;
+//   lastName: string;
+//   email: string;
+//   phone?: string;
+//   classApplying?: string;
+//   lastLoginAt?: string;
+//   role: "parent" | "school_owner" | "admin";
+//   status: "active" | "suspended" | "deleted";
+//   emailVerified: boolean;
+//   createdAt: string;
+// }
+// export interface Registration {
+//   id: string;
+//   schoolName: string;
+//   schoolType: string;
+//   schoolEmail: string;
+//   schoolPhone: string;
+//   ownerName: string;
+//   ownerEmail?: string;
+//   ownerPhone?: string;
+//   emailVerified?: boolean;
+//   phoneVerified?: boolean;
+//   consentAt?: string;
+//   city: string;
+//   state: string;
+//   locality?: string;
+//   status: "pending" | "info_requested" | "approved" | "rejected" | "suspended";
+//   verified: boolean;
+//   reviewNote?: string;
+//   createdAt: string;
+// }
+// export interface OwnerSchool {
+//   id: number;
+//   slug: string;
+//   name: string;
+//   branchName?: string;
+//   isMainCampus?: boolean;
+//   type: string;
+//   city: string;
+//   state: string;
+//   area?: string;
+//   classes: string;
+//   boards?: string[];
+//   address?: string;
+//   phone?: string;
+//   email?: string;
+//   website?: string;
+//   description?: string;
+//   feeMin?: number;
+//   feeMax?: number;
+//   status:
+//     | "draft"
+//     | "pending"
+//     | "info_requested"
+//     | "approved"
+//     | "rejected"
+//     | "suspended"
+//     | "archived";
+//   applicationFee?: number;
+//   highlights?: string[];
+//   languages?: string[];
+//   medium?: string;
+//   partner?: boolean;
+//   pinRecommended?: boolean;
+//   verified?: boolean;
+//   logo?: string;
+//   image?: string;
+//   gallery?: string[];
+//   reviewNote?: string;
+//   gender?: string;
+//   hostel?: boolean;
+//   admissionsOpen?: boolean;
+//   facilities?: string[];
+//   founded?: number;
+//   verification?: {
+//     level?: string;
+//     udiseCode?: string;
+//     emailVerifiedAt?: string;
+//     phoneVerifiedAt?: string;
+//   };
+// }
+// export interface Institution {
+//   name: string;
+//   trustName?: string;
+//   website?: string;
+//   description?: string;
+//   foundedYear?: number;
+// }
+// export interface PhotoRec {
+//   id: number;
+//   schoolId: number;
+//   url: string;
+//   role: "logo" | "cover" | "gallery";
+//   status: "pending" | "approved" | "rejected";
+//   caption?: string;
+//   reviewNote?: string;
+//   createdAt: string;
+//   school?: { name: string; branchName?: string; city: string } | null;
+// }
+// export const thumb = (url: string, w = 240) =>
+//   `${url}${url.includes("?") ? "&" : "?"}tr=w-${w}`;
+// export function fileToDataUrl(file: File): Promise<string> {
+//   return new Promise((res, rej) => {
+//     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+//       return rej(new Error("Choose a JPG, PNG or WebP image"));
+//     if (file.size > 4 * 1024 * 1024)
+//       return rej(new Error("Each photo must be 4 MB or smaller"));
+//     const r = new FileReader();
+//     r.onload = () => res(String(r.result));
+//     r.onerror = () => rej(new Error("Could not read the file"));
+//     r.readAsDataURL(file);
+//   });
+// }
+// export interface AdminSchool {
+//   id: number;
+//   slug: string;
+//   name: string;
+//   city: string;
+//   state: string;
+//   type: string;
+//   status:
+//     | "draft"
+//     | "pending"
+//     | "info_requested"
+//     | "approved"
+//     | "rejected"
+//     | "suspended"
+//     | "archived";
+//   verified: boolean;
+//   partner?: boolean;
+//   pinRecommended?: boolean;
+//   admissionsOpen?: boolean;
+//   image?: string;
+//   feeMin?: number;
+//   feeMax?: number;
+//   branchName?: string;
+// }
+// export interface Stats {
+//   users: number;
+//   schools: number;
+//   pendingRegistrations: number;
+//   approvedSchools: number;
+//   rejectedRegistrations: number;
+//   suspendedRegistrations: number;
+//   approvedRegistrations: number;
+//   pendingSubmissions?: number;
+//   pendingPhotos?: number;
+//   newEnquiries?: number;
+//   trend: { days: string[]; users: number[]; registrations: number[] };
+//   recentUsers: AppUser[];
+//   recentRegistrations: Registration[];
+// }
+
+// async function raw(
+//   path: string,
+//   method: string,
+//   body?: unknown,
+// ): Promise<Response> {
+//   return fetch(`${API_URL}${path}`, {
+//     method,
+//     credentials: "include",
+//     headers: {
+//       "X-Requested-With": "gurukul",
+//       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+//     },
+//     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+//   });
+// }
+
+// /** Calls the API. On a 401 it tries one silent refresh-token rotation, then repeats the call. */
+// export async function api<T = unknown>(
+//   path: string,
+//   method = "GET",
+//   body?: unknown,
+// ): Promise<T & { meta?: Page<unknown>["meta"] }> {
+//   let res = await raw(path, method, body);
+//   if (
+//     res.status === 401 &&
+//     ![
+//       "/auth/login",
+//       "/auth/register",
+//       "/auth/refresh",
+//       "/auth/logout",
+//     ].includes(path)
+//   ) {
+//     if ((await raw("/auth/refresh", "POST")).ok)
+//       res = await raw(path, method, body);
+//   }
+//   const json = (await res.json().catch(() => null)) as {
+//     message?: string;
+//     details?: Record<string, string[]>;
+//   } | null;
+//   if (!res.ok)
+//     throw new ApiFail(
+//       res.status,
+//       json?.message ?? `Request failed (${res.status})`,
+//       json?.details,
+//     );
+//   return json as T & { meta?: Page<unknown>["meta"] };
+// }
+
+// export const getList = <T>(path: string) => api<Page<T>>(path);
+
 "use client";
 
 /** Browser-side API client for auth + admin pages. Cookies are HttpOnly, so no token is ever kept in JS. */
 const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api"
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
 ).replace(/\/+$/, "");
 
 export class ApiFail extends Error {
@@ -184,9 +410,13 @@ async function raw(
     credentials: "include",
     headers: {
       "X-Requested-With": "gurukul",
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(body !== undefined && !(body instanceof FormData) ?
+        { "Content-Type": "application/json" }
+      : {}),
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(body !== undefined ?
+      { body: body instanceof FormData ? body : JSON.stringify(body) }
+    : {}),
   });
 }
 

@@ -220,6 +220,8 @@ class CreateSchool(Base):
     academicSession: Str(0, 40) | None = None
     languages: StrList(15) | None = None
     applicationFee: float | None = Field(default=None, ge=0)
+    # applicationFee: float | None = Field(default=None, ge=0)
+    feesNote: Str(0, 1000) | None = None
     email: Str(0, 120) | None = None
     website: Str(0, 250) | None = None
     phone: Str(0, 40) | None = None

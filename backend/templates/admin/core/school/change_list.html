@@ -1,7 +1,7 @@
 {% extends "admin/change_list.html" %}
 {% block content %}
 <div class="gg-formintro"><b>All schools.</b> On each row: <b>Edit</b> opens the whole profile (details, facilities, photos) &middot; <b>Hide</b> removes it from the website without deleting &middot; <b>Delete</b> removes it for good (asks first).
-Use <b>Add school</b> (top right) to create a new one, the search box and filters to find one.</div>
+Use <b>Add school</b> (top right) to create a new one{% if can_import_schools %}, or <a href="{{ gg_import_url }}" style="font-weight:700">Import from file</a> to add many at once (JSON / CSV / Excel / ZIP / photos){% endif %}, the search box and filters to find one.</div>
 <form id="ggPost" method="post" style="display:none">{% csrf_token %}</form>
 <script>document.addEventListener('click',function(e){var b=e.target.closest('[data-post]');if(!b)return;var f=document.getElementById('ggPost');f.action=b.getAttribute('data-post');f.submit();});</script>
 {{ block.super }}
