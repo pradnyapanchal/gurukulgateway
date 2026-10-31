@@ -1,0 +1,657 @@
+{
+  "Accord_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447502/schools/andhra-pradesh/Accord_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447509/schools/andhra-pradesh/Accord_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447503/schools/andhra-pradesh/Accord_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447504/schools/andhra-pradesh/Accord_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447505/schools/andhra-pradesh/Accord_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447506/schools/andhra-pradesh/Accord_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447507/schools/andhra-pradesh/Accord_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447507/schools/andhra-pradesh/Accord_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447508/schools/andhra-pradesh/Accord_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447509/schools/andhra-pradesh/Accord_School/gallery_08.jpg"
+    ]
+  },
+  "Akshara_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447510/schools/andhra-pradesh/Akshara_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447516/schools/andhra-pradesh/Akshara_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447511/schools/andhra-pradesh/Akshara_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447512/schools/andhra-pradesh/Akshara_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447512/schools/andhra-pradesh/Akshara_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447513/schools/andhra-pradesh/Akshara_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447514/schools/andhra-pradesh/Akshara_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447514/schools/andhra-pradesh/Akshara_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447515/schools/andhra-pradesh/Akshara_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447515/schools/andhra-pradesh/Akshara_School/gallery_08.jpg"
+    ]
+  },
+  "Akshara_Vidyalaya": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447517/schools/andhra-pradesh/Akshara_Vidyalaya/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447524/schools/andhra-pradesh/Akshara_Vidyalaya/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447518/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447518/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447519/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447520/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447520/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447522/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447522/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447523/schools/andhra-pradesh/Akshara_Vidyalaya/gallery_08.jpg"
+    ]
+  },
+  "Alluri_Sitaramaraju_Senior_Secondary_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447525/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447526/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447527/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447527/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447528/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447529/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447530/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447531/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447533/schools/andhra-pradesh/Alluri_Sitaramaraju_Senior_Secondary_School/gallery_08.jpg"
+    ]
+  },
+  "Ameya_World_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447534/schools/andhra-pradesh/Ameya_World_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447541/schools/andhra-pradesh/Ameya_World_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447534/schools/andhra-pradesh/Ameya_World_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447535/schools/andhra-pradesh/Ameya_World_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447536/schools/andhra-pradesh/Ameya_World_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447537/schools/andhra-pradesh/Ameya_World_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447538/schools/andhra-pradesh/Ameya_World_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447539/schools/andhra-pradesh/Ameya_World_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447540/schools/andhra-pradesh/Ameya_World_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447540/schools/andhra-pradesh/Ameya_World_School/gallery_08.jpg"
+    ]
+  },
+  "Bharatiya_Vidya_Bhavans_International_Residential_Public_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447542/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447547/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447542/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447543/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447544/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447544/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447545/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447546/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447546/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447547/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_International_Residential_Public_School/gallery_08.jpg"
+    ]
+  },
+  "Bharatiya_Vidya_Bhavans_Residential_Public_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447549/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447556/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447550/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447551/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447551/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447552/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447553/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447554/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447554/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447555/schools/andhra-pradesh/Bharatiya_Vidya_Bhavans_Residential_Public_School/gallery_08.jpg"
+    ]
+  },
+  "Bhashyam_Educational_Institutions": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447557/schools/andhra-pradesh/Bhashyam_Educational_Institutions/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447563/schools/andhra-pradesh/Bhashyam_Educational_Institutions/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447557/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447558/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447559/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447560/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447560/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447561/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447561/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447562/schools/andhra-pradesh/Bhashyam_Educational_Institutions/gallery_08.jpg"
+    ]
+  },
+  "Candor_National_Public_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447563/schools/andhra-pradesh/Candor_National_Public_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447569/schools/andhra-pradesh/Candor_National_Public_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447564/schools/andhra-pradesh/Candor_National_Public_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447565/schools/andhra-pradesh/Candor_National_Public_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447565/schools/andhra-pradesh/Candor_National_Public_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447566/schools/andhra-pradesh/Candor_National_Public_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447567/schools/andhra-pradesh/Candor_National_Public_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447567/schools/andhra-pradesh/Candor_National_Public_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447568/schools/andhra-pradesh/Candor_National_Public_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447569/schools/andhra-pradesh/Candor_National_Public_School/gallery_08.jpg"
+    ]
+  },
+  "Carmel_English_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447570/schools/andhra-pradesh/Carmel_English_School/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447571/schools/andhra-pradesh/Carmel_English_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447571/schools/andhra-pradesh/Carmel_English_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447572/schools/andhra-pradesh/Carmel_English_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447573/schools/andhra-pradesh/Carmel_English_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447573/schools/andhra-pradesh/Carmel_English_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447574/schools/andhra-pradesh/Carmel_English_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447575/schools/andhra-pradesh/Carmel_English_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447575/schools/andhra-pradesh/Carmel_English_School/gallery_08.jpg"
+    ]
+  },
+  "Delhi_Public_School_(DPS)": {
+    "cover": "",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447576/schools/andhra-pradesh/Delhi_Public_School__DPS_/logo.png",
+    "gallery": []
+  },
+  "Delhi_Public_School_7ac8da": {
+    "cover": "",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447577/schools/andhra-pradesh/Delhi_Public_School_7ac8da/logo.png",
+    "gallery": []
+  },
+  "Dr._KKR's_Happy_Valley_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447578/schools/andhra-pradesh/Dr__KKR_s_Happy_Valley_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447578/schools/andhra-pradesh/Dr__KKR_s_Happy_Valley_School/logo.png",
+    "gallery": []
+  },
+  "Edify_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447579/schools/andhra-pradesh/Edify_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447586/schools/andhra-pradesh/Edify_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447580/schools/andhra-pradesh/Edify_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447580/schools/andhra-pradesh/Edify_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447581/schools/andhra-pradesh/Edify_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447582/schools/andhra-pradesh/Edify_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447583/schools/andhra-pradesh/Edify_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447583/schools/andhra-pradesh/Edify_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447584/schools/andhra-pradesh/Edify_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447585/schools/andhra-pradesh/Edify_School/gallery_08.jpg"
+    ]
+  },
+  "Ithaka_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447587/schools/andhra-pradesh/Ithaka_International_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447590/schools/andhra-pradesh/Ithaka_International_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447588/schools/andhra-pradesh/Ithaka_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447588/schools/andhra-pradesh/Ithaka_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447589/schools/andhra-pradesh/Ithaka_International_School/gallery_03.jpg"
+    ]
+  },
+  "J_Sikile_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447591/schools/andhra-pradesh/J_Sikile_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447597/schools/andhra-pradesh/J_Sikile_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447591/schools/andhra-pradesh/J_Sikile_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447592/schools/andhra-pradesh/J_Sikile_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447593/schools/andhra-pradesh/J_Sikile_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447593/schools/andhra-pradesh/J_Sikile_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447594/schools/andhra-pradesh/J_Sikile_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447595/schools/andhra-pradesh/J_Sikile_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447595/schools/andhra-pradesh/J_Sikile_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447596/schools/andhra-pradesh/J_Sikile_School/gallery_08.jpg"
+    ]
+  },
+  "K.C.P._Siddhartha_Adarsh_Residential_Public_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447598/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447604/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447598/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447599/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447600/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447601/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447601/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447602/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447603/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447603/schools/andhra-pradesh/K_C_P__Siddhartha_Adarsh_Residential_Public_School/gallery_08.jpg"
+    ]
+  },
+  "Little_Angels_High_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447605/schools/andhra-pradesh/Little_Angels_High_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447610/schools/andhra-pradesh/Little_Angels_High_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447605/schools/andhra-pradesh/Little_Angels_High_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447606/schools/andhra-pradesh/Little_Angels_High_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447606/schools/andhra-pradesh/Little_Angels_High_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447607/schools/andhra-pradesh/Little_Angels_High_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447608/schools/andhra-pradesh/Little_Angels_High_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447608/schools/andhra-pradesh/Little_Angels_High_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447609/schools/andhra-pradesh/Little_Angels_High_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447610/schools/andhra-pradesh/Little_Angels_High_School/gallery_08.jpg"
+    ]
+  },
+  "Loyola_Public_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447611/schools/andhra-pradesh/Loyola_Public_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447618/schools/andhra-pradesh/Loyola_Public_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447611/schools/andhra-pradesh/Loyola_Public_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447613/schools/andhra-pradesh/Loyola_Public_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447613/schools/andhra-pradesh/Loyola_Public_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447614/schools/andhra-pradesh/Loyola_Public_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447615/schools/andhra-pradesh/Loyola_Public_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447616/schools/andhra-pradesh/Loyola_Public_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447616/schools/andhra-pradesh/Loyola_Public_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447617/schools/andhra-pradesh/Loyola_Public_School/gallery_08.jpg"
+    ]
+  },
+  "Monte_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447618/schools/andhra-pradesh/Monte_International_School/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447619/schools/andhra-pradesh/Monte_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447620/schools/andhra-pradesh/Monte_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447621/schools/andhra-pradesh/Monte_International_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447622/schools/andhra-pradesh/Monte_International_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447622/schools/andhra-pradesh/Monte_International_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447623/schools/andhra-pradesh/Monte_International_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447623/schools/andhra-pradesh/Monte_International_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447624/schools/andhra-pradesh/Monte_International_School/gallery_08.jpg"
+    ]
+  },
+  "Montessori_Elite_EM_School": {
+    "cover": "",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447625/schools/andhra-pradesh/Montessori_Elite_EM_School/logo.png",
+    "gallery": []
+  },
+  "Montessori_Indus_E.M_High_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447625/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447633/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447626/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447627/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447628/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447628/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447630/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447630/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447631/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447632/schools/andhra-pradesh/Montessori_Indus_E_M_High_School/gallery_08.jpg"
+    ]
+  },
+  "Next_Gen_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447634/schools/andhra-pradesh/Next_Gen_International_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447638/schools/andhra-pradesh/Next_Gen_International_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447634/schools/andhra-pradesh/Next_Gen_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447635/schools/andhra-pradesh/Next_Gen_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447636/schools/andhra-pradesh/Next_Gen_International_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447636/schools/andhra-pradesh/Next_Gen_International_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447637/schools/andhra-pradesh/Next_Gen_International_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447638/schools/andhra-pradesh/Next_Gen_International_School/gallery_06.jpg"
+    ]
+  },
+  "Oakridge_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447639/schools/andhra-pradesh/Oakridge_International_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447645/schools/andhra-pradesh/Oakridge_International_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447640/schools/andhra-pradesh/Oakridge_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447640/schools/andhra-pradesh/Oakridge_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447641/schools/andhra-pradesh/Oakridge_International_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447641/schools/andhra-pradesh/Oakridge_International_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447642/schools/andhra-pradesh/Oakridge_International_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447643/schools/andhra-pradesh/Oakridge_International_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447644/schools/andhra-pradesh/Oakridge_International_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447645/schools/andhra-pradesh/Oakridge_International_School/gallery_08.jpg"
+    ]
+  },
+  "Oxford_IIT_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447646/schools/andhra-pradesh/Oxford_IIT_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447651/schools/andhra-pradesh/Oxford_IIT_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447647/schools/andhra-pradesh/Oxford_IIT_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447648/schools/andhra-pradesh/Oxford_IIT_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447648/schools/andhra-pradesh/Oxford_IIT_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447649/schools/andhra-pradesh/Oxford_IIT_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447650/schools/andhra-pradesh/Oxford_IIT_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447650/schools/andhra-pradesh/Oxford_IIT_School/gallery_06.jpg"
+    ]
+  },
+  "P_E_S_Public_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447651/schools/andhra-pradesh/P_E_S_Public_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447657/schools/andhra-pradesh/P_E_S_Public_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447652/schools/andhra-pradesh/P_E_S_Public_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447653/schools/andhra-pradesh/P_E_S_Public_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447653/schools/andhra-pradesh/P_E_S_Public_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447654/schools/andhra-pradesh/P_E_S_Public_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447655/schools/andhra-pradesh/P_E_S_Public_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447655/schools/andhra-pradesh/P_E_S_Public_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447656/schools/andhra-pradesh/P_E_S_Public_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447657/schools/andhra-pradesh/P_E_S_Public_School/gallery_08.jpg"
+    ]
+  },
+  "Paparao_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447658/schools/andhra-pradesh/Paparao_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447665/schools/andhra-pradesh/Paparao_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447659/schools/andhra-pradesh/Paparao_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447659/schools/andhra-pradesh/Paparao_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447661/schools/andhra-pradesh/Paparao_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447661/schools/andhra-pradesh/Paparao_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447662/schools/andhra-pradesh/Paparao_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447663/schools/andhra-pradesh/Paparao_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447663/schools/andhra-pradesh/Paparao_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447664/schools/andhra-pradesh/Paparao_School/gallery_08.jpg"
+    ]
+  },
+  "Paramahansa_Yogananda_Vidyalaya": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447665/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447671/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447666/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447666/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447667/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447668/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447668/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447669/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447670/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447670/schools/andhra-pradesh/Paramahansa_Yogananda_Vidyalaya/gallery_08.jpg"
+    ]
+  },
+  "Paramjyoti_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447672/schools/andhra-pradesh/Paramjyoti_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447683/schools/andhra-pradesh/Paramjyoti_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447673/schools/andhra-pradesh/Paramjyoti_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447674/schools/andhra-pradesh/Paramjyoti_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447675/schools/andhra-pradesh/Paramjyoti_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447677/schools/andhra-pradesh/Paramjyoti_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447678/schools/andhra-pradesh/Paramjyoti_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447680/schools/andhra-pradesh/Paramjyoti_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447681/schools/andhra-pradesh/Paramjyoti_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447682/schools/andhra-pradesh/Paramjyoti_School/gallery_08.jpg"
+    ]
+  },
+  "Rishi_Valley_School": {
+    "cover": "",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447684/schools/andhra-pradesh/Rishi_Valley_School/logo.png",
+    "gallery": []
+  },
+  "Sainik_School,_Kalikiri": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447685/schools/andhra-pradesh/Sainik_School__Kalikiri/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447693/schools/andhra-pradesh/Sainik_School__Kalikiri/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447686/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447687/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447688/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447689/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447690/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447691/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447692/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447693/schools/andhra-pradesh/Sainik_School__Kalikiri/gallery_08.jpg"
+    ]
+  },
+  "Sainik_School,_Korukonda": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447694/schools/andhra-pradesh/Sainik_School__Korukonda/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447704/schools/andhra-pradesh/Sainik_School__Korukonda/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447695/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447696/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447697/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447699/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447699/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447700/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447702/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447703/schools/andhra-pradesh/Sainik_School__Korukonda/gallery_08.jpg"
+    ]
+  },
+  "Sanskruthi_Global_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447705/schools/andhra-pradesh/Sanskruthi_Global_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447714/schools/andhra-pradesh/Sanskruthi_Global_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447706/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447708/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447709/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447710/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447711/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447711/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447713/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447713/schools/andhra-pradesh/Sanskruthi_Global_School/gallery_08.jpg"
+    ]
+  },
+  "Shree_Swaminarayan_Gurukul_International_School_14bf60": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447714/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447715/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447716/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447717/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447718/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447718/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447719/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447720/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447721/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_14bf60/gallery_08.jpg"
+    ]
+  },
+  "Shree_Swaminarayan_Gurukul_International_School_e9e699": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447721/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447722/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447723/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447724/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447724/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447725/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447726/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447726/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447727/schools/andhra-pradesh/Shree_Swaminarayan_Gurukul_International_School_e9e699/gallery_08.jpg"
+    ]
+  },
+  "Simhapuri_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447728/schools/andhra-pradesh/Simhapuri_International_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447734/schools/andhra-pradesh/Simhapuri_International_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447728/schools/andhra-pradesh/Simhapuri_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447729/schools/andhra-pradesh/Simhapuri_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447729/schools/andhra-pradesh/Simhapuri_International_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447730/schools/andhra-pradesh/Simhapuri_International_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447731/schools/andhra-pradesh/Simhapuri_International_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447731/schools/andhra-pradesh/Simhapuri_International_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447732/schools/andhra-pradesh/Simhapuri_International_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447733/schools/andhra-pradesh/Simhapuri_International_School/gallery_08.jpg"
+    ]
+  },
+  "Sree_Vidya_Peeth_f6d508": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447734/schools/andhra-pradesh/Sree_Vidya_Peeth_f6d508/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447739/schools/andhra-pradesh/Sree_Vidya_Peeth_f6d508/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447735/schools/andhra-pradesh/Sree_Vidya_Peeth_f6d508/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447736/schools/andhra-pradesh/Sree_Vidya_Peeth_f6d508/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447737/schools/andhra-pradesh/Sree_Vidya_Peeth_f6d508/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447737/schools/andhra-pradesh/Sree_Vidya_Peeth_f6d508/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447738/schools/andhra-pradesh/Sree_Vidya_Peeth_f6d508/gallery_05.jpg"
+    ]
+  },
+  "Sree_Vidyanikethan_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447740/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447748/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447742/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447742/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447744/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447744/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447745/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447746/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447746/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447747/schools/andhra-pradesh/Sree_Vidyanikethan_International_School/gallery_08.jpg"
+    ]
+  },
+  "Sri_Prakash_Synergy_School_1d55ad": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447748/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447749/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447750/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447751/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447751/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447752/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447753/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447753/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447754/schools/andhra-pradesh/Sri_Prakash_Synergy_School_1d55ad/gallery_08.jpg"
+    ]
+  },
+  "Sri_Prakash_Synergy_School_2b69c0": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447755/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447755/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447756/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447757/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447757/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447758/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447759/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447759/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447760/schools/andhra-pradesh/Sri_Prakash_Synergy_School_2b69c0/gallery_08.jpg"
+    ]
+  },
+  "Sri_Prakash_Synergy_School_7133b7": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447761/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447761/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447762/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447763/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447763/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447764/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447765/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447765/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447766/schools/andhra-pradesh/Sri_Prakash_Synergy_School_7133b7/gallery_08.jpg"
+    ]
+  },
+  "Sri_Rama_Rural_Academy": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447768/schools/andhra-pradesh/Sri_Rama_Rural_Academy/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447775/schools/andhra-pradesh/Sri_Rama_Rural_Academy/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447768/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447769/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447770/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447771/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447772/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447772/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447773/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447774/schools/andhra-pradesh/Sri_Rama_Rural_Academy/gallery_08.jpg"
+    ]
+  },
+  "Sri_Satya_Sai_Gurukulam_English_Medium_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447775/schools/andhra-pradesh/Sri_Satya_Sai_Gurukulam_English_Medium_School/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447776/schools/andhra-pradesh/Sri_Satya_Sai_Gurukulam_English_Medium_School/gallery_01.jpg"
+    ]
+  },
+  "Sri_Viswasanthi_Educational_Institutions": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447777/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447784/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447777/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447778/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447779/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447779/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447780/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447781/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447782/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447783/schools/andhra-pradesh/Sri_Viswasanthi_Educational_Institutions/gallery_08.jpg"
+    ]
+  },
+  "St._Aloysius_High_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447784/schools/andhra-pradesh/St__Aloysius_High_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447790/schools/andhra-pradesh/St__Aloysius_High_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447785/schools/andhra-pradesh/St__Aloysius_High_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447785/schools/andhra-pradesh/St__Aloysius_High_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447786/schools/andhra-pradesh/St__Aloysius_High_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447787/schools/andhra-pradesh/St__Aloysius_High_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447787/schools/andhra-pradesh/St__Aloysius_High_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447788/schools/andhra-pradesh/St__Aloysius_High_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447789/schools/andhra-pradesh/St__Aloysius_High_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447789/schools/andhra-pradesh/St__Aloysius_High_School/gallery_08.jpg"
+    ]
+  },
+  "The_Peepal_Grove_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447792/schools/andhra-pradesh/The_Peepal_Grove_School/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447792/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447793/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447795/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447796/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447797/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447798/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447799/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447800/schools/andhra-pradesh/The_Peepal_Grove_School/gallery_08.jpg"
+    ]
+  },
+  "Veritas_Sainik_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447801/schools/andhra-pradesh/Veritas_Sainik_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447807/schools/andhra-pradesh/Veritas_Sainik_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447801/schools/andhra-pradesh/Veritas_Sainik_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447802/schools/andhra-pradesh/Veritas_Sainik_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447803/schools/andhra-pradesh/Veritas_Sainik_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447804/schools/andhra-pradesh/Veritas_Sainik_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447804/schools/andhra-pradesh/Veritas_Sainik_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447805/schools/andhra-pradesh/Veritas_Sainik_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447806/schools/andhra-pradesh/Veritas_Sainik_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447807/schools/andhra-pradesh/Veritas_Sainik_School/gallery_08.jpg"
+    ]
+  },
+  "Vignan's_World_One_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447808/schools/andhra-pradesh/Vignan_s_World_One_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447814/schools/andhra-pradesh/Vignan_s_World_One_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447809/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447809/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447810/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447811/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447811/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447812/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447813/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447813/schools/andhra-pradesh/Vignan_s_World_One_School/gallery_08.jpg"
+    ]
+  },
+  "Vijayam_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447814/schools/andhra-pradesh/Vijayam_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447815/schools/andhra-pradesh/Vijayam_School/logo.png",
+    "gallery": []
+  },
+  "Viswabharathi_Wisewoods_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447816/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447824/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447817/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447817/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447818/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447819/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447821/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447821/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447822/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447823/schools/andhra-pradesh/Viswabharathi_Wisewoods_International_School/gallery_08.jpg"
+    ]
+  },
+  "Viswabharati_English_Medium_High_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447825/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/cover.jpg",
+    "logo": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447832/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/logo.png",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447825/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447827/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447827/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447828/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447829/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447830/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447830/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447831/schools/andhra-pradesh/Viswabharati_English_Medium_High_School/gallery_08.jpg"
+    ]
+  },
+  "Viswam_International_School": {
+    "cover": "https://res.cloudinary.com/zvyadfox/image/upload/v1793447832/schools/andhra-pradesh/Viswam_International_School/cover.jpg",
+    "logo": "",
+    "gallery": [
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447833/schools/andhra-pradesh/Viswam_International_School/gallery_01.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447834/schools/andhra-pradesh/Viswam_International_School/gallery_02.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447835/schools/andhra-pradesh/Viswam_International_School/gallery_03.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447836/schools/andhra-pradesh/Viswam_International_School/gallery_04.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447836/schools/andhra-pradesh/Viswam_International_School/gallery_05.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447837/schools/andhra-pradesh/Viswam_International_School/gallery_06.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447838/schools/andhra-pradesh/Viswam_International_School/gallery_07.jpg",
+      "https://res.cloudinary.com/zvyadfox/image/upload/v1793447839/schools/andhra-pradesh/Viswam_International_School/gallery_08.jpg"
+    ]
+  }
+}
