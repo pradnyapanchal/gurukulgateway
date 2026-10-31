@@ -18,14 +18,15 @@ SCOPE_KEYS = ('state', 'city', 'board', 'type', 'gender')
 _EMPTY_Q = {'q': None, 'city': None, 'state': None, 'type': None, 'board': None, 'gender': None,
             'admissionsOpen': None, 'hostel': None, 'minFee': None, 'maxFee': None}
 
-INDIA_STATES = [
-    'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
-    'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha',
-    'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-    'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir',
-    'Ladakh', 'Lakshadweep', 'Puducherry',
-]
+# INDIA_STATES = [
+#     'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
+#     'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha',
+#     'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+#     'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir',
+#     'Ladakh', 'Lakshadweep', 'Puducherry',
+# ]
 
+from .states import INDIA_STATES, normalize_state  # noqa: E402
 
 # ----------------------------------------------------------------------------- master data
 def _db_values(column: str) -> list[str]:
@@ -44,12 +45,11 @@ def _merge(master: list[str], db: list[str]) -> list[str]:
     seen = {m.lower() for m in master}
     return list(master) + [d for d in db if d.lower() not in seen and not seen.add(d.lower())]
 
-
 def options() -> dict[str, list[str]]:
     return {'state': _merge(INDIA_STATES, _db_values('state')), 'city': _merge(MASTER_CITIES, _db_values('city')),
             'board': _merge(MASTER_BOARDS, _db_boards()), 'type': list(SCHOOL_TYPES), 'gender': list(GENDERS)}
-
-
+    
+    
 def _canon(value: str, opts: list[str]) -> str | None:
     v = value.strip().lower()
     return next((o for o in opts if o.lower() == v), None)
@@ -181,7 +181,10 @@ def seo_scopes_view(request):
         norm = lambda kind, v: names[kind].get((v or '').lower(), v)  # noqa: E731
         c: Counter = Counter()
         for st, city, typ, boards in published().values_list('state', 'city', 'type', 'boards'):
-            st, city = norm('state', st), norm('city', city)
+            st = normalize_state(st)
+            if not st:
+                continue  # unknown or messy state: keep it out of the sitemap
+            city = norm('city', city)
             c[(('state', st),)] += 1
             c[(('state', st), ('city', city))] += 1
             c[(('type', typ),)] += 1
