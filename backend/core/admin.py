@@ -5269,7 +5269,7 @@ class SeoVersionAdmin(Base):
 
     def has_delete_permission(self, request, obj=None):
         return False
-
+    
 
 @admin.register(m.SlugRedirect)
 class SlugRedirectAdmin(Base):
