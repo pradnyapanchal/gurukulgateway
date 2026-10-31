@@ -682,7 +682,15 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 # --- DEPLOY FIX 1 END ---
-
+LOGGING = {
+       "version": 1,
+       "disable_existing_loggers": False,
+       "handlers": {"console": {"class": "logging.StreamHandler"}},
+       "loggers": {
+           "django.request": {"handlers": ["console"], "level": "ERROR"},
+           "core.errors": {"handlers": ["console"], "level": "ERROR"},
+       },
+   }
 
 def _database() -> dict:
     url = env('DATABASE_URL')
