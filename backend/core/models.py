@@ -8898,6 +8898,7 @@ class School(TimestampedModel):
     student_count = models.IntegerField(null=True, blank=True)
     teacher_count = models.IntegerField(null=True, blank=True)
     about = models.TextField(default='', blank=True, help_text='Long "About us" text shown on the profile')
+    fees_note = models.TextField(default='', blank=True, help_text='Note under the Fee Structure table. Leave empty to show the standard "approximate fees" message. {session} is replaced by the selected session.')
 
     mongo_extra = models.JSONField(default=dict, blank=True)
 

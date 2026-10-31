@@ -428,9 +428,6 @@ def auth_logout(request):
 def not_found(request, exception=None):
     return fail(404, f'Route not found: {request.method} {request.get_full_path()}')
 
-import logging, sys
-logger = logging.getLogger("core.errors")
 
 def server_error(request):
-    logger.error("Unhandled error on %s %s", request.method, request.get_full_path(), exc_info=sys.exc_info())
-    return fail(500, "Internal server error")
+    return fail(500, 'Internal server error')
