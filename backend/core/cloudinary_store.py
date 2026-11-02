@@ -128,3 +128,6 @@ def delete(public_id: str | None) -> None:
     except Exception as e:  # noqa: BLE001
         print("Cloudinary delete failed:", e)
 
+
+
+
