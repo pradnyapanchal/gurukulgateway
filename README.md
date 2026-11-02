@@ -70,3 +70,11 @@ My sandbox has no PyPI/npm/PostgreSQL access, so Django, the migration and the N
 ## Known gaps vs. the spec (03-owner-panel)
 Not built: Redis cache / `revalidateTag`, 30-day soft-delete purge, 2FA, enquiry creation form on the profile page (the API exists), owner approval flow for custom facilities, map picker, branch-manager accounts.
 >>>>>>> 628bf49 (deploy)
+
+
+
+
+<!-- 
+$env:DATABASE_URL="postgresql://gurukul:EZFXhIJwQNIPtzvYWPljkte83fBTDr8W@dpg-dbd4duavcj2c73er6v90-a.oregon-postgres.render.com/gurukulgateway_9d6y
+"
+$env:PGSSLMODE="require" -->

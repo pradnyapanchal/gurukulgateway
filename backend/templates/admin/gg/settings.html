@@ -1,18 +1,3 @@
-{% comment %} {% extends "admin/base_site.html" %}
-{% load static %}
-{% block extrahead %}<link rel="stylesheet" href="{% static 'gg/panel.css' %}">{% endblock %}
-{% block content %}
-<div class="gg-panel">
-<form method="post" class="max-w-xl">{% csrf_token %}{% for r in rows %}<label class="block mb-3"><b>{{ r.key }}</b><br><small>{{ r.note }}</small><input name="{{ r.key }}" value="{{ r.value }}" class="border rounded px-3 py-2 w-full"></label>{% endfor %}
-<button class="px-4 py-2 rounded bg-slate-900 text-white">Save settings</button></form>
-</div>
-{% endblock %} {% endcomment %}
-
-
-
-
-
-
 {% extends "admin/base_site.html" %}
 {% load static %}
 {% block extrahead %}<link rel="stylesheet" href="{% static 'gg/panel.css' %}">{% endblock %}
