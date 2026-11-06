@@ -3258,7 +3258,8 @@ def _save_draft(d: dict, status: str, existing: School | None, request) -> tuple
 
     # class fees: add classes the school does not have yet
     have = {(f.class_name.lower(), f.session): f for f in s.class_fees.all()}
-    n = s.class_fees.count()
+    n = len(have)
+    new_fees = []
     for f in d['classFees']:
         old = have.get((f['className'].lower(), f['session']))
         if old is not None:
@@ -3267,26 +3268,32 @@ def _save_draft(d: dict, status: str, existing: School | None, request) -> tuple
                 old.one_time_fee, old.first_year_total = f['oneTimeFee'], f['firstYearTotal']
                 old.save()
             continue
-        ClassFee.objects.create(school=s, class_name=f['className'], session=f['session'], annual_fee=f['annualFee'], monthly_fee=f['monthlyFee'],
-                                one_time_fee=f['oneTimeFee'], first_year_total=f['firstYearTotal'], apply_by=f['applyBy'], min_age=f['minAge'],
-                                admissions_open=True, sort_order=n)
+        new_fees.append(ClassFee(school=s, class_name=f['className'], session=f['session'], annual_fee=f['annualFee'], monthly_fee=f['monthlyFee'],
+                                 one_time_fee=f['oneTimeFee'], first_year_total=f['firstYearTotal'], apply_by=f['applyBy'], min_age=f['minAge'],
+                                 admissions_open=True, sort_order=n))
         n += 1
+    if new_fees:
+        ClassFee.objects.bulk_create(new_fees)  # one query instead of one per class
 
     # facilities
     names = d.get('facilities', [])
     if names:
-        for n_, (g, name) in enumerate(_facility_rows(names)):
-            if not Facility.objects.filter(school=s, group=g, name=name).exists():
+        rows_f = _facility_rows(names)
+        have_f = set(Facility.objects.filter(school=s).values_list('group', 'name'))
+        for n_, (g, name) in enumerate(rows_f):
+            if (g, name) not in have_f:
                 Facility.objects.create(school=s, group=g, name=name, available=True, sort_order=n_)
-        s.facilities = sorted({*s.facilities, *[nm for _, nm in _facility_rows(names)]})
+        s.facilities = sorted({*s.facilities, *[nm for _, nm in rows_f]})
         s.save()
 
     # photos from links (kept as links - nothing is downloaded) and uploaded files
     gal = Photo.objects.filter(school=s, role='gallery').exclude(status='rejected').count()
+    have_urls = set(Photo.objects.filter(school=s).values_list('url', flat=True))
     for im in d['images']:
         url, role = im['url'], im['role']
-        if Photo.objects.filter(school=s, url=url).exists():
+        if url in have_urls:
             continue
+        have_urls.add(url)
         if role == 'gallery':
             if gal >= MAX_GALLERY:
                 continue
@@ -3327,13 +3334,14 @@ def run_import(request) -> tuple[list[dict], list[str]]:
     if not drafts:
         raise ApiError(422, 'No school data or school photos were found in these files.')
     skipped = drafts[0].pop('_skipped', [])
-    existing = [_find_existing(d) for d in drafts]
     if (request.POST.get('mode') or 'preview') != 'commit':
+        existing = [_find_existing(d) for d in drafts]
         return [_summary(i, d, existing[i]) for i, d in enumerate(drafts)], skipped
     try:
         pick = json.loads(request.POST.get('select') or '[]')
     except ValueError:
         pick = []
+    existing = {i: _find_existing(d) for i, d in enumerate(drafts) if not pick or i in pick}  # only the batch being saved
     status = request.POST.get('status') if request.POST.get('status') in ('draft', 'approved', 'pending') else 'draft'
     results = []
     for i, d in enumerate(drafts):

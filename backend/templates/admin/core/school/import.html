@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load i18n admin_urls %}
+{% load i18n admin_urls static %}
 
 {% block breadcrumbs %}
 <div class="breadcrumbs">
@@ -45,6 +45,24 @@
       <button type="submit" class="default" id="imp-preview">Preview</button>
       <span class="imp-small">Max 60 MB in total.</span>
     </div>
+    <div class="imp-row">
+      <label><input type="checkbox" name="wm" value="1"> <b>Add watermark</b> to the photo files I upload (the original is kept)</label>
+      <label>Text <input type="text" name="wm_text" value="{{ wm_defaults.text }}" maxlength="40" size="16"></label>
+      <div style="width:100%">Style:
+        {% for v, l in wm_positions %}
+        <label style="display:inline-block;margin:6px 10px 0 0;text-align:center;cursor:pointer;width:150px;vertical-align:top">
+          <img src="{% static 'gg/wm/'|add:v|add:'.jpg' %}" alt="" style="width:150px;border-radius:8px;border:2px solid #d6dbe6;display:block">
+          <input type="radio" name="wm_position" value="{{ v }}"{% if v == wm_defaults.position %} checked{% endif %}> <b>{{ l }}</b>
+        </label>
+        {% endfor %}
+      </div>
+      <label>Opacity % <input type="number" name="wm_opacity" value="{{ wm_defaults.opacity }}" min="5" max="100" style="width:64px"></label>
+      <label>Size % <input type="number" name="wm_size" value="{{ wm_defaults.size }}" min="10" max="100" style="width:64px"></label>
+      <label>Colour
+        <select name="wm_color"><option value="white">White</option><option value="black">Black</option></select>
+      </label>
+      <span class="imp-small">Photos added by link (URL) are not downloaded, so they are not stamped; use <b>Schools &rarr; action &rarr; Add watermark to ALL photos</b> for those.</span>
+    </div>
   </form>
 
   <div id="imp-msg" class="imp-msg" hidden></div>
@@ -86,7 +104,7 @@
     var fd = new FormData(form);
     Object.keys(extra).forEach(function (k) { fd.set(k, extra[k]); });
     return fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function (r) { return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = { success: false, message: (r.redirected && /login/.test(r.url)) ? 'Your admin session has expired. Reload this page, sign in again, then retry.' : 'Server error (' + r.status + ').' }; } return j; }); });
+      .then(function (r) { return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = { success: false, message: 'Server error (' + r.status + ').' }; } return j; }); });
   }
 
   function money(a, b) { return a == null ? '' : (b && b !== a ? a + ' - ' + b : String(a)); }
@@ -145,23 +163,27 @@
   commitBtn.addEventListener('click', function () {
     var pick = [].slice.call(tbody.querySelectorAll('input[type=checkbox]:checked')).map(function (c) { return +c.dataset.index; });
     if (!pick.length) { show('Tick at least one school.', 'imp-err'); return; }
-    commitBtn.disabled = true;
-    // Import a few schools per request (each school can carry several photos), so one request never runs long enough to time out.
-    var BATCH = 3, status = document.getElementById('imp-status').value, done = [], skipped = [], pos = 0;
+    // The server stops any request that runs longer than ~60 s, so the schools are sent in small batches (a few at a time).
+    var BATCH = 5, status = document.getElementById('imp-status').value, done = [], skippedAll = [], i = 0, tries = 0;
+    commitBtn.disabled = true; previewBtn.disabled = true;
+    function finish() { commitBtn.disabled = false; previewBtn.disabled = false; }
+    function stop(text) {
+      finish();
+      if (done.length) renderDone(done, skippedAll);
+      show(text + ' ' + done.length + ' of ' + pick.length + ' school(s) were saved. Press "Import selected" again to continue: schools that are already saved are not duplicated.', 'imp-err');
+      commitBtn.hidden = false;
+    }
     function next() {
-      if (pos >= pick.length) { commitBtn.disabled = false; renderDone(done, skipped); return; }
-      var chunk = pick.slice(pos, pos + BATCH);
-      show('Importing schools ' + (pos + 1) + '-' + (pos + chunk.length) + ' of ' + pick.length + '... please keep this page open.', 'imp-warn');
+      if (i >= pick.length) { finish(); renderDone(done, skippedAll); return; }
+      var chunk = pick.slice(i, i + BATCH);
+      show('Importing schools ' + (i + 1) + '-' + (i + chunk.length) + ' of ' + pick.length + '... keep this tab open.', 'imp-warn');
       post({ mode: 'commit', select: JSON.stringify(chunk), status: status }).then(function (j) {
-        if (!j.success) {
-          commitBtn.disabled = false;
-          show((j.message || 'Import failed.') + ' (' + done.length + ' of ' + pick.length + ' schools were saved before this.)', 'imp-err');
-          if (done.length) renderDone(done, skipped);
-          return;
-        }
-        done = done.concat(j.data); skipped = skipped.concat(j.skipped || []);
-        pos += BATCH; next();
-      }).catch(function () { commitBtn.disabled = false; show('Network error. ' + done.length + ' of ' + pick.length + ' schools were saved.', 'imp-err'); });
+        if (!j.success) { stop(j.message || 'Import failed.'); return; }
+        done = done.concat(j.data); skippedAll = j.skipped || skippedAll; i += BATCH; tries = 0; next();
+      }).catch(function () {
+        if (++tries < 3) { show('Connection hiccup, retrying (' + tries + ')...', 'imp-warn'); setTimeout(next, 2000); return; }
+        stop('Network error.');
+      });
     }
     next();
   });
