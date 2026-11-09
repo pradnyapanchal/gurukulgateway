@@ -108,6 +108,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export const metadata: Metadata = {
   title: "GurukulGateway: Better Schools",
   description: "Discover, compare, and choose the right school for your child.",
+  icons: {
+    icon: "/g.png",
+  },
 };
 
 export default async function RootLayout({
