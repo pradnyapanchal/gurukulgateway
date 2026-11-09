@@ -266,12 +266,36 @@ PROXY_HOPS = max(1, int(env('PROXY_HOPS', '1')))
 # Super-admin cookie. The browser only talks to the Next.js address (Next forwards /api), so Lax is correct and safest.
 SA_COOKIE_SAMESITE = env('SA_COOKIE_SAMESITE', 'Lax')
 
+# INSTALLED_APPS = [
+#     'django.contrib.contenttypes',
+#     'django.contrib.auth',
+#     'django.contrib.postgres',
+#     'core',
+# ]
+
+
+
+
 INSTALLED_APPS = [
-    'django.contrib.contenttypes',
+    'django.contrib.admin',
     'django.contrib.auth',
-    'django.contrib.postgres',
-    'core',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+
+    # Your existing applications
 ]
+
+
+
+
+
+
+
+
+
+
 
 # Middleware (Express equivalents in brackets). Order matters: CORS must answer preflights first.
 MIDDLEWARE = [
@@ -284,6 +308,7 @@ MIDDLEWARE = [
     'core.middleware.CsrfHeaderMiddleware',                 # [csrfGuard: X-Requested-With: gurukul]
     'core.middleware.AuthMiddleware',                       # [authenticate: gg_at JWT cookie]
     'core.middleware.ApiErrorMiddleware',                   # [errorHandler: {success:false,message,details}]
+    'whitenoise.middleware.WhiteNoiseMiddleware',
 ]
 
 TEMPLATES = [{
@@ -307,8 +332,20 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in env('CSRF_TRUSTED_ORIGINS', 'http://l
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 
 # --- DEPLOY FIX 1 START (moved here from above IS_PROD; WhiteNoise static files, admin session security, HTTPS, password rules) ---
-STORAGES = {'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'}}  # no static files: the Django admin is gone
+# STORAGES = {'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'}}  # no static files: the Django admin is gone
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        if IS_PROD
+        else 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
 
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 # --- Django admin (/admin/) session security ---------------------------------------------------------------
 ADMIN_IDLE_MINUTES = int(env('ADMIN_IDLE_MINUTES', '20'))
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
