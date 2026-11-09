@@ -1,2 +1,1 @@
-export { default } from "@/components/home/page";
-export const revalidate = 3600;
+export { default } from '@/components/home/page'
