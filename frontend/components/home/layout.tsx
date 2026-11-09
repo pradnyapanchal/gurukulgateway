@@ -109,7 +109,7 @@ export const metadata: Metadata = {
   title: "GurukulGateway: Better Schools",
   description: "Discover, compare, and choose the right school for your child.",
   icons: {
-    icon: "/g.png",
+    icon: "/G.png",
   },
 };
 
