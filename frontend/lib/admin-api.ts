@@ -3410,15 +3410,19 @@ export interface Stats {
   recentUsers: AppUser[];
   recentRegistrations: Registration[];
 }
-
 async function raw(
   path: string,
   method: string,
   body?: unknown,
 ): Promise<Response> {
+  const ms =
+    body instanceof FormData ? 120_000
+    : path === "/auth/me" ? 6_000
+    : 25_000;
   return fetch(`${apiBase()}${path}`, {
     method,
     credentials: "include",
+    signal: AbortSignal.timeout(ms),
     headers: {
       "X-Requested-With": "gurukul",
       ...(body !== undefined && !(body instanceof FormData) ?
@@ -3430,7 +3434,6 @@ async function raw(
     : {}),
   });
 }
-
 /** Calls the API. On a 401 it tries one silent refresh-token rotation, then repeats the call. */
 export async function api<T = unknown>(
   path: string,

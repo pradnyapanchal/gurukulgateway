@@ -22,12 +22,12 @@ export interface ScopeInfo {
   scope: Scope;
   nearest_scopes: NearestScope[];
 }
-
 async function get<T>(
   path: string,
 ): Promise<{ data: T; meta?: { total: number; pages: number; page: number } }> {
   const res = await fetch(`${SERVER_API_URL}${path}`, {
     next: { revalidate: 60, tags: ["scope"] },
+    signal: AbortSignal.timeout(8_000),
   });
   if (!res.ok) throw new Error(`API ${res.status} for ${path}`);
   return res.json();

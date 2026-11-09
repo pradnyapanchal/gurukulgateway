@@ -1666,12 +1666,13 @@ async function request<T>(
   method: Method = "GET",
   body?: unknown,
 ): Promise<Envelope<T>> {
-  const init: RequestInit = {
-    method,
-    cache: "no-store",
-    credentials: "include",
-    headers: { "X-Requested-With": "gurukul" },
-  };
+   const init: RequestInit = {
+     method,
+     cache: "no-store",
+     credentials: "include",
+     headers: { "X-Requested-With": "gurukul" },
+     signal: AbortSignal.timeout(20_000),
+   };
   if (body !== undefined) {
     init.headers = {
       "Content-Type": "application/json",

@@ -177,7 +177,10 @@ export const loadSchoolSeo = cache(
       // const res = await fetch(`${SERVER_API_URL}/schools/${encodeURIComponent(slugOrId)}/seo`, { next: { revalidate: 60 } })
       const res = await fetch(
         `${SERVER_API_URL}/schools/${encodeURIComponent(slugOrId)}/seo`,
-        { next: { revalidate: 60, tags: ["seo", `seo:${slugOrId}`] } },
+        {
+          next: { revalidate: 60, tags: ["seo", `seo:${slugOrId}`] },
+          signal: AbortSignal.timeout(8_000),
+        },
       );
 
       if (!res.ok) return null;

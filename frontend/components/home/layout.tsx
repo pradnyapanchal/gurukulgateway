@@ -104,12 +104,13 @@ const inter = Inter({
 });
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
-
 export const metadata: Metadata = {
   title: "GurukulGateway: Better Schools",
   description: "Discover, compare, and choose the right school for your child.",
   icons: {
-    icon: "/gurukullogo.png",
+    icon: "/G.png",
+    shortcut: "/G.png",
+    apple: "/G.png",
   },
 };
 
