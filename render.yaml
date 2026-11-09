@@ -12,7 +12,7 @@ services:
     rootDir: backend
     plan: free
     buildCommand: ./build.sh
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --preload
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
@@ -39,11 +39,5 @@ services:
         value: ""
       - key: ADMIN_IDLE_MINUTES
         value: "20"
-      - key: COOKIE_SAMESITE          # public-site (parent/owner) cookies, which the browser sends straight to Render
+      - key: COOKIE_SAMESITE
         value: None
-      - key: PROXY_HOPS               # proxies in front of Django: Vercel rewrite + Render = 2 (real visitor IP for sign-in limits)
-        value: "2"
-      - key: SA_COOKIE_SAMESITE       # super-admin cookie: first-party through the Next.js /api rewrite
-        value: Lax
-      - key: ADMIN_NOTIFY_EMAIL
-        value: ""

@@ -14,6 +14,10 @@
 
 import type { NextConfig } from "next";
 
+
+
+
+
 /** Address of the Django API as seen from the Next.js server (NOT the browser). Set BACKEND_URL on Vercel, e.g. https://gurukul-backend.onrender.com */
 const BACKEND_URL = (
   process.env.BACKEND_URL ?? "http://localhost:8000"
