@@ -1,0 +1,12 @@
+# Pings the Render backend so the free plan does not put it to sleep (a sleeping backend needs 30-60 s to wake up).
+name: Keep backend warm
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (Render sleeps after 15 minutes without traffic)
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 90 https://gurukul-backend-0scx.onrender.com/api/health || true

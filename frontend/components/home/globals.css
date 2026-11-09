@@ -245,22 +245,24 @@
 
 /* ---------- Scroll reveal ----------
    Content stays visible without JS and for people who prefer reduced motion. */
+/* Sections are VISIBLE in the server HTML (nothing is blank while JavaScript loads).
+   Reveal.tsx adds .reveal-pending only to sections that start below the screen, then .is-shown when they scroll into view. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .reveal {
+  .reveal.reveal-pending {
     opacity: 0;
     transition:
       opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
       transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
   }
-  .reveal[data-v="up"] { transform: translateY(26px); }
-  .reveal[data-v="left"] { transform: translateX(-34px); }
-  .reveal[data-v="right"] { transform: translateX(34px); }
-  .reveal[data-v="zoom"] { transform: scale(0.94); }
+  .reveal.reveal-pending[data-v="up"] { transform: translateY(26px); }
+  .reveal.reveal-pending[data-v="left"] { transform: translateX(-34px); }
+  .reveal.reveal-pending[data-v="right"] { transform: translateX(34px); }
+  .reveal.reveal-pending[data-v="zoom"] { transform: scale(0.94); }
   /* Sideways slide-ins push content past the screen edge on phones, which makes the browser zoom out and leaves a white strip. */
   @media (max-width: 767px) {
-    .reveal[data-v="left"], .reveal[data-v="right"] { transform: translateY(20px); }
+    .reveal.reveal-pending[data-v="left"], .reveal.reveal-pending[data-v="right"] { transform: translateY(20px); }
   }
-  .reveal.is-shown { opacity: 1; transform: none; }
+  .reveal.reveal-pending.is-shown { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
