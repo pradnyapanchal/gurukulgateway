@@ -1,0 +1,71 @@
+'use client'
+import { useState } from 'react'
+import { Badge, btn, btnPrimary, Card, ConfirmDialog, LiveBadge, State, Table, useLoad } from '@/components/admin/ui'
+import { api, getList, type Registration } from '@/lib/admin-api'
+
+type Kind = 'approve' | 'reject' | 'suspend' | 'request-info' | 'pending'
+const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+export default function Registrations() {
+  const [status, setStatus] = useState('pending'); const [page, setPage] = useState(1)
+  const [view, setView] = useState<Registration | null>(null)
+  const [action, setAction] = useState<{ reg: Registration; kind: Kind } | null>(null); const [msg, setMsg] = useState<string | null>(null); const [notice, setNotice] = useState<string | null>(null)
+  const qs = new URLSearchParams({ page: String(page), ...(status && { status }) }).toString()
+  const { data, error, loading, reload, updatedAt } = useLoad(() => getList<Registration>(`/admin/registrations?${qs}`), [qs], 10_000)
+
+  async function run(reason: string) {
+    if (!action) return
+    const { reg, kind } = action; setAction(null); setMsg(null); setNotice(null)
+    try {
+      const r = await api<{ emailSent?: boolean }>(`/admin/registrations/${reg.id}/${kind}`, 'POST', kind === 'approve' ? undefined : { reason })
+      setView(null); reload()
+      const done = kind === 'approve' ? 'Approved' : kind === 'reject' ? 'Rejected' : kind === 'suspend' ? 'Suspended' : kind === 'pending' ? 'Kept pending' : 'Information requested'
+      setNotice(r.emailSent ? `${done}. The owner was notified by email.` : `${done}, but the email to the owner could not be sent. Please contact them yourself.`)
+    } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">School registration approvals</h1><LiveBadge at={updatedAt} /></div>
+      <Card action={<select className="rounded-lg border border-slate-300 px-2 py-1 text-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">All</option><option value="pending">Pending</option><option value="info_requested">Info requested</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option></select>}>
+        {msg && <p className="mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{msg}</p>}
+        {notice && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{notice}</p>}
+        <State loading={loading && !data} error={error} empty={data?.data.length === 0}>
+          <Table head={['School', 'Owner', 'Location', 'Submitted', 'Verified', 'Status', 'Actions']}>
+            {data?.data.map((r) => (
+              <tr key={r.id}>
+                <td className="px-3 py-2 font-medium">{r.schoolName}</td><td className="px-3 py-2">{r.ownerName}</td><td className="px-3 py-2">{r.city}, {r.state}</td>
+                <td className="px-3 py-2">{fmt(r.createdAt)}</td><td className="px-3 py-2">{r.verified ? 'Yes' : 'No'}</td><td className="px-3 py-2"><Badge value={r.status} /></td>
+                <td className="px-3 py-2"><button className={btn} onClick={() => setView(r)}>View details</button></td>
+              </tr>
+            ))}
+          </Table>
+          <div className="mt-3 flex justify-end gap-2"><button className={btn} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className={btn} disabled={page >= (data?.meta?.pages ?? 1)} onClick={() => setPage(page + 1)}>Next</button></div>
+        </State>
+      </Card>
+
+      {view && (
+        <Card title={view.schoolName} action={<button className={btn} onClick={() => setView(null)}>Close</button>}>
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <div><dt className="text-slate-500">Admin / owner</dt><dd>{view.ownerName}</dd></div><div><dt className="text-slate-500">Type</dt><dd>{view.schoolType}</dd></div>
+            {view.ownerEmail && <div><dt className="text-slate-500">Admin email</dt><dd>{view.ownerEmail} {view.emailVerified ? <span className="text-emerald-700">(verified by code)</span> : <span className="text-amber-700">(not verified)</span>}</dd></div>}
+            {view.ownerPhone && <div><dt className="text-slate-500">Admin mobile</dt><dd>+91 {view.ownerPhone}</dd></div>}
+            {view.consentAt && <div><dt className="text-slate-500">Accepted terms</dt><dd>{fmt(view.consentAt)}</dd></div>}
+            <div><dt className="text-slate-500">School email</dt><dd>{view.schoolEmail}</dd></div><div><dt className="text-slate-500">Phone</dt><dd>{view.schoolPhone}</dd></div>
+            <div><dt className="text-slate-500">Location</dt><dd>{[view.locality, view.city, view.state].filter(Boolean).join(', ')}</dd></div>
+            {view.reviewNote && <div><dt className="text-slate-500">Last review note</dt><dd>{view.reviewNote}</dd></div>}
+          </dl>
+          <p className="mt-3 text-xs text-slate-500">Approving publishes the school profile, emails the owner, and lets them sign in to the owner panel. It does not mark the school verified.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {view.status !== 'approved' && <button className={btnPrimary} onClick={() => setAction({ reg: view, kind: 'approve' })}>Approve</button>}
+            {view.status !== 'rejected' && <button className={btn} onClick={() => setAction({ reg: view, kind: 'reject' })}>Reject</button>}
+            {view.status !== 'pending' && view.status !== 'approved' && <button className={btn} onClick={() => setAction({ reg: view, kind: 'pending' })}>Keep pending</button>}
+            {view.status === 'pending' && <button className={btn} onClick={() => setAction({ reg: view, kind: 'request-info' })}>Request info</button>}
+            {view.status === 'approved' && <button className={btn} onClick={() => setAction({ reg: view, kind: 'suspend' })}>Suspend</button>}
+          </div>
+        </Card>
+      )}
+      <ConfirmDialog open={action !== null} askReason={action !== undefined && action !== null && action.kind !== 'approve' && action.kind !== 'pending'} title={action ? `${action.kind.replace('-', ' ')}: ${action.reg.schoolName}` : ''} message={action?.kind === 'approve' ? 'The school profile will be published (not verified) and the owner will be emailed so they can sign in.' : action?.kind === 'pending' ? 'The owner will be emailed that the request is still pending.' : 'The owner will see this reason by email and when they try to sign in.'} onCancel={() => setAction(null)} onConfirm={run} />
+    </div>
+  )
+}

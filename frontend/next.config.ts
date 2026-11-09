@@ -1,4 +1,23 @@
+// import type { NextConfig } from "next";
+
+// const nextConfig: NextConfig = {
+//   reactStrictMode: true,
+//   devIndicators: false,
+
+//   // The home page lives at /home.
+//   async redirects() {
+//     return [{ source: "/", destination: "/home", permanent: false }];
+//   },
+// };
+
+// export default nextConfig;
+
 import type { NextConfig } from "next";
+
+/** Address of the Django API as seen from the Next.js server (NOT the browser). Set BACKEND_URL on Vercel, e.g. https://gurukul-backend.onrender.com */
+const BACKEND_URL = (
+  process.env.BACKEND_URL ?? "http://localhost:8000"
+).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -7,6 +26,30 @@ const nextConfig: NextConfig = {
   // The home page lives at /home.
   async redirects() {
     return [{ source: "/", destination: "/home", permanent: false }];
+  },
+
+  // One browser address: the panel calls "/api/..." on the same host as the page and Next forwards it to Django.
+  // Login cookies therefore stay first-party on localhost:3000, on Vercel and behind Render.
+  async rewrites() {
+    return [
+      { source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` },
+    ];
+  },
+
+  // The super-admin panel is private: never indexed, never cached, never framed, no referrer leaks.
+  async headers() {
+    return [
+      {
+        source: "/super-admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
   },
 };
 

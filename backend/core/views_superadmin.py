@@ -1,0 +1,690 @@
+"""Super-admin API  ->  /api/super-admin/*   (used by the Next.js panel at /super-admin).
+
+Security model
+* Only users with role == 'admin' can sign in here. Everyone else gets the same "Incorrect email or password" message.
+* Sign-in needs the image captcha (can be switched off in My account), is limited per IP and per account, and locks after repeated failures.
+* Optional one-time e-mail code (switch on in My account). Every new sign-in sends an alert e-mail.
+* The session cookie (gg_sa) is HttpOnly + Secure + SameSite, slides on activity (inactivity sign-out) and is checked against the database on
+  every request, so "sign out everywhere" and password changes take effect at once.
+* All state-changing requests need the X-Requested-With header (CsrfHeaderMiddleware) AND an Origin that we trust.
+* Every sign-in, failure and change is written to the audit log (table audit_logs, no migration needed).
+"""
+import logging
+import re
+import secrets
+from datetime import timedelta
+from functools import wraps
+
+import jwt
+from django.conf import settings
+from django.db.models import Count, Q
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from . import imagekit
+from .auth import (_sa_key, hash_password, sa_clear_cookie, sa_idle_minutes, sa_set_cookie, sa_token, SA_MAX_HOURS, sha256, verify_password)
+from .captcha import consume_captcha, issue_captcha
+from .email_check import check_email_domain
+from .errors import ApiError
+from .mail import mail_configured, send_mail
+from .middleware import client_ip
+from .models import AuditLog, HomeSection, HomeSectionItem, RefreshSession, School, SiteSetting, User
+from .panel_services import audit
+from .signup_codes import issue_signup_code, verify_signup_code
+from .validators import json_body
+from .views_panel import by_method, done, meta, paging
+
+log = logging.getLogger('gurukul')
+
+WINDOW_MIN = 15          # failures are counted over this window; a lock lasts until the window is clear again
+ACCOUNT_MAX = 8          # wrong passwords for ONE account (any IP) before it is locked
+IP_MAX = 20              # failed attempts from ONE IP (any account) before that IP is blocked
+BAD = 'Incorrect email or password'
+LOCKED = 'Too many failed attempts. Please wait 15 minutes and try again.'
+SAFE = ('GET', 'HEAD', 'OPTIONS')
+
+SETTING_DEFAULTS = {
+    'max_schools_per_owner': ('5', 'Schools one owner may create'),
+    'max_photos_per_school': ('30', 'Photos per school'),
+    'maintenance_banner': ('', 'Text shown site-wide; empty = off'),
+    'feature_reviews': ('on', 'Parent reviews: on / off'),
+    'image_optimize': ('on', 'Shrink new photos to max 1600 px and save as WebP: on / off'),
+}
+SETTING_CHOICES = {'feature_reviews': ['on', 'off'], 'image_optimize': ['on', 'off']}
+NUMERIC_SETTINGS = ('max_schools_per_owner', 'max_photos_per_school')
+
+
+# ------------------------------------------------------------------ small helpers
+def _get(key: str, default: str = '') -> str:
+    row = SiteSetting.objects.filter(pk=key).first()
+    return row.value if row else default
+
+
+def _put(key: str, value: str, note: str = '') -> None:
+    SiteSetting.objects.update_or_create(key=key, defaults={'value': value, 'note': note})
+
+
+def _captcha_on() -> bool:
+    return _get('sa_captcha', 'on') != 'off'
+
+
+def _code_on() -> bool:
+    return _get('sa_email_code', 'off') == 'on'
+
+
+def _origin_ok(request) -> bool:
+    origin = request.META.get('HTTP_ORIGIN')
+    if request.method in SAFE or not origin:
+        return True
+    allowed = set(settings.CORS_ORIGINS) | {o for o in [getattr(settings, 'FRONTEND_URL', '')] if o}
+    from . import conf
+    allowed.add(conf.FRONTEND_URL.rstrip('/'))
+    return origin.rstrip('/') in {a.rstrip('/') for a in allowed} or origin.split('://', 1)[-1] == request.get_host()
+
+
+def _no_store(resp):
+    resp['Cache-Control'] = 'no-store'
+    return resp
+
+
+def sa_public(fn):
+    """Endpoint that works while signed out (login, captcha, config)."""
+    @wraps(fn)
+    def w(request, *a, **kw):
+        if not _origin_ok(request):
+            raise ApiError(403, 'Request blocked')
+        return _no_store(fn(request, *a, **kw))
+    return w
+
+
+def sa_view(fn):
+    """Endpoint for a signed-in administrator. The role is checked on the server for EVERY request."""
+    @wraps(fn)
+    def w(request, *a, **kw):
+        if not _origin_ok(request):
+            raise ApiError(403, 'Request blocked')
+        user = request.get_user()
+        if user is None or user.role != 'admin' or user.status != 'active':
+            raise ApiError(401, 'Please sign in')
+        request.me = user
+        return _no_store(fn(request, *a, **kw))
+    return w
+
+
+def _mail(to: str, subject: str, text: str) -> None:
+    try:
+        send_mail(to, subject, text)
+    except Exception:  # an alert that cannot be sent must never block the admin
+        log.warning('super-admin e-mail to %s failed', to, exc_info=True)
+
+
+def _ua(request) -> str:
+    return (request.META.get('HTTP_USER_AGENT') or '')[:200]
+
+
+def _me_json(u: User) -> dict:
+    return {'id': u.id, 'firstName': u.first_name, 'lastName': u.last_name, 'email': u.email, 'role': u.role,
+            'lastLoginAt': u.last_login_at.isoformat() if u.last_login_at else None, 'idleMinutes': sa_idle_minutes()}
+
+
+def strong_password_problem(pw: str, email: str) -> str | None:
+    if len(pw) < 12:
+        return 'Use at least 12 characters.'
+    if not (re.search(r'[a-z]', pw) and re.search(r'[A-Z]', pw) and re.search(r'\d', pw) and re.search(r'[^A-Za-z0-9]', pw)):
+        return 'Use upper-case, lower-case, a number and a symbol.'
+    local = email.split('@')[0].lower()
+    if len(local) >= 4 and local in pw.lower():
+        return 'The password must not contain your e-mail name.'
+    if len(set(pw)) < 6:
+        return 'The password is too repetitive.'
+    return None
+
+
+# ------------------------------------------------------------------ failure counting (stored in audit_logs, survives restarts / many workers)
+def _key(email: str) -> str:
+    return email[:60]  # audit_logs.target_id is varchar(60)
+
+
+def _since(email: str):
+    since = timezone.now() - timedelta(minutes=WINDOW_MIN)
+    ok = AuditLog.objects.filter(action='sa.login.ok', target_id=_key(email)).order_by('-created_at').first()
+    return max(since, ok.created_at) if ok else since
+
+
+def _locked(email: str, ip: str) -> bool:
+    acct = AuditLog.objects.filter(action='sa.login.fail', target_id=_key(email), created_at__gte=_since(email)).count()
+    by_ip = AuditLog.objects.filter(action__in=['sa.login.fail', 'sa.login.captcha'], ip=ip,
+                                    created_at__gte=timezone.now() - timedelta(minutes=WINDOW_MIN)).count()
+    return acct >= ACCOUNT_MAX or by_ip >= IP_MAX
+
+
+def _fail(request, email: str, reason: str, captcha_only: bool = False) -> None:
+    audit(None, 'sa.login.captcha' if captcha_only else 'sa.login.fail', 'SuperAdminLogin', _key(email),
+          {'reason': reason, 'ua': _ua(request)}, request)
+    if captcha_only:
+        return
+    n = AuditLog.objects.filter(action='sa.login.fail', target_id=_key(email), created_at__gte=_since(email)).count()
+    if n == ACCOUNT_MAX:
+        audit(None, 'sa.login.locked', 'SuperAdminLogin', _key(email), {'ip': client_ip(request)}, request)
+        u = User.objects.filter(email=email, role='admin', status='active').first()
+        if u:
+            _mail(u.email, 'GurukulGateway: super-admin sign-in locked',
+                  f'There were {n} failed sign-in attempts on your super-admin account. It is locked for {WINDOW_MIN} minutes.\n'
+                  f'Last attempt from IP {client_ip(request)}. If this was not you, change your password after you sign in.')
+
+
+_dummy_hash: str | None = None
+
+
+def _dummy_verify(pw: str) -> None:
+    """Same work for unknown e-mails so response time does not reveal which e-mails are admins."""
+    global _dummy_hash
+    if _dummy_hash is None:
+        _dummy_hash = hash_password('not-a-real-password-0Aa!')
+    verify_password(_dummy_hash, pw)
+
+
+def _finish_login(request, user: User):
+    now = timezone.now()
+    previous = user.last_login_at
+    row = RefreshSession.objects.create(
+        user=user, family_id=f'sa:{sha256(user.id + str(now.timestamp()))[:24]}', token_hash=sha256(secrets.token_urlsafe(32)),
+        expires_at=now + timedelta(hours=SA_MAX_HOURS), user_agent=_ua(request) or None, ip=client_ip(request))
+    user.last_login_at = now
+    user.save(update_fields=['last_login_at'])
+    data = _me_json(user)
+    data['previousLoginAt'] = previous.isoformat() if previous else None
+    resp = done(data)
+    sa_set_cookie(resp, sa_token(user.id, row.id))
+    request.sa_new_cookie = None
+    audit(user, 'sa.login.ok', 'SuperAdminLogin', _key(user.email), {'ua': _ua(request), 'session': row.id}, request)
+    _mail(user.email, 'GurukulGateway: new super-admin sign-in',
+          f'Your super-admin account was just signed in.\nTime: {now:%d %b %Y %H:%M} UTC\nIP: {client_ip(request)}\nDevice: {_ua(request) or "unknown"}\n\n'
+          'If this was not you, sign in now, change your password and use "Sign out everywhere" in My account.')
+    return resp
+
+
+def _challenge(user: User) -> str:
+    exp = timezone.now() + timedelta(minutes=10)
+    return jwt.encode({'sub': user.id, 'email': user.email, 'aud': 'gg-sa-2fa', 'exp': exp}, _sa_key, algorithm='HS256')
+
+
+def _read_challenge(token) -> User:
+    try:
+        p = jwt.decode(str(token), _sa_key, algorithms=['HS256'], audience='gg-sa-2fa')
+    except jwt.PyJWTError:
+        raise ApiError(400, 'This sign-in step has expired. Please start again.')
+    u = User.objects.filter(pk=p.get('sub'), role='admin', status='active').first()
+    if not u:
+        raise ApiError(400, 'This sign-in step has expired. Please start again.')
+    return u
+
+
+def _send_code(user: User, request) -> None:
+    code = issue_signup_code('email', f'sa-login:{user.email}', client_ip(request))
+    send_mail(user.email, 'Your GurukulGateway super-admin sign-in code',
+              f'Your sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, change your password.')
+
+
+# ------------------------------------------------------------------ public: config, captcha, login
+@sa_public
+def sa_config(request):
+    return done({'captchaRequired': _captcha_on(), 'emailCodeEnabled': _code_on()})
+
+
+@sa_public
+def sa_captcha(request):
+    return done(issue_captcha())
+
+
+@sa_public
+def sa_login(request):
+    def post(r):
+        b = json_body(r)
+        email = str(b.get('email') or '').strip().lower()[:254]
+        pw = str(b.get('password') or '')[:200]
+        ip = client_ip(r)
+        if not email or not pw:
+            raise ApiError(400, 'Enter your e-mail and password')
+        if _locked(email, ip):
+            raise ApiError(429, LOCKED)
+        if _captcha_on() and not consume_captcha(b.get('captchaId'), b.get('captchaAnswer')):
+            _fail(r, email, 'captcha', captcha_only=True)
+            raise ApiError(400, 'The image code was wrong. Please try the new one.')
+        user = User.objects.filter(email=email).first()
+        good = bool(user and user.password_hash and verify_password(user.password_hash, pw))
+        if not user or not user.password_hash:
+            _dummy_verify(pw)
+        if not good or user.role != 'admin' or user.status != 'active':
+            _fail(r, email, 'password')
+            raise ApiError(401, BAD)  # unknown e-mail / wrong password / not an admin: one identical answer
+        if _code_on():
+            if settings.IS_PROD and not mail_configured():
+                raise ApiError(503, 'E-mail codes are switched on but e-mail delivery is not set up on the server.')
+            try:
+                _send_code(user, r)
+            except ApiError:
+                raise
+            except Exception:
+                log.exception('super-admin code e-mail failed')
+                raise ApiError(503, 'Could not send the sign-in code. Please try again.')
+            return done({'needsCode': True, 'challenge': _challenge(user), 'emailHint': re.sub(r'(?<=.).(?=[^@]*@)', '*', user.email)})
+        return _finish_login(r, user)
+    return by_method(request, POST=post)
+
+
+@sa_public
+def sa_login_verify(request):
+    def post(r):
+        b = json_body(r)
+        user = _read_challenge(b.get('challenge'))
+        ip = client_ip(r)
+        if _locked(user.email, ip):
+            raise ApiError(429, LOCKED)
+        try:
+            verify_signup_code('email', f'sa-login:{user.email}', str(b.get('code') or '').strip()[:10])
+        except ApiError:
+            _fail(r, user.email, 'code')
+            raise
+        return _finish_login(r, user)
+    return by_method(request, POST=post)
+
+
+@sa_public
+def sa_login_resend(request):
+    def post(r):
+        user = _read_challenge(json_body(r).get('challenge'))
+        _send_code(user, r)
+        return done({'sent': True})
+    return by_method(request, POST=post)
+
+
+# ------------------------------------------------------------------ session
+@sa_view
+def sa_me(request):
+    return done(_me_json(request.me))
+
+
+@sa_view
+def sa_logout(request):
+    def post(r):
+        s = getattr(r, 'sa_session', None)
+        if s:
+            RefreshSession.objects.filter(pk=s.pk).update(revoked_at=timezone.now())
+        audit(r.me, 'sa.logout', 'User', r.me.id, None, r)
+        resp = done()
+        sa_clear_cookie(resp)
+        r.sa_new_cookie = None
+        return resp
+    return by_method(request, POST=post)
+
+
+def _sessions(user: User):
+    return RefreshSession.objects.filter(user_id=user.id, family_id__startswith='sa:', revoked_at__isnull=True,
+                                         expires_at__gt=timezone.now()).order_by('-updated_at')
+
+
+@sa_view
+def sa_sessions(request):
+    cur = getattr(request, 'sa_session', None)
+    rows = [{'id': s.id, 'ip': s.ip, 'userAgent': s.user_agent, 'createdAt': s.created_at.isoformat(),
+             'lastSeenAt': s.updated_at.isoformat(), 'current': bool(cur and cur.id == s.id)} for s in _sessions(request.me)]
+    return done(rows)
+
+
+@sa_view
+def sa_sessions_revoke_all(request):
+    def post(r):
+        n = _sessions(r.me).update(revoked_at=timezone.now())
+        audit(r.me, 'sa.sessions.revoke_all', 'User', r.me.id, {'count': n}, r)
+        resp = done({'revoked': n})
+        sa_clear_cookie(resp)
+        r.sa_new_cookie = None
+        return resp
+    return by_method(request, POST=post)
+
+
+@sa_view
+def sa_session_one(request, id):
+    def delete(r):
+        s = _sessions(r.me).filter(pk=id).first()
+        if not s:
+            raise ApiError(404, 'Session not found')
+        RefreshSession.objects.filter(pk=s.pk).update(revoked_at=timezone.now())
+        audit(r.me, 'sa.session.revoke', 'User', r.me.id, {'session': s.pk}, r)
+        cur = getattr(r, 'sa_session', None)
+        resp = done()
+        if cur and cur.pk == s.pk:
+            sa_clear_cookie(resp)
+            r.sa_new_cookie = None
+        return resp
+    return by_method(request, DELETE=delete)
+
+
+# ------------------------------------------------------------------ my account
+def _need_password(user: User, pw) -> None:
+    if not isinstance(pw, str) or not user.password_hash or not verify_password(user.password_hash, pw):
+        audit(user, 'sa.account.bad_password', 'User', user.id, None, None)
+        raise ApiError(403, 'Your current password is not correct')
+
+
+@sa_view
+def sa_account_settings(request):
+    def get(r):
+        return done({'captchaRequired': _captcha_on(), 'emailCodeEnabled': _code_on(), 'mailConfigured': mail_configured() or not settings.IS_PROD})
+
+    def put(r):
+        b = json_body(r)
+        _need_password(r.me, b.get('currentPassword'))
+        changes = {}
+        if isinstance(b.get('captchaRequired'), bool):
+            _put('sa_captcha', 'on' if b['captchaRequired'] else 'off', 'Super-admin sign-in image code')
+            changes['captchaRequired'] = b['captchaRequired']
+        if isinstance(b.get('emailCodeEnabled'), bool):
+            if b['emailCodeEnabled'] and settings.IS_PROD and not mail_configured():
+                raise ApiError(400, 'Set up e-mail delivery on the server first, otherwise nobody could sign in.')
+            _put('sa_email_code', 'on' if b['emailCodeEnabled'] else 'off', 'Super-admin sign-in e-mail code')
+            changes['emailCodeEnabled'] = b['emailCodeEnabled']
+        audit(r.me, 'sa.settings.update', 'SiteSetting', 'sa', changes, r)
+        return get(r)
+    return by_method(request, GET=get, PUT=put)
+
+
+@sa_view
+def sa_change_password(request):
+    def post(r):
+        b = json_body(r)
+        u = r.me
+        if _captcha_on() and not consume_captcha(b.get('captchaId'), b.get('captchaAnswer')):
+            raise ApiError(400, 'The image code was wrong. Please try the new one.')
+        _need_password(u, b.get('currentPassword'))
+        new = str(b.get('newPassword') or '')
+        problem = strong_password_problem(new, u.email)
+        if problem:
+            raise ApiError(400, problem)
+        if verify_password(u.password_hash, new):
+            raise ApiError(400, 'The new password must be different from the current one.')
+        u.password_hash = hash_password(new)
+        u.save(update_fields=['password_hash'])
+        cur = getattr(r, 'sa_session', None)
+        others = RefreshSession.objects.filter(user_id=u.id, revoked_at__isnull=True)
+        if cur:
+            others = others.exclude(pk=cur.pk)
+        n = others.update(revoked_at=timezone.now())  # signs out every other browser (admin and normal sessions)
+        audit(u, 'sa.password.change', 'User', u.id, {'signedOutOthers': n}, r)
+        _mail(u.email, 'GurukulGateway: your super-admin password was changed',
+              f'The password of your super-admin account was changed from IP {client_ip(r)}. All other sessions were signed out.')
+        return done({'signedOutOthers': n})
+    return by_method(request, POST=post)
+
+
+@sa_view
+def sa_email_request(request):
+    def post(r):
+        b = json_body(r)
+        _need_password(r.me, b.get('currentPassword'))
+        new = str(b.get('newEmail') or '').strip().lower()[:254]
+        if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', new):
+            raise ApiError(400, 'Enter a valid e-mail address')
+        if new == r.me.email:
+            raise ApiError(400, 'That is already your e-mail')
+        if User.objects.filter(email=new).exists():
+            raise ApiError(409, 'This e-mail is already used by another account')
+        usable, why = check_email_domain(new)
+        if not usable:
+            raise ApiError(400, why)
+        code = issue_signup_code('email', f'sa-change:{new}', client_ip(r))
+        send_mail(new, 'Confirm your new GurukulGateway super-admin e-mail', f'Your confirmation code is {code}. It works for 10 minutes.')
+        audit(r.me, 'sa.email.request', 'User', r.me.id, {'to': new}, r)
+        return done({'sent': True})
+    return by_method(request, POST=post)
+
+
+@sa_view
+def sa_email_confirm(request):
+    def post(r):
+        b = json_body(r)
+        new = str(b.get('newEmail') or '').strip().lower()[:254]
+        verify_signup_code('email', f'sa-change:{new}', str(b.get('code') or '').strip()[:10])
+        if User.objects.filter(email=new).exclude(pk=r.me.pk).exists():
+            raise ApiError(409, 'This e-mail is already used by another account')
+        old = r.me.email
+        r.me.email = new
+        r.me.email_verified = True
+        r.me.save(update_fields=['email', 'email_verified'])
+        audit(r.me, 'sa.email.change', 'User', r.me.id, {'from': old, 'to': new}, r)
+        _mail(old, 'GurukulGateway: your super-admin e-mail was changed', f'The e-mail of your super-admin account was changed to {new}.')
+        return done(_me_json(r.me))
+    return by_method(request, POST=post)
+
+
+# ------------------------------------------------------------------ security screen + audit log
+def _audit_row(a: AuditLog) -> dict:
+    who = a.actor
+    return {'id': a.id, 'action': a.action, 'targetType': a.target_type, 'targetId': a.target_id, 'meta': a.meta, 'ip': a.ip,
+            'createdAt': a.created_at.isoformat(), 'actor': {'id': who.id, 'email': who.email, 'name': f'{who.first_name} {who.last_name}'.strip()} if who else None}
+
+
+@sa_view
+def sa_security(request):
+    now = timezone.now()
+    day = now - timedelta(hours=24)
+    recent = AuditLog.objects.filter(action__in=['sa.login.ok', 'sa.login.fail', 'sa.login.captcha', 'sa.login.locked', 'sa.password.change',
+                                                 'sa.email.change', 'sa.sessions.revoke_all', 'sa.settings.update']).select_related('actor').order_by('-created_at')[:60]
+    fails = AuditLog.objects.filter(action='sa.login.fail', created_at__gte=day)
+    locked = AuditLog.objects.filter(action='sa.login.locked', created_at__gte=now - timedelta(minutes=WINDOW_MIN)).values_list('target_id', flat=True).distinct()
+    return done({'recent': [_audit_row(a) for a in recent], 'failedLast24h': fails.count(), 'lockedNow': list(locked),
+                 'idleMinutes': sa_idle_minutes(), 'limits': {'perAccount': ACCOUNT_MAX, 'perIp': IP_MAX, 'windowMinutes': WINDOW_MIN},
+                 'captchaRequired': _captcha_on(), 'emailCodeEnabled': _code_on(), 'activeSessions': _sessions(request.me).count()})
+
+
+@sa_view
+def sa_audit(request):
+    page, limit = paging(request, 30, 100)
+    qs = AuditLog.objects.select_related('actor').order_by('-created_at')
+    if request.GET.get('action'):
+        qs = qs.filter(action__startswith=request.GET['action'])
+    if request.GET.get('q'):
+        q = request.GET['q']
+        qs = qs.filter(Q(target_id__icontains=q) | Q(action__icontains=q) | Q(actor__email__icontains=q) | Q(ip__icontains=q))
+    total = qs.count()
+    return done([_audit_row(a) for a in qs[(page - 1) * limit: page * limit]], meta=meta(total, page, limit))
+
+
+# ------------------------------------------------------------------ overview + counts by state / city
+@sa_view
+def sa_overview(request):
+    S = School.objects
+    by_status = {r['status']: r['n'] for r in S.values('status').annotate(n=Count('id'))}
+    live = by_status.get('approved', 0)
+    waiting = by_status.get('pending', 0) + by_status.get('info_requested', 0)
+    total = sum(by_status.values())
+    live_q = Count('id', filter=Q(status='approved'))
+    states = [{'state': r['state'] or '(none)', 'total': r['total'], 'live': r['live']}
+              for r in S.values('state').annotate(total=Count('id'), live=live_q).order_by('-total')]
+    cities = [{'state': r['state'] or '', 'city': r['city'] or '(none)', 'total': r['total'], 'live': r['live']}
+              for r in S.values('state', 'city').annotate(total=Count('id'), live=live_q).order_by('-total')[:300]]
+    return done({'counts': {'total': total, 'live': live, 'waiting': waiting, 'hidden': total - live - waiting, 'archived': by_status.get('archived', 0)},
+                 'byStatus': by_status, 'byState': states, 'byCity': cities})
+
+
+# ------------------------------------------------------------------ school archive / restore (nothing is ever lost)
+def _school(id) -> School:
+    s = School.objects.filter(pk=int(id)).first() if str(id).isdigit() else None
+    if not s:
+        raise ApiError(404, 'School not found')
+    return s
+
+
+@sa_view
+def sa_school_archive(request, id):
+    def post(r):
+        s = _school(id)
+        if s.status != 'archived':
+            prev = s.status
+            s.status = 'archived'
+            s.save()
+            audit(r.me, 'school.archive', 'School', s.pk, {'previous': prev, 'name': s.name}, r)
+        return done({'id': s.pk, 'status': s.status})
+    return by_method(request, POST=post)
+
+
+@sa_view
+def sa_school_restore(request, id):
+    def post(r):
+        s = _school(id)
+        if s.status == 'archived':
+            last = AuditLog.objects.filter(action='school.archive', target_type='School', target_id=str(s.pk)).order_by('-created_at').first()
+            prev = (last.meta or {}).get('previous') if last else None
+            s.status = prev if prev and prev != 'archived' else 'draft'
+            s.save()
+            audit(r.me, 'school.restore', 'School', s.pk, {'status': s.status, 'name': s.name}, r)
+        return done({'id': s.pk, 'status': s.status})
+    return by_method(request, POST=post)
+
+
+# ------------------------------------------------------------------ site settings
+@sa_view
+def sa_settings(request):
+    def rows():
+        return [{'key': k, 'note': n, 'value': _get(k, d), 'choices': SETTING_CHOICES.get(k)} for k, (d, n) in SETTING_DEFAULTS.items()]
+
+    def get(r):
+        return done({'settings': rows(), 'storage': imagekit.storage_name()})
+
+    def put(r):
+        b = json_body(r).get('values') or {}
+        changed = {}
+        for key, (_, note) in SETTING_DEFAULTS.items():
+            if key not in b:
+                continue
+            val = str(b[key]).strip()
+            if key in SETTING_CHOICES and val not in SETTING_CHOICES[key]:
+                raise ApiError(400, f'{key}: choose one of {", ".join(SETTING_CHOICES[key])}')
+            if key in NUMERIC_SETTINGS and not (val.isdigit() and 1 <= int(val) <= 1000):
+                raise ApiError(400, f'{key}: enter a number from 1 to 1000')
+            if key == 'maintenance_banner' and len(val) > 300:
+                raise ApiError(400, 'The banner can have at most 300 characters')
+            _put(key, val, note)
+            changed[key] = val
+        audit(r.me, 'settings.update', 'SiteSetting', 'all', changed, r)
+        return get(r)
+    return by_method(request, GET=get, PUT=put)
+
+
+# ------------------------------------------------------------------ home sections
+def _section_json(sec: HomeSection, names: dict) -> dict:
+    return {'id': sec.id, 'key': sec.key, 'title': sec.title, 'isActive': sec.is_active, 'sortOrder': sec.sort_order,
+            'startAt': sec.start_at.isoformat() if sec.start_at else None, 'endAt': sec.end_at.isoformat() if sec.end_at else None,
+            'live': sec.is_live(), 'items': [{'schoolId': i.school_id, **names.get(i.school_id, {'name': f'School {i.school_id}', 'city': ''})} for i in sec.items.all()]}
+
+
+def _all_sections():
+    secs = list(HomeSection.objects.prefetch_related('items').order_by('sort_order', 'key'))
+    ids = {i.school_id for s in secs for i in s.items.all()}
+    names = {s.id: {'name': s.name, 'city': s.city} for s in School.objects.filter(id__in=ids).only('id', 'name', 'city')}
+    return secs, names
+
+
+def _apply_section(sec: HomeSection, b: dict) -> None:
+    if 'key' in b:
+        key = str(b['key']).strip().lower()
+        if not re.fullmatch(r'[a-z0-9][a-z0-9-]{1,58}', key):
+            raise ApiError(400, 'Key: use lower-case letters, numbers and dashes (2-60 characters)')
+        if HomeSection.objects.filter(key=key).exclude(pk=sec.pk).exists():
+            raise ApiError(409, 'A section with this key already exists')
+        sec.key = key
+    if 'title' in b:
+        t = str(b['title']).strip()
+        if not t or len(t) > 120:
+            raise ApiError(400, 'Title is required (120 characters at most)')
+        sec.title = t
+    if 'isActive' in b:
+        sec.is_active = bool(b['isActive'])
+    if 'sortOrder' in b:
+        try:
+            sec.sort_order = int(b['sortOrder'])
+        except (TypeError, ValueError):
+            raise ApiError(400, 'Sort order must be a number')
+    for field, attr in (('startAt', 'start_at'), ('endAt', 'end_at')):
+        if field in b:
+            v = b[field]
+            dt = parse_datetime(v) if isinstance(v, str) and v else None
+            if v and not dt:
+                raise ApiError(400, f'{field}: invalid date')
+            if dt and timezone.is_naive(dt):
+                dt = timezone.make_aware(dt)
+            setattr(sec, attr, dt)
+
+
+@sa_view
+def sa_home_sections(request):
+    def get(r):
+        secs, names = _all_sections()
+        return done([_section_json(s, names) for s in secs])
+
+    def post(r):
+        b = json_body(r)
+        if not b.get('key') or not b.get('title'):
+            raise ApiError(400, 'Key and title are required')
+        sec = HomeSection()
+        _apply_section(sec, b)
+        sec.save()
+        audit(r.me, 'home_section.create', 'HomeSection', sec.pk, {'key': sec.key}, r)
+        secs, names = _all_sections()
+        return done(_section_json(next(s for s in secs if s.pk == sec.pk), names), status=201)
+    return by_method(request, GET=get, POST=post)
+
+
+@sa_view
+def sa_home_section(request, id):
+    sec = HomeSection.objects.filter(pk=int(id)).first() if str(id).isdigit() else None
+    if not sec:
+        raise ApiError(404, 'Section not found')
+
+    def put(r):
+        _apply_section(sec, json_body(r))
+        sec.save()
+        audit(r.me, 'home_section.update', 'HomeSection', sec.pk, {'key': sec.key}, r)
+        secs, names = _all_sections()
+        return done(_section_json(next(s for s in secs if s.pk == sec.pk), names))
+
+    def delete(r):
+        audit(r.me, 'home_section.delete', 'HomeSection', sec.pk, {'key': sec.key}, r)
+        sec.delete()
+        return done()
+    return by_method(request, PUT=put, PATCH=put, DELETE=delete)
+
+
+@sa_view
+def sa_home_section_items(request, id):
+    sec = HomeSection.objects.filter(pk=int(id)).first() if str(id).isdigit() else None
+    if not sec:
+        raise ApiError(404, 'Section not found')
+
+    def put(r):
+        raw = json_body(r).get('schoolIds')
+        if not isinstance(raw, list) or len(raw) > 100:
+            raise ApiError(400, 'Send a list of at most 100 school ids')
+        ids, seen = [], set()
+        for x in raw:
+            if isinstance(x, int) and not isinstance(x, bool) and x not in seen:
+                ids.append(x)
+                seen.add(x)
+        valid = set(School.objects.filter(id__in=ids).values_list('id', flat=True))
+        sec.items.all().delete()
+        HomeSectionItem.objects.bulk_create([HomeSectionItem(section=sec, school_id=sid, sort_order=i) for i, sid in enumerate(x for x in ids if x in valid)])
+        audit(r.me, 'home_section.items', 'HomeSection', sec.pk, {'count': len(valid)}, r)
+        secs, names = _all_sections()
+        return done(_section_json(next(s for s in secs if s.pk == sec.pk), names))
+    return by_method(request, PUT=put)
+
+
+# ------------------------------------------------------------------ import from file (JSON / CSV / Excel / ZIP / photos)
+@sa_view
+def sa_import(request):
+    def post(r):
+        from .views_admin_import import run_import
+        rows, skipped = run_import(r)
+        return done(rows, skipped=skipped)
+    return by_method(request, POST=post)
