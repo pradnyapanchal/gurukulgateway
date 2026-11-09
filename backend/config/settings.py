@@ -283,10 +283,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-
-    # Your existing applications
+    'django.contrib.postgres',
+    'core',
 ]
-
 
 
 
@@ -300,6 +299,7 @@ INSTALLED_APPS = [
 # Middleware (Express equivalents in brackets). Order matters: CORS must answer preflights first.
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',        # [helmet]
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'core.middleware.CorsMiddleware',                       # [cors]
     'django.middleware.gzip.GZipMiddleware',                # [compression]
     'core.middleware.RateLimitMiddleware',                  # [express-rate-limit: 300 req/min on /api]
@@ -308,7 +308,6 @@ MIDDLEWARE = [
     'core.middleware.CsrfHeaderMiddleware',                 # [csrfGuard: X-Requested-With: gurukul]
     'core.middleware.AuthMiddleware',                       # [authenticate: gg_at JWT cookie]
     'core.middleware.ApiErrorMiddleware',                   # [errorHandler: {success:false,message,details}]
-    'whitenoise.middleware.WhiteNoiseMiddleware',
 ]
 
 TEMPLATES = [{
