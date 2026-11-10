@@ -13,7 +13,6 @@ import {
   IconFileText,
   IconGlobe,
   IconLayers,
-  IconPalette,
   IconPlus,
   IconSchool,
   IconSearch,
@@ -130,7 +129,7 @@ function Calendar({
             </p>
           </div>
           {isToday ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[0.65rem] font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[0.65rem] font-semibold text-emerald-600 dark:text-emerald-700">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active
             </span>
           ) : (
@@ -143,7 +142,7 @@ function Calendar({
         <div className="mt-2.5 space-y-1.5 text-xs">
           <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
             <span className="text-(--ad-muted)">System Status</span>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">All services healthy</span>
+            <span className="font-semibold text-emerald-600">All services healthy</span>
           </div>
           <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
             <span className="text-(--ad-muted)">New User Sign-ups</span>
@@ -153,7 +152,7 @@ function Calendar({
           </div>
           <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
             <span className="text-(--ad-muted)">Parent Inquiries</span>
-            <span className="font-medium text-emerald-600 dark:text-emerald-400">All handled</span>
+            <span className="font-medium text-emerald-600">All handled</span>
           </div>
         </div>
 
@@ -227,34 +226,11 @@ type Overview = {
   byCity: Array<{ state: string; city: string; total: number; live: number }>
 }
 
-/** Theme options matching Appearance page */
-const THEMES = [
-  { id: 'executive-light', name: 'Executive Light', bg: '#f8fafc', card: '#ffffff', accent: '#2563eb' },
-  { id: 'slate-charcoal', name: 'Slate Charcoal', bg: '#0f172a', card: '#1e293b', accent: '#38bdf8' },
-  { id: 'navy-coral', name: 'Deep Navy & Coral', bg: '#0b112c', card: '#121c3f', accent: '#ff6b6b' },
-  { id: 'plum-amethyst', name: 'Plum Amethyst', bg: '#140d2b', card: '#1f153d', accent: '#ff6584' },
-  { id: 'cyber-horizon', name: 'Cyber Horizon', bg: '#0a0d24', card: '#12183c', accent: '#ec4899' },
-  { id: 'forest-slate', name: 'Forest Slate', bg: '#0c1a17', card: '#132622', accent: '#10b981' },
-]
-
-/** Accent color options matching Appearance page */
-const ACCENTS = [
-  { id: 'blue', name: 'Corporate Blue', hex: '#2563eb' },
-  { id: 'coral', name: 'Peach Coral', hex: '#ff6584' },
-  { id: 'cyan', name: 'Electric Cyan', hex: '#06b6d4' },
-  { id: 'pink', name: 'Magenta Pink', hex: '#ec4899' },
-  { id: 'indigo', name: 'Deep Indigo', hex: '#4f46e5' },
-  { id: 'emerald', name: 'Emerald Green', hex: '#059669' },
-  { id: 'amber', name: 'Warm Amber', hex: '#d97706' },
-  { id: 'slate', name: 'Neutral Slate', hex: '#475569' },
-]
-
 interface DisplayPreferences {
   notice: boolean
   quickAccess: boolean
   metrics: boolean
   geo: boolean
-  themeStudio: boolean
   community: boolean
   sidebar: boolean
 }
@@ -264,7 +240,6 @@ const DEFAULT_PREFERENCES: DisplayPreferences = {
   quickAccess: true,
   metrics: true,
   geo: true,
-  themeStudio: true,
   community: true,
   sidebar: true,
 }
@@ -289,34 +264,22 @@ export default function Dashboard() {
   const [showConfigModal, setShowConfigModal] = useState(false)
   const [noticeDismissed, setNoticeDismissed] = useState(false)
 
-  // Appearance live switcher state
-  const [activeTheme, setActiveTheme] = useState('executive-light')
-  const [activeAccent, setActiveAccent] = useState('blue')
-
-  // Load saved preferences & theme on mount
+  // Load saved preferences & ensure light theme on mount
   useEffect(() => {
     try {
       const savedPrefs = localStorage.getItem('gurukul_sa_dashboard_modules')
       if (savedPrefs) {
         setDisplayPrefs({ ...DEFAULT_PREFERENCES, ...JSON.parse(savedPrefs) })
       }
+      
+      // Auto-enforce clean executive light theme to avoid dark theme confusion
       const savedTheme = localStorage.getItem('gurukul_admin_theme')
-      if (savedTheme) setActiveTheme(savedTheme)
-      const savedAccent = localStorage.getItem('gurukul_admin_accent')
-      if (savedAccent) setActiveAccent(savedAccent)
+      if (!savedTheme || savedTheme !== 'executive-light') {
+        localStorage.setItem('gurukul_admin_theme', 'executive-light')
+        window.dispatchEvent(new Event('admin-theme-changed'))
+        document.querySelectorAll('[data-admin-theme]').forEach((el) => el.setAttribute('data-admin-theme', 'executive-light'))
+      }
     } catch {}
-
-    const syncTheme = () => {
-      try {
-        const savedTheme = localStorage.getItem('gurukul_admin_theme')
-        if (savedTheme) setActiveTheme(savedTheme)
-        const savedAccent = localStorage.getItem('gurukul_admin_accent')
-        if (savedAccent) setActiveAccent(savedAccent)
-      } catch {}
-    }
-
-    window.addEventListener('admin-theme-changed', syncTheme)
-    return () => window.removeEventListener('admin-theme-changed', syncTheme)
   }, [])
 
   const togglePref = (key: keyof DisplayPreferences) => {
@@ -333,24 +296,6 @@ export default function Dashboard() {
     setDisplayPrefs(DEFAULT_PREFERENCES)
     try {
       localStorage.setItem('gurukul_sa_dashboard_modules', JSON.stringify(DEFAULT_PREFERENCES))
-    } catch {}
-  }
-
-  const applyTheme = (themeId: string) => {
-    setActiveTheme(themeId)
-    try {
-      localStorage.setItem('gurukul_admin_theme', themeId)
-      window.dispatchEvent(new Event('admin-theme-changed'))
-      document.querySelectorAll('[data-admin-theme]').forEach((el) => el.setAttribute('data-admin-theme', themeId))
-    } catch {}
-  }
-
-  const applyAccent = (accentId: string) => {
-    setActiveAccent(accentId)
-    try {
-      localStorage.setItem('gurukul_admin_accent', accentId)
-      window.dispatchEvent(new Event('admin-theme-changed'))
-      document.querySelectorAll('[data-admin-accent]').forEach((el) => el.setAttribute('data-admin-accent', accentId))
     } catch {}
   }
 
@@ -441,12 +386,11 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7 text-xs">
+          <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6 text-xs">
             {[
               { key: 'notice', label: 'Urgent Notice Bar', icon: IconBell },
               { key: 'quickAccess', label: 'Quick Action Toolbar', icon: IconStar },
               { key: 'metrics', label: 'School Formats KPIs', icon: IconSchool },
-              { key: 'themeStudio', label: 'Appearance Studio', icon: IconPalette },
               { key: 'geo', label: 'Geographic Footprint', icon: IconGlobe },
               { key: 'community', label: 'User Base & Community', icon: IconUsers },
               { key: 'sidebar', label: 'Calendar & Rail', icon: IconActivity },
@@ -484,20 +428,20 @@ export default function Dashboard() {
 
       {/* High-Priority Operations & System Notice Bar */}
       {displayPrefs.notice && !noticeDismissed && s && (
-        <section className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 shadow-xs transition dark:border-amber-400/20 dark:bg-amber-400/5">
+        <section className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-amber-50 p-3.5 shadow-xs transition">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
                 <IconBell className="h-4 w-4" />
               </span>
               <div>
                 <p className="text-xs font-semibold text-(--ad-ink)">
                   Operational Notice:{' '}
-                  <span className="font-bold text-amber-700 dark:text-amber-400">
+                  <span className="font-bold text-amber-700">
                     {s.pendingSubmissions || 0} School Submissions
                   </span>{' '}
                   awaiting review &amp;{' '}
-                  <span className="font-bold text-blue-700 dark:text-blue-400">
+                  <span className="font-bold text-blue-700">
                     {s.newEnquiries || 0} New Parent Inquiries
                   </span>
                 </p>
@@ -517,7 +461,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setNoticeDismissed(true)}
-                className="grid h-6 w-6 place-items-center rounded-md text-(--ad-muted) hover:text-(--ad-ink) hover:bg-amber-500/20 transition cursor-pointer"
+                className="grid h-6 w-6 place-items-center rounded-md text-(--ad-muted) hover:text-(--ad-ink) hover:bg-amber-200 transition cursor-pointer"
                 title="Dismiss Notice"
               >
                 <IconX className="h-3.5 w-3.5" />
@@ -548,42 +492,42 @@ export default function Dashboard() {
               href="/super-admin/import"
               className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
             >
-              <IconUpload className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <IconUpload className="h-4 w-4 text-emerald-600" />
               <span className="truncate">Import File</span>
             </Link>
             <Link
               href="/super-admin/submissions"
               className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
             >
-              <IconSchool className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+              <IconSchool className="h-4 w-4 text-purple-600" />
               <span className="truncate">Submissions</span>
             </Link>
             <Link
               href="/super-admin/users"
               className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
             >
-              <IconUsers className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <IconUsers className="h-4 w-4 text-blue-600" />
               <span className="truncate">Directory</span>
             </Link>
             <Link
               href="/super-admin/seo"
               className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
             >
-              <IconSearch className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <IconSearch className="h-4 w-4 text-amber-600" />
               <span className="truncate">SEO Manager</span>
             </Link>
             <Link
               href="/super-admin/audit"
               className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
             >
-              <IconFileText className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+              <IconFileText className="h-4 w-4 text-rose-600" />
               <span className="truncate">Audit Trail</span>
             </Link>
             <Link
               href="/super-admin/settings"
               className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
             >
-              <IconSettings className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <IconSettings className="h-4 w-4 text-teal-600" />
               <span className="truncate">Settings</span>
             </Link>
           </div>
@@ -618,89 +562,6 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              {/* INTEGRATED APPEARANCE & THEMES STUDIO (Dedicated On-Dashboard Selector) */}
-              {displayPrefs.themeStudio && (
-                <Panel
-                  title="Appearance & Themes Studio"
-                  subtitle="Instant real-time theme and accent switcher across all admin screens"
-                  link={['Open Full Studio →', '/super-admin/appearance']}
-                >
-                  <div className="space-y-4">
-                    {/* Theme Palettes */}
-                    <div>
-                      <p className="mb-2 text-xs font-semibold text-(--ad-ink)">Theme Color Mode</p>
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                        {THEMES.map((th) => {
-                          const active = activeTheme === th.id
-                          return (
-                            <button
-                              key={th.id}
-                              type="button"
-                              onClick={() => applyTheme(th.id)}
-                              className={`group relative flex flex-col items-start rounded-xl border p-2.5 text-left transition cursor-pointer ${
-                                active
-                                  ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/30 bg-(--ad-primary-soft)/30 shadow-xs'
-                                  : 'border-(--ad-line) bg-(--ad-bg) hover:border-(--ad-line) hover:bg-(--ad-card)'
-                              }`}
-                            >
-                              <div className="mb-2 flex items-center gap-1.5">
-                                <span
-                                  className="h-4 w-4 rounded-full border border-black/10 shadow-2xs"
-                                  style={{ backgroundColor: th.bg }}
-                                />
-                                <span
-                                  className="h-4 w-4 rounded-full border border-black/10 shadow-2xs"
-                                  style={{ backgroundColor: th.card }}
-                                />
-                                <span
-                                  className="h-4 w-4 rounded-full border border-black/10 shadow-2xs"
-                                  style={{ backgroundColor: th.accent }}
-                                />
-                              </div>
-                              <p className="text-[0.75rem] font-bold text-(--ad-ink) leading-tight">{th.name}</p>
-                              {active && (
-                                <span className="mt-1 inline-flex items-center gap-1 text-[0.62rem] font-bold text-(--ad-primary)">
-                                  <IconCheck className="h-3 w-3" /> Selected
-                                </span>
-                              )}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Accent Color Swatches */}
-                    <div className="border-t border-(--ad-line) pt-3">
-                      <p className="mb-2 text-xs font-semibold text-(--ad-ink)">Brand Accent Highlight</p>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {ACCENTS.map((ac) => {
-                          const active = activeAccent === ac.id
-                          return (
-                            <button
-                              key={ac.id}
-                              type="button"
-                              onClick={() => applyAccent(ac.id)}
-                              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition cursor-pointer ${
-                                active
-                                  ? 'border-(--ad-primary) bg-(--ad-primary-soft)/50 text-(--ad-ink) font-bold ring-1 ring-(--ad-primary)'
-                                  : 'border-(--ad-line) bg-(--ad-card) text-(--ad-ink) hover:bg-(--ad-bg)'
-                              }`}
-                            >
-                              <span
-                                className="h-3 w-3 rounded-full border border-black/15 shrink-0"
-                                style={{ backgroundColor: ac.hex }}
-                              />
-                              <span className="text-[0.72rem]">{ac.name}</span>
-                              {active && <IconCheck className="h-3 w-3 text-(--ad-primary)" />}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </Panel>
-              )}
-
               {/* SECTION 1: Institutional Directory & School Formats (KPI Cards) */}
               {displayPrefs.metrics && (
                 <Panel
@@ -714,9 +575,9 @@ export default function Dashboard() {
                         <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                           Boarding Schools
                         </p>
-                        <IconSchool className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                        <IconSchool className="h-4 w-4 text-purple-600" />
                       </div>
-                      <p className="mt-1.5 text-2xl font-bold text-purple-700 dark:text-purple-400">
+                      <p className="mt-1.5 text-2xl font-bold text-purple-700">
                         {boardingCount.toLocaleString('en-IN')}
                       </p>
                       <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Residential campuses</p>
@@ -727,9 +588,9 @@ export default function Dashboard() {
                         <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                           Day Schools
                         </p>
-                        <IconSchool className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                        <IconSchool className="h-4 w-4 text-emerald-600" />
                       </div>
-                      <p className="mt-1.5 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                      <p className="mt-1.5 text-2xl font-bold text-emerald-700">
                         {dayCount.toLocaleString('en-IN')}
                       </p>
                       <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Day-scholar institutions</p>
@@ -740,9 +601,9 @@ export default function Dashboard() {
                         <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                           Play Schools
                         </p>
-                        <IconSchool className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                        <IconSchool className="h-4 w-4 text-amber-600" />
                       </div>
-                      <p className="mt-1.5 text-2xl font-bold text-amber-700 dark:text-amber-400">
+                      <p className="mt-1.5 text-2xl font-bold text-amber-700">
                         {playCount.toLocaleString('en-IN')}
                       </p>
                       <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Pre-primary &amp; kindergarten</p>
@@ -766,9 +627,9 @@ export default function Dashboard() {
                         <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                           Live to Parents
                         </p>
-                        <IconEye className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                        <IconEye className="h-4 w-4 text-blue-600" />
                       </div>
-                      <p className="mt-1.5 text-2xl font-bold text-blue-700 dark:text-blue-400">
+                      <p className="mt-1.5 text-2xl font-bold text-blue-700">
                         {liveSchools.toLocaleString('en-IN')}
                       </p>
                       <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Published &amp; verified</p>
@@ -804,9 +665,9 @@ export default function Dashboard() {
                           <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                             States &amp; UTs Covered
                           </p>
-                          <IconGlobe className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                          <IconGlobe className="h-4 w-4 text-indigo-600" />
                         </div>
-                        <p className="mt-1.5 text-2xl font-bold text-indigo-700 dark:text-indigo-400">
+                        <p className="mt-1.5 text-2xl font-bold text-indigo-700">
                           {totalStates}
                         </p>
                         <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Pan-India presence</p>
@@ -817,9 +678,9 @@ export default function Dashboard() {
                           <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                             Cities Covered
                           </p>
-                          <IconGlobe className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                          <IconGlobe className="h-4 w-4 text-sky-600" />
                         </div>
-                        <p className="mt-1.5 text-2xl font-bold text-sky-700 dark:text-sky-400">
+                        <p className="mt-1.5 text-2xl font-bold text-sky-700">
                           {totalCities}
                         </p>
                         <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Active education hubs</p>
@@ -830,9 +691,9 @@ export default function Dashboard() {
                           <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                             National Reach
                           </p>
-                          <IconCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                          <IconCheck className="h-4 w-4 text-emerald-600" />
                         </div>
-                        <p className="mt-1.5 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                        <p className="mt-1.5 text-2xl font-bold text-emerald-700">
                           100%
                         </p>
                         <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Tier 1 to Tier 3 hubs</p>
@@ -884,7 +745,7 @@ export default function Dashboard() {
                               >
                                 <td className="font-medium text-(--ad-ink)">{r.state}</td>
                                 <td className="font-semibold text-(--ad-ink)">{r.total}</td>
-                                <td className="font-semibold text-emerald-600 dark:text-emerald-400">{r.live}</td>
+                                <td className="font-semibold text-emerald-600">{r.live}</td>
                               </tr>
                             ))}
                           </Table>
@@ -897,7 +758,7 @@ export default function Dashboard() {
                                   <td className="font-medium text-(--ad-ink)">{r.city}</td>
                                   <td className="text-(--ad-muted)">{r.state}</td>
                                   <td className="font-semibold text-(--ad-ink)">{r.total}</td>
-                                  <td className="font-semibold text-emerald-600 dark:text-emerald-400">{r.live}</td>
+                                  <td className="font-semibold text-emerald-600">{r.live}</td>
                                 </tr>
                               ))}
                           </Table>
@@ -936,9 +797,9 @@ export default function Dashboard() {
                           <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                             Parent Inquiries
                           </p>
-                          <IconBell className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                          <IconBell className="h-4 w-4 text-emerald-600" />
                         </div>
-                        <p className="mt-1.5 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                        <p className="mt-1.5 text-2xl font-bold text-emerald-700">
                           {s.newEnquiries ?? 0}
                         </p>
                         <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">New active leads</p>
@@ -949,9 +810,9 @@ export default function Dashboard() {
                           <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
                             Pending Submissions
                           </p>
-                          <IconClipboard className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <IconClipboard className="h-4 w-4 text-amber-600" />
                         </div>
-                        <p className="mt-1.5 text-2xl font-bold text-amber-700 dark:text-amber-400">
+                        <p className="mt-1.5 text-2xl font-bold text-amber-700">
                           {s.pendingSubmissions ?? 0}
                         </p>
                         <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Data update reviews</p>
