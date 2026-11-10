@@ -11,9 +11,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
 
-  // The home page lives at /home.
+  // The home page lives at /home. Redirect legacy admin routes to the super-admin panel.
   async redirects() {
-    return [{ source: "/", destination: "/home", permanent: false }];
+    return [
+      { source: "/", destination: "/home", permanent: false },
+      { source: "/admin", destination: "/super-admin/login", permanent: true },
+      { source: "/admin/login", destination: "/super-admin/login", permanent: true },
+      { source: "/admin/:path*", destination: "/super-admin/:path*", permanent: true },
+    ];
   },
 
   // One browser address: the panel calls "/api/..." on the same host as the page and Next forwards it to Django.
