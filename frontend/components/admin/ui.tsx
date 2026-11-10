@@ -96,7 +96,7 @@
 // }
 
 // /** Small "Live" chip that shows when the data was last refreshed. */
-// export function LiveBadge({ at }: Readonly<{ at: Date | null }>) {
+// export function LiveBadge({ at: _at }: Readonly<{ at?: Date | null }>) {
 //   return (
 //     <span className="inline-flex items-center gap-2 rounded-full border border-(--ad-line) bg-white px-3 py-1 text-xs font-medium text-(--ad-muted)">
 //       <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
@@ -254,7 +254,7 @@
 // }
 
 // /** Small "Live" chip that shows when the data was last refreshed. */
-// export function LiveBadge({ at }: Readonly<{ at: Date | null }>) {
+// export function LiveBadge({ at: _at }: Readonly<{ at?: Date | null }>) {
 //   return (
 //     <span className="inline-flex items-center gap-2 rounded-full border border-(--ad-line) bg-white px-3 py-1 text-xs font-medium text-(--ad-muted)">
 //       <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
@@ -557,15 +557,57 @@ export function useLoad<T>(
   return { data, error, loading, updatedAt, reload: () => run() };
 }
 
-/** Small "Live" chip that shows when the data was last refreshed. */
-export function LiveBadge({ at }: Readonly<{ at: Date | null }>) {
+/** Normal clean real-world clock that ticks every second and displays standard 12-hour time and date. */
+export function NormalClock({ className }: Readonly<{ className?: string }>) {
+  const [mounted, setMounted] = useState(false);
+  const [time, setTime] = useState("");
+  const [date, setDate] = useState("");
+
+  useEffect(() => {
+    setMounted(true);
+    const update = () => {
+      const now = new Date();
+      setTime(
+        now.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+        }),
+      );
+      setDate(
+        now.toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        }),
+      );
+    };
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, []);
+
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-(--ad-line) bg-white px-3 py-1 text-xs font-medium text-(--ad-muted)">
+    <div
+      className={`inline-flex items-center gap-2 rounded-xl border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs text-(--ad-ink) shadow-xs ${className ?? ""}`}
+    >
       <span className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
       </span>
-      Live{at ? ` · updated ${at.toLocaleTimeString("en-IN")}` : ""}
-    </span>
+      <span className="font-mono tabular-nums font-semibold">
+        {mounted ? time : "--:--:--"}
+      </span>
+      <span className="text-(--ad-muted)">·</span>
+      <span className="text-xs text-(--ad-muted)">
+        {mounted ? date : "..."}
+      </span>
+    </div>
   );
+}
+
+/** Small "Live" chip that shows normal real-world clock time and status. */
+export function LiveBadge({ at: _at }: Readonly<{ at?: Date | null }>) {
+  return <NormalClock />;
 }

@@ -511,8 +511,22 @@ def sa_overview(request):
               for r in S.values('state').annotate(total=Count('id'), live=live_q).order_by('-total')]
     cities = [{'state': r['state'] or '', 'city': r['city'] or '(none)', 'total': r['total'], 'live': r['live']}
               for r in S.values('state', 'city').annotate(total=Count('id'), live=live_q).order_by('-total')[:300]]
-    return done({'counts': {'total': total, 'live': live, 'waiting': waiting, 'hidden': total - live - waiting, 'archived': by_status.get('archived', 0)},
-                 'byStatus': by_status, 'byState': states, 'byCity': cities})
+    by_type = {r['type']: r['n'] for r in S.values('type').annotate(n=Count('id'))}
+    total_cities = S.exclude(city__isnull=True).exclude(city='').values('city').distinct().count()
+    total_states = S.exclude(state__isnull=True).exclude(state='').values('state').distinct().count()
+    return done({'counts': {
+        'total': total,
+        'live': live,
+        'waiting': waiting,
+        'hidden': total - live - waiting,
+        'archived': by_status.get('archived', 0),
+        'totalCities': total_cities,
+        'totalStates': total_states,
+        'boarding': by_type.get('Boarding School', 0),
+        'day': by_type.get('Day School', 0),
+        'play': by_type.get('Play School', 0),
+    },
+    'byStatus': by_status, 'byType': by_type, 'byState': states, 'byCity': cities})
 
 
 # ------------------------------------------------------------------ school archive / restore (nothing is ever lost)

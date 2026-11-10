@@ -4,14 +4,17 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import PageLoader from '@/components/ui/Loading'
 import { api, type Stats } from '@/lib/admin-api'
-import { IconBell, IconClipboard, IconDashboard, IconLogout, IconMenu, IconSchool, IconShield, IconUsers } from '@/components/admin/icons'
+import { IconBell, IconClipboard, IconClock, IconDashboard, IconLogout, IconMenu, IconPalette, IconSchool, IconShield, IconUsers } from '@/components/admin/icons'
 
 export type SaUser = { id: string; firstName: string; lastName: string; email: string; role: 'admin'; lastLoginAt: string | null; idleMinutes: number }
 type Counts = { pendingRegistrations: number; pendingSubmissions: number; pendingPhotos: number; newEnquiries: number }
 type NavItem = { href: string; label: string; Icon: ComponentType<{ className?: string }>; count?: keyof Counts }
 
 const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = [
-  { title: 'Overview', items: [{ href: '/super-admin', label: 'Dashboard', Icon: IconDashboard }] },
+  { title: 'Overview', items: [
+    { href: '/super-admin', label: 'Dashboard', Icon: IconDashboard },
+    { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },
+  ] },
   { title: 'Review', items: [
     { href: '/super-admin/school-registrations', label: 'Registration approvals', Icon: IconClipboard, count: 'pendingRegistrations' },
     { href: '/super-admin/submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
@@ -47,9 +50,48 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   const [me, setMe] = useState<SaUser | null>(null)
   const [counts, setCounts] = useState<Counts>({ pendingRegistrations: 0, pendingSubmissions: 0, pendingPhotos: 0, newEnquiries: 0 })
   const [open, setOpen] = useState(false)
+  const [theme, setTheme] = useState<string>('executive-light')
+  const [accent, setAccent] = useState<string>('blue')
+  const [clockTime, setClockTime] = useState<string>('')
+  const [clockDate, setClockDate] = useState<string>('')
+
   const isLogin = path === '/super-admin/login'
   const lastPing = useRef(0)
   const lastActive = useRef(Date.now())
+
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem('gurukul_admin_theme')
+      if (savedTheme) setTheme(savedTheme)
+      const savedAccent = localStorage.getItem('gurukul_admin_accent')
+      if (savedAccent) setAccent(savedAccent)
+    } catch {}
+
+    const syncTheme = () => {
+      try {
+        const savedTheme = localStorage.getItem('gurukul_admin_theme')
+        if (savedTheme) setTheme(savedTheme)
+        const savedAccent = localStorage.getItem('gurukul_admin_accent')
+        if (savedAccent) setAccent(savedAccent)
+      } catch {}
+    }
+
+    const tick = () => {
+      const now = new Date()
+      setClockTime(now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }))
+      setClockDate(now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))
+    }
+    tick()
+    const timer = setInterval(tick, 1000)
+
+    window.addEventListener('storage', syncTheme)
+    window.addEventListener('admin-theme-changed', syncTheme)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('storage', syncTheme)
+      window.removeEventListener('admin-theme-changed', syncTheme)
+    }
+  }, [])
 
   useEffect(() => {
     if (isLogin) return
@@ -88,7 +130,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
   const pending = counts.pendingRegistrations
   return (
-    <div className="admin-surface min-h-screen md:flex">
+    <div className="admin-surface min-h-screen md:flex" data-admin-theme={theme} data-admin-accent={accent}>
       {open && <button aria-label="Close menu" className="fixed inset-0 z-30 bg-[#0f1b3d]/40 md:hidden" onClick={() => setOpen(false)} />}
       <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col overflow-y-auto p-5 text-white transition md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="mb-6 flex items-center gap-3">
@@ -105,7 +147,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                   const n = count ? counts[count] : 0
                   return (
                     <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? 'page' : undefined}
-                      className={`ad-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium transition ${active ? 'bg-white/12 text-white shadow-inner' : 'text-white/70 hover:bg-white/8 hover:text-white'}`}>
+                      className={`ad-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium transition ${active ? 'bg-white/12 text-white shadow-inner font-semibold' : 'text-white/70 hover:bg-white/8 hover:text-white'}`}>
                       <Icon className="h-5 w-5" />{label}
                       {n > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white">{n}</span>}
                     </Link>
@@ -115,6 +157,25 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
             </div>
           ))}
         </nav>
+
+        {/* Sidebar Normal Real-World Clock Card (Matching Reference Layout) */}
+        <div className="mt-auto pt-5 border-t border-white/10">
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white">
+                <IconClock className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="font-mono text-xs font-bold text-white tabular-nums tracking-wide">
+                  {clockTime || '--:--:--'}
+                </p>
+                <p className="truncate text-[0.68rem] text-white/60">
+                  {clockDate || 'Local time'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </aside>
 
       <div className="min-w-0 flex-1">
@@ -123,17 +184,17 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
             <button className="rounded-xl border border-(--ad-line) p-2 md:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><IconMenu className="h-5 w-5" /></button>
             <p className="text-sm font-semibold text-(--ad-ink)">{titleFor(path)}</p>
           </div>
-          <div className="flex items-center gap-3">
-            <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-white px-3 py-2 text-sm font-medium text-(--ad-muted) transition hover:text-(--ad-primary) sm:inline-block">View website ↗</a>
-            <Link href="/super-admin/school-registrations" aria-label={`${pending} registrations waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-white text-(--ad-muted) transition hover:text-(--ad-primary)">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3 py-2 text-sm font-medium text-(--ad-muted) transition hover:text-(--ad-primary) sm:inline-block">View website ↗</a>
+            <Link href="/super-admin/school-registrations" aria-label={`${pending} registrations waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) transition hover:text-(--ad-primary)">
               <IconBell className="h-5 w-5" />
               {pending > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1 text-[0.65rem] font-bold text-white">{pending}</span>}
             </Link>
-            <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-2xl border border-(--ad-line) bg-white py-1.5 pl-1.5 pr-3">
+            <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-2xl border border-(--ad-line) bg-(--ad-card) py-1.5 pl-1.5 pr-3">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-(--ad-primary-soft) text-sm font-bold text-(--ad-primary)">{me.firstName[0]}{me.lastName[0]}</span>
-              <span className="hidden leading-tight sm:block"><span className="block text-sm font-semibold">{me.firstName} {me.lastName}</span><span className="block text-xs text-(--ad-muted)">Super admin</span></span>
+              <span className="hidden leading-tight sm:block"><span className="block text-sm font-semibold text-(--ad-ink)">{me.firstName} {me.lastName}</span><span className="block text-xs text-(--ad-muted)">Super admin</span></span>
             </Link>
-            <button onClick={() => void logout()} aria-label="Log out" className="grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-white text-(--ad-muted) transition hover:text-(--ad-rose)"><IconLogout className="h-5 w-5" /></button>
+            <button onClick={() => void logout()} aria-label="Log out" className="grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) transition hover:text-(--ad-rose)"><IconLogout className="h-5 w-5" /></button>
           </div>
         </header>
         <main className="ad-fade p-4 md:p-8">{children}</main>

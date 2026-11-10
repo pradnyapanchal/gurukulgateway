@@ -250,17 +250,15 @@
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .reveal.reveal-pending {
     opacity: 0;
-    transition:
-      opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-      transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+    transition: opacity 0.4s ease-out var(--reveal-delay, 0ms);
   }
-  .reveal.reveal-pending[data-v="up"] { transform: translateY(26px); }
-  .reveal.reveal-pending[data-v="left"] { transform: translateX(-34px); }
-  .reveal.reveal-pending[data-v="right"] { transform: translateX(34px); }
-  .reveal.reveal-pending[data-v="zoom"] { transform: scale(0.94); }
-  /* Sideways slide-ins push content past the screen edge on phones, which makes the browser zoom out and leaves a white strip. */
+  .reveal.reveal-pending[data-v="up"] { transform: none; }
+  .reveal.reveal-pending[data-v="left"] { transform: none; }
+  .reveal.reveal-pending[data-v="right"] { transform: none; }
+  .reveal.reveal-pending[data-v="zoom"] { transform: none; }
+  /* Clean fade-in without vertical jumping or horizontal screen pushing */
   @media (max-width: 767px) {
-    .reveal.reveal-pending[data-v="left"], .reveal.reveal-pending[data-v="right"] { transform: translateY(20px); }
+    .reveal.reveal-pending[data-v="left"], .reveal.reveal-pending[data-v="right"] { transform: none; }
   }
   .reveal.reveal-pending.is-shown { opacity: 1; transform: none; }
 }

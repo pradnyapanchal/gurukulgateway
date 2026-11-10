@@ -119,7 +119,7 @@ export default async function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" className={`${serif.variable} ${inter.variable}`}>
-      <body>
+      <body className="flex min-h-screen flex-col bg-white text-slate-900 antialiased">
         <CityProvider>
           <TopProgressBar />
           <SiteChrome

@@ -14,3 +14,4 @@ export const IconLogout = make(<><path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M1
 export const IconMenu = make(<path d="M4 7h16M4 12h16M4 17h16" />)
 export const IconArrow = make(<path d="M5 12h14M13 6l6 6-6 6" />)
 export const IconShield = make(<><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></>)
+export const IconPalette = make(<><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.49 2 2 6.49 2 12c0 2.22.73 4.27 1.96 5.93.36.48.45 1.11.24 1.67-.34.91-.04 1.95.74 2.53.52.39 1.16.59 1.8.59 1.95 0 3.73-.86 4.96-2.22.42-.46 1.02-.72 1.65-.72h.65C17.51 19.78 22 15.29 22 9.78 22 5.48 17.52 2 12 2z" /></>)
