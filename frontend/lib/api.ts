@@ -1602,7 +1602,9 @@ import { cleanPlace, normalizeState } from "./india";
  */
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
-).replace(/\/+$/, "");
+)
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace(/\/+$/, "");
 
 /** The backend sends a few extra fields (slug, reviews, ...) on top of ListedSchool; they are harmless. */
 export type ApiSchool = ListedSchool & {
@@ -1705,7 +1707,15 @@ function toQuery(params: ListParams): string {
  * Fills the fields every page relies on, so one incomplete record in the database
  * (for example a school saved without `classes`) can never crash the site.
  */
+function fixMediaUrl(url?: string | null): string | undefined {
+  if (!url || typeof url !== "string") return undefined;
+  return url.replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com");
+}
+
 export function normalizeSchool(raw: ApiSchool): ApiSchool {
+  const image = fixMediaUrl(raw.image);
+  const gallery = Array.isArray(raw.gallery) ? raw.gallery.map(fixMediaUrl).filter((x): x is string => Boolean(x)) : undefined;
+
   return {
     ...raw,
     id:
@@ -1734,6 +1744,8 @@ export function normalizeSchool(raw: ApiSchool): ApiSchool {
     admissionsOpen: raw.admissionsOpen ?? true,
     international: raw.international ?? false,
     partner: raw.partner ?? false,
+    ...(image ? { image } : {}),
+    ...(gallery ? { gallery } : {}),
   };
 }
 

@@ -16,7 +16,8 @@ export default function SchoolCard({ school }: Readonly<{ school: School }>) {
   const href = profileHrefByName(schools, school.name)
   const rating = Number.parseFloat(school.rating)
   const hasRating = Number.isFinite(rating) && rating > 0
-  const photo = school.image ? `url(${school.image}) center / cover, ${FALLBACK}` : FALLBACK
+  const cleanImage = school.image ? school.image.replace('gurukul-backend.onrender.com', 'gurukul-backend-0scx.onrender.com') : undefined
+  const photo = cleanImage ? `url(${cleanImage}) center / cover, ${FALLBACK}` : FALLBACK
 
   return (
     <article className="group relative aspect-[4/3.9] overflow-hidden rounded-3xl bg-[#0e1f4d] text-white shadow-[0_8px_24px_rgba(14,34,80,.18)] ring-1 ring-black/5 transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_22px_48px_rgba(14,34,80,.32)]">

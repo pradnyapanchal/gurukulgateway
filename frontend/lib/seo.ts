@@ -160,10 +160,10 @@ export type SchoolSeo = {
 export const SERVER_API_URL = (
   typeof window === "undefined" && process.env.BACKEND_URL ?
     `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api`
-  : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api")).replace(
-  /\/+$/,
-  "",
-);
+  : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api")
+)
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace(/\/+$/, "");
 
 /** Public website address used in canonical URLs, sitemap and robots.txt. Set NEXT_PUBLIC_SITE_URL on Vercel. */
 export const SITE_URL = (

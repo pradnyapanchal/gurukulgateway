@@ -9,7 +9,9 @@ import {
 /** Client for the smart-search endpoints (backend/core/views_search.py). Works on the server and in the browser. */
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
-).replace(/\/+$/, "");
+)
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace(/\/+$/, "");
 
 export interface SuggestSchool {
   id: number;

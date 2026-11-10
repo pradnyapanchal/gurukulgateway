@@ -3233,7 +3233,9 @@
 /** Browser-side API client for auth + admin pages. Cookies are HttpOnly, so no token is ever kept in JS. */
 const DIRECT_API = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
-).replace(/\/+$/, "");
+)
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace(/\/+$/, "");
 
 /** Inside /super-admin every call goes to the SAME address as the page ("/api/..."); next.config.ts forwards it to Django.
  *  That keeps the HttpOnly login cookie first-party (works on localhost, Vercel and Render). */

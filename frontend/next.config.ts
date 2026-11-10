@@ -1,27 +1,11 @@
-// import type { NextConfig } from "next";
-
-// const nextConfig: NextConfig = {
-//   reactStrictMode: true,
-//   devIndicators: false,
-
-//   // The home page lives at /home.
-//   async redirects() {
-//     return [{ source: "/", destination: "/home", permanent: false }];
-//   },
-// };
-
-// export default nextConfig;
-
 import type { NextConfig } from "next";
 
-
-
-
-
-/** Address of the Django API as seen from the Next.js server (NOT the browser). Set BACKEND_URL on Vercel, e.g. https://gurukul-backend.onrender.com */
+/** Address of the Django API as seen from the Next.js server (NOT the browser). Set BACKEND_URL on Vercel, e.g. https://gurukul-backend-0scx.onrender.com */
 const BACKEND_URL = (
   process.env.BACKEND_URL ?? "http://localhost:8000"
-).replace(/\/+$/, "");
+)
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

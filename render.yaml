@@ -26,15 +26,15 @@ services:
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: ALLOWED_HOSTS
-        value: gurukul-backend.onrender.com        # your real Render / custom domain
+        value: gurukul-backend-0scx.onrender.com,gurukul-backend.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://gurukul-backend.onrender.com
+        value: https://gurukul-backend-0scx.onrender.com,https://gurukul-backend.onrender.com
       - key: CORS_ORIGINS
         value: https://your-frontend.example.com   # where the Next.js site lives
       - key: FRONTEND_URL
         value: https://your-frontend.example.com
       - key: PUBLIC_API_URL
-        value: https://gurukul-backend.onrender.com
+        value: https://gurukul-backend-0scx.onrender.com
       - key: LEGACY_API_URL
         value: ""
       - key: ADMIN_IDLE_MINUTES

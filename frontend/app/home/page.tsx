@@ -1,4 +1,7 @@
 export { default } from "@/components/home/page";
 
-// Rebuild at most every 60 s in the background, so visitors never wait on the backend.
-export const revalidate = 60;
+// Serve a cached copy; rebuild it in the background every 5 minutes.
+// force-static makes this true even if a data fetch is not cacheable (otherwise the page renders on every visit
+// and the visitor sees the loader while the server waits for the backend).
+export const dynamic = "force-static";
+export const revalidate = 300;
