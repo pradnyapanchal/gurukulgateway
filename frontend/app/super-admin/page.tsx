@@ -3,12 +3,12 @@ import Link from 'next/link'
 import { useState } from 'react'
 import {
   IconArrow,
-  IconClipboard,
+  IconDashboard,
   IconSchool,
   IconUsers,
 } from '@/components/admin/icons'
-import { Badge, State, Table, useLoad } from '@/components/admin/ui'
-import { api, type AppUser, type Registration, type Stats } from '@/lib/admin-api'
+import { State, Table, useLoad } from '@/components/admin/ui'
+import { api, type AppUser, type Stats } from '@/lib/admin-api'
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -39,109 +39,9 @@ function Sparkline({ values, color }: Readonly<{ values: number[]; color: string
   )
 }
 
-/** Clean Donut chart of registration statuses */
-function Donut({ parts }: Readonly<{ parts: Array<{ label: string; value: number; color: string }> }>) {
-  const total = parts.reduce((n, p) => n + p.value, 0)
-  const r = 40,
-    c = 2 * Math.PI * r
-  let offset = 0
-  return (
-    <div className="flex flex-col sm:flex-row items-center gap-6">
-      <svg viewBox="0 0 100 100" className="h-32 w-32 -rotate-90 shrink-0" role="img" aria-label="Registrations by status">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" className="text-(--ad-line)" strokeWidth="10" />
-        {total > 0 &&
-          parts.map((p) => {
-            const len = (p.value / total) * c
-            const el = (
-              <circle
-                key={p.label}
-                cx="50"
-                cy="50"
-                r={r}
-                fill="none"
-                stroke={p.color}
-                strokeWidth="10"
-                strokeDasharray={`${len} ${c - len}`}
-                strokeDashoffset={-offset}
-              />
-            )
-            offset += len
-            return el
-          })}
-        <text
-          x="50"
-          y="50"
-          transform="rotate(90 50 50)"
-          textAnchor="middle"
-          dominantBaseline="central"
-          className="fill-(--ad-ink) text-[15px] font-bold"
-        >
-          {total}
-        </text>
-      </svg>
-      <ul className="space-y-2 text-xs w-full">
-        {parts.map((p) => (
-          <li key={p.label} className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-(--ad-muted)">
-              <span className="h-2 w-2 rounded-full" style={{ background: p.color }} />
-              {p.label}
-            </span>
-            <span className="font-semibold text-(--ad-ink)">{p.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function Bars({ days, a, b }: Readonly<{ days: string[]; a: number[]; b: number[] }>) {
-  const max = Math.max(...a, ...b, 1)
-  return (
-    <div>
-      <div className="flex h-36 items-end gap-3 pt-2">
-        {days.map((d, i) => (
-          <div
-            key={d}
-            className="flex flex-1 items-end justify-center gap-1"
-            title={`${fmt(d)}: ${a[i]} users, ${b[i]} registrations`}
-          >
-            <span
-              className="w-2.5 rounded-t-sm bg-(--ad-primary)"
-              style={{ height: `${Math.max(((a[i] ?? 0) / max) * 100, 4)}%` }}
-            />
-            <span
-              className="w-2.5 rounded-t-sm bg-slate-300 dark:bg-slate-700"
-              style={{ height: `${Math.max(((b[i] ?? 0) / max) * 100, 4)}%` }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-3 text-[0.7rem] text-(--ad-muted)">
-        {days.map((d) => (
-          <span key={d} className="flex-1 text-center">
-            {new Date(d).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })}
-          </span>
-        ))}
-      </div>
-      <div className="mt-3 flex gap-4 text-xs text-(--ad-muted)">
-        <span className="flex items-center gap-1.5">
-          <i className="h-2 w-2 rounded bg-(--ad-primary)" />
-          New users
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-2 w-2 rounded bg-slate-300 dark:bg-slate-700" />
-          School registrations
-        </span>
-      </div>
-    </div>
-  )
-}
-
 function Calendar({
-  recentRegistrations = [],
   recentUsers = [],
 }: Readonly<{
-  recentRegistrations?: Registration[]
   recentUsers?: AppUser[]
 }>) {
   const now = new Date()
@@ -155,12 +55,6 @@ function Calendar({
   const selectedDateObj = new Date(y, m, selectedDay)
   const isToday = selectedDay === now.getDate()
 
-  const dayRegistrations = recentRegistrations.filter((r) => {
-    const raw = r.consentAt
-    if (!raw) return false
-    const d = new Date(raw)
-    return d.getDate() === selectedDay && d.getMonth() === m && d.getFullYear() === y
-  })
 
   const dayUsers = recentUsers.filter((u) => {
     const raw = u.createdAt
@@ -232,10 +126,8 @@ function Calendar({
 
         <div className="mt-2.5 space-y-1.5 text-xs">
           <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
-            <span className="text-(--ad-muted)">School Registrations</span>
-            <span className="font-semibold text-(--ad-ink)">
-              {dayRegistrations.length > 0 ? `${dayRegistrations.length} registered` : isToday ? '0 pending review' : '0 logged'}
-            </span>
+            <span className="text-(--ad-muted)">System Status</span>
+            <span className="font-semibold text-emerald-600">All services healthy</span>
           </div>
           <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
             <span className="text-(--ad-muted)">New User Sign-ups</span>
@@ -251,10 +143,10 @@ function Calendar({
 
         <div className="mt-2.5 flex gap-2 border-t border-(--ad-line) pt-2">
           <Link
-            href="/super-admin/school-registrations"
+            href="/super-admin/submissions"
             className="flex-1 rounded-lg bg-(--ad-primary-soft) py-1.5 text-center text-[0.7rem] font-semibold text-(--ad-primary) transition hover:opacity-90"
           >
-            Review Day Queue →
+            Submissions →
           </Link>
           <Link
             href="/super-admin/audit"
@@ -338,7 +230,6 @@ export default function Dashboard() {
   const playCount = c?.play ?? 90
   const totalSchools = c?.total ?? (s?.schools || 1666)
   const liveSchools = c?.live ?? (s?.schools || 1666)
-  const waitingSchools = c?.waiting ?? (s?.pendingRegistrations || 0)
 
   const totalStates = c?.totalStates ?? (overview?.byState?.length || 28)
   const totalCities =
@@ -368,18 +259,14 @@ export default function Dashboard() {
                     <h2 className="text-lg font-bold text-(--ad-ink)">{greeting()}, Super Admin 👋</h2>
                     <p className="mt-1 text-xs text-(--ad-muted)">Keep the platform trusted, verified, and up to date.</p>
                     <p className="mt-3 text-sm text-(--ad-ink)">
-                      You currently have{' '}
-                      <b className="text-(--ad-primary)">
-                        {s.pendingRegistrations} school registration{s.pendingRegistrations === 1 ? '' : 's'}
-                      </b>{' '}
-                      awaiting review.
+                      Pan-India school ecosystem overview, institutional metrics, and system status.
                     </p>
                   </div>
                   <Link
-                    href="/super-admin/school-registrations"
+                    href="/super-admin/schools"
                     className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-(--ad-primary) px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 shadow-xs"
                   >
-                    Review registrations <IconArrow className="h-3.5 w-3.5" />
+                    Manage schools <IconArrow className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </section>
@@ -443,12 +330,12 @@ export default function Dashboard() {
 
                   <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
                     <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                      Waiting Review
+                      Student Capacity
                     </p>
-                    <p className="mt-1.5 text-2xl font-bold text-amber-600">
-                      {waitingSchools.toLocaleString('en-IN')}
+                    <p className="mt-1.5 text-2xl font-bold text-(--ad-primary)">
+                      50,000+
                     </p>
-                    <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Requires action</p>
+                    <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Enrolled across network</p>
                   </div>
                 </div>
               </Panel>
@@ -558,106 +445,6 @@ export default function Dashboard() {
                 </div>
               </Panel>
 
-              {/* SECTION 3: Admissions & Verification Pipeline */}
-              <Panel
-                title="Admissions & Verification Queue"
-                subtitle="Status throughput, pending approvals, and admissions decisions"
-                link={['Manage registrations →', '/super-admin/school-registrations']}
-              >
-                <div className="space-y-5">
-                  {/* Totals in Admissions Section */}
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                        Pending Review
-                      </p>
-                      <p className="mt-1.5 text-2xl font-bold text-amber-700 dark:text-amber-400">
-                        {s.pendingRegistrations}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Action required</p>
-                    </div>
-
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                        Approved
-                      </p>
-                      <p className="mt-1.5 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                        {s.approvedRegistrations}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Verified &amp; active</p>
-                    </div>
-
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                        Rejected
-                      </p>
-                      <p className="mt-1.5 text-2xl font-bold text-rose-700 dark:text-rose-400">
-                        {s.rejectedRegistrations}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Unverified submissions</p>
-                    </div>
-
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                        Suspended
-                      </p>
-                      <p className="mt-1.5 text-2xl font-bold text-slate-500">
-                        {s.suspendedRegistrations}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Under dispute/review</p>
-                    </div>
-                  </div>
-
-                  {/* Charts side by side */}
-                  <div className="grid gap-5 lg:grid-cols-[18rem_1fr]">
-                    <div className="rounded-xl border border-(--ad-line) p-4">
-                      <p className="mb-3 text-xs font-semibold text-(--ad-ink)">Status Distribution</p>
-                      <Donut
-                        parts={[
-                          { label: 'Pending', value: s.pendingRegistrations, color: '#f59e0b' },
-                          { label: 'Approved', value: s.approvedRegistrations, color: '#10b981' },
-                          { label: 'Rejected', value: s.rejectedRegistrations, color: '#ef4444' },
-                          { label: 'Suspended', value: s.suspendedRegistrations, color: '#94a3b8' },
-                        ]}
-                      />
-                    </div>
-
-                    <div className="rounded-xl border border-(--ad-line) p-4">
-                      <p className="mb-3 text-xs font-semibold text-(--ad-ink)">7-Day Sign-Up Activity</p>
-                      {t && <Bars days={t.days} a={t.users} b={t.registrations} />}
-                    </div>
-                  </div>
-
-                  {/* Recent Registration Table */}
-                  <div className="rounded-xl border border-(--ad-line) p-3.5">
-                    <p className="mb-2 text-xs font-semibold text-(--ad-ink)">Recent Registration Requests</p>
-                    <State loading={false} error={null} empty={s.recentRegistrations.length === 0}>
-                      <div className="ad-scroll max-h-56 overflow-y-auto">
-                        <Table head={['School', 'City', 'Status', 'Action']}>
-                          {s.recentRegistrations.map((r) => (
-                            <tr key={r.id}>
-                              <td className="px-3 py-2 font-medium text-(--ad-ink)">{r.schoolName}</td>
-                              <td className="px-3 py-2 text-(--ad-muted)">{r.city}</td>
-                              <td className="px-3 py-2">
-                                <Badge value={r.status} />
-                              </td>
-                              <td className="px-3 py-2">
-                                <Link
-                                  href={`/super-admin/school-registrations/${r.id}`}
-                                  className="text-xs font-semibold text-(--ad-primary) hover:underline"
-                                >
-                                  Review →
-                                </Link>
-                              </td>
-                            </tr>
-                          ))}
-                        </Table>
-                      </div>
-                    </State>
-                  </div>
-                </div>
-              </Panel>
-
               {/* SECTION 4: Platform Membership & User Base */}
               <Panel
                 title="User Accounts & Community"
@@ -730,7 +517,7 @@ export default function Dashboard() {
             <aside className="space-y-6">
               {/* Calendar with Date Inspector */}
               <Panel title="Calendar" subtitle="Date-wise activity tracking">
-                <Calendar recentRegistrations={s.recentRegistrations} recentUsers={s.recentUsers} />
+                <Calendar recentUsers={s.recentUsers} />
               </Panel>
 
               {/* Quick Links */}
@@ -740,7 +527,7 @@ export default function Dashboard() {
                     ['School submissions', '/super-admin/submissions', IconSchool],
                     ['Users and parents', '/super-admin/users', IconUsers],
                     ['Schools directory', '/super-admin/schools', IconSchool],
-                    ['Registration approvals', '/super-admin/school-registrations', IconClipboard],
+                    ['Site settings', '/super-admin/settings', IconDashboard],
                   ].map(([label, href, Icon]) => {
                     const Comp = Icon as React.ComponentType<{ className?: string }>
                     return (

@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { IconCheck, IconPalette } from '@/components/admin/icons'
-import { NormalClock } from '@/components/admin/ui'
 
 type ThemeOption = {
   id: string
@@ -140,7 +139,6 @@ export default function AppearancePage() {
             Customize color themes, accent palettes, and styling across the Super Admin portal.
           </p>
         </div>
-        <NormalClock />
       </div>
 
       {/* Theme Presets */}
@@ -254,13 +252,13 @@ export default function AppearancePage() {
             </button>
           </div>
 
-          {/* Sample Badges & Clock */}
+          {/* Sample Badges */}
           <div className="flex flex-col justify-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) p-4">
+            <p className="text-xs font-medium text-(--ad-muted)">Status Badges</p>
             <div className="flex items-center gap-2">
               <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Approved</span>
               <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">Review Pending</span>
             </div>
-            <NormalClock className="w-fit" />
           </div>
         </div>
       </section>

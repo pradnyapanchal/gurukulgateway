@@ -16,7 +16,6 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
     { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },
   ] },
   { title: 'Review', items: [
-    { href: '/super-admin/school-registrations', label: 'Registration approvals', Icon: IconClipboard, count: 'pendingRegistrations' },
     { href: '/super-admin/submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
     { href: '/super-admin/photos', label: 'Photo approvals', Icon: IconClipboard, count: 'pendingPhotos' },
     { href: '/super-admin/enquiries', label: 'Parent enquiries', Icon: IconBell, count: 'newEnquiries' },
@@ -128,16 +127,15 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   if (isLogin) return <div className="admin-surface min-h-screen">{children}</div>
   if (!me) return <div className="admin-surface"><PageLoader label="Checking your session" minHeight="100vh" /></div>
 
-  const pending = counts.pendingRegistrations
   return (
     <div className="admin-surface min-h-screen md:flex" data-admin-theme={theme} data-admin-accent={accent}>
       {open && <button aria-label="Close menu" className="fixed inset-0 z-30 bg-[#0f1b3d]/40 md:hidden" onClick={() => setOpen(false)} />}
-      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col overflow-y-auto p-5 text-white transition md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="mb-6 flex items-center gap-3">
+      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col overflow-hidden p-5 text-white transition md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="mb-6 flex shrink-0 items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20"><IconShield className="h-6 w-6" /></span>
           <div className="leading-tight"><p className="text-lg font-bold">GurukulGateway</p><p className="text-xs text-white/60">Super admin</p></div>
         </div>
-        <nav aria-label="Main navigation" className="flex-1 space-y-5">
+        <nav aria-label="Main navigation" className="ad-scroll flex-1 space-y-5 overflow-y-auto pr-1">
           {GROUPS.map((g) => (
             <div key={g.title}>
               <p className="mb-1.5 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white/40">{g.title}</p>
@@ -159,7 +157,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
         </nav>
 
         {/* Sidebar Normal Real-World Clock Card (Matching Reference Layout) */}
-        <div className="mt-auto pt-5 border-t border-white/10">
+        <div className="mt-auto shrink-0 pt-4 border-t border-white/10">
           <div className="rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
             <div className="flex items-center gap-3">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white">
@@ -186,9 +184,9 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3 py-2 text-sm font-medium text-(--ad-muted) transition hover:text-(--ad-primary) sm:inline-block">View website ↗</a>
-            <Link href="/super-admin/school-registrations" aria-label={`${pending} registrations waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) transition hover:text-(--ad-primary)">
+            <Link href="/super-admin/submissions" aria-label={`${counts.pendingSubmissions} submissions waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) transition hover:text-(--ad-primary)">
               <IconBell className="h-5 w-5" />
-              {pending > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1 text-[0.65rem] font-bold text-white">{pending}</span>}
+              {counts.pendingSubmissions > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1 text-[0.65rem] font-bold text-white">{counts.pendingSubmissions}</span>}
             </Link>
             <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-2xl border border-(--ad-line) bg-(--ad-card) py-1.5 pl-1.5 pr-3">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-(--ad-primary-soft) text-sm font-bold text-(--ad-primary)">{me.firstName[0]}{me.lastName[0]}</span>
