@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState, type SyntheticEvent } from 'react'
 import EmailVerify from '@/components/account/EmailVerify'
 import { btnPrimary, Card, input } from '@/components/admin/ui'
+import { PageLoader, Spinner } from '@/components/ui/Loading'
 import { api, ApiFail, type AppUser } from '@/lib/admin-api'
 
 const CLASSES = ['Playgroup', 'Nursery', 'LKG', 'UKG', ...Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`)]
@@ -36,7 +37,7 @@ function Apply() {
   const shell = (children: React.ReactNode) => (
     <main className="min-h-screen bg-(--ad-bg) p-4 text-(--ad-ink) md:p-8"><div className="mx-auto max-w-2xl space-y-4"><Link href={school ? `/schools/${school.id}` : '/home'} className="text-sm font-medium text-brand">← Back</Link>{children}</div></main>)
   if (loadErr) return shell(<p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{loadErr}</p>)
-  if (!user || !school) return shell(<p className="text-sm text-slate-500">Loading…</p>)
+  if (!user || !school) return shell(<div className="py-12"><PageLoader label="Loading application…" /></div>)
   if (done) return shell(<Card title="Application submitted"><p className="text-sm text-slate-700">Thank you. We emailed a confirmation to {user.email}. Next: add the student’s photo and documents and pay the application fee.</p><Link href="/account/applications" className={`${btnPrimary} mt-4 inline-block`}>My applications</Link></Card>)
   if (user.role !== 'parent') return shell(<p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Only parent accounts can apply. Please sign in with a parent account.</p>)
   if (!school.admissionsOpen) return shell(<p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Admissions are closed for {school.name}.</p>)
@@ -73,7 +74,7 @@ function Apply() {
           <Err e={e} k="consent" />
         </fieldset>
         {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
-        <button className={`${btnPrimary} w-full py-3 text-sm`} disabled={!user.emailVerified || busy} aria-busy={busy}>{busy ? 'Submitting…' : 'Continue to photo, documents and payment'}</button>
+        <button className={`${btnPrimary} flex w-full items-center justify-center gap-2 py-3 text-sm`} disabled={!user.emailVerified || busy} aria-busy={busy}>{busy && <Spinner />}{busy ? 'Submitting…' : 'Continue to photo, documents and payment'}</button>
       </form>
     </>)
 }

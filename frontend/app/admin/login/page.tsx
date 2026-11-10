@@ -28,7 +28,7 @@ export default function AdminLogin() {
         <input name="email" type="email" required autoComplete="username" placeholder="Email" className={input} />
         <input name="password" type="password" required autoComplete="current-password" placeholder="Password" className={input} />
         {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
-        <button className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2.5 py-3 text-sm`} disabled={busy} aria-busy={busy}>{busy && <Spinner />}{busy ? 'Signing in' : 'Sign in'}</button>
+        <button className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2.5 py-3 text-sm`} disabled={busy} aria-busy={busy}>{busy && <Spinner />}{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
     </div>
   )

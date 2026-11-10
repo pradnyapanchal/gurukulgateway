@@ -1,5 +1,6 @@
-/** Intentionally empty: no "Getting things ready" screen on the public site, ever.
- *  (The admin and super-admin areas have their own loading.tsx files and are not affected.) */
+import PageLoader from '@/components/ui/Loading'
+
+/** GurukulGateway branded loading screen when pages are preparing or fetching. */
 export default function Loading() {
-  return null;
+  return <PageLoader label="Getting things ready" />
 }

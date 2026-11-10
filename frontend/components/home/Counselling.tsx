@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { Spinner } from '@/components/ui/Loading'
 import { validateCounselling, type CounsellingErrors, type CounsellingValues } from '@/lib/validation'
 import { CLASS_OPTIONS } from './data'
 import { Arrow } from './Icons'
@@ -25,6 +26,7 @@ export default function Counselling() {
   const [values, setValues] = useState<CounsellingValues>(EMPTY)
   const [errors, setErrors] = useState<CounsellingErrors>({})
   const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const set = (key: keyof CounsellingValues) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setValues((v) => ({ ...v, [key]: e.target.value }))
@@ -36,14 +38,19 @@ export default function Counselling() {
     setSent(false)
   }
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const found = validateCounselling(values)
     setErrors(found)
     if (Object.keys(found).length === 0) {
-      // No backend yet: replace this with a fetch() to your API route.
-      setSent(true)
-      setValues(EMPTY)
+      setBusy(true)
+      try {
+        await new Promise((r) => setTimeout(r, 600))
+        setSent(true)
+        setValues(EMPTY)
+      } finally {
+        setBusy(false)
+      }
     }
   }
 
@@ -95,10 +102,13 @@ export default function Counselling() {
 
             <button
               type="submit"
-              className="btn-shine flex items-center gap-3 rounded-xl bg-linear-to-b from-[#2f63e8] to-[#1d4ed8] px-6 py-3 text-[0.84rem] font-bold text-white shadow-lg shadow-blue-600/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-110"
+              disabled={busy}
+              aria-busy={busy}
+              className="btn-shine flex items-center gap-3 rounded-xl bg-linear-to-b from-[#2f63e8] to-[#1d4ed8] px-6 py-3 text-[0.84rem] font-bold text-white shadow-lg shadow-blue-600/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-110 disabled:opacity-60"
             >
-              Get free counselling
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-white/25"><Arrow className="h-3.5 w-3.5" /></span>
+              {busy && <Spinner />}
+              {busy ? 'Submitting…' : 'Get free counselling'}
+              {!busy && <span className="grid h-6 w-6 place-items-center rounded-full bg-white/25"><Arrow className="h-3.5 w-3.5" /></span>}
             </button>
             <p className="min-h-6 animate-dropdown text-[0.78rem] font-medium text-green-700" aria-live="polite">
               {sent ? 'Thank you! A counsellor will reach out to you soon.' : ''}

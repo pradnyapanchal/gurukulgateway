@@ -84,7 +84,7 @@ function Form() {
           </>
         )}
         {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
-        <button className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2.5 py-3 text-sm`} disabled={busy} aria-busy={busy}>{busy && <Spinner />}{busy ? 'Please wait' : step ? 'Verify and sign in' : 'Sign in'}</button>
+        <button className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2.5 py-3 text-sm`} disabled={busy} aria-busy={busy}>{busy && <Spinner />}{busy ? (step ? 'Verifying…' : 'Signing in…') : step ? 'Verify and sign in' : 'Sign in'}</button>
       </form>
     </div>
   )

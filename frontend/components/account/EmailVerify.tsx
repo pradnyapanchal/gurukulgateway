@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { btn, input } from "@/components/admin/ui";
+import { Spinner } from "@/components/ui/Loading";
 import { api, ApiFail } from "@/lib/admin-api";
 
 type Step = "idle" | "sent" | "done";
@@ -146,11 +147,12 @@ export default function EmailVerify(
               />
               <button
                 type="button"
-                className={btn}
+                className={`${btn} inline-flex items-center gap-1.5`}
                 disabled={busy || code.length !== 6}
                 onClick={verify}
               >
-                Verify
+                {busy && <Spinner />}
+                {busy ? "Verifying…" : "Verify"}
               </button>
             </div>
           )}

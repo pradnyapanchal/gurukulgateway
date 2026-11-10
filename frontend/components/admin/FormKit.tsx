@@ -15,10 +15,31 @@ export function Field({ label, name, errors, children }: Readonly<{ label: strin
 export const TextInput = ({ name, type = 'text', ...rest }: Readonly<{ name: string; type?: string; autoComplete?: string; required?: boolean }>) => <input name={name} type={type} className={input} {...rest} />
 
 /** Posts the form to the API as JSON. Validation happens on the server; its messages are shown under each field. */
-export function ApiForm({ path, onDone, submitLabel, children }: Readonly<{ path: string; onDone: () => void; submitLabel: string; children: (errors?: Record<string, string[]>) => ReactNode }>) {
+export function ApiForm({
+  path,
+  onDone,
+  submitLabel,
+  busyLabel,
+  children,
+}: Readonly<{
+  path: string;
+  onDone: () => void;
+  submitLabel: string;
+  busyLabel?: string;
+  children: (errors?: Record<string, string[]>) => ReactNode;
+}>) {
   const [errors, setErrors] = useState<Record<string, string[]> | undefined>()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const defaultBusyText = () => {
+    if (busyLabel) return busyLabel
+    const lower = submitLabel.toLowerCase()
+    if (lower.includes('sign in') || lower.includes('login')) return 'Signing in…'
+    if (lower.includes('register') || lower.includes('create account') || lower.includes('sign up')) return 'Registering…'
+    return 'Submitting…'
+  }
+
   async function submit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
     const body: Record<string, unknown> = Object.fromEntries(new FormData(e.currentTarget))
@@ -32,7 +53,10 @@ export function ApiForm({ path, onDone, submitLabel, children }: Readonly<{ path
     <form onSubmit={submit} className="space-y-3">
       {children(errors)}
       {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
-      <button className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2.5 py-3 text-sm`} disabled={busy} aria-busy={busy}>{busy && <Spinner />}{busy ? 'Please wait' : submitLabel}</button>
+      <button className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2.5 py-3 text-sm`} disabled={busy} aria-busy={busy}>
+        {busy && <Spinner />}
+        {busy ? defaultBusyText() : submitLabel}
+      </button>
     </form>
   )
 }
