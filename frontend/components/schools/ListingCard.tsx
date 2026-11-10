@@ -41,7 +41,7 @@
 // //       {/* Details */}
 // //       <div className="flex min-w-0 flex-col p-5 md:p-6">
 // //         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-// //           <h3 className="text-[1.118rem] font-bold leading-tight tracking-tight text-[#0e1f4d]">{school.name}</h3>
+// //           <h3 className="text-[1.08rem] sm:text-[1.118rem] font-bold leading-snug tracking-tight text-[#0e1f4d]">{school.name}</h3>
 // //           <span className="flex shrink-0 items-center gap-2">
 // //             <Stars rating={school.rating} />
 // //             <b className="text-[0.874rem] text-[#0e1f4d]">{school.rating.toFixed(1)}</b>
@@ -157,7 +157,7 @@
 //       {/* Details */}
 //       <div className="flex min-w-0 flex-col p-5 md:p-6">
 //         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-//           <h3 className="text-[1.118rem] font-bold leading-tight tracking-tight text-[#0e1f4d]">
+//           <h3 className="text-[1.08rem] sm:text-[1.118rem] font-bold leading-snug tracking-tight text-[#0e1f4d]">
 //             {school.name}
 //           </h3>
 //           <span className="flex shrink-0 items-center gap-2">
@@ -331,7 +331,7 @@ export default function ListingCard({
       {/* Details */}
       <div className="flex min-w-0 flex-col p-5 md:p-6">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <h3 className="text-[1.118rem] font-bold leading-tight tracking-tight text-[#0e1f4d]">
+          <h3 className="text-[1.08rem] sm:text-[1.118rem] font-bold leading-snug tracking-tight text-[#0e1f4d]">
             {school.name}
           </h3>
           <span className="flex shrink-0 items-center gap-2">
