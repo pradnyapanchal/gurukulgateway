@@ -64,7 +64,7 @@ export default function Counselling() {
   return (
     <section id="counselling" className="bg-linear-to-br from-white to-[#f1f5fd] py-14 md:py-20">
       <div className="container-x grid items-center gap-10 lg:grid-cols-2 lg:gap-16 xl:gap-24">
-        <Reveal variant="left" className="hidden lg:block">
+        <Reveal variant="left">
         <div
           className="mx-auto grid h-[295px] w-full max-w-[490px] place-items-center rounded-t-full bg-linear-to-br from-[#b3c1f2] via-[#7088dd] to-[#2f56c8] shadow-[0_30px_60px_rgba(47,86,200,.25)] sm:h-[380px] lg:h-[430px] lg:max-w-[500px]"
           role="img"

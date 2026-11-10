@@ -112,34 +112,17 @@ export default function Navbar() {
   const headerRef = useRef<HTMLElement>(null)
 
   // Publish the real header height so in-page jumps stop exactly under it.
-  // Only publish when menu is closed so opening/closing animation doesn't cause constant reflows.
   useEffect(() => {
     const el = headerRef.current
     if (!el) return undefined
-    const publish = () => {
-      if (!menuOpen) {
-        document.documentElement.style.setProperty('--header-h', `${el.offsetHeight - 1}px`)
-      }
-    }
+    const publish = () => document.documentElement.style.setProperty('--header-h', `${el.offsetHeight - 1}px`)
     publish()
     const ro = new ResizeObserver(publish)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [pathname, menuOpen])
+  }, [pathname])
 
   const closeMenu = () => setMenuOpen(false)
-
-  // Lock body scroll while mobile menu is open to prevent touch conflicts.
-  useEffect(() => {
-    if (menuOpen) {
-      const original = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
-      return () => {
-        document.body.style.overflow = original
-      }
-    }
-    return undefined
-  }, [menuOpen])
 
   // Close the mobile menu with Escape.
   useEffect(() => {
@@ -177,20 +160,13 @@ export default function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((o) => !o)}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-[#0e1f4d] transition active:scale-90 touch-manipulation select-none hover:bg-slate-50 lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 transition active:scale-90 lg:hidden"
           >
-            {menuOpen ? (
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            ) : (
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="3.75" y1="6.75" x2="20.25" y2="6.75" />
-                <line x1="3.75" y1="12" x2="20.25" y2="12" />
-                <line x1="3.75" y1="17.25" x2="20.25" y2="17.25" />
-              </svg>
-            )}
+            <span className="relative block h-3.5 w-5">
+              <span className={`absolute inset-x-0 h-0.5 rounded bg-ink transition-all duration-300 ${menuOpen ? 'top-1.5 rotate-45' : 'top-0'}`} />
+              <span className={`absolute inset-x-0 top-1.5 h-0.5 rounded bg-ink transition-opacity duration-200 ${menuOpen ? 'opacity-0' : 'opacity-100'}`} />
+              <span className={`absolute inset-x-0 h-0.5 rounded bg-ink transition-all duration-300 ${menuOpen ? 'top-1.5 -rotate-45' : 'top-3'}`} />
+            </span>
           </button>
         </div>
       </div>
@@ -208,7 +184,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {!menuOpen && isHomePath(pathname) && <JumpBar />}
+      {isHomePath(pathname) && <JumpBar />}
 
       <ScrollProgress />
     </header>
