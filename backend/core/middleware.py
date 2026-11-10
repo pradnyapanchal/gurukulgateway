@@ -1206,9 +1206,21 @@ class CorsMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
+    def _is_allowed(self, origin: str | None) -> bool:
+        if not origin:
+            return False
+        norm = origin.rstrip('/')
+        if any(norm == a.rstrip('/') for a in settings.CORS_ORIGINS):
+            return True
+        if norm in {'https://gurukulgateway.vercel.app', 'https://gurukulgateway-git-main-pradnya18.vercel.app'}:
+            return True
+        if (norm.startswith('https://gurukulgateway') or norm.startswith('https://gurukul-gateway')) and norm.endswith('.vercel.app'):
+            return True
+        return False
+
     def __call__(self, request):
         origin = request.META.get('HTTP_ORIGIN')
-        allowed = bool(origin) and origin in settings.CORS_ORIGINS
+        allowed = self._is_allowed(origin)
         if request.method == 'OPTIONS' and request.META.get('HTTP_ACCESS_CONTROL_REQUEST_METHOD'):
             response = HttpResponse(status=204)
             if allowed:

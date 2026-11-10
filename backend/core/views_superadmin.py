@@ -79,7 +79,14 @@ def _origin_ok(request) -> bool:
     allowed = set(settings.CORS_ORIGINS) | {o for o in [getattr(settings, 'FRONTEND_URL', '')] if o}
     from . import conf
     allowed.add(conf.FRONTEND_URL.rstrip('/'))
-    return origin.rstrip('/') in {a.rstrip('/') for a in allowed} or origin.split('://', 1)[-1] == request.get_host()
+    allowed.add('https://gurukulgateway.vercel.app')
+    allowed.add('https://gurukulgateway-git-main-pradnya18.vercel.app')
+    norm = origin.rstrip('/')
+    if norm in {a.rstrip('/') for a in allowed} or origin.split('://', 1)[-1] == request.get_host():
+        return True
+    if (norm.startswith('https://gurukulgateway') or norm.startswith('https://gurukul-gateway')) and norm.endswith('.vercel.app'):
+        return True
+    return False
 
 
 def _no_store(resp):

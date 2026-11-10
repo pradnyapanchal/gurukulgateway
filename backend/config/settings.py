@@ -488,8 +488,14 @@ JWT_ACCESS_SECRET = env('JWT_ACCESS_SECRET', 'dev-only-access-secret-change-me-0
 if IS_PROD and (SECRET_KEY.startswith('dev-only') or JWT_ACCESS_SECRET.startswith('dev-only')):
     raise RuntimeError('Set DJANGO_SECRET_KEY and JWT_ACCESS_SECRET in production')
 
-ALLOWED_HOSTS = [h.strip() for h in env('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()]
-CORS_ORIGINS = [o.strip() for o in env('CORS_ORIGINS', 'http://localhost:3000').split(',') if o.strip()]
+ALLOWED_HOSTS = list({h.strip() for h in env('ALLOWED_HOSTS', 'localhost,127.0.0.1,.onrender.com').split(',') if h.strip()} | {'localhost', '127.0.0.1', '.onrender.com'})
+DEFAULT_CORS_ORIGINS = {
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'https://gurukulgateway.vercel.app',
+    'https://gurukulgateway-git-main-pradnya18.vercel.app',
+}
+CORS_ORIGINS = list({o.strip() for o in env('CORS_ORIGINS', '').split(',') if o.strip()} | DEFAULT_CORS_ORIGINS)
 ACCESS_TOKEN_MINUTES = int(env('ACCESS_TOKEN_MINUTES', '15'))
 REFRESH_TOKEN_DAYS = int(env('REFRESH_TOKEN_DAYS', '30'))
 
@@ -541,7 +547,14 @@ APPEND_SLASH = False  # Express routes have no trailing slash
 DATA_UPLOAD_MAX_MEMORY_SIZE = 7 * 1024 * 1024  # photo uploads arrive as base64; BodyLimitMiddleware enforces 100 KB elsewhere
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in env('CSRF_TRUSTED_ORIGINS', 'http://localhost:8000,http://127.0.0.1:8000').split(',') if o.strip()]
+DEFAULT_CSRF_ORIGINS = {
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
+    'http://localhost:3000',
+    'https://gurukulgateway.vercel.app',
+    'https://gurukulgateway-git-main-pradnya18.vercel.app',
+}
+CSRF_TRUSTED_ORIGINS = list({o.strip() for o in env('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()} | DEFAULT_CSRF_ORIGINS)
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 
 STORAGES = {
