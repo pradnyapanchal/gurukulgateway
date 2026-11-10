@@ -25,7 +25,7 @@
 // export function State({ loading, error, empty, children }: Readonly<{ loading: boolean; error: string | null; empty?: boolean; children: ReactNode }>) {
 //   if (loading) return <div className="space-y-3 py-2" role="status" aria-label="Loading"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
 //   if (error) return <p className="rounded-lg bg-rose-50 p-4 text-rose-700" role="alert">{error}</p>
-//   if (empty) return <p className="py-8 text-center text-slate-500">Nothing to show yet.</p>
+//   if (empty) return <p className="py-8 text-center text-(--ad-muted)">Nothing to show yet.</p>
 //   return <>{children}</>
 // }
 
@@ -183,7 +183,7 @@
 // export function State({ loading, error, empty, children }: Readonly<{ loading: boolean; error: string | null; empty?: boolean; children: ReactNode }>) {
 //   if (loading) return <div className="space-y-3 py-2" role="status" aria-label="Loading"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
 //   if (error) return <p className="rounded-lg bg-rose-50 p-4 text-rose-700" role="alert">{error}</p>
-//   if (empty) return <p className="py-8 text-center text-slate-500">Nothing to show yet.</p>
+//   if (empty) return <p className="py-8 text-center text-(--ad-muted)">Nothing to show yet.</p>
 //   return <>{children}</>
 // }
 
@@ -345,7 +345,7 @@ export function State({
     );
   if (empty)
     return (
-      <p className="py-8 text-center text-slate-500">Nothing to show yet.</p>
+      <p className="py-8 text-center text-(--ad-muted)">Nothing to show yet.</p>
     );
   return <>{children}</>;
 }
@@ -358,15 +358,15 @@ export function Table({
     <div className="-mx-4 overflow-x-auto sm:mx-0 sm:rounded-lg sm:border sm:border-(--ad-line)">
       <table className="w-full min-w-[40rem] text-left text-[0.8125rem] [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:px-4">
         <thead>
-          <tr className="border-b border-(--ad-line) bg-slate-50 text-[0.6875rem] uppercase tracking-wider text-(--ad-muted)">
+          <tr className="border-b border-(--ad-line) bg-(--ad-bg) text-[0.6875rem] uppercase tracking-wider text-(--ad-muted)">
             {head.map((h) => (
-              <th key={h} className="whitespace-nowrap py-2.5 font-semibold">
+              <th key={h} className="whitespace-nowrap py-2.5 font-semibold text-(--ad-muted)">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-(--ad-line) [&_tr]:transition-colors [&_tr:hover]:bg-slate-50/80">
+        <tbody className="divide-y divide-(--ad-line) text-(--ad-ink) [&_tr]:transition-colors [&_tr:hover]:bg-(--ad-primary-soft)/40 [&_tr:hover]:text-(--ad-ink) [&_tr:active]:bg-(--ad-primary-soft)/60">
           {children}
         </tbody>
       </table>
@@ -375,12 +375,12 @@ export function Table({
 }
 
 const BTN =
-  "inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[0.8125rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
-export const btn = `${BTN} border border-(--ad-line-strong) bg-white text-(--ad-ink) hover:border-(--ad-primary) hover:text-(--ad-primary)`;
-export const btnPrimary = `${BTN} bg-(--ad-primary) text-white shadow-sm hover:bg-(--ad-primary-dark)`;
-export const btnDanger = `${BTN} border border-rose-200 bg-white text-rose-700 hover:border-rose-400 hover:bg-rose-50`;
+  "inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[0.8125rem] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]";
+export const btn = `${BTN} border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/40 active:bg-(--ad-primary-soft)/60`;
+export const btnPrimary = `${BTN} bg-(--ad-primary) text-white shadow-sm hover:brightness-110 active:brightness-95 hover:text-white`;
+export const btnDanger = `${BTN} border border-rose-300 dark:border-rose-900/50 bg-(--ad-card) text-rose-600 dark:text-rose-400 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500 active:bg-rose-500/20`;
 export const input =
-  "block h-10 w-full rounded-lg border border-(--ad-line-strong) bg-white px-3 text-sm text-(--ad-ink) outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-(--ad-primary) focus:ring-4 focus:ring-(--ad-primary)/12 disabled:bg-slate-50 disabled:text-slate-500";
+  "block h-10 w-full rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 text-sm text-(--ad-ink) outline-none transition placeholder:text-(--ad-muted) hover:border-(--ad-primary)/60 focus:border-(--ad-primary) focus:ring-4 focus:ring-(--ad-primary)/15 disabled:bg-(--ad-bg) disabled:text-(--ad-muted)";
 export const textarea = `${input} h-auto min-h-24 resize-y py-2.5 leading-relaxed`;
 
 /** Page title row: title + short description on the left, actions on the right; stacks on phones. */

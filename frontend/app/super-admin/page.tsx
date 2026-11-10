@@ -144,13 +144,13 @@ function Calendar({
         <div className="mt-2.5 flex gap-2 border-t border-(--ad-line) pt-2">
           <Link
             href="/super-admin/submissions"
-            className="flex-1 rounded-lg bg-(--ad-primary-soft) py-1.5 text-center text-[0.7rem] font-semibold text-(--ad-primary) transition hover:opacity-90"
+            className="flex-1 rounded-lg bg-(--ad-primary) py-1.5 text-center text-[0.7rem] font-semibold text-white transition hover:brightness-110 active:brightness-95 shadow-xs"
           >
             Submissions →
           </Link>
           <Link
             href="/super-admin/audit"
-            className="rounded-lg border border-(--ad-line) px-2.5 py-1.5 text-[0.7rem] font-medium text-(--ad-muted) hover:text-(--ad-ink)"
+            className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-2.5 py-1.5 text-[0.7rem] font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50"
           >
             Audit Log
           </Link>
@@ -387,10 +387,10 @@ export default function Dashboard() {
                           <button
                             key={v}
                             onClick={() => setGeoView(v)}
-                            className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                            className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition cursor-pointer ${
                               geoView === v
-                                ? 'bg-(--ad-primary) text-white'
-                                : 'border border-(--ad-line) text-(--ad-muted) hover:text-(--ad-ink)'
+                                ? 'bg-(--ad-primary) text-white shadow-xs'
+                                : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) hover:text-(--ad-primary) hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/25 active:bg-(--ad-primary-soft)/50 active:scale-[0.98]'
                             }`}
                           >
                             By {v}
@@ -421,8 +421,8 @@ export default function Dashboard() {
                               title="Click to view cities in this state"
                             >
                               <td className="font-medium text-(--ad-ink)">{r.state}</td>
-                              <td className="font-semibold">{r.total}</td>
-                              <td className="text-emerald-700 dark:text-emerald-400">{r.live}</td>
+                              <td className="font-semibold text-(--ad-ink)">{r.total}</td>
+                              <td className="font-semibold text-emerald-600 dark:text-emerald-400">{r.live}</td>
                             </tr>
                           ))}
                         </Table>
@@ -434,8 +434,8 @@ export default function Dashboard() {
                               <tr key={`${r.state}-${r.city}`}>
                                 <td className="font-medium text-(--ad-ink)">{r.city}</td>
                                 <td className="text-(--ad-muted)">{r.state}</td>
-                                <td className="font-semibold">{r.total}</td>
-                                <td className="text-emerald-700 dark:text-emerald-400">{r.live}</td>
+                                <td className="font-semibold text-(--ad-ink)">{r.total}</td>
+                                <td className="font-semibold text-emerald-600 dark:text-emerald-400">{r.live}</td>
                               </tr>
                             ))}
                         </Table>
@@ -534,7 +534,7 @@ export default function Dashboard() {
                       <Link
                         key={href as string}
                         href={href as string}
-                        className="flex items-center gap-2.5 rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-2 text-xs font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft) hover:text-(--ad-primary)"
+                        className="flex items-center gap-2.5 rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-2 text-xs font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/40 hover:text-(--ad-primary) active:bg-(--ad-primary-soft)/60 active:scale-[0.98]"
                       >
                         <Comp className="h-4 w-4 text-(--ad-primary)" />
                         <span>{label as string}</span>

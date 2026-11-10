@@ -183,16 +183,16 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
             <p className="text-sm font-semibold text-(--ad-ink)">{titleFor(path)}</p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3 py-2 text-sm font-medium text-(--ad-muted) transition hover:text-(--ad-primary) sm:inline-block">View website ↗</a>
-            <Link href="/super-admin/submissions" aria-label={`${counts.pendingSubmissions} submissions waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) transition hover:text-(--ad-primary)">
+            <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-2 text-sm font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98] sm:inline-block">View website ↗</a>
+            <Link href="/super-admin/submissions" aria-label={`${counts.pendingSubmissions} submissions waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98]">
               <IconBell className="h-5 w-5" />
               {counts.pendingSubmissions > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1 text-[0.65rem] font-bold text-white">{counts.pendingSubmissions}</span>}
             </Link>
-            <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-2xl border border-(--ad-line) bg-(--ad-card) py-1.5 pl-1.5 pr-3">
+            <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-2xl border border-(--ad-line) bg-(--ad-card) py-1.5 pl-1.5 pr-3 transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/20 active:bg-(--ad-primary-soft)/40 active:scale-[0.98]">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-(--ad-primary-soft) text-sm font-bold text-(--ad-primary)">{me.firstName[0]}{me.lastName[0]}</span>
               <span className="hidden leading-tight sm:block"><span className="block text-sm font-semibold text-(--ad-ink)">{me.firstName} {me.lastName}</span><span className="block text-xs text-(--ad-muted)">Super admin</span></span>
             </Link>
-            <button onClick={() => void logout()} aria-label="Log out" className="grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) transition hover:text-(--ad-rose)"><IconLogout className="h-5 w-5" /></button>
+            <button onClick={() => void logout()} aria-label="Log out" className="grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) transition hover:border-rose-400 hover:text-(--ad-rose) hover:bg-rose-500/10 active:bg-rose-500/20 active:scale-[0.98]"><IconLogout className="h-5 w-5" /></button>
           </div>
         </header>
         <main className="ad-fade p-4 md:p-8">{children}</main>

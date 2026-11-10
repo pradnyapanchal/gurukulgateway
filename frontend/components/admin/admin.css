@@ -269,3 +269,63 @@ html[data-admin-theme='emerald-twilight'] {
 .ad-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--ad-muted);
 }
+
+
+/* ==========================================================================
+   Interactive Contrast & Font Visibility (Hover, Focus, Click States)
+   Ensures text remains 100% visible across all color themes
+   ========================================================================== */
+
+.admin-surface button,
+.admin-surface a {
+  color: inherit;
+}
+
+/* Table rows hover and active contrast */
+.admin-surface table tbody tr {
+  color: var(--ad-ink);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.admin-surface table tbody tr:hover {
+  background-color: var(--ad-primary-soft) !important;
+}
+.admin-surface table tbody tr:hover td {
+  color: var(--ad-ink) !important;
+}
+.admin-surface table tbody tr:active {
+  background-color: color-mix(in srgb, var(--ad-primary) 22%, var(--ad-card)) !important;
+}
+.admin-surface table tbody tr:active td {
+  color: var(--ad-ink) !important;
+}
+
+/* Form inputs hover and focus font visibility */
+.admin-surface input,
+.admin-surface textarea,
+.admin-surface select {
+  color: var(--ad-ink) !important;
+  background-color: var(--ad-card);
+}
+.admin-surface input:focus,
+.admin-surface textarea:focus,
+.admin-surface select:focus {
+  color: var(--ad-ink) !important;
+  border-color: var(--ad-primary) !important;
+}
+
+/* Interactive card and button hover/click feedback */
+.ad-btn-interactive {
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--ad-ink);
+}
+.ad-btn-interactive:hover {
+  border-color: var(--ad-primary) !important;
+  color: var(--ad-primary) !important;
+  background-color: var(--ad-primary-soft) !important;
+}
+.ad-btn-interactive:active {
+  transform: scale(0.98);
+  border-color: var(--ad-primary) !important;
+  color: var(--ad-primary) !important;
+  background-color: color-mix(in srgb, var(--ad-primary) 20%, var(--ad-card)) !important;
+}
