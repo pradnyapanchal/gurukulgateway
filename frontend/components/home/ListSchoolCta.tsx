@@ -14,13 +14,13 @@ export default function ListSchoolCta() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/school/register"
-            className="btn-shine btn-shine-light flex items-center gap-3 rounded-xl bg-white px-6 py-3 text-[0.84rem] font-semibold text-[#0e1f4d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-slate-100"
+            className="btn-shine btn-shine-light flex items-center justify-center gap-3 rounded-xl bg-white px-5 sm:px-6 py-3 text-[0.84rem] font-semibold text-[#0e1f4d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-slate-100 w-full sm:w-auto min-h-[44px]"
           >
             Sign up your school <span className="nudge" aria-hidden="true">→</span>
           </Link>
           <Link
             href="/owner/login"
-            className="flex items-center rounded-xl border border-white/70 px-6 py-3 text-[0.84rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/10"
+            className="flex items-center justify-center rounded-xl border border-white/70 px-5 sm:px-6 py-3 text-[0.84rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/10 w-full sm:w-auto min-h-[44px]"
           >
             Owner sign in
           </Link>

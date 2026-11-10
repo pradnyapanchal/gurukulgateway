@@ -20,7 +20,7 @@ export default function HelpCta() {
           </div>
           <Link
             href="/counselling"
-            className="btn-shine flex shrink-0 items-center gap-3 rounded-xl bg-gold px-6 py-3.5 text-[0.9375rem] font-bold text-[#0e1a3d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:brightness-105"
+            className="btn-shine flex shrink-0 items-center justify-center gap-3 rounded-xl bg-gold px-6 py-3.5 text-[0.9375rem] font-bold text-[#0e1a3d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:brightness-105 w-full md:w-auto min-h-[46px]"
           >
             Get free counselling <Arrow />
           </Link>

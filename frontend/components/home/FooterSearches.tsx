@@ -24,7 +24,7 @@ export default function FooterSearches() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Board" className="mt-6 grid grid-cols-2 items-center rounded-[1.75rem] border border-white/15 bg-white/5 p-[5px] lg:grid-cols-4 lg:rounded-full">
+      <div role="tablist" aria-label="Board" className="mt-6 grid grid-cols-2 items-center rounded-2xl border border-white/15 bg-white/5 p-1 sm:p-[5px] lg:grid-cols-4 lg:rounded-full">
         {SEARCH_TABS.map((t, i) => {
           const selected = t.board === board
           return (
@@ -34,12 +34,12 @@ export default function FooterSearches() {
               role="tab"
               aria-selected={selected}
               onClick={() => setBoard(t.board)}
-              className={`flex items-center justify-center gap-3 rounded-full px-3 py-2.5 text-[0.88rem] font-semibold transition duration-200 active:scale-95 ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-3 rounded-full px-2 sm:px-3 py-2 sm:py-2.5 text-[0.76rem] sm:text-[0.88rem] font-semibold transition duration-200 active:scale-95 min-h-[42px] ${
                 selected ? 'bg-[#2f63e8] shadow-lg shadow-blue-600/30' : `hover:bg-white/10 ${i > 0 ? 'lg:border-l lg:border-white/10' : ''}`
               }`}
             >
               <span
-                className="grid h-[35px] w-[35px] shrink-0 place-items-center rounded-full border-2 border-white/90 text-[0.5rem] font-bold tracking-tight text-white"
+                className="grid h-[28px] w-[28px] sm:h-[35px] sm:w-[35px] shrink-0 place-items-center rounded-full border-2 border-white/90 text-[0.42rem] sm:text-[0.5rem] font-bold tracking-tight text-white"
                 style={{ background: t.color }}
               >
                 {t.board}

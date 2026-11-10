@@ -104,7 +104,7 @@ export default function Counselling() {
               type="submit"
               disabled={busy}
               aria-busy={busy}
-              className="btn-shine flex items-center gap-3 rounded-xl bg-linear-to-b from-[#2f63e8] to-[#1d4ed8] px-6 py-3 text-[0.84rem] font-bold text-white shadow-lg shadow-blue-600/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-110 disabled:opacity-60"
+              className="btn-shine flex items-center justify-center gap-3 rounded-xl bg-linear-to-b from-[#2f63e8] to-[#1d4ed8] px-6 py-3 text-[0.84rem] font-bold text-white shadow-lg shadow-blue-600/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-110 disabled:opacity-60 w-full sm:w-auto min-h-[46px]"
             >
               {busy && <Spinner />}
               {busy ? 'Submitting…' : 'Get free counselling'}

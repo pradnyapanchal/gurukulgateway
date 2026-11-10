@@ -53,7 +53,7 @@ export default function FooterCities() {
         <div
           role="tablist"
           aria-label="School type"
-          className="flex items-center rounded-full border border-white/15 bg-white/5 p-[5px]"
+          className="flex w-full items-center overflow-x-auto rounded-full border border-white/15 bg-white/5 p-1 [scrollbar-width:none] sm:w-auto sm:p-[5px]"
         >
           {CITY_TABS.map((t, i) => {
             const selected = t.key === tab;
@@ -67,7 +67,7 @@ export default function FooterCities() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setTab(t.key)}
-                  className={`flex items-center gap-3 rounded-full px-3.5 py-2 text-[0.9rem] font-semibold transition duration-200 active:scale-95 ${selected ? "bg-[#2f63e8] shadow-lg shadow-blue-600/30" : "hover:bg-white/10"}`}
+                  className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-[0.82rem] font-semibold transition duration-200 active:scale-95 sm:gap-3 sm:px-3.5 sm:text-[0.9rem] min-h-[40px] ${selected ? "bg-[#2f63e8] shadow-lg shadow-blue-600/30" : "hover:bg-white/10"}`}
                 >
                   <TabBadge color={t.color} />
                   {t.label}

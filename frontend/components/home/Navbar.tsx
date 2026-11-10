@@ -160,7 +160,7 @@ export default function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((o) => !o)}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 transition active:scale-90 sm:h-10 sm:w-10 sm:rounded-xl lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 transition active:scale-90 lg:hidden"
           >
             <span className="relative block h-3.5 w-5">
               <span className={`absolute inset-x-0 h-0.5 rounded bg-ink transition-all duration-300 ${menuOpen ? 'top-1.5 rotate-45' : 'top-0'}`} />

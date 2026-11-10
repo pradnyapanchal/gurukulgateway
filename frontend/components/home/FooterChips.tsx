@@ -78,7 +78,7 @@ export default function FooterChips({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-3 rounded-full border border-gold/70 px-6 py-2.5 text-[0.9rem] font-semibold text-gold transition duration-200 hover:-translate-y-0.5 hover:bg-gold hover:text-[#0e1a3d] active:scale-95"
+          className="flex items-center justify-center gap-2.5 rounded-full border border-gold/70 px-5 py-2.5 text-[0.84rem] sm:text-[0.9rem] font-semibold text-gold transition duration-200 hover:-translate-y-0.5 hover:bg-gold hover:text-[#0e1a3d] active:scale-95 w-full sm:w-auto min-h-[42px]"
         >
           {open ? `Show fewer ${noun}` : `View all ${noun}`}
           <ThinArrow
