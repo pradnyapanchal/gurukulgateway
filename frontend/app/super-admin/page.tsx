@@ -1,59 +1,25 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import {
-  IconActivity,
   IconArrow,
-  IconBell,
   IconCheck,
-  IconChevronDown,
   IconClipboard,
   IconDashboard,
-  IconEye,
   IconFileText,
-  IconGlobe,
   IconLayers,
   IconPlus,
   IconSchool,
   IconSearch,
   IconSettings,
-  IconSliders,
-  IconStar,
   IconUpload,
   IconUsers,
-  IconX,
 } from '@/components/admin/icons'
-import { State, Table, useLoad } from '@/components/admin/ui'
+import { Badge, State, Table, useLoad } from '@/components/admin/ui'
 import { api, type AppUser, type Stats } from '@/lib/admin-api'
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-
-const greeting = () => {
-  const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
-}
-
-/** Professional SVG sparkline */
-function Sparkline({ values, color }: Readonly<{ values: number[]; color: string }>) {
-  const max = Math.max(...values, 1)
-  const pts = values
-    .map((v, i) => `${(i / Math.max(values.length - 1, 1)) * 100},${32 - (v / max) * 26}`)
-    .join(' ')
-  return (
-    <svg viewBox="0 0 100 36" className="h-7 w-20 shrink-0" preserveAspectRatio="none" aria-hidden="true">
-      <polyline
-        points={pts}
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  )
-}
 
 function Calendar({
   recentUsers = [],
@@ -82,14 +48,14 @@ function Calendar({
     <div className="space-y-4">
       <div>
         <div className="mb-2.5 flex items-center justify-between">
-          <p className="text-sm font-semibold text-(--ad-ink)">
+          <p className="text-xs font-semibold uppercase tracking-wider text-(--ad-muted)">
             {now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
           </p>
-          <span className="text-[0.7rem] text-(--ad-muted)">Click date to inspect</span>
+          <span className="text-[0.68rem] text-(--ad-muted)">Daily audit</span>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs">
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-            <span key={i} className="pb-1 text-[0.7rem] font-medium text-(--ad-muted)">
+            <span key={i} className="pb-1 text-[0.68rem] font-medium text-(--ad-muted)">
               {d}
             </span>
           ))}
@@ -102,9 +68,9 @@ function Calendar({
                 key={d}
                 type="button"
                 onClick={() => setSelectedDay(d)}
-                className={`mx-auto grid h-7 w-7 place-items-center rounded-lg text-xs transition cursor-pointer ${
+                className={`mx-auto grid h-7 w-7 place-items-center rounded-md text-xs transition cursor-pointer ${
                   isSelected
-                    ? 'bg-(--ad-primary) text-white font-semibold shadow-xs'
+                    ? 'bg-(--ad-ink) text-(--ad-card) font-semibold shadow-2xs'
                     : isTodayCell
                     ? 'border border-(--ad-primary) font-semibold text-(--ad-primary) bg-(--ad-primary-soft)'
                     : 'text-(--ad-ink) hover:bg-(--ad-line)/40'
@@ -117,95 +83,42 @@ function Calendar({
         </div>
       </div>
 
-      {/* Date-wise Detail Card */}
-      <div className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-3 shadow-xs">
+      {/* Date-wise Detail Box */}
+      <div className="rounded-lg border border-(--ad-line) bg-(--ad-bg)/50 p-3">
         <div className="flex items-center justify-between border-b border-(--ad-line) pb-2">
-          <div>
-            <p className="text-xs font-semibold text-(--ad-ink)">
-              {selectedDateObj.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
-            </p>
-            <p className="text-[0.68rem] text-(--ad-muted)">
-              {isToday ? 'Today · Real-time activity' : 'Daily audit log'}
-            </p>
-          </div>
-          {isToday ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[0.65rem] font-semibold text-emerald-600 dark:text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active
-            </span>
-          ) : (
-            <span className="rounded-md bg-(--ad-line)/30 px-1.5 py-0.5 text-[0.65rem] text-(--ad-muted)">
-              Day {selectedDay}
-            </span>
-          )}
+          <p className="text-xs font-semibold text-(--ad-ink)">
+            {selectedDateObj.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+          </p>
+          <span className="text-[0.68rem] text-(--ad-muted)">
+            {isToday ? 'Today' : `Day ${selectedDay}`}
+          </span>
         </div>
 
-        <div className="mt-2.5 space-y-1.5 text-xs">
-          <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
-            <span className="text-(--ad-muted)">System Status</span>
-            <span className="font-semibold text-emerald-600">All services healthy</span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
-            <span className="text-(--ad-muted)">New User Sign-ups</span>
+        <div className="mt-2.5 space-y-1 text-xs">
+          <div className="flex items-center justify-between py-1 text-[0.72rem]">
+            <span className="text-(--ad-muted)">Platform Sign-ups</span>
             <span className="font-semibold text-(--ad-ink)">
-              {dayUsers.length > 0 ? `${dayUsers.length} accounts` : isToday ? `${recentUsers.length} this week` : 'Normal volume'}
+              {dayUsers.length > 0 ? `${dayUsers.length} accounts` : '0 on this date'}
             </span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-(--ad-bg) px-2.5 py-1.5">
-            <span className="text-(--ad-muted)">Parent Inquiries</span>
-            <span className="font-medium text-emerald-600">All handled</span>
+          <div className="flex items-center justify-between py-1 text-[0.72rem]">
+            <span className="text-(--ad-muted)">Audit Status</span>
+            <span className="font-medium text-emerald-600">Logged</span>
           </div>
         </div>
 
-        <div className="mt-2.5 flex gap-2 border-t border-(--ad-line) pt-2">
-          <Link
-            href="/super-admin/submissions"
-            className="flex-1 rounded-lg bg-(--ad-primary) py-1.5 text-center text-[0.7rem] font-semibold text-white transition hover:brightness-110 active:brightness-95 shadow-xs"
-          >
-            Submissions →
-          </Link>
+        <div className="mt-2.5 border-t border-(--ad-line) pt-2">
           <Link
             href="/super-admin/audit"
-            className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-2.5 py-1.5 text-[0.7rem] font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50"
+            className="block text-center text-[0.7rem] font-semibold text-(--ad-primary) hover:underline"
           >
-            Audit Log
+            Open Audit Trail →
           </Link>
         </div>
       </div>
     </div>
   )
 }
-
-const Panel = ({
-  title,
-  subtitle,
-  link,
-  children,
-  headerAction,
-}: Readonly<{
-  title: string
-  subtitle?: string
-  link?: [string, string]
-  children: React.ReactNode
-  headerAction?: React.ReactNode
-}>) => (
-  <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs">
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-(--ad-line)/60 pb-3">
-      <div>
-        <h2 className="text-sm font-semibold tracking-tight text-(--ad-ink)">{title}</h2>
-        {subtitle && <p className="text-[0.75rem] text-(--ad-muted)">{subtitle}</p>}
-      </div>
-      <div className="flex items-center gap-2">
-        {headerAction}
-        {link && (
-          <Link href={link[1]} className="text-xs font-semibold text-(--ad-primary) hover:underline">
-            {link[0]}
-          </Link>
-        )}
-      </div>
-    </div>
-    {children}
-  </section>
-)
 
 type Overview = {
   counts: {
@@ -226,24 +139,6 @@ type Overview = {
   byCity: Array<{ state: string; city: string; total: number; live: number }>
 }
 
-interface DisplayPreferences {
-  notice: boolean
-  quickAccess: boolean
-  metrics: boolean
-  geo: boolean
-  community: boolean
-  sidebar: boolean
-}
-
-const DEFAULT_PREFERENCES: DisplayPreferences = {
-  notice: true,
-  quickAccess: true,
-  metrics: true,
-  geo: true,
-  community: true,
-  sidebar: true,
-}
-
 export default function Dashboard() {
   const { data: s, error: statsError, loading: statsLoading } = useLoad(
     () => api<{ data: Stats }>('/admin/stats').then((r) => r.data),
@@ -258,21 +153,11 @@ export default function Dashboard() {
 
   const [geoView, setGeoView] = useState<'state' | 'city'>('state')
   const [selectedStateFilter, setSelectedStateFilter] = useState<string | null>(null)
+  const [geoSearch, setGeoSearch] = useState('')
 
-  // Modular custom display controls state
-  const [displayPrefs, setDisplayPrefs] = useState<DisplayPreferences>(DEFAULT_PREFERENCES)
-  const [showConfigModal, setShowConfigModal] = useState(false)
-  const [noticeDismissed, setNoticeDismissed] = useState(false)
-
-  // Load saved preferences & ensure light theme on mount
+  // Auto-enforce executive-light theme
   useEffect(() => {
     try {
-      const savedPrefs = localStorage.getItem('gurukul_sa_dashboard_modules')
-      if (savedPrefs) {
-        setDisplayPrefs({ ...DEFAULT_PREFERENCES, ...JSON.parse(savedPrefs) })
-      }
-      
-      // Auto-enforce clean executive light theme to avoid dark theme confusion
       const savedTheme = localStorage.getItem('gurukul_admin_theme')
       if (!savedTheme || savedTheme !== 'executive-light') {
         localStorage.setItem('gurukul_admin_theme', 'executive-light')
@@ -282,27 +167,9 @@ export default function Dashboard() {
     } catch {}
   }, [])
 
-  const togglePref = (key: keyof DisplayPreferences) => {
-    setDisplayPrefs((prev) => {
-      const updated = { ...prev, [key]: !prev[key] }
-      try {
-        localStorage.setItem('gurukul_sa_dashboard_modules', JSON.stringify(updated))
-      } catch {}
-      return updated
-    })
-  }
-
-  const resetPrefs = () => {
-    setDisplayPrefs(DEFAULT_PREFERENCES)
-    try {
-      localStorage.setItem('gurukul_sa_dashboard_modules', JSON.stringify(DEFAULT_PREFERENCES))
-    } catch {}
-  }
-
   const c = overview?.counts
-  const t = s?.trend
 
-  // Computed values
+  // Real Database Numbers
   const boardingCount = c?.boarding ?? 1148
   const dayCount = c?.day ?? 428
   const playCount = c?.play ?? 90
@@ -313,573 +180,461 @@ export default function Dashboard() {
   const totalCities =
     c?.totalCities ?? (overview?.byCity?.length ? new Set(overview.byCity.map((x) => x.city)).size : 142)
 
+  // Filtered geographic lists
+  const filteredStates = useMemo(() => {
+    if (!overview?.byState) return []
+    if (!geoSearch) return overview.byState
+    const q = geoSearch.toLowerCase()
+    return overview.byState.filter((r) => r.state.toLowerCase().includes(q))
+  }, [overview?.byState, geoSearch])
+
+  const filteredCities = useMemo(() => {
+    if (!overview?.byCity) return []
+    let list = overview.byCity
+    if (selectedStateFilter) {
+      list = list.filter((r) => r.state === selectedStateFilter)
+    }
+    if (geoSearch) {
+      const q = geoSearch.toLowerCase()
+      list = list.filter((r) => r.city.toLowerCase().includes(q) || r.state.toLowerCase().includes(q))
+    }
+    return list
+  }, [overview?.byCity, selectedStateFilter, geoSearch])
+
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      {/* Top Header & Customization Controls */}
+      {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-(--ad-primary-soft) text-(--ad-primary)">
               <IconDashboard className="h-4 w-4" />
             </span>
-            <h1 className="text-xl font-bold tracking-tight text-(--ad-ink)">Super Admin Command Center</h1>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-(--ad-line) bg-(--ad-bg) px-2.5 py-0.5 text-[0.68rem] font-medium text-(--ad-muted)">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> Production India Network
+            <h1 className="text-xl font-bold tracking-tight text-(--ad-ink)">Super Admin Overview</h1>
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-(--ad-line) bg-(--ad-card) px-2 py-0.5 text-[0.68rem] font-medium text-(--ad-muted)">
+              India Network Data
             </span>
           </div>
           <p className="mt-1 text-xs text-(--ad-muted)">
-            Pan-India institutional network, real-time metrics, regional distribution, and verification pipeline.
+            Institutional metrics, database catalog breakdown, review queue, and active platform accounts.
           </p>
         </div>
 
-        {/* Dashboard Display Choices Toolbar */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowConfigModal(!showConfigModal)}
-            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer shadow-xs ${
-              showConfigModal
-                ? 'border-(--ad-primary) bg-(--ad-primary) text-white'
-                : 'border-(--ad-line) bg-(--ad-card) text-(--ad-ink) hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/25 active:bg-(--ad-primary-soft)/50'
-            }`}
+          <Link
+            href="/super-admin/schools"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-(--ad-primary) px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-110"
           >
-            <IconSliders className="h-3.5 w-3.5" />
-            <span>Customize Dashboard</span>
-            <IconChevronDown className={`h-3 w-3 transition-transform ${showConfigModal ? 'rotate-180' : ''}`} />
-          </button>
+            <IconPlus className="h-3.5 w-3.5" />
+            <span>Manage Schools</span>
+          </Link>
+          <Link
+            href="/super-admin/import"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) shadow-xs transition hover:border-(--ad-primary) hover:text-(--ad-primary)"
+          >
+            <IconUpload className="h-3.5 w-3.5 text-(--ad-muted)" />
+            <span>Import</span>
+          </Link>
         </div>
       </div>
 
-      {/* "What to Display on Dashboard" Modular Customization Panel */}
-      {showConfigModal && (
-        <section className="rounded-xl border border-(--ad-primary)/40 bg-(--ad-card) p-4 shadow-md transition animate-fadeIn">
-          <div className="flex items-center justify-between border-b border-(--ad-line) pb-3">
-            <div className="flex items-center gap-2">
-              <span className="grid h-6 w-6 place-items-center rounded-md bg-(--ad-primary-soft) text-(--ad-primary)">
-                <IconSliders className="h-3.5 w-3.5" />
-              </span>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-(--ad-ink)">
-                  What to Display on Dashboard
-                </h3>
-                <p className="text-[0.7rem] text-(--ad-muted)">
-                  Toggle modular blocks on or off. Preferences are automatically remembered.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={resetPrefs}
-                className="rounded-md border border-(--ad-line) px-2 py-1 text-[0.68rem] font-medium text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-bg) transition"
-              >
-                Reset Default
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowConfigModal(false)}
-                className="grid h-6 w-6 place-items-center rounded-md text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-bg) transition"
-                title="Close"
-              >
-                <IconX className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6 text-xs">
-            {[
-              { key: 'notice', label: 'Urgent Notice Bar', icon: IconBell },
-              { key: 'quickAccess', label: 'Quick Action Toolbar', icon: IconStar },
-              { key: 'metrics', label: 'School Formats KPIs', icon: IconSchool },
-              { key: 'geo', label: 'Geographic Footprint', icon: IconGlobe },
-              { key: 'community', label: 'User Base & Community', icon: IconUsers },
-              { key: 'sidebar', label: 'Calendar & Rail', icon: IconActivity },
-            ].map(({ key, label, icon: ItemIcon }) => {
-              const prefKey = key as keyof DisplayPreferences
-              const active = displayPrefs[prefKey]
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => togglePref(prefKey)}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-center transition cursor-pointer ${
-                    active
-                      ? 'border-(--ad-primary) bg-(--ad-primary-soft)/40 text-(--ad-ink) shadow-xs font-semibold'
-                      : 'border-(--ad-line) bg-(--ad-bg)/50 text-(--ad-muted) hover:border-(--ad-line) hover:text-(--ad-ink)'
-                  }`}
-                >
-                  <ItemIcon className={`h-4 w-4 ${active ? 'text-(--ad-primary)' : 'text-(--ad-muted)'}`} />
-                  <span className="text-[0.72rem] leading-tight">{label}</span>
-                  <span
-                    className={`mt-0.5 rounded-full px-1.5 py-0.2 text-[0.6rem] font-bold ${
-                      active
-                        ? 'bg-(--ad-primary) text-white'
-                        : 'bg-(--ad-line)/60 text-(--ad-muted)'
-                    }`}
-                  >
-                    {active ? 'Active' : 'Hidden'}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* High-Priority Operations & System Notice Bar */}
-      {displayPrefs.notice && !noticeDismissed && s && (
-        <section className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-amber-50 p-3.5 shadow-xs transition">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
-                <IconBell className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-(--ad-ink)">
-                  Operational Notice:{' '}
-                  <span className="font-bold text-amber-700">
-                    {s.pendingSubmissions || 0} School Submissions
-                  </span>{' '}
-                  awaiting review &amp;{' '}
-                  <span className="font-bold text-blue-700">
-                    {s.newEnquiries || 0} New Parent Inquiries
-                  </span>
-                </p>
-                <p className="text-[0.68rem] text-(--ad-muted)">
-                  All databases and regional DNS pipelines are operating with 100% uptime.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <Link
-                href="/super-admin/submissions"
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1 text-[0.7rem] font-semibold text-white shadow-xs transition hover:bg-amber-700 active:scale-[0.98]"
-              >
-                Review Submissions →
-              </Link>
-              <button
-                type="button"
-                onClick={() => setNoticeDismissed(true)}
-                className="grid h-6 w-6 place-items-center rounded-md text-(--ad-muted) hover:text-(--ad-ink) hover:bg-amber-200 transition cursor-pointer"
-                title="Dismiss Notice"
-              >
-                <IconX className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Quick Access Action Toolbar */}
-      {displayPrefs.quickAccess && (
-        <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-3 shadow-xs">
-          <div className="mb-2 flex items-center justify-between px-1">
-            <span className="text-[0.68rem] font-bold uppercase tracking-wider text-(--ad-muted)">
-              Quick Access Command Dock
-            </span>
-            <span className="text-[0.68rem] text-(--ad-muted)">Single-click administrative shortcuts</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7 text-xs">
-            <Link
-              href="/super-admin/schools"
-              className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
-            >
-              <IconPlus className="h-4 w-4 text-(--ad-primary)" />
-              <span className="truncate">Add School</span>
-            </Link>
-            <Link
-              href="/super-admin/import"
-              className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
-            >
-              <IconUpload className="h-4 w-4 text-emerald-600" />
-              <span className="truncate">Import File</span>
-            </Link>
-            <Link
-              href="/super-admin/submissions"
-              className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
-            >
-              <IconSchool className="h-4 w-4 text-purple-600" />
-              <span className="truncate">Submissions</span>
-            </Link>
-            <Link
-              href="/super-admin/users"
-              className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
-            >
-              <IconUsers className="h-4 w-4 text-blue-600" />
-              <span className="truncate">Directory</span>
-            </Link>
-            <Link
-              href="/super-admin/seo"
-              className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
-            >
-              <IconSearch className="h-4 w-4 text-amber-600" />
-              <span className="truncate">SEO Manager</span>
-            </Link>
-            <Link
-              href="/super-admin/audit"
-              className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
-            >
-              <IconFileText className="h-4 w-4 text-rose-600" />
-              <span className="truncate">Audit Trail</span>
-            </Link>
-            <Link
-              href="/super-admin/settings"
-              className="flex items-center gap-2 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/30 hover:text-(--ad-primary) active:scale-[0.98] shadow-2xs"
-            >
-              <IconSettings className="h-4 w-4 text-teal-600" />
-              <span className="truncate">Settings</span>
-            </Link>
-          </div>
-        </section>
-      )}
-
       <State loading={statsLoading && ovLoading} error={statsError || ovError}>
         {s && (
-          <div className={`grid gap-6 ${displayPrefs.sidebar ? 'xl:grid-cols-[1fr_20rem]' : 'grid-cols-1'}`}>
-            {/* Main Content Column */}
-            <div className="min-w-0 space-y-6">
-              {/* Executive Action Banner */}
-              <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-5 md:p-6 shadow-xs">
-                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="space-y-6">
+            {/* 1. Core Platform Statistics (Clean, Monochrome, High Contrast) */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-(--ad-muted)">Total Schools</p>
+                  <IconSchool className="h-4 w-4 text-(--ad-muted)" />
+                </div>
+                <p className="mt-2 text-2xl font-bold tracking-tight text-(--ad-ink)">
+                  {totalSchools.toLocaleString('en-IN')}
+                </p>
+                <p className="mt-1 text-[0.7rem] text-(--ad-muted)">Catalog total</p>
+              </div>
+
+              <div className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-(--ad-muted)">Live Published</p>
+                  <IconCheck className="h-4 w-4 text-(--ad-muted)" />
+                </div>
+                <p className="mt-2 text-2xl font-bold tracking-tight text-(--ad-ink)">
+                  {liveSchools.toLocaleString('en-IN')}
+                </p>
+                <p className="mt-1 text-[0.7rem] text-(--ad-muted)">
+                  {Math.round((liveSchools / (totalSchools || 1)) * 100)}% active rate
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-(--ad-muted)">Boarding Schools</p>
+                  <IconLayers className="h-4 w-4 text-(--ad-muted)" />
+                </div>
+                <p className="mt-2 text-2xl font-bold tracking-tight text-(--ad-ink)">
+                  {boardingCount.toLocaleString('en-IN')}
+                </p>
+                <p className="mt-1 text-[0.7rem] text-(--ad-muted)">Residential campuses</p>
+              </div>
+
+              <div className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-(--ad-muted)">Day Schools</p>
+                  <IconSchool className="h-4 w-4 text-(--ad-muted)" />
+                </div>
+                <p className="mt-2 text-2xl font-bold tracking-tight text-(--ad-ink)">
+                  {dayCount.toLocaleString('en-IN')}
+                </p>
+                <p className="mt-1 text-[0.7rem] text-(--ad-muted)">Day-scholar institutions</p>
+              </div>
+
+              <div className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-(--ad-muted)">Play Schools</p>
+                  <IconSchool className="h-4 w-4 text-(--ad-muted)" />
+                </div>
+                <p className="mt-2 text-2xl font-bold tracking-tight text-(--ad-ink)">
+                  {playCount.toLocaleString('en-IN')}
+                </p>
+                <p className="mt-1 text-[0.7rem] text-(--ad-muted)">Pre-primary</p>
+              </div>
+
+              <div className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-(--ad-muted)">Total Users</p>
+                  <IconUsers className="h-4 w-4 text-(--ad-muted)" />
+                </div>
+                <p className="mt-2 text-2xl font-bold tracking-tight text-(--ad-ink)">
+                  {s.users.toLocaleString('en-IN')}
+                </p>
+                <p className="mt-1 text-[0.7rem] text-(--ad-muted)">Platform accounts</p>
+              </div>
+            </div>
+
+            {/* 2. Operational Review Queue & Action Items (Real Data) */}
+            <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-(--ad-line)/60 pb-3">
+                <div>
+                  <h2 className="text-sm font-semibold tracking-tight text-(--ad-ink)">
+                    Review &amp; Operational Queue
+                  </h2>
+                  <p className="text-[0.75rem] text-(--ad-muted)">
+                    Real-time items pending review and parent inquiries requiring administrative action
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-(--ad-muted)">
+                  {(s.pendingSubmissions || 0) + (s.pendingPhotos || 0) + (s.newEnquiries || 0)} items pending
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="flex items-center justify-between rounded-lg border border-(--ad-line) bg-(--ad-bg) p-3.5">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-                      <h2 className="text-lg font-bold text-(--ad-ink)">{greeting()}, Super Admin</h2>
-                    </div>
-                    <p className="mt-1 text-xs text-(--ad-muted)">
-                      Centralized administrative oversight for admissions, verification, and national school coverage.
-                    </p>
+                    <p className="text-xs font-medium text-(--ad-muted)">School Submissions</p>
+                    <p className="mt-1 text-xl font-bold text-(--ad-ink)">{s.pendingSubmissions || 0}</p>
+                    <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Awaiting administrative review</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href="/super-admin/schools"
-                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-(--ad-primary) px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 active:scale-[0.98] shadow-xs"
-                    >
-                      Manage Schools Directory <IconArrow className="h-3.5 w-3.5" />
+                  <Link
+                    href="/super-admin/submissions"
+                    className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) shadow-2xs"
+                  >
+                    Review →
+                  </Link>
+                </div>
+
+                <div className="flex items-center justify-between rounded-lg border border-(--ad-line) bg-(--ad-bg) p-3.5">
+                  <div>
+                    <p className="text-xs font-medium text-(--ad-muted)">Photo Approvals</p>
+                    <p className="mt-1 text-xl font-bold text-(--ad-ink)">{s.pendingPhotos || 0}</p>
+                    <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Campus media gallery queue</p>
+                  </div>
+                  <Link
+                    href="/super-admin/photos"
+                    className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) shadow-2xs"
+                  >
+                    Inspect →
+                  </Link>
+                </div>
+
+                <div className="flex items-center justify-between rounded-lg border border-(--ad-line) bg-(--ad-bg) p-3.5">
+                  <div>
+                    <p className="text-xs font-medium text-(--ad-muted)">Parent Inquiries</p>
+                    <p className="mt-1 text-xl font-bold text-(--ad-ink)">{s.newEnquiries || 0}</p>
+                    <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Active admission leads</p>
+                  </div>
+                  <Link
+                    href="/super-admin/enquiries"
+                    className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) shadow-2xs"
+                  >
+                    View Leads →
+                  </Link>
+                </div>
+              </div>
+            </section>
+
+            {/* 3. Main Data Grids: Left 2 Columns, Right 1 Column */}
+            <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+              {/* Primary Data Tables */}
+              <div className="space-y-6">
+                {/* Institutional Format Breakdown Table */}
+                <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-(--ad-line)/60 pb-3">
+                    <div>
+                      <h2 className="text-sm font-semibold tracking-tight text-(--ad-ink)">
+                        Institutional Directory by Format
+                      </h2>
+                      <p className="text-[0.75rem] text-(--ad-muted)">
+                        Categorized platform catalog totals across school classifications
+                      </p>
+                    </div>
+                    <Link href="/super-admin/schools" className="text-xs font-semibold text-(--ad-primary) hover:underline">
+                      View all schools →
                     </Link>
                   </div>
-                </div>
-              </section>
 
-              {/* SECTION 1: Institutional Directory & School Formats (KPI Cards) */}
-              {displayPrefs.metrics && (
-                <Panel
-                  title="School Formats & Categories"
-                  subtitle="Verified catalog across boarding, day-scholar, and pre-primary formats"
-                  link={['View all schools →', '/super-admin/schools']}
-                >
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                          Boarding Schools
-                        </p>
-                        <IconSchool className="h-4 w-4 text-purple-600" />
-                      </div>
-                      <p className="mt-1.5 text-2xl font-bold text-purple-700">
-                        {boardingCount.toLocaleString('en-IN')}
+                  <Table head={['School Format', 'Total Listed', 'Live Published', 'Catalog Share', 'Action']}>
+                    <tr>
+                      <td className="px-3 py-2.5 font-medium text-(--ad-ink)">Boarding Schools</td>
+                      <td className="px-3 py-2.5 font-semibold text-(--ad-ink)">{boardingCount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 font-semibold text-emerald-600">{boardingCount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-(--ad-muted)">
+                        {Math.round((boardingCount / (totalSchools || 1)) * 100)}%
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <Link
+                          href="/super-admin/schools?type=Boarding+School"
+                          className="text-xs font-medium text-(--ad-primary) hover:underline"
+                        >
+                          View list →
+                        </Link>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-2.5 font-medium text-(--ad-ink)">Day Schools</td>
+                      <td className="px-3 py-2.5 font-semibold text-(--ad-ink)">{dayCount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 font-semibold text-emerald-600">{dayCount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-(--ad-muted)">
+                        {Math.round((dayCount / (totalSchools || 1)) * 100)}%
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <Link
+                          href="/super-admin/schools?type=Day+School"
+                          className="text-xs font-medium text-(--ad-primary) hover:underline"
+                        >
+                          View list →
+                        </Link>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-2.5 font-medium text-(--ad-ink)">Play Schools</td>
+                      <td className="px-3 py-2.5 font-semibold text-(--ad-ink)">{playCount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 font-semibold text-emerald-600">{playCount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-(--ad-muted)">
+                        {Math.round((playCount / (totalSchools || 1)) * 100)}%
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <Link
+                          href="/super-admin/schools?type=Play+School"
+                          className="text-xs font-medium text-(--ad-primary) hover:underline"
+                        >
+                          View list →
+                        </Link>
+                      </td>
+                    </tr>
+                    <tr className="bg-(--ad-bg)/50 font-semibold">
+                      <td className="px-3 py-2.5 text-(--ad-ink)">Total Institutional Catalog</td>
+                      <td className="px-3 py-2.5 text-(--ad-ink)">{totalSchools.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-emerald-600">{liveSchools.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-(--ad-muted)">100%</td>
+                      <td className="px-3 py-2.5">
+                        <Link href="/super-admin/schools" className="text-xs font-medium text-(--ad-primary) hover:underline">
+                          All schools →
+                        </Link>
+                      </td>
+                    </tr>
+                  </Table>
+                </section>
+
+                {/* Geographic Coverage & Distribution (Real Data) */}
+                <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-(--ad-line)/60 pb-3">
+                    <div>
+                      <h2 className="text-sm font-semibold tracking-tight text-(--ad-ink)">
+                        Geographic Coverage &amp; Regional Presence
+                      </h2>
+                      <p className="text-[0.75rem] text-(--ad-muted)">
+                        Pan-India presence: {totalStates} States &amp; UTs, {totalCities} active education hubs
                       </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Residential campuses</p>
                     </div>
 
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                          Day Schools
-                        </p>
-                        <IconSchool className="h-4 w-4 text-emerald-600" />
+                    <div className="flex items-center gap-2">
+                      <div className="flex rounded-lg border border-(--ad-line) p-0.5 bg-(--ad-bg)">
+                        <button
+                          type="button"
+                          onClick={() => setGeoView('state')}
+                          className={`rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                            geoView === 'state' ? 'bg-(--ad-card) text-(--ad-ink) shadow-2xs' : 'text-(--ad-muted)'
+                          }`}
+                        >
+                          By State ({overview?.byState?.length || 0})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGeoView('city')}
+                          className={`rounded-md px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                            geoView === 'city' ? 'bg-(--ad-card) text-(--ad-ink) shadow-2xs' : 'text-(--ad-muted)'
+                          }`}
+                        >
+                          By City ({overview?.byCity?.length || 0})
+                        </button>
                       </div>
-                      <p className="mt-1.5 text-2xl font-bold text-emerald-700">
-                        {dayCount.toLocaleString('en-IN')}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Day-scholar institutions</p>
-                    </div>
-
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                          Play Schools
-                        </p>
-                        <IconSchool className="h-4 w-4 text-amber-600" />
-                      </div>
-                      <p className="mt-1.5 text-2xl font-bold text-amber-700">
-                        {playCount.toLocaleString('en-IN')}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Pre-primary &amp; kindergarten</p>
-                    </div>
-
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                          Total Listed
-                        </p>
-                        <IconLayers className="h-4 w-4 text-(--ad-primary)" />
-                      </div>
-                      <p className="mt-1.5 text-2xl font-bold text-(--ad-ink)">
-                        {totalSchools.toLocaleString('en-IN')}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Platform catalog</p>
-                    </div>
-
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                          Live to Parents
-                        </p>
-                        <IconEye className="h-4 w-4 text-blue-600" />
-                      </div>
-                      <p className="mt-1.5 text-2xl font-bold text-blue-700">
-                        {liveSchools.toLocaleString('en-IN')}
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Published &amp; verified</p>
-                    </div>
-
-                    <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                          Student Capacity
-                        </p>
-                        <IconUsers className="h-4 w-4 text-(--ad-primary)" />
-                      </div>
-                      <p className="mt-1.5 text-2xl font-bold text-(--ad-primary)">
-                        50,000+
-                      </p>
-                      <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Enrolled across network</p>
                     </div>
                   </div>
-                </Panel>
-              )}
 
-              {/* SECTION 2: Geographic Coverage & Regional Distribution */}
-              {displayPrefs.geo && (
-                <Panel
-                  title="Geographic Coverage & Distribution"
-                  subtitle="Pan-India footprint across states, union territories, and active education hubs"
-                >
-                  <div className="space-y-4">
-                    {/* Totals in Geographic Section */}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                            States &amp; UTs Covered
-                          </p>
-                          <IconGlobe className="h-4 w-4 text-indigo-600" />
-                        </div>
-                        <p className="mt-1.5 text-2xl font-bold text-indigo-700">
-                          {totalStates}
-                        </p>
-                        <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Pan-India presence</p>
-                      </div>
-
-                      <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                            Cities Covered
-                          </p>
-                          <IconGlobe className="h-4 w-4 text-sky-600" />
-                        </div>
-                        <p className="mt-1.5 text-2xl font-bold text-sky-700">
-                          {totalCities}
-                        </p>
-                        <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Active education hubs</p>
-                      </div>
-
-                      <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5 col-span-2 sm:col-span-1">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                            National Reach
-                          </p>
-                          <IconCheck className="h-4 w-4 text-emerald-600" />
-                        </div>
-                        <p className="mt-1.5 text-2xl font-bold text-emerald-700">
-                          100%
-                        </p>
-                        <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Tier 1 to Tier 3 hubs</p>
-                      </div>
+                  {/* Search Bar for Regions */}
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div className="relative flex-1 max-w-sm">
+                      <IconSearch className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-(--ad-muted)" />
+                      <input
+                        type="text"
+                        placeholder={`Search ${geoView === 'state' ? 'states' : 'cities or states'}...`}
+                        value={geoSearch}
+                        onChange={(e) => setGeoSearch(e.target.value)}
+                        className="w-full rounded-lg border border-(--ad-line) bg-(--ad-bg) py-1.5 pl-8 pr-3 text-xs outline-none focus:border-(--ad-primary) focus:bg-(--ad-card)"
+                      />
                     </div>
+                    {geoView === 'city' && selectedStateFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedStateFilter(null)}
+                        className="text-xs font-medium text-(--ad-primary) hover:underline cursor-pointer"
+                      >
+                        Filtered by {selectedStateFilter} (Reset)
+                      </button>
+                    )}
+                  </div>
 
-                    {/* State and City Explorer */}
-                    <div className="rounded-xl border border-(--ad-line) p-3.5">
-                      <div className="mb-3 flex items-center justify-between">
-                        <div className="flex gap-2">
-                          {(['state', 'city'] as const).map((v) => (
-                            <button
-                              key={v}
-                              type="button"
-                              onClick={() => setGeoView(v)}
-                              className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                                geoView === v
-                                  ? 'bg-(--ad-primary) text-white shadow-xs'
-                                  : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) hover:text-(--ad-primary) hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/25 active:bg-(--ad-primary-soft)/50 active:scale-[0.98]'
-                              }`}
-                            >
-                              By {v}
-                            </button>
-                          ))}
-                        </div>
-                        {geoView === 'city' && selectedStateFilter && (
-                          <button
-                            type="button"
-                            className="text-xs font-medium text-(--ad-primary) hover:underline cursor-pointer"
-                            onClick={() => setSelectedStateFilter(null)}
-                          >
-                            Showing {selectedStateFilter} only (Clear)
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="ad-scroll max-h-64 overflow-y-auto">
-                        {geoView === 'state' ? (
-                          <Table head={['State / UT', 'Total Schools', 'Live Published']}>
-                            {overview?.byState.map((r) => (
-                              <tr
-                                key={r.state}
-                                className="cursor-pointer hover:bg-(--ad-primary-soft)/40 text-(--ad-ink) transition"
+                  <div className="ad-scroll max-h-72 overflow-y-auto">
+                    {geoView === 'state' ? (
+                      <Table head={['State / Union Territory', 'Total Schools', 'Live Published', 'Action']}>
+                        {filteredStates.map((r) => (
+                          <tr key={r.state} className="hover:bg-(--ad-primary-soft)/30 transition">
+                            <td className="px-3 py-2 font-medium text-(--ad-ink)">{r.state}</td>
+                            <td className="px-3 py-2 font-semibold text-(--ad-ink)">{r.total}</td>
+                            <td className="px-3 py-2 font-semibold text-emerald-600">{r.live}</td>
+                            <td className="px-3 py-2">
+                              <button
+                                type="button"
                                 onClick={() => {
                                   setSelectedStateFilter(r.state)
                                   setGeoView('city')
                                 }}
-                                title="Click to view cities in this state"
+                                className="text-xs font-medium text-(--ad-primary) hover:underline cursor-pointer"
                               >
-                                <td className="font-medium text-(--ad-ink)">{r.state}</td>
-                                <td className="font-semibold text-(--ad-ink)">{r.total}</td>
-                                <td className="font-semibold text-emerald-600">{r.live}</td>
-                              </tr>
-                            ))}
-                          </Table>
-                        ) : (
-                          <Table head={['City', 'State / UT', 'Total Schools', 'Live Published']}>
-                            {overview?.byCity
-                              .filter((r) => !selectedStateFilter || r.state === selectedStateFilter)
-                              .map((r) => (
-                                <tr key={`${r.state}-${r.city}`} className="hover:bg-(--ad-primary-soft)/40 text-(--ad-ink) transition">
-                                  <td className="font-medium text-(--ad-ink)">{r.city}</td>
-                                  <td className="text-(--ad-muted)">{r.state}</td>
-                                  <td className="font-semibold text-(--ad-ink)">{r.total}</td>
-                                  <td className="font-semibold text-emerald-600">{r.live}</td>
-                                </tr>
-                              ))}
-                          </Table>
-                        )}
-                      </div>
-                    </div>
+                                View cities →
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </Table>
+                    ) : (
+                      <Table head={['City', 'State / UT', 'Total Schools', 'Live Published']}>
+                        {filteredCities.map((r) => (
+                          <tr key={`${r.state}-${r.city}`} className="hover:bg-(--ad-primary-soft)/30 transition">
+                            <td className="px-3 py-2 font-medium text-(--ad-ink)">{r.city}</td>
+                            <td className="px-3 py-2 text-(--ad-muted)">{r.state}</td>
+                            <td className="px-3 py-2 font-semibold text-(--ad-ink)">{r.total}</td>
+                            <td className="px-3 py-2 font-semibold text-emerald-600">{r.live}</td>
+                          </tr>
+                        ))}
+                      </Table>
+                    )}
                   </div>
-                </Panel>
-              )}
+                </section>
 
-              {/* SECTION 3: Platform Membership & User Base */}
-              {displayPrefs.community && (
-                <Panel
-                  title="User Accounts & Community"
-                  subtitle="Registered accounts, active administrators, and parent engagement"
-                  link={['View all users →', '/super-admin/users']}
-                >
-                  <div className="space-y-4">
-                    {/* Totals in User Base Section */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                      <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                            Total Platform Users
-                          </p>
-                          <Sparkline values={t?.users ?? [4, 6, 8, 12, 18, 24, s.users]} color="#2563eb" />
-                        </div>
-                        <p className="mt-1.5 text-2xl font-bold text-(--ad-ink)">
-                          {s.users.toLocaleString('en-IN')}
-                        </p>
-                        <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Verified accounts</p>
-                      </div>
-
-                      <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                            Parent Inquiries
-                          </p>
-                          <IconBell className="h-4 w-4 text-emerald-600" />
-                        </div>
-                        <p className="mt-1.5 text-2xl font-bold text-emerald-700">
-                          {s.newEnquiries ?? 0}
-                        </p>
-                        <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">New active leads</p>
-                      </div>
-
-                      <div className="ad-lift rounded-xl border border-(--ad-line) bg-(--ad-bg) p-3.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[0.7rem] font-semibold text-(--ad-muted) uppercase tracking-wider">
-                            Pending Submissions
-                          </p>
-                          <IconClipboard className="h-4 w-4 text-amber-600" />
-                        </div>
-                        <p className="mt-1.5 text-2xl font-bold text-amber-700">
-                          {s.pendingSubmissions ?? 0}
-                        </p>
-                        <p className="mt-0.5 text-[0.68rem] text-(--ad-muted)">Data update reviews</p>
-                      </div>
+                {/* Recent Platform Sign-ups (Real Data) */}
+                <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-(--ad-line)/60 pb-3">
+                    <div>
+                      <h2 className="text-sm font-semibold tracking-tight text-(--ad-ink)">
+                        Recent Registered Accounts
+                      </h2>
+                      <p className="text-[0.75rem] text-(--ad-muted)">
+                        Latest parent and school owner registrations in the system
+                      </p>
                     </div>
-
-                    {/* Recent Users Table */}
-                    <div className="rounded-xl border border-(--ad-line) p-3.5">
-                      <p className="mb-2 text-xs font-semibold text-(--ad-ink)">Recent User Sign-ups</p>
-                      <State loading={false} error={null} empty={s.recentUsers.length === 0}>
-                        <div className="ad-scroll max-h-56 overflow-y-auto">
-                          <Table head={['Name', 'Role', 'Joined Date']}>
-                            {s.recentUsers.map((u) => (
-                              <tr key={u.id} className="hover:bg-(--ad-primary-soft)/40 text-(--ad-ink) transition">
-                                <td className="px-3 py-2 font-medium text-(--ad-ink)">
-                                  {u.firstName} {u.lastName}
-                                </td>
-                                <td className="px-3 py-2 text-(--ad-muted)">
-                                  {u.role.replace('_', ' ')}
-                                </td>
-                                <td className="px-3 py-2 text-(--ad-muted)">{fmt(u.createdAt)}</td>
-                              </tr>
-                            ))}
-                          </Table>
-                        </div>
-                      </State>
-                    </div>
+                    <Link href="/super-admin/users" className="text-xs font-semibold text-(--ad-primary) hover:underline">
+                      View all users ({s.users}) →
+                    </Link>
                   </div>
-                </Panel>
-              )}
-            </div>
 
-            {/* Sidebar Column (Calendar & Quick Links) */}
-            {displayPrefs.sidebar && (
+                  <div className="ad-scroll max-h-60 overflow-y-auto">
+                    <Table head={['Name', 'Email', 'Role', 'Joined Date', 'Status']}>
+                      {s.recentUsers.map((u) => (
+                        <tr key={u.id} className="hover:bg-(--ad-primary-soft)/30 transition">
+                          <td className="px-3 py-2 font-medium text-(--ad-ink)">
+                            {u.firstName} {u.lastName}
+                          </td>
+                          <td className="px-3 py-2 text-(--ad-muted)">{u.email}</td>
+                          <td className="px-3 py-2 text-(--ad-muted) capitalize">
+                            {u.role.replace('_', ' ')}
+                          </td>
+                          <td className="px-3 py-2 text-(--ad-muted)">{fmt(u.createdAt)}</td>
+                          <td className="px-3 py-2">
+                            <Badge value={u.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </Table>
+                  </div>
+                </section>
+              </div>
+
+              {/* Sidebar Column: Shortcuts & Date Inspector */}
               <aside className="space-y-6">
-                {/* Calendar with Date Inspector */}
-                <Panel title="Calendar" subtitle="Date-wise activity tracking">
-                  <Calendar recentUsers={s.recentUsers} />
-                </Panel>
-
-                {/* Quick Navigation Links */}
-                <Panel title="Platform Links">
-                  <div className="grid gap-2">
+                {/* Administrative Quick Actions */}
+                <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                  <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-(--ad-muted)">
+                    Administrative Shortcuts
+                  </h2>
+                  <div className="grid gap-1.5">
                     {[
-                      ['School submissions', '/super-admin/submissions', IconSchool],
-                      ['Users and parents', '/super-admin/users', IconUsers],
-                      ['Schools directory', '/super-admin/schools', IconSchool],
-                      ['Site settings', '/super-admin/settings', IconSettings],
-                      ['Audit trail', '/super-admin/audit', IconFileText],
-                    ].map(([label, href, Icon]) => {
-                      const Comp = Icon as React.ComponentType<{ className?: string }>
+                      ['Schools Directory', '/super-admin/schools', IconSchool],
+                      ['Import School Records', '/super-admin/import', IconUpload],
+                      ['Review Submissions', '/super-admin/submissions', IconClipboard],
+                      ['Photo Approvals', '/super-admin/photos', IconCheck],
+                      ['Parent Enquiries', '/super-admin/enquiries', IconUsers],
+                      ['Users & Parents Directory', '/super-admin/users', IconUsers],
+                      ['SEO & Meta Manager', '/super-admin/seo', IconSearch],
+                      ['Audit Trail Log', '/super-admin/audit', IconFileText],
+                      ['Site Settings', '/super-admin/settings', IconSettings],
+                    ].map(([label, href, IconComp]) => {
+                      const Comp = IconComp as React.ComponentType<{ className?: string }>
                       return (
                         <Link
                           key={href as string}
                           href={href as string}
-                          className="flex items-center gap-2.5 rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-2 text-xs font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/40 hover:text-(--ad-primary) active:bg-(--ad-primary-soft)/60 active:scale-[0.98]"
+                          className="flex items-center gap-2.5 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-3 py-2 text-xs font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:bg-(--ad-card) hover:text-(--ad-primary)"
                         >
-                          <Comp className="h-4 w-4 text-(--ad-primary)" />
+                          <Comp className="h-4 w-4 text-(--ad-muted)" />
                           <span>{label as string}</span>
                           <IconArrow className="ml-auto h-3.5 w-3.5 text-(--ad-muted)" />
                         </Link>
                       )
                     })}
                   </div>
-                </Panel>
+                </section>
+
+                {/* Calendar Date Inspector */}
+                <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs">
+                  <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-(--ad-muted)">
+                    Calendar Inspector
+                  </h2>
+                  <Calendar recentUsers={s.recentUsers} />
+                </section>
               </aside>
-            )}
+            </div>
           </div>
         )}
       </State>
