@@ -34,13 +34,13 @@ export default function SchoolProfilePage({
         />
         <FeeStructure school={school} />
         <Facilities school={school} facilities={extras?.facilities} />
-        <Alumni school={school} />
         <Photos school={school} photos={extras?.photos} />
         <Reviews
           school={school}
           reviews={extras?.reviews}
           summary={extras?.reviewSummary}
         />
+        <Alumni school={school} />
         <Results school={school} />
         <ProfileFaqs faqs={profile.faqs} />
       </div>

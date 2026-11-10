@@ -269,3 +269,57 @@ html[data-admin-theme='emerald-twilight'] {
 .ad-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--ad-muted);
 }
+
+
+/* High-contrast, crystal-clear table styling across all themes */
+.admin-surface table thead tr {
+  background-color: var(--ad-bg) !important;
+  color: var(--ad-muted) !important;
+  border-bottom: 1px solid var(--ad-line) !important;
+}
+
+.admin-surface table thead th {
+  color: var(--ad-muted) !important;
+  font-weight: 700 !important;
+}
+
+.admin-surface table tbody tr {
+  color: var(--ad-ink) !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-surface table tbody tr td {
+  color: var(--ad-ink) !important;
+}
+
+.admin-surface table tbody tr:hover {
+  background-color: var(--ad-primary-soft) !important;
+}
+
+.admin-surface table tbody tr:hover td {
+  color: var(--ad-ink) !important;
+}
+
+
+/* Ensure Table Header has NO white bar and High Contrast in all modes */
+.admin-surface table thead tr {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+}
+
+.admin-surface table thead th {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  font-weight: 700 !important;
+}
+
+.admin-surface table tbody tr td {
+  color: #0f172a !important;
+}
+
+.admin-surface table tbody tr:hover,
+.admin-surface table tbody tr:hover td {
+  background-color: #eff6ff !important;
+  color: #0f172a !important;
+}

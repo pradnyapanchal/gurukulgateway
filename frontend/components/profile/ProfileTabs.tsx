@@ -68,9 +68,9 @@ const IDS: readonly string[] = [
   "admissions",
   "fee-structure",
   "facilities",
-  "alumni",
   "photos",
   "reviews",
+  "alumni",
   "results",
   "faqs",
 ];

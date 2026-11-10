@@ -355,18 +355,18 @@ export function Table({
   children,
 }: Readonly<{ head: string[]; children: ReactNode }>) {
   return (
-    <div className="-mx-4 overflow-x-auto sm:mx-0 sm:rounded-lg sm:border sm:border-(--ad-line)">
-      <table className="w-full min-w-[40rem] text-left text-[0.8125rem] [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:px-4">
+    <div className="-mx-4 overflow-x-auto sm:mx-0 sm:rounded-xl sm:border sm:border-(--ad-line) bg-(--ad-card)">
+      <table className="w-full min-w-[40rem] text-left text-[0.8125rem] text-(--ad-ink) [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:px-4">
         <thead>
-          <tr className="border-b border-(--ad-line) bg-slate-50 text-[0.6875rem] uppercase tracking-wider text-(--ad-muted)">
+          <tr className="border-b border-(--ad-line) bg-(--ad-bg) text-[0.6875rem] uppercase tracking-wider font-bold text-(--ad-muted)">
             {head.map((h) => (
-              <th key={h} className="whitespace-nowrap py-2.5 font-semibold">
+              <th key={h} className="whitespace-nowrap py-2.5 font-bold tracking-wider">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-(--ad-line) [&_tr]:transition-colors [&_tr:hover]:bg-slate-50/80">
+        <tbody className="divide-y divide-(--ad-line) [&_tr]:transition-colors [&_tr:hover]:bg-(--ad-primary-soft)/40 [&_tr:hover]:text-(--ad-ink)">
           {children}
         </tbody>
       </table>
