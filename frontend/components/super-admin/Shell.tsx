@@ -62,13 +62,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('gurukul_admin_theme')
-      // Ensure clean executive light is active unless explicitly selected
-      if (savedTheme && savedTheme === 'executive-light') {
-        setTheme('executive-light')
-      } else {
-        setTheme('executive-light')
-        localStorage.setItem('gurukul_admin_theme', 'executive-light')
-      }
+      if (savedTheme) setTheme(savedTheme)
       const savedAccent = localStorage.getItem('gurukul_admin_accent')
       if (savedAccent) setAccent(savedAccent)
     } catch {}
@@ -138,12 +132,12 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   return (
     <div className="admin-surface min-h-screen md:flex" data-admin-theme={theme} data-admin-accent={accent}>
       {open && <button aria-label="Close menu" className="fixed inset-0 z-30 bg-[#0f1b3d]/40 md:hidden" onClick={() => setOpen(false)} />}
-      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col h-screen overflow-hidden p-5 pb-4 text-white transition md:sticky md:top-0 md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="mb-5 flex items-center gap-3 shrink-0">
+      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col overflow-y-auto p-5 text-white transition md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="mb-6 flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20"><IconShield className="h-6 w-6" /></span>
           <div className="leading-tight"><p className="text-lg font-bold">GurukulGateway</p><p className="text-xs text-white/60">Super admin</p></div>
         </div>
-        <nav aria-label="Main navigation" className="ad-scroll flex-1 space-y-5 overflow-y-auto pr-1">
+        <nav aria-label="Main navigation" className="flex-1 space-y-5">
           {GROUPS.map((g) => (
             <div key={g.title}>
               <p className="mb-1.5 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white/40">{g.title}</p>
@@ -160,38 +154,12 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                   )
                 })}
               </div>
-              {/* Insert Platform Totals Block Immediately After Review Queue */}
-              {g.title === 'Review' && (
-                <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3">
-                  <p className="mb-2 px-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white/50">
-                    Platform Summary
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-lg bg-white/5 p-2">
-                      <p className="text-[0.65rem] text-white/60">Total Schools</p>
-                      <p className="text-sm font-bold text-white">1,666</p>
-                    </div>
-                    <div className="rounded-lg bg-white/5 p-2">
-                      <p className="text-[0.65rem] text-white/60">Boarding</p>
-                      <p className="text-sm font-bold text-purple-300">1,148</p>
-                    </div>
-                    <div className="rounded-lg bg-white/5 p-2">
-                      <p className="text-[0.65rem] text-white/60">Total Users</p>
-                      <p className="text-sm font-bold text-sky-300">54</p>
-                    </div>
-                    <div className="rounded-lg bg-white/5 p-2">
-                      <p className="text-[0.65rem] text-white/60">Registrations</p>
-                      <p className="text-sm font-bold text-emerald-300">13</p>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           ))}
         </nav>
 
-        {/* Static Pinned Clock at Bottom of Sidebar (Fixed even when menu scrolls) */}
-        <div className="shrink-0 pt-3 border-t border-white/10 mt-2">
+        {/* Sidebar Normal Real-World Clock Card (Matching Reference Layout) */}
+        <div className="mt-auto pt-5 border-t border-white/10">
           <div className="rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
             <div className="flex items-center gap-3">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white">
