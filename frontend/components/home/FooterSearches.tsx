@@ -24,7 +24,7 @@ export default function FooterSearches() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Board" className="mt-6 grid grid-cols-2 items-center rounded-2xl border border-white/15 bg-white/5 p-1 sm:p-[5px] lg:grid-cols-4 lg:rounded-full">
+      <div role="tablist" aria-label="Board" className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-white/15 bg-white/5 p-1.5 sm:grid-cols-4 sm:gap-2 sm:rounded-full sm:p-[5px]">
         {SEARCH_TABS.map((t, i) => {
           const selected = t.board === board
           return (
@@ -44,7 +44,7 @@ export default function FooterSearches() {
               >
                 {t.board}
               </span>
-              {t.label}
+              <span className="truncate">{t.board} Schools</span>
             </button>
           )
         })}

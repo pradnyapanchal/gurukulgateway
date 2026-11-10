@@ -33,39 +33,41 @@ function ChipGroup<T extends string>({
   note,
 }: Readonly<ChipGroupProps<T>>) {
   return (
-    <div className="h-full rounded-[22px] border border-slate-200/70 bg-white p-6 shadow-[0_6px_24px_rgba(14,34,80,.05)] transition duration-300 hover:shadow-[0_16px_36px_rgba(14,34,80,.1)]">
-      <h3 className="text-lead font-bold tracking-tight text-[#0e1f4d]">
-        {title}
-      </h3>
-      <div
-        className="mt-4 flex flex-wrap gap-2.5"
-        role="group"
-        aria-label={title}
-      >
-        {options.map((o) => {
-          const selected = value === o.label;
-          return (
-            <button
-              key={o.label}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onChange(selected ? null : o.label)}
-              className={`rounded-xl border px-4 py-2.5 text-[0.8rem] transition duration-200 active:scale-95 ${
-                selected ?
-                  "border-brand bg-blue-50 font-semibold text-brand"
-                : "border-slate-200 bg-white text-[#0e1f4d] hover:-translate-y-0.5 hover:border-brand hover:text-brand"
-              }`}
-            >
-              {o.label}{" "}
-              <span className="ml-1 text-[0.7rem] text-slate-400">
-                {o.count}
-              </span>
-            </button>
-          );
-        })}
+    <div className="h-full rounded-2xl sm:rounded-[22px] border border-slate-200/70 bg-white p-3.5 sm:p-5 md:p-6 shadow-[0_6px_24px_rgba(14,34,80,.05)] transition duration-300 hover:shadow-[0_16px_36px_rgba(14,34,80,.1)] flex flex-col justify-between">
+      <div>
+        <h3 className="text-[0.92rem] sm:text-lead font-bold tracking-tight text-[#0e1f4d]">
+          {title}
+        </h3>
+        <div
+          className="mt-2.5 sm:mt-3.5 flex flex-wrap gap-1.5 sm:gap-2"
+          role="group"
+          aria-label={title}
+        >
+          {options.map((o) => {
+            const selected = value === o.label;
+            return (
+              <button
+                key={o.label}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onChange(selected ? null : o.label)}
+                className={`rounded-lg sm:rounded-xl border px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[0.74rem] sm:text-[0.78rem] transition duration-200 active:scale-95 ${
+                  selected ?
+                    "border-brand bg-blue-50 font-semibold text-brand shadow-xs"
+                  : "border-slate-200 bg-white text-[#0e1f4d] hover:-translate-y-0.5 hover:border-brand hover:text-brand"
+                }`}
+              >
+                {o.label}{" "}
+                <span className="ml-1 text-[0.68rem] text-slate-400">
+                  {o.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       {note && (
-        <p className="mt-4 text-[0.78rem] leading-[1.6] text-slate-500">
+        <p className="mt-3 text-[0.74rem] sm:text-[0.78rem] leading-[1.5] text-slate-500">
           {note}
         </p>
       )}
@@ -119,7 +121,7 @@ export default function BudgetSearch() {
           onChange={setType}
         />
 
-        <div className="mt-6 grid gap-5 md:grid-cols-3 lg:gap-6">
+        <div className="mt-4 sm:mt-6 grid gap-3 sm:gap-4 md:grid-cols-3 lg:gap-6">
           <Reveal>
             <ChipGroup
               title="By yearly fees"
