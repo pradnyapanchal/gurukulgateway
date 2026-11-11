@@ -3420,6 +3420,7 @@ async function raw(
   const ms =
     body instanceof FormData ? 120_000
     : path === "/auth/me" ? 6_000
+    : path.includes("captcha") ? 35_000
     : 25_000;
   return fetch(`${apiBase()}${path}`, {
     method,

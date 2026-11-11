@@ -233,11 +233,9 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
 
   const logout = useCallback(async (reason?: string) => {
-
+    setMe(null)
     await api('/super-admin/logout', 'POST').catch(() => null)
-
     router.replace(`/super-admin/login${reason ? `?${reason}=1` : ''}`)
-
   }, [router])
 
 
@@ -247,8 +245,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   // with no activity for `idleMinutes` the browser signs out and the server cookie expires on its own.
 
   useEffect(() => {
-
-    if (!me) return undefined
+    if (isLogin || !me) return undefined
 
     const idleMs = me.idleMinutes * 60_000
 
