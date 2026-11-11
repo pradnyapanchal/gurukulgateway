@@ -29,6 +29,8 @@ urlpatterns = [
     re_path(r'^api/super-admin/login' + OPT, sa.sa_login),
     re_path(r'^api/super-admin/logout' + OPT, sa.sa_logout),
     re_path(r'^api/super-admin/me' + OPT, sa.sa_me),
+    re_path(r'^api/super-admin/account/preferences' + OPT, sa.sa_preferences),
+    re_path(r'^api/super-admin/daily-stats' + OPT, sa.sa_daily_stats),
     re_path(r'^api/super-admin/account/settings' + OPT, sa.sa_account_settings),
     re_path(r'^api/super-admin/account/password' + OPT, sa.sa_change_password),
     re_path(r'^api/super-admin/account/email/request' + OPT, sa.sa_email_request),

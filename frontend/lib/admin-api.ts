@@ -3475,3 +3475,56 @@ export async function api<T = unknown>(
 }
 
 export const getList = <T>(path: string) => api<Page<T>>(path);
+
+export interface DailyMetrics {
+  totalUsers: number;
+  parents: number;
+  schoolOwners: number;
+  admins: number;
+  newSchools: number;
+  newRegistrations: number;
+  approvedRegistrations: number;
+  rejectedRegistrations: number;
+  pendingRegistrations: number;
+  approvedPhotos: number;
+  enquiries: number;
+  logins: number;
+  auditEvents: number;
+  recordsCreated: number;
+  recordsUpdated: number;
+  recordsDeleted: number;
+  otherActions: number;
+}
+
+export interface DailyActivityItem {
+  id: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  meta: Record<string, unknown> | null;
+  ip: string | null;
+  createdAt: string;
+  actor: { id: string; email: string; name: string } | null;
+}
+
+export interface DailyStats {
+  selectedDate: string;
+  isToday: boolean;
+  metrics: DailyMetrics;
+  roleBreakdown: Array<{ role: string; count: number; color: string }>;
+  decisionBreakdown: Array<{ label: string; count: number; color: string }>;
+  hourlyDistribution: number[];
+  trend: {
+    days: string[];
+    users: number[];
+    registrations: number[];
+    enquiries: number[];
+  };
+  activities: DailyActivityItem[];
+}
+
+export interface UserPreferences {
+  theme: string;
+  accent: string;
+}
+

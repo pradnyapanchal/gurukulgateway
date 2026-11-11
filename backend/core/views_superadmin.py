@@ -12,7 +12,9 @@ Security model
 import logging
 import re
 import secrets
-from datetime import timedelta
+import json
+import zoneinfo
+from datetime import datetime, time, timedelta, timezone as dt_timezone
 from functools import wraps
 
 import jwt
@@ -28,7 +30,7 @@ from .email_check import check_email_domain
 from .errors import ApiError
 from .mail import mail_configured, send_mail
 from .middleware import client_ip
-from .models import AuditLog, HomeSection, HomeSectionItem, RefreshSession, School, SiteSetting, User
+from .models import AuditLog, Enquiry, HomeSection, HomeSectionItem, Photo, RefreshSession, School, SchoolRegistration, SiteSetting, User
 from .panel_services import audit
 from .signup_codes import issue_signup_code, verify_signup_code
 from .validators import json_body
@@ -396,6 +398,37 @@ def sa_account_settings(request):
         return get(r)
     return by_method(request, GET=get, PUT=put)
 
+@sa_view
+def sa_preferences(request):
+    """Permanent theme and appearance preferences per super admin user."""
+    def get(r):
+        pref_raw = _get(f'user_pref_{r.me.id}', '')
+        if pref_raw:
+            try:
+                data = json.loads(pref_raw)
+            except Exception:
+                data = {'theme': 'executive-light', 'accent': 'blue'}
+        else:
+            data = {
+                'theme': _get('sa_theme', 'executive-light'),
+                'accent': _get('sa_accent', 'blue'),
+            }
+        return done(data)
+
+    def put(r):
+        b = json_body(r)
+        theme = str(b.get('theme') or 'executive-light').strip()
+        accent = str(b.get('accent') or 'blue').strip()
+        pref = {'theme': theme, 'accent': accent}
+        _put(f'user_pref_{r.me.id}', json.dumps(pref), 'Super admin appearance preference')
+        _put('sa_theme', theme)
+        _put('sa_accent', accent)
+        audit(r.me, 'sa.preferences.update', 'User', r.me.id, pref, r)
+        return done(pref)
+
+    return by_method(request, GET=get, PUT=put)
+
+
 
 @sa_view
 def sa_change_password(request):
@@ -489,8 +522,19 @@ def sa_security(request):
 def sa_audit(request):
     page, limit = paging(request, 30, 100)
     qs = AuditLog.objects.select_related('actor').order_by('-created_at')
+    if request.GET.get('date'):
+        try:
+            d = datetime.strptime(request.GET['date'], '%Y-%m-%d').date()
+            tz_kolkata = zoneinfo.ZoneInfo('Asia/Kolkata')
+            s_utc = datetime.combine(d, time.min, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+            e_utc = datetime.combine(d, time.max, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+            qs = qs.filter(created_at__range=(s_utc, e_utc))
+        except ValueError:
+            pass
     if request.GET.get('action'):
         qs = qs.filter(action__startswith=request.GET['action'])
+    if request.GET.get('targetType'):
+        qs = qs.filter(target_type=request.GET['targetType'])
     if request.GET.get('q'):
         q = request.GET['q']
         qs = qs.filter(Q(target_id__icontains=q) | Q(action__icontains=q) | Q(actor__email__icontains=q) | Q(ip__icontains=q))
@@ -709,3 +753,114 @@ def sa_import(request):
         rows, skipped = run_import(r)
         return done(rows, skipped=skipped)
     return by_method(request, POST=post)
+
+
+@sa_view
+def sa_daily_stats(request):
+    """Return date-wise statistics, charts data, and activity breakdown for a specific calendar date in Asia/Kolkata."""
+    tz_kolkata = zoneinfo.ZoneInfo('Asia/Kolkata')
+    now_ist = timezone.now().astimezone(tz_kolkata)
+    date_param = request.GET.get('date')
+    if date_param:
+        try:
+            sel_date = datetime.strptime(date_param, '%Y-%m-%d').date()
+        except ValueError:
+            sel_date = now_ist.date()
+    else:
+        sel_date = now_ist.date()
+
+    # Boundaries in IST mapped to UTC
+    start_utc = datetime.combine(sel_date, time.min, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+    end_utc = datetime.combine(sel_date, time.max, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+
+    # 1. Date-wise User Registrations
+    users_qs = User.objects.filter(created_at__range=(start_utc, end_utc))
+    total_users_day = users_qs.count()
+    parents_day = users_qs.filter(role='parent').count()
+    owners_day = users_qs.filter(role='school_owner').count()
+    admins_day = users_qs.filter(role='admin').count()
+
+    # 2. Date-wise Schools & Registrations
+    new_schools_day = School.objects.filter(created_at__range=(start_utc, end_utc)).count()
+    new_regs_day = SchoolRegistration.objects.filter(created_at__range=(start_utc, end_utc)).count()
+    approved_regs_day = SchoolRegistration.objects.filter(reviewed_at__range=(start_utc, end_utc), status='approved').count()
+    rejected_regs_day = SchoolRegistration.objects.filter(reviewed_at__range=(start_utc, end_utc), status='rejected').count()
+    pending_regs_day = SchoolRegistration.objects.filter(created_at__range=(start_utc, end_utc), status='pending').count()
+
+    # 3. Enquiries & Photos
+    enquiries_day = Enquiry.objects.filter(created_at__range=(start_utc, end_utc)).count()
+    photos_approved_day = Photo.objects.filter(reviewed_at__range=(start_utc, end_utc), status='approved').count()
+
+    # 4. Audit Log Activities for the Date
+    audit_day_qs = AuditLog.objects.filter(created_at__range=(start_utc, end_utc))
+    total_audit_day = audit_day_qs.count()
+    logins_day = audit_day_qs.filter(action='sa.login.ok').count()
+    creates_day = audit_day_qs.filter(Q(action__icontains='create') | Q(action__endswith='.add')).count()
+    updates_day = audit_day_qs.filter(Q(action__icontains='update') | Q(action__icontains='change') | Q(action__icontains='review')).count()
+    deletes_day = audit_day_qs.filter(Q(action__icontains='delete') | Q(action__icontains='archive') | Q(action__icontains='revoke')).count()
+    other_actions_day = max(0, total_audit_day - creates_day - updates_day - deletes_day)
+
+    # 5. Hourly Activity Distribution (0-23 in IST)
+    hourly_distribution = [0] * 24
+    for log_item in audit_day_qs.only('created_at'):
+        log_ist = log_item.created_at.astimezone(tz_kolkata)
+        hourly_distribution[log_ist.hour] += 1
+
+    # 6. 7-Day Trend leading up to the selected date
+    trend_days = []
+    trend_users = []
+    trend_regs = []
+    trend_enquiries = []
+    for i in range(6, -1, -1):
+        d_i = sel_date - timedelta(days=i)
+        s_i = datetime.combine(d_i, time.min, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+        e_i = datetime.combine(d_i, time.max, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+        trend_days.append(d_i.strftime('%d %b'))
+        trend_users.append(User.objects.filter(created_at__range=(s_i, e_i)).count())
+        trend_regs.append(SchoolRegistration.objects.filter(created_at__range=(s_i, e_i)).count())
+        trend_enquiries.append(Enquiry.objects.filter(created_at__range=(s_i, e_i)).count())
+
+    # 7. Day activities for dashboard log
+    day_activities = [_audit_row(a) for a in audit_day_qs.select_related('actor').order_by('-created_at')[:25]]
+
+    return done({
+        'selectedDate': sel_date.strftime('%Y-%m-%d'),
+        'isToday': sel_date == now_ist.date(),
+        'metrics': {
+            'totalUsers': total_users_day,
+            'parents': parents_day,
+            'schoolOwners': owners_day,
+            'admins': admins_day,
+            'newSchools': new_schools_day,
+            'newRegistrations': new_regs_day,
+            'approvedRegistrations': approved_regs_day,
+            'rejectedRegistrations': rejected_regs_day,
+            'pendingRegistrations': pending_regs_day,
+            'approvedPhotos': photos_approved_day,
+            'enquiries': enquiries_day,
+            'logins': logins_day,
+            'auditEvents': total_audit_day,
+            'recordsCreated': creates_day,
+            'recordsUpdated': updates_day,
+            'recordsDeleted': deletes_day,
+            'otherActions': other_actions_day,
+        },
+        'roleBreakdown': [
+            {'role': 'Parents', 'count': parents_day, 'color': '#2563eb'},
+            {'role': 'School Owners', 'count': owners_day, 'color': '#059669'},
+            {'role': 'Admins', 'count': admins_day, 'color': '#7c3aed'},
+        ],
+        'decisionBreakdown': [
+            {'label': 'Approved', 'count': approved_regs_day, 'color': '#059669'},
+            {'label': 'Pending', 'count': pending_regs_day, 'color': '#d97706'},
+            {'label': 'Rejected', 'count': rejected_regs_day, 'color': '#dc2626'},
+        ],
+        'hourlyDistribution': hourly_distribution,
+        'trend': {
+            'days': trend_days,
+            'users': trend_users,
+            'registrations': trend_regs,
+            'enquiries': trend_enquiries,
+        },
+        'activities': day_activities,
+    })
