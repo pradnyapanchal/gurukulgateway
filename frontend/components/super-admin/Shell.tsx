@@ -34,6 +34,8 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
 
   { title: 'Review Queue', items: [
 
+    { href: '/super-admin/school-registrations', label: 'School registrations', Icon: IconClipboard, count: 'pendingRegistrations' },
+
     { href: '/super-admin/submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
 
     { href: '/super-admin/photos', label: 'Photo approvals', Icon: IconPhoto, count: 'pendingPhotos' },
