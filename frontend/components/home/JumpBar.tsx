@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useActiveSection } from '@/hooks/useActiveSection'
 import { JUMP } from './data'
+import { isHomePath } from '@/lib/sections'
 
 const IDS: readonly string[] = JUMP.map(([, id]) => id)
 
@@ -36,8 +37,10 @@ export default function JumpBar() {
     let frame = 0
     const sync = () => {
       frame = 0
+      const current = window.location.pathname
+      if (!isHomePath(current) || current.startsWith('/explore-schools')) return
       const target = window.scrollY < 120 ? '/home' : scrolled ? `/${scrolled}` : null
-      if (target && window.location.pathname !== target) window.history.replaceState(null, '', target)
+      if (target && current !== target) window.history.replaceState(null, '', target)
     }
     const onScroll = () => {
       if (frame === 0) frame = requestAnimationFrame(sync)

@@ -357,7 +357,8 @@ export default function SchoolListing({
   const go = useCallback(
     (next: FilterState, nextPage = 1, mode: "replace" | "push" = "replace") => {
       const qs = addressQuery(next, nextPage).toString();
-      router[mode](qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      const base = pathname && pathname.startsWith("/explore-schools") ? pathname : "/explore-schools";
+      router[mode](qs ? `${base}?${qs}` : base, { scroll: false });
     },
     [router, pathname],
   );
@@ -402,7 +403,7 @@ export default function SchoolListing({
     go(f, p, "push");
     document
       .getElementById("results-top")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      ?.scrollIntoView({ behavior: "auto", block: "start" });
   };
 
   useEffect(() => {
