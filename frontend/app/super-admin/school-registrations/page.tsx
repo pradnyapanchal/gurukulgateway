@@ -47,7 +47,10 @@ export default function Registrations() {
       {view && (
         <Card title={view.schoolName} action={<button className={btn} onClick={() => setView(null)}>Close</button>}>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
-            <div><dt className="text-slate-500">Admin / owner</dt><dd>{view.ownerName}</dd></div><div><dt className="text-slate-500">Type</dt><dd>{view.schoolType}</dd></div>
+            <div><dt className="text-slate-500">Admin / owner</dt><dd>{view.ownerName}</dd></div><div><dt className="text-slate-500">Role</dt><dd>{view.designation || 'Owner'} {view.designationOther ? `(${view.designationOther})` : ''}</dd></div>
+            {view.institutionName && <div><dt className="text-slate-500">Institution</dt><dd>{view.institutionName}</dd></div>}
+            {view.affiliationRef && <div><dt className="text-slate-500">Affiliation / Ref</dt><dd>{view.affiliationRef}</dd></div>}
+            <div><dt className="text-slate-500">Type</dt><dd>{view.schoolType} {view.schoolTypeOther ? `(${view.schoolTypeOther})` : ''}</dd></div>
             {view.ownerEmail && <div><dt className="text-slate-500">Admin email</dt><dd>{view.ownerEmail} {view.emailVerified ? <span className="text-emerald-700">(verified by code)</span> : <span className="text-amber-700">(not verified)</span>}</dd></div>}
             {view.ownerPhone && <div><dt className="text-slate-500">Admin mobile</dt><dd>+91 {view.ownerPhone}</dd></div>}
             {view.consentAt && <div><dt className="text-slate-500">Accepted terms</dt><dd>{fmt(view.consentAt)}</dd></div>}

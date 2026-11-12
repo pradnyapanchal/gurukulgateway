@@ -26,7 +26,11 @@ export default function Terms() {
             <li key={title}><h2 className="text-lg font-semibold text-navy">{i + 1}. {title}</h2><p className="mt-1 text-slate-700">{body}</p></li>
           ))}
         </ol>
-        <p className="mt-8"><Link href="/school/register" className="font-semibold text-brand">← Back to school registration</Link></p>
+        <div className="mt-8 flex flex-wrap gap-4 text-sm font-semibold">
+          <Link href="/privacy" className="text-brand hover:underline">View Privacy Policy</Link>
+          <span className="text-slate-300">•</span>
+          <Link href="/school/register" className="text-slate-600 hover:underline">← Back to school registration</Link>
+        </div>
       </article>
     </div>
   )

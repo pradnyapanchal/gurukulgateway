@@ -208,7 +208,11 @@ export default function Navbar() {
         </div>
       </div>
 
-      {!menuOpen && isHomePath(pathname) && <JumpBar />}
+      {isHomePath(pathname) && (
+        <div className={menuOpen ? 'hidden' : 'block'}>
+          <JumpBar />
+        </div>
+      )}
 
       <ScrollProgress />
     </header>

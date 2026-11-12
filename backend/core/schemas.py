@@ -97,15 +97,23 @@ class LoginBody(Base):
 
 
 class OwnerSignupBody(_PwMatch):
-    firstName: Str(1, 60)
-    lastName: Str(1, 60)
+    fullName: Str(1, 120) | None = None
+    firstName: Str(0, 60) | None = None
+    lastName: Str(0, 60) | None = None
+    designation: Str(1, 120) | None = None
+    designationOther: Str(0, 120) | None = None
+    institutionName: Str(0, 200) | None = None
+    affiliationRef: Str(0, 100) | None = None
+    isClaim: bool | None = False
+    claimedSchoolId: int | None = None
     ownerEmail: EmailField
     ownerPhone: IndianMobile
     state: Str(2, 60)
     city: Str(2, 80)
     password: StrongPassword
-    schoolName: Str(2, 160)
-    schoolType: Lit(SCHOOL_TYPES)
+    schoolName: Str(2, 200)
+    schoolType: str = 'Day School'
+    schoolTypeOther: Str(0, 100) | None = None
     address: Str(0, 300) | None = None
     captchaId: Str(10, 64)
     captchaText: Str(3, 12)

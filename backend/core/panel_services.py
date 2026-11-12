@@ -137,12 +137,18 @@ def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: s
             reg.school = school
         reg.status = 'approved'
         reg.review_note = reason if reason is not None else reg.review_note
+        if reg.owner_id:
+            from .models import User
+            User.objects.filter(pk=reg.owner_id).update(owner_status='approved')
         action = 'registration.approve'
     else:
         if decision == 'pending' and reg.status == 'approved':
             raise ApiError(409, 'An approved registration cannot go back to pending. Use Suspend instead.')
         reg.status, reg.review_note = decision, reason or ''
         action = {'rejected': 'registration.reject', 'suspended': 'registration.suspend', 'info_requested': 'registration.request_info', 'pending': 'registration.pending'}[decision]
+        if reg.owner_id:
+            from .models import User
+            User.objects.filter(pk=reg.owner_id).update(owner_status=decision)
         if decision == 'suspended' and reg.school_id:
             School.objects.filter(pk=reg.school_id).update(status='suspended')
         if decision in ('rejected', 'suspended'):

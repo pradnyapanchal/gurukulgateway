@@ -3268,6 +3268,11 @@ export interface AppUser {
   lastLoginAt?: string;
   role: "parent" | "school_owner" | "admin";
   status: "active" | "suspended" | "deleted";
+  ownerStatus?: "pending_verification" | "info_requested" | "approved" | "rejected" | "suspended";
+  designation?: string;
+  designationOther?: string;
+  institutionName?: string;
+  affiliationRef?: string;
   emailVerified: boolean;
   createdAt: string;
 }
@@ -3275,11 +3280,18 @@ export interface Registration {
   id: string;
   schoolName: string;
   schoolType: string;
+  schoolTypeOther?: string;
   schoolEmail: string;
   schoolPhone: string;
   ownerName: string;
   ownerEmail?: string;
   ownerPhone?: string;
+  designation?: string;
+  designationOther?: string;
+  institutionName?: string;
+  affiliationRef?: string;
+  isClaim?: boolean;
+  claimedSchoolId?: number;
   emailVerified?: boolean;
   phoneVerified?: boolean;
   consentAt?: string;
@@ -3334,12 +3346,34 @@ export interface OwnerSchool {
   admissionsOpen?: boolean;
   facilities?: string[];
   founded?: number;
+  hasPendingChanges?: boolean;
+  pendingChanges?: Record<string, unknown>;
+  pendingSubmittedAt?: string;
+  pendingReviewNote?: string;
   verification?: {
     level?: string;
     udiseCode?: string;
     emailVerifiedAt?: string;
     phoneVerifiedAt?: string;
   };
+}
+export interface PendingSchoolEdit {
+  id: number;
+  slug: string;
+  name: string;
+  city: string;
+  state: string;
+  ownerId?: string;
+  ownerEmail?: string;
+  ownerName?: string;
+  pendingSubmittedAt?: string;
+  pendingChanges: Record<string, unknown>;
+  diff: Array<{
+    key: string;
+    field: string;
+    currentValue: unknown;
+    proposedValue: unknown;
+  }>;
 }
 export interface Institution {
   name: string;

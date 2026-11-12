@@ -15,19 +15,26 @@ export default function JumpBar() {
   const active = clicked ?? scrolled
   const barRef = useRef<HTMLElement>(null)
   const pointerOver = useRef(false)
+  const isFirstMount = useRef(true)
 
-  const centreActive = useCallback((id: string | null) => {
+  const centreActive = useCallback((id: string | null, smooth = true) => {
     const bar = barRef.current
     if (!id || !bar) return
     const chip = bar.querySelector<HTMLElement>(`[data-id="${id}"]`)
     if (!chip) return
-    bar.scrollTo({ left: chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2, behavior: 'smooth' })
+    bar.scrollTo({
+      left: chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2,
+      behavior: smooth ? 'smooth' : 'auto',
+    })
   }, [])
 
   // Keep the current chip centred, but never move the bar while the pointer is on it:
   // chips sliding under the cursor would look hovered.
   useEffect(() => {
-    if (!pointerOver.current) centreActive(active)
+    if (!pointerOver.current) {
+      centreActive(active, !isFirstMount.current)
+      isFirstMount.current = false
+    }
   }, [active, centreActive])
 
   // Keep the address bar in step with the section on screen: /home at the top, /why-us further down.

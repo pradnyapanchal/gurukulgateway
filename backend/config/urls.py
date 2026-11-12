@@ -116,6 +116,8 @@ urlpatterns = [
     re_path(r'^api/admin/users/(?P<id>[^/]+)' + OPT, p.admin_user),
     re_path(r'^api/admin/users' + OPT, p.admin_users),
     re_path(r'^api/admin/submissions' + OPT, p.admin_submissions),
+    re_path(r'^api/admin/pending-edits/(?P<id>[^/]+)/decide' + OPT, p.admin_decide_school_edits),
+    re_path(r'^api/admin/pending-edits' + OPT, p.admin_pending_edits),
     
     re_path(r'^api/admin/seo/meta' + OPT, vseo.seo_meta),
     re_path(r'^api/admin/seo/schools/(?P<id>[^/]+)/reset' + OPT, vseo.seo_school_reset),
