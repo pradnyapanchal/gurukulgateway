@@ -2895,7 +2895,12 @@ def auth_refresh(request):
 
 
 def auth_me(request):
-    return route(request, {'GET': lambda r: ok(user_json(authenticate(r)))})
+    def get(r):
+        try:
+            return ok(user_json(authenticate(r)))
+        except ApiError:
+            return ok(None)
+    return route(request, {'GET': get})
 
 
 def auth_logout(request):

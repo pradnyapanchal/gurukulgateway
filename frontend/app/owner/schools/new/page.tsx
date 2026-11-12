@@ -174,9 +174,9 @@ function Wizard() {
   const locked = useRef(false);
 
   useEffect(() => {
-    api<{ data: AppUser }>("/auth/me")
+    api<{ data: AppUser | null }>("/auth/me")
       .then((r) =>
-        r.data.role === "school_owner" ?
+        r.data && r.data.role === "school_owner" ?
           setOwner(r.data)
         : router.replace("/owner/login"),
       )

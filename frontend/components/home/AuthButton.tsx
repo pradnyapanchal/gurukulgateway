@@ -143,8 +143,8 @@ export default function AuthButton({
   const [user, setUser] = useState<AppUser | null | undefined>(undefined);
 
   useEffect(() => {
-    api<{ data: AppUser }>("/auth/me")
-      .then((r) => setUser(r.data))
+    api<{ data: AppUser | null }>("/auth/me")
+      .then((r) => setUser(r.data ?? null))
       .catch(() => setUser(null));
   }, []);
 

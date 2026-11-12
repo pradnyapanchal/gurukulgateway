@@ -204,7 +204,8 @@ export default function Account() {
   const router = useRouter();
   const { data, error, loading } = useLoad(
     async () => {
-      const user = (await api<{ data: AppUser }>("/auth/me")).data;
+      const user = (await api<{ data: AppUser | null }>("/auth/me")).data;
+      if (!user) throw new Error("Please sign in to view your account.");
       const regs =
         user.role === "school_owner" ?
           (await api<{ data: Registration[] }>("/school-registrations/mine"))

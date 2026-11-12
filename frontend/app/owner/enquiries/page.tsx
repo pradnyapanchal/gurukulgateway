@@ -13,7 +13,7 @@ export default function OwnerEnquiries() {
   const router = useRouter()
   const [ok, setOk] = useState(false)
   const [status, setStatus] = useState('')
-  useEffect(() => { api<{ data: AppUser }>('/auth/me').then((r) => (r.data.role === 'school_owner' ? setOk(true) : router.replace('/owner/login'))).catch(() => router.replace('/owner/login')) }, [router])
+  useEffect(() => { api<{ data: AppUser | null }>('/auth/me').then((r) => (r.data && r.data.role === 'school_owner' ? setOk(true) : router.replace('/owner/login'))).catch(() => router.replace('/owner/login')) }, [router])
   const q = useLoad(() => api<{ data: Row[] }>(`/owner/enquiries?limit=100${status ? `&status=${status}` : ''}`).then((r) => r.data), [ok, status], 15_000)
   const mark = async (id: string, s: Row['status']) => { await api(`/owner/enquiries/${id}`, 'PATCH', { status: s }).catch(() => null); q.reload() }
   if (!ok) return <main className="admin-surface grid min-h-screen place-items-center">Checking your sign-in…</main>

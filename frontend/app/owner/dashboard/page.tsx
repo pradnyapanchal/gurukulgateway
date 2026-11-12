@@ -28,7 +28,7 @@ export default function OwnerDashboard() {
   const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; unreadNotifications: number; todo: string[] } }>('/owner/dashboard'), [owner])
   const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner])
 
-  useEffect(() => { api<{ data: AppUser }>('/auth/me').then((r) => (r.data.role === 'school_owner' ? setOwner(r.data) : router.replace('/owner/login'))).catch(() => router.replace('/owner/login')) }, [router])
+  useEffect(() => { api<{ data: AppUser | null }>('/auth/me').then((r) => (r.data && r.data.role === 'school_owner' ? setOwner(r.data) : router.replace('/owner/login'))).catch(() => router.replace('/owner/login')) }, [router])
   const all = schools.data?.data ?? []
   const shown = all.filter((s) => (!fs || s.status === fs) && (!q || `${s.name} ${s.branchName ?? ''} ${s.city}`.toLowerCase().includes(q.toLowerCase())))
   const count = (st: string) => all.filter((s) => s.status === st).length

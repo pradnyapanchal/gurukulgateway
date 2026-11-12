@@ -21,7 +21,7 @@ function Apply() {
 
   useEffect(() => {
     if (!id || !/^\d+$/.test(id)) { setLoadErr('Choose a school to apply to.'); return }
-    api<{ data: AppUser }>('/auth/me').then((r) => setUser(r.data)).catch(() => router.replace(`/login?next=${encodeURIComponent(`/admissions/apply?school=${id}`)}`))
+    api<{ data: AppUser | null }>('/auth/me').then((r) => r.data ? setUser(r.data) : router.replace(`/login?next=${encodeURIComponent(`/admissions/apply?school=${id}`)}`)).catch(() => router.replace(`/login?next=${encodeURIComponent(`/admissions/apply?school=${id}`)}`))
     api<{ data: SchoolLite }>(`/schools/${id}`).then((r) => setSchool(r.data)).catch(() => setLoadErr('We could not find that school.'))
   }, [id, router])
 
