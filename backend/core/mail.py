@@ -12,7 +12,7 @@ M = settings.MAIL
 
 
 def mail_configured() -> bool:
-    return bool(M.get("MAIL_WEBHOOK_URL") or (M.get("EMAILJS_SERVICE_ID") and M.get("EMAILJS_TEMPLATE_ID") and M.get("EMAILJS_PUBLIC_KEY") and M.get("EMAILJS_PRIVATE_KEY"))
+    return bool(M.get("RESEND_API_KEY") or M.get("MAIL_WEBHOOK_URL") or (M.get("EMAILJS_SERVICE_ID") and M.get("EMAILJS_TEMPLATE_ID") and M.get("EMAILJS_PUBLIC_KEY") and M.get("EMAILJS_PRIVATE_KEY"))
                 or (M.get("SMTP_HOST") and M.get("SMTP_USER") and M.get("SMTP_PASS")))
 
 
@@ -22,6 +22,19 @@ def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) 
     
     rep = [reply_to or M.get("MAIL_REPLY_TO") or M.get("SMTP_USER") or "support@gurukulgateway.com"]
     from_email = M.get("MAIL_FROM") or f"GurukulGateway <{M.get('SMTP_USER') or 'noreply@gurukulgateway.com'}>"
+
+    resend_key = (M.get("RESEND_API_KEY") or "").strip()
+    if resend_key:
+        resend_from = M.get("MAIL_FROM") or "GurukulGateway <onboarding@resend.dev>"
+        payload = {"from": resend_from, "to": [to], "subject": subject, "text": text}
+        if rep and rep[0]:
+            payload["reply_to"] = rep[0]
+        r = requests.post("https://api.resend.com/emails", timeout=15,
+                          headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                          json=payload)
+        if not r.ok:
+            raise RuntimeError(f"Resend answered {r.status_code}: {r.text[:200]}")
+        return
 
     if M.get("MAIL_WEBHOOK_URL"):
         headers = {"Authorization": f"Bearer {M['MAIL_WEBHOOK_TOKEN']}"} if M.get("MAIL_WEBHOOK_TOKEN") else {}
