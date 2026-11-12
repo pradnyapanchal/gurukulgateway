@@ -188,7 +188,12 @@ def email_send(request):
                   f'Your verification code is {code}.\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email. Never share this code with anyone.')
     except Exception as e:  # noqa: BLE001
         print('Signup email failed:', e)
-        raise ApiError(502, 'We could not send the email right now. Please try again in a moment.')
+        err_msg = str(e)
+        if '535' in err_msg or 'Username and Password not accepted' in err_msg:
+            raise ApiError(502, 'Gmail rejected SMTP credentials. Please check your 16-character App Password on Render.')
+        if 'timed out' in err_msg.lower() or 'timeout' in err_msg.lower():
+            raise ApiError(502, 'SMTP connection timed out connecting to smtp.gmail.com. Please check your port 587 settings on Render.')
+        raise ApiError(502, f'Email delivery failed: {err_msg[:100]}')
     return JsonResponse({'success': True, 'message': f'We sent a 6-digit code to {email}',
                          'data': {'expiresInSeconds': CODE_TTL_SECONDS, 'resendAfterSeconds': RESEND_AFTER_SECONDS,
                                   'delivery': 'sent' if mail_configured() else 'console'}})

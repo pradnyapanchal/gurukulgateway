@@ -17,10 +17,10 @@ function FloatButton({ href, label, tone, children }: Readonly<FloatButtonProps>
     <Link
       href={href}
       aria-label={label}
-      className={`group flex h-12 items-center justify-center self-end rounded-full pl-[0.8125rem] pr-[0.8125rem] shadow-[0_8px_24px_rgba(8,20,55,.3)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:pr-5 hover:shadow-[0_14px_32px_rgba(8,20,55,.4)] focus-visible:pr-5 active:scale-95 sm:h-[3.25rem] ${tone}`}
+      className={`group flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_rgba(8,20,55,.3)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:w-auto hover:px-4 hover:shadow-[0_14px_32px_rgba(8,20,55,.4)] focus-visible:w-auto focus-visible:px-4 active:scale-95 sm:h-[3.25rem] sm:w-[3.25rem] ${tone}`}
     >
       <span className="shrink-0">{children}</span>
-      <span className="max-w-0 overflow-hidden whitespace-nowrap text-[0.84rem] font-semibold opacity-0 transition-all duration-300 ease-out group-hover:ml-2.5 group-hover:max-w-40 group-hover:opacity-100 group-focus-visible:ml-2.5 group-focus-visible:max-w-40 group-focus-visible:opacity-100">
+      <span className="max-w-0 overflow-hidden whitespace-nowrap text-[0.84rem] font-semibold opacity-0 transition-all duration-300 ease-out group-hover:ml-2 group-hover:max-w-40 group-hover:opacity-100 group-focus-visible:ml-2 group-focus-visible:max-w-40 group-focus-visible:opacity-100">
         {label}
       </span>
     </Link>
@@ -29,7 +29,7 @@ function FloatButton({ href, label, tone, children }: Readonly<FloatButtonProps>
 
 export default function FloatingButtons() {
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-3 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
       <FloatButton href="/home" label="Home" tone="bg-linear-to-b from-[#1b2f6e] to-[#0b1a45] text-white ring-1 ring-white/20">
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10" strokeLinecap="round" strokeLinejoin="round" />

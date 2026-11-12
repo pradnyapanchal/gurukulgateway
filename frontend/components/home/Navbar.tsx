@@ -210,7 +210,7 @@ export default function Navbar() {
 
       {isHomePath(pathname) && (
         <div className={menuOpen ? 'hidden' : 'block'}>
-          <JumpBar />
+          <JumpBar menuOpen={menuOpen} />
         </div>
       )}
 

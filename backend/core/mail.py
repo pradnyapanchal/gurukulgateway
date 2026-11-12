@@ -38,9 +38,11 @@ def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) 
             raise RuntimeError(f"EmailJS answered {r.status_code}: {r.text[:200]}")
         return
 
-    if M.get("SMTP_HOST") and M.get("SMTP_USER") and M.get("SMTP_PASS"):
-        conn = get_connection("django.core.mail.backends.smtp.EmailBackend", host=M["SMTP_HOST"], port=M["SMTP_PORT"], username=M["SMTP_USER"],
-                              password=M["SMTP_PASS"], use_ssl=M["SMTP_PORT"] == 465, use_tls=M["SMTP_PORT"] != 465, timeout=20)
+    smtp_user = (M.get("SMTP_USER") or "").strip()
+    smtp_pass = (M.get("SMTP_PASS") or "").replace(" ", "").strip()
+    if M.get("SMTP_HOST") and smtp_user and smtp_pass:
+        conn = get_connection("django.core.mail.backends.smtp.EmailBackend", host=M["SMTP_HOST"].strip(), port=int(M["SMTP_PORT"]), username=smtp_user,
+                              password=smtp_pass, use_ssl=int(M["SMTP_PORT"]) == 465, use_tls=int(M["SMTP_PORT"]) != 465, timeout=15)
         msg = EmailMessage(subject=subject, body=text, from_email=from_email, to=[to], reply_to=rep, connection=conn)
         msg.send()
         return

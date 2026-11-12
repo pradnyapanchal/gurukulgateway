@@ -7,7 +7,11 @@ import { isHomePath } from '@/lib/sections'
 
 const IDS: readonly string[] = JUMP.map(([, id]) => id)
 
-export default function JumpBar() {
+interface JumpBarProps {
+  menuOpen?: boolean
+}
+
+export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
   const scrolled = useActiveSection(IDS)
   // After a click the clicked chip stays selected until the page stops scrolling,
   // so the highlight does not flicker across every section the page passes.
@@ -16,8 +20,9 @@ export default function JumpBar() {
   const barRef = useRef<HTMLElement>(null)
   const pointerOver = useRef(false)
   const isFirstMount = useRef(true)
+  const prevMenuOpen = useRef(menuOpen)
 
-  const centreActive = useCallback((id: string | null, smooth = true) => {
+  const centreActive = useCallback((id: string | null, smooth = false) => {
     const bar = barRef.current
     if (!id || !bar) return
     const chip = bar.querySelector<HTMLElement>(`[data-id="${id}"]`)
@@ -28,14 +33,20 @@ export default function JumpBar() {
     })
   }, [])
 
-  // Keep the current chip centred, but never move the bar while the pointer is on it:
-  // chips sliding under the cursor would look hovered.
+  // Keep the current chip centred. When menu opens/closes or on first mount, use instant positioning (no animated scrolling).
+  // Only smooth-scroll if the user explicitly clicked a chip.
   useEffect(() => {
+    if (menuOpen) return
+    const wasMenuClosed = prevMenuOpen.current && !menuOpen
+    prevMenuOpen.current = menuOpen
+
     if (!pointerOver.current) {
-      centreActive(active, !isFirstMount.current)
+      // If the user clicked a chip, smooth scroll. If page naturally scrolled or menu just closed, instant center.
+      const shouldSmooth = Boolean(clicked) && !wasMenuClosed && !isFirstMount.current
+      centreActive(active, shouldSmooth)
       isFirstMount.current = false
     }
-  }, [active, centreActive])
+  }, [active, clicked, menuOpen, centreActive])
 
   // Keep the address bar in step with the section on screen: /home at the top, /why-us further down.
   // Skipped while a click is scrolling, because the click already wrote the right URL.
