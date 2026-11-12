@@ -264,7 +264,7 @@ export default function SiteChrome({
   return (
     <div className="flex min-h-screen flex-col">
       {top}
-      <main className="flex-1 min-h-[85vh]">{children}</main>
+      <main className="flex-1 min-h-[calc(100vh-140px)]">{children}</main>
       {bottom}
     </div>
   );

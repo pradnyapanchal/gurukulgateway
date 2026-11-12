@@ -55,6 +55,7 @@
 
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import PageLoader from "@/components/ui/Loading";
 import SchoolListing from "@/components/schools/SchoolListing";
 import {
   apiQuery,
@@ -96,7 +97,7 @@ export default async function ExploreSchoolsPage({
     console.error("Could not load the first page of schools:", error);
   }
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoader label="Searching schools" />}>
       <SchoolListing initial={initial} initialKey={initialKey} />
     </Suspense>
   );

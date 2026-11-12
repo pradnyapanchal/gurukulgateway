@@ -10,7 +10,7 @@ export function Spinner({ className = '' }: Readonly<{ className?: string }>) {
 }
 
 /** Branded loader: logo with an orbiting ring, plus shimmering placeholder blocks. */
-export function PageLoader({ label = 'Getting things ready', minHeight = '60vh', blocks = true }: Readonly<{ label?: string; minHeight?: string; blocks?: boolean }>) {
+export function PageLoader({ label = 'Getting things ready', minHeight = 'calc(100vh - 140px)', blocks = true }: Readonly<{ label?: string; minHeight?: string; blocks?: boolean }>) {
   return (
     <div className="gg-loader flex flex-col items-center justify-center gap-5 px-4 py-10" style={{ minHeight }} role="status" aria-live="polite">
       <div className="gg-orbit">

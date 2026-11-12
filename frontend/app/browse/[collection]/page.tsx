@@ -9,7 +9,7 @@
 // //   const { collection } = await params
 // //   if (!(collection in COLLECTIONS)) notFound()
 // //   return (
-// //     <Suspense fallback={null}>
+// //     <Suspense fallback={<PageLoader label="Loading collection" />}>
 // //       <CollectionPage collection={collection as CollectionKey} />
 // //     </Suspense>
 // //   )
@@ -35,7 +35,7 @@
 //   const { collection } = await params;
 //   if (!(collection in COLLECTIONS)) notFound();
 //   return (
-//     <Suspense fallback={null}>
+//     <Suspense fallback={<PageLoader label="Loading collection" />}>
 //       <SchoolsGate>
 //         <CollectionPage collection={collection as CollectionKey} />
 //       </SchoolsGate>
@@ -48,6 +48,7 @@ import { Suspense } from "react";
 import SchoolsGate from "@/components/schools/SchoolsGate";
 import CollectionPage from "@/components/home/CollectionPage";
 import { COLLECTIONS, type CollectionKey } from "@/components/home/collections";
+import PageLoader from "@/components/ui/Loading";
 
 export const dynamicParams = false;
 export const generateStaticParams = () =>
@@ -61,7 +62,7 @@ export default async function BrowseRoute({
   const { collection } = await params;
   if (!(collection in COLLECTIONS)) notFound();
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoader label="Loading collection" />}>
       <SchoolsGate>
         <CollectionPage collection={collection as CollectionKey} />
       </SchoolsGate>
