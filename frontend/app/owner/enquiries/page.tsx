@@ -6,7 +6,6 @@ import { Badge, btn, Card, State, Table, useLoad } from '@/components/admin/ui'
 import { api, type AppUser } from '@/lib/admin-api'
 
 interface Row { id: string; schoolName: string; parentName: string; phone: string; email?: string; classApplying?: string; message?: string; status: 'new' | 'contacted' | 'closed'; createdAt: string }
-const API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api').replace(/\/+$/, '')
 
 /** Owner inbox: every enquiry for all of the owner's schools. Mark contacted / closed, export CSV. */
 export default function OwnerEnquiries() {
@@ -16,6 +15,30 @@ export default function OwnerEnquiries() {
   useEffect(() => { api<{ data: AppUser | null }>('/auth/me').then((r) => (r.data && r.data.role === 'school_owner' ? setOk(true) : router.replace('/owner/login'))).catch(() => router.replace('/owner/login')) }, [router])
   const q = useLoad(() => api<{ data: Row[] }>(`/owner/enquiries?limit=100${status ? `&status=${status}` : ''}`).then((r) => r.data), [ok, status], 15_000)
   const mark = async (id: string, s: Row['status']) => { await api(`/owner/enquiries/${id}`, 'PATCH', { status: s }).catch(() => null); q.reload() }
+
+  const exportCsv = () => {
+    if (!q.data || q.data.length === 0) return
+    const headers = ['Date', 'School', 'Parent Name', 'Phone', 'Email', 'Class Applying', 'Message', 'Status']
+    const rows = q.data.map((e) => [
+      new Date(e.createdAt).toLocaleDateString('en-IN'),
+      `"${(e.schoolName || '').replace(/"/g, '""')}"`,
+      `"${(e.parentName || '').replace(/"/g, '""')}"`,
+      `"${e.phone || ''}"`,
+      `"${(e.email || '').replace(/"/g, '""')}"`,
+      `"${(e.classApplying || '').replace(/"/g, '""')}"`,
+      `"${(e.message || '').replace(/"/g, '""')}"`,
+      e.status,
+    ])
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+    const encodedUri = encodeURI(csvContent)
+    const link = document.createElement('a')
+    link.setAttribute('href', encodedUri)
+    link.setAttribute('download', `enquiries_${new Date().toISOString().slice(0, 10)}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   if (!ok) return <main className="admin-surface grid min-h-screen place-items-center">Checking your sign-in…</main>
   return (
     <main className="admin-surface min-h-screen p-3 sm:p-6">
@@ -24,7 +47,7 @@ export default function OwnerEnquiries() {
           <h1 className="text-xl font-bold sm:text-2xl">Enquiries</h1>
           <div className="flex gap-2">
             <select className="rounded-xl border border-(--ad-line) bg-white px-3 py-1.5 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="new">New</option><option value="contacted">Contacted</option><option value="closed">Closed</option></select>
-            <a className={btn} href={`${API}/owner/enquiries?format=csv${status ? `&status=${status}` : ''}`}>Export CSV</a>
+            <button type="button" className={btn} onClick={exportCsv}>Export CSV</button>
             <Link className={btn} href="/owner/dashboard">Back to panel</Link>
           </div>
         </div>

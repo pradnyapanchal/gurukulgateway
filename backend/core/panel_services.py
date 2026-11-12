@@ -128,11 +128,13 @@ def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: s
         school = School.objects.filter(pk=reg.school_id).first() if reg.school_id else None
         if school:
             school.status = 'approved'
+            school.owner_id = reg.owner_id
+            school.verified = True
             school.save()
         else:
             school = School(name=reg.school_name, city=reg.city, state=reg.state, area=reg.locality, type=reg.school_type, classes='Nursery - 12',
                             address=reg.address, email=reg.school_email, phone=reg.school_phone, website=reg.website, owner_id=reg.owner_id,
-                            status='approved', verified=False, slug=unique_slug(reg.school_name, reg.locality or '', reg.city))
+                            status='approved', verified=True, slug=unique_slug(reg.school_name, reg.locality or '', reg.city))
             school.save()
             reg.school = school
         reg.status = 'approved'
@@ -149,8 +151,8 @@ def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: s
         if reg.owner_id:
             from .models import User
             User.objects.filter(pk=reg.owner_id).update(owner_status=decision)
-        if decision == 'suspended' and reg.school_id:
-            School.objects.filter(pk=reg.school_id).update(status='suspended')
+        if decision in ('suspended', 'rejected') and reg.school_id:
+            School.objects.filter(pk=reg.school_id).update(verified=False, **({'status': 'suspended'} if decision == 'suspended' else {}))
         if decision in ('rejected', 'suspended'):
             revoke_all_sessions(reg.owner_id)  # signed out everywhere at once
     reg.reviewed_by, reg.reviewed_at = actor, timezone.now()

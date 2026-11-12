@@ -110,6 +110,8 @@ export interface ListedSchool {
   readonly facilities: readonly string[];
   /** Optional photo in /public/schools/. A gradient shows until the file exists. */
   readonly image?: string;
+  readonly verified?: boolean;
+  readonly ownerId?: number | null;
 
   /** Extra profile data (all optional; the profile page falls back to sensible defaults). */
   readonly views?: number;

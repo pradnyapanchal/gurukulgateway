@@ -52,6 +52,24 @@ export default function OwnerDashboard() {
   const confirmCode = () => codeFor && run(async () => { await api(`/owner/schools/${codeFor.id}/verify/confirm`, 'POST', { code }); setCodeFor(null) }, 'Verified.')
   const saveInst = () => run(async () => { await api('/owner/institution', 'PUT', Object.fromEntries(Object.entries(inst).filter(([, v]) => v))); setInstEdit(false); instQ.reload() }, 'Institution saved.')
 
+  const allSchools = schools.data?.data ?? []
+  const primarySchool = allSchools[0]
+  const primaryCompleteness = primarySchool ? (() => {
+    const missing: string[] = []
+    let score = 0
+    if (primarySchool.name && primarySchool.type && primarySchool.classes && (primarySchool.boards?.length ?? 0) > 0) score += 20
+    else missing.push('Boards & classes')
+    if (primarySchool.city && primarySchool.state && primarySchool.address) score += 20
+    else missing.push('Campus address')
+    if (primarySchool.phone && primarySchool.email) score += 20
+    else missing.push('Contact info')
+    if (primarySchool.feeMin && primarySchool.feeMax) score += 20
+    else missing.push('Fee range')
+    if (primarySchool.description && (primarySchool.facilities?.length ?? 0) >= 2) score += 20
+    else missing.push('Description & facilities')
+    return { percent: score, missing }
+  })() : null
+
   if (!owner) return <main className="bg-(--ad-bg) text-(--ad-ink) grid min-h-screen place-items-center">Checking your sign-in…</main>
   const I = instQ.data?.data
   return (
@@ -99,6 +117,42 @@ export default function OwnerDashboard() {
           {dash.data.data.todo.length > 0 && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:col-span-4"><p className="mb-1 font-semibold">To do</p><ul className="list-inside list-disc space-y-0.5">{dash.data.data.todo.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul></div>)}
         </div>)}
+
+      {primaryCompleteness && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-bold text-navy text-base">Profile Completeness</h3>
+                {all[0] && (
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                    {all[0].name}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Detailed profiles receive 3x more parent admission inquiries and top ranking in search.
+              </p>
+            </div>
+            <span className={`text-xl font-black ${primaryCompleteness.percent >= 80 ? 'text-emerald-600' : primaryCompleteness.percent >= 60 ? 'text-amber-600' : 'text-brand'}`}>
+              {primaryCompleteness.percent}%
+            </span>
+          </div>
+          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full transition-all duration-500 rounded-full ${
+                primaryCompleteness.percent >= 80 ? 'bg-emerald-500' : primaryCompleteness.percent >= 60 ? 'bg-amber-500' : 'bg-brand'
+              }`}
+              style={{ width: `${primaryCompleteness.percent}%` }}
+            />
+          </div>
+          {primaryCompleteness.missing.length > 0 && (
+            <p className="mt-2.5 text-xs text-slate-500">
+              <span className="font-semibold text-slate-700">Add these to reach 100%:</span> {primaryCompleteness.missing.join(' · ')}
+            </p>
+          )}
+        </div>
+      )}
 
       <Card title="Institution" action={<button className={btn} onClick={() => { setInst({ name: I?.name ?? '', trustName: I?.trustName ?? '', website: I?.website ?? '', description: I?.description ?? '' }); setInstEdit(!instEdit) }}>{instEdit ? 'Close' : 'Edit'}</button>}>
         {!instEdit ? <p className="text-sm text-slate-600"><b className="text-navy">{I?.name ?? '…'}</b>{I?.trustName ? ` · ${I.trustName}` : ''}{I?.website ? ` · ${I.website}` : ''}<br />{all.length} school{all.length === 1 ? '' : 's'}: {count('approved')} live, {count('pending')} in review, {count('draft')} draft, {count('rejected')} need changes.</p> : (

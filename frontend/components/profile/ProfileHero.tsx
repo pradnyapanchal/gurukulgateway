@@ -48,9 +48,11 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
               <li aria-current="page" className="font-bold text-white">{school.name}</li>
             </ol>
           </nav>
-          <span className="anim-ring inline-flex items-center gap-2 rounded-lg border border-[#2f8f84] bg-[#0f4a52]/70 px-4 py-1.5 text-[0.791rem] font-bold text-[#b8f1e2]">
-            <IconShield className="h-[1.1rem] w-[1.1rem]" />Verified profile
-          </span>
+          {Boolean(school.verified || school.ownerId) && (
+            <span className="anim-ring inline-flex items-center gap-2 rounded-lg border border-[#2f8f84] bg-[#0f4a52]/70 px-4 py-1.5 text-[0.791rem] font-bold text-[#b8f1e2]">
+              <IconShield className="h-[1.1rem] w-[1.1rem]" />Verified profile
+            </span>
+          )}
         </div>
 
         <div className="mt-7 flex flex-col gap-6 sm:flex-row sm:items-center">
