@@ -8,9 +8,36 @@ import NotificationBell from '@/components/ui/NotificationBell'
 import { api, type AppUser, type Institution, type OwnerSchool } from '@/lib/admin-api'
 
 const FACILITIES = ['Hostel', 'Transport', 'Sports ground', 'Swimming pool', 'Science labs', 'Computer lab', 'Library', 'Smart classes', 'Medical room', 'CCTV', 'Canteen', 'Music and arts']
-const EMPTY = { name: '', branchName: '', type: 'Day School', gender: 'Co-ed', city: '', state: '', area: '', classes: 'Nursery - 12', boards: '', address: '', phone: '', email: '', website: '', description: '', feeMin: '', feeMax: '', applicationFee: '', founded: '', udiseCode: '', hostel: false, admissionsOpen: true, facilities: [] as string[], isMainCampus: false }
+const EMPTY = {
+  name: '', branchName: '', type: 'Day School', gender: 'Co-ed', city: '', state: '', area: '',
+  classes: 'Nursery - 12', boards: '', address: '', phone: '', email: '', website: '', description: '',
+  feeMin: '', feeMax: '', applicationFee: '', founded: '', udiseCode: '', hostel: false, admissionsOpen: true,
+  facilities: [] as string[], isMainCampus: false,
+  studentTeacherRatio: '', campusSize: '', boardingType: '', academicSession: '', schoolTiming: '', affiliationNo: ''
+}
 type Form = typeof EMPTY
-const TEXT: ReadonlyArray<readonly [keyof Form, string]> = [['name', 'School name'], ['branchName', 'Branch name (optional)'], ['city', 'City'], ['state', 'State'], ['area', 'Area'], ['classes', 'Classes'], ['boards', 'Boards (comma separated)'], ['udiseCode', 'UDISE code (11 digits)'], ['phone', 'Phone'], ['email', 'School email'], ['website', 'Website'], ['founded', 'Founded year'], ['feeMin', 'Fee from (₹/year)'], ['feeMax', 'Fee up to (₹/year)'], ['applicationFee', 'Application fee (₹)']]
+const TEXT: ReadonlyArray<readonly [keyof Form, string]> = [
+  ['name', 'School name'],
+  ['branchName', 'Branch name (optional)'],
+  ['city', 'City'],
+  ['state', 'State'],
+  ['area', 'Area'],
+  ['classes', 'Classes'],
+  ['boards', 'Boards (comma separated)'],
+  ['udiseCode', 'UDISE code (11 digits)'],
+  ['affiliationNo', 'Affiliation / Reg. No.'],
+  ['phone', 'Phone'],
+  ['email', 'School email'],
+  ['website', 'Website'],
+  ['founded', 'Founded year'],
+  ['studentTeacherRatio', 'Student-Teacher Ratio (e.g. 1:15)'],
+  ['campusSize', 'Campus size (e.g. 12 Acres)'],
+  ['academicSession', 'Academic session (e.g. April - March)'],
+  ['schoolTiming', 'School timing (e.g. 8:00 AM - 2:30 PM)'],
+  ['feeMin', 'Fee from (₹/year)'],
+  ['feeMax', 'Fee up to (₹/year)'],
+  ['applicationFee', 'Application fee (₹)'],
+]
 const LOCKED: ReadonlyArray<keyof Form> = ['name', 'branchName', 'city', 'state', 'udiseCode']
 
 /** School owner panel (under the school login). Institution, many schools and branches, verification, submit for review. */
@@ -40,7 +67,17 @@ export default function OwnerDashboard() {
   }
   const cur = schools.data?.data.find((s) => s.id === editing); const locked = Boolean(cur) && !['draft', 'rejected', 'info_requested'].includes(cur!.status)
   const payload = () => {
-    const b: Record<string, unknown> = { classes: form.classes, area: form.area, address: form.address, phone: form.phone, email: form.email, website: form.website, description: form.description, gender: form.gender, hostel: form.hostel, admissionsOpen: form.admissionsOpen, facilities: form.facilities, boards: form.boards.split(',').map((x) => x.trim()).filter(Boolean) }
+    const b: Record<string, unknown> = {
+      classes: form.classes, area: form.area, address: form.address, phone: form.phone, email: form.email,
+      website: form.website, description: form.description, gender: form.gender, hostel: form.hostel,
+      admissionsOpen: form.admissionsOpen, facilities: form.facilities,
+      studentTeacherRatio: form.studentTeacherRatio || undefined,
+      campusSize: form.campusSize || undefined,
+      academicSession: form.academicSession || undefined,
+      schoolTiming: form.schoolTiming || undefined,
+      affiliationNo: form.affiliationNo || undefined,
+      boards: form.boards.split(',').map((x) => x.trim()).filter(Boolean),
+    }
     if (form.feeMin) b['feeMin'] = Number(form.feeMin); if (form.feeMax) b['feeMax'] = Number(form.feeMax); if (form.applicationFee) b['applicationFee'] = Number(form.applicationFee); if (form.founded) b['founded'] = Number(form.founded)
     if (!locked) Object.assign(b, { name: form.name, branchName: form.branchName || undefined, type: form.type, city: form.city, state: form.state, ...(form.udiseCode ? { udiseCode: form.udiseCode } : {}) })
     return b

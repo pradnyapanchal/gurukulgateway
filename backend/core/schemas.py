@@ -226,6 +226,8 @@ class CreateSchool(Base):
     boardingType: Str(0, 40) | None = None
     medium: Str(0, 60) | None = None
     academicSession: Str(0, 40) | None = None
+    schoolTiming: Str(0, 100) | None = None
+    affiliationNo: Str(0, 100) | None = None
     languages: StrList(15) | None = None
     applicationFee: float | None = Field(default=None, ge=0)
     # applicationFee: float | None = Field(default=None, ge=0)
@@ -253,7 +255,7 @@ AdminPatchSchool = create_model("AdminPatchSchool", __base__=UpdateSchool, **_AD
 _OWNER_PICK_PATCH = ["description", "area", "address", "boards", "classes", "gender", "medium", "hostel", "feeMin", "feeMax", "facilities", "highlights", "languages", "email", "website", "phone", "admissionsOpen"]
 OwnerPatchSchool = create_model("OwnerPatchSchool", __base__=Base, **{k: (CreateSchool.model_fields[k].annotation, FieldInfo.merge_field_infos(CreateSchool.model_fields[k], default=None)) for k in _OWNER_PICK_PATCH})
 
-_OWNER_PICK_CREATE = ["name", "city", "state", "type", "classes", "area", "address", "boards", "gender", "medium", "hostel", "feeMin", "feeMax", "applicationFee", "facilities", "highlights", "languages", "email", "website", "phone", "description", "admissionsOpen", "founded"]
+_OWNER_PICK_CREATE = ["name", "city", "state", "type", "classes", "area", "address", "boards", "gender", "medium", "hostel", "feeMin", "feeMax", "applicationFee", "facilities", "highlights", "languages", "email", "website", "phone", "description", "admissionsOpen", "founded", "studentTeacherRatio", "campusSize", "boardingType", "academicSession", "schoolTiming", "affiliationNo", "awards", "gallery"]
 _UDISE = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{11}$")]
 OwnerCreateSchool = create_model("OwnerCreateSchool", __base__=Base,
                                  **{k: (CreateSchool.model_fields[k].annotation, CreateSchool.model_fields[k]) for k in _OWNER_PICK_CREATE},
