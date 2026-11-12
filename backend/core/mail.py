@@ -12,7 +12,7 @@ M = settings.MAIL
 
 
 def mail_configured() -> bool:
-    return bool(M.get("RESEND_API_KEY") or M.get("MAIL_WEBHOOK_URL") or (M.get("EMAILJS_SERVICE_ID") and M.get("EMAILJS_TEMPLATE_ID") and M.get("EMAILJS_PUBLIC_KEY") and M.get("EMAILJS_PRIVATE_KEY"))
+    return bool(M.get("BREVO_API_KEY") or M.get("RESEND_API_KEY") or M.get("MAIL_WEBHOOK_URL") or (M.get("EMAILJS_SERVICE_ID") and M.get("EMAILJS_TEMPLATE_ID") and M.get("EMAILJS_PUBLIC_KEY") and M.get("EMAILJS_PRIVATE_KEY"))
                 or (M.get("SMTP_HOST") and M.get("SMTP_USER") and M.get("SMTP_PASS")))
 
 
@@ -22,6 +22,28 @@ def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) 
     
     rep = [reply_to or M.get("MAIL_REPLY_TO") or M.get("SMTP_USER") or "support@gurukulgateway.com"]
     from_email = M.get("MAIL_FROM") or f"GurukulGateway <{M.get('SMTP_USER') or 'noreply@gurukulgateway.com'}>"
+
+    brevo_key = (M.get("BREVO_API_KEY") or "").strip()
+    if brevo_key:
+        sender_email = M.get("MAIL_FROM") or M.get("SMTP_USER") or "pradnyapanchal130@gmail.com"
+        sender_name = "Gurukul Gateway"
+        if "<" in sender_email and ">" in sender_email:
+            sender_name = sender_email.split("<")[0].strip() or "Gurukul Gateway"
+            sender_email = sender_email.split("<")[1].split(">")[0].strip()
+        payload = {
+            "sender": {"name": sender_name, "email": sender_email},
+            "to": [{"email": to}],
+            "subject": subject,
+            "textContent": text,
+        }
+        if rep and rep[0]:
+            payload["replyTo"] = {"email": rep[0]}
+        r = requests.post("https://api.brevo.com/v3/smtp/email", timeout=15,
+                          headers={"api-key": brevo_key, "Content-Type": "application/json", "Accept": "application/json"},
+                          json=payload)
+        if not r.ok:
+            raise RuntimeError(f"Brevo answered {r.status_code}: {r.text[:200]}")
+        return
 
     resend_key = (M.get("RESEND_API_KEY") or "").strip()
     if resend_key:
