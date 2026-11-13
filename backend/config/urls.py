@@ -97,10 +97,14 @@ urlpatterns = [
     re_path(r'^api/owner/website/check' + OPT, p.owner_check_website),
     re_path(r'^api/owner/enquiries/(?P<id>[^/]+)' + OPT, p.owner_enquiry),
     re_path(r'^api/owner/enquiries' + OPT, p.owner_enquiries),
-    re_path(r'^api/owner/photos/bulk-watermark' + OPT, vwm.owner_bulk_watermark),
-    re_path(r'^api/owner/photos/bulk-restore-original' + OPT, vwm.owner_bulk_restore),
-    re_path(r'^api/owner/photos/(?P<photo_id>[^/]+)/watermark' + OPT, vwm.owner_watermark_photo),
-    re_path(r'^api/owner/photos/(?P<photo_id>[^/]+)/restore-original' + OPT, vwm.owner_restore_photo),
+    re_path(r'^api/owner/photos/bulk-watermark' + OPT, vwm.owner_bulk_watermark),
+
+    re_path(r'^api/owner/photos/bulk-restore-original' + OPT, vwm.owner_bulk_restore),
+
+    re_path(r'^api/owner/photos/(?P<photo_id>[^/]+)/watermark' + OPT, vwm.owner_watermark_photo),
+
+    re_path(r'^api/owner/photos/(?P<photo_id>[^/]+)/restore-original' + OPT, vwm.owner_restore_photo),
+
     re_path(r'^api/owner/photos/(?P<photo_id>[^/]+)' + OPT, p.owner_photo),
     re_path(r'^api/owner/schools/(?P<id>[^/]+)/branch' + OPT, p.owner_branch),
     re_path(r'^api/owner/schools/(?P<id>[^/]+)/verify/request' + OPT, p.owner_verify_request),
@@ -139,11 +143,18 @@ urlpatterns = [
     re_path(r'^api/admin/schools/(?P<id>[^/]+)/photos' + OPT, p.admin_school_photos),
     re_path(r'^api/admin/schools/(?P<id>[^/]+)' + OPT, p.admin_school),
     re_path(r'^api/admin/schools' + OPT, p.admin_schools),
-    re_path(r'^api/watermark/preview' + OPT, vwm.watermark_preview),
-    re_path(r'^api/admin/photos/bulk-watermark' + OPT, vwm.admin_bulk_watermark),
-    re_path(r'^api/admin/photos/bulk-restore-original' + OPT, vwm.admin_bulk_restore),
-    re_path(r'^api/admin/photos/(?P<id>[^/]+)/watermark' + OPT, vwm.admin_watermark_photo),
-    re_path(r'^api/admin/photos/(?P<id>[^/]+)/restore-original' + OPT, vwm.admin_restore_photo),
+    re_path(r'^api/watermark/config' + OPT, vwm.watermark_get_config),
+    re_path(r'^api/admin/watermark/config' + OPT, vwm.admin_save_watermark_config),
+    re_path(r'^api/watermark/preview' + OPT, vwm.watermark_preview),
+
+    re_path(r'^api/admin/photos/bulk-watermark' + OPT, vwm.admin_bulk_watermark),
+
+    re_path(r'^api/admin/photos/bulk-restore-original' + OPT, vwm.admin_bulk_restore),
+
+    re_path(r'^api/admin/photos/(?P<id>[^/]+)/watermark' + OPT, vwm.admin_watermark_photo),
+
+    re_path(r'^api/admin/photos/(?P<id>[^/]+)/restore-original' + OPT, vwm.admin_restore_photo),
+
     re_path(r'^api/admin/photos/(?P<id>[^/]+)/review' + OPT, p.admin_photo_review),
     re_path(r'^api/admin/photos/(?P<id>[^/]+)' + OPT, p.admin_photo),
     re_path(r'^api/admin/photos' + OPT, p.admin_photos),

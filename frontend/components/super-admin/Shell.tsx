@@ -10,7 +10,7 @@ import PageLoader from '@/components/ui/Loading'
 
 import { api, type Stats } from '@/lib/admin-api'
 
-import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers } from '@/components/admin/icons'
+import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
 
 
 
@@ -109,6 +109,17 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   const [counts, setCounts] = useState<Counts>({ pendingRegistrations: 0, pendingSubmissions: 0, pendingPhotos: 0, newEnquiries: 0 })
 
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('gurukul_superadmin_sidebar_collapsed', String(next))
+      } catch {}
+      return next
+    })
+  }
 
   const [theme, setTheme] = useState<string>('executive-light')
 
@@ -291,25 +302,58 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
       {open && <button aria-label="Close menu" className="fixed inset-0 z-30 bg-[#0f1b3d]/40 md:hidden" onClick={() => setOpen(false)} />}
 
-      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col overflow-hidden p-5 text-white transition md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex transform flex-col overflow-hidden text-white transition-all duration-200 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'md:w-[72px] p-3' : 'md:w-72 p-5'}`}>
 
-        <div className="mb-6 flex shrink-0 items-center gap-3">
-
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20"><IconShield className="h-6 w-6" /></span>
-
-          <div className="leading-tight"><p className="text-lg font-bold">GurukulGateway</p><p className="text-xs text-white/60">Super admin</p></div>
-
-        </div>
+        {/* Brand header & collapse toggle */}
+        {!collapsed ? (
+          <div className="mb-6 flex shrink-0 items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20"><IconShield className="h-6 w-6" /></span>
+              <div className="leading-tight min-w-0">
+                <p className="text-lg font-bold truncate">GurukulGateway</p>
+                <p className="text-xs text-white/60 truncate">Super admin</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+              className="hidden md:grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition"
+            >
+              <IconChevronsLeft className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="mb-6 flex shrink-0 flex-col items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20" title="GurukulGateway Super Admin">
+              <IconShield className="h-6 w-6" />
+            </span>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              className="hidden md:grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition"
+            >
+              <IconChevronsRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         <nav aria-label="Main navigation" className="ad-scroll flex-1 space-y-5 overflow-y-auto pr-1">
 
-          {GROUPS.map((g) => (
+          {GROUPS.map((g, gIdx) => (
 
             <div key={g.title}>
 
-              <p className="mb-1.5 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white/40">{g.title}</p>
+              {!collapsed ? (
+                <p className="mb-1.5 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white/40">{g.title}</p>
+              ) : (
+                gIdx > 0 && <div className="my-2 h-px bg-white/10" />
+              )}
 
-              <div className="space-y-0.5">
+              <div className="space-y-1">
 
                 {g.items.map(({ href, label, Icon, count }) => {
 
@@ -320,12 +364,22 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                   return (
 
                     <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? 'page' : undefined}
+                      title={collapsed ? `${label}${n > 0 ? ` (${n})` : ''}` : undefined}
+                      aria-label={label}
+                      className={`ad-nav-link flex items-center rounded-xl text-[0.9rem] font-medium transition ${collapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} ${active ? 'bg-white/12 text-white shadow-inner font-semibold' : 'text-white/70 hover:bg-white/8 hover:text-white'}`}>
 
-                      className={`ad-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium transition ${active ? 'bg-white/12 text-white shadow-inner font-semibold' : 'text-white/70 hover:bg-white/8 hover:text-white'}`}>
-
-                      <Icon className="h-5 w-5" />{label}
-
-                      {n > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white">{n}</span>}
+                      <div className="relative">
+                        <Icon className="h-5 w-5 shrink-0" />
+                        {collapsed && n > 0 && (
+                          <span className="absolute -top-1 -right-1.5 h-2.5 w-2.5 rounded-full bg-(--ad-rose) ring-2 ring-slate-900" />
+                        )}
+                      </div>
+                      {!collapsed && (
+                        <>
+                          <span className="truncate flex-1">{label}</span>
+                          {n > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white">{n}</span>}
+                        </>
+                      )}
 
                     </Link>
 
@@ -343,21 +397,20 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
 
 
-        {/* Sidebar Normal Real-World Clock Card (Matching Reference Layout) */}
+        {/* Sidebar Normal Real-World Clock Card */}
 
         <div className="mt-auto shrink-0 pt-4 border-t border-white/10">
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+          <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-xs flex items-center justify-center" title={`${clockTime} — ${clockDate}`}>
 
-            <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white">
 
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white">
+              <IconClock className="h-4 w-4" />
 
-                <IconClock className="h-4 w-4" />
+            </span>
 
-              </span>
-
-              <div className="min-w-0 flex-1 leading-tight">
+            {!collapsed && (
+              <div className="min-w-0 flex-1 leading-tight ml-3">
 
                 <div className="flex items-center gap-1.5">
 
@@ -378,8 +431,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                 </p>
 
               </div>
-
-            </div>
+            )}
 
           </div>
 
@@ -389,13 +441,23 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
 
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 transition-all duration-200">
 
         <header className="ad-glass sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-(--ad-line) px-4 py-3 md:px-8">
 
           <div className="flex items-center gap-3">
 
             <button className="rounded-xl border border-(--ad-line) p-2 md:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><IconMenu className="h-5 w-5" /></button>
+
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden md:grid h-9 w-9 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:scale-95"
+            >
+              {collapsed ? <IconChevronsRight className="h-4 w-4" /> : <IconChevronsLeft className="h-4 w-4" />}
+            </button>
 
             <p className="text-sm font-semibold text-(--ad-ink)">{titleFor(path)}</p>
 
@@ -427,7 +489,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
         </header>
 
-        <main className="ad-fade p-4 md:p-8">{children}</main>
+        <main className="ad-fade p-4 md:p-8 w-full max-w-full">{children}</main>
 
       </div>
 

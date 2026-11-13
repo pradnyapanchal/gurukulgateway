@@ -23,15 +23,18 @@ def add_photo(school_id: int, owner_id, b: dict, auto: bool) -> Photo:
     wm_opts = b.get("watermark")
     if wm_opts:
         try:
-            from .watermark import watermark_photo
+            from .watermark import get_platform_watermark_settings, watermark_photo
+            platform_defaults = get_platform_watermark_settings()
             opts = wm_opts if isinstance(wm_opts, dict) else {}
+            # For owner uploads (auto=False), strictly enforce Super Admin's platform watermark design
+            final_opts = platform_defaults if not auto else {**platform_defaults, **opts}
             photo = watermark_photo(
                 photo,
-                style=opts.get("style", "diagonal"),
-                text=opts.get("text", "GurukulGateway"),
-                opacity=opts.get("opacity", 38),
-                size=opts.get("size", 70),
-                color=opts.get("color", "white"),
+                style=final_opts.get("style", "diagonal"),
+                text=final_opts.get("text", "GurukulGateway"),
+                opacity=final_opts.get("opacity", 38),
+                size=final_opts.get("size", 70),
+                color=final_opts.get("color", "white"),
             )
         except Exception as e:
             print("Upload-time watermark failed:", e)

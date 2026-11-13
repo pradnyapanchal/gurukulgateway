@@ -30,4 +30,8 @@ export const IconGlobe = make(<><circle cx="12" cy="12" r="10" /><line x1="2" y1
 export const IconInfo = make(<><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></>)
 export const IconActivity = make(<polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />)
 export const IconChevronDown = make(<polyline points="6 9 12 15 18 9" />)
+export const IconChevronLeft = make(<polyline points="15 18 9 12 15 6" />)
+export const IconChevronRight = make(<polyline points="9 18 15 12 9 6" />)
+export const IconChevronsLeft = make(<><polyline points="11 17 6 12 11 7" /><polyline points="18 17 13 12 18 7" /></>)
+export const IconChevronsRight = make(<><polyline points="13 17 18 12 13 7" /><polyline points="6 17 11 12 6 7" /></>)
 export const IconX = make(<><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>)

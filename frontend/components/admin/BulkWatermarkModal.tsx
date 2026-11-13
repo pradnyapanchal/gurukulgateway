@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/admin-api";
 import WatermarkControls, {
   DEFAULT_WATERMARK,
   type WatermarkOptions,
@@ -25,6 +26,25 @@ export default function BulkWatermarkModal({
   const [wm, setWm] = useState<WatermarkOptions>(DEFAULT_WATERMARK);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    api<{ data: WatermarkOptions }>("/watermark/config")
+      .then((res) => {
+        if (!cancelled && res?.data) {
+          setWm((prev) => ({
+            ...prev,
+            ...res.data,
+            enabled: true,
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   if (!open) return null;
 

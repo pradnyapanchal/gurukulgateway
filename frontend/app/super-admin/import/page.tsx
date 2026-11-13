@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import WatermarkControls, {
   DEFAULT_WATERMARK,
   type WatermarkOptions,
@@ -44,6 +44,24 @@ export default function Import() {
 
   // Watermark options for uploaded photo files matching Mockup 4
   const [wm, setWm] = useState<WatermarkOptions>(DEFAULT_WATERMARK);
+
+  useEffect(() => {
+    let cancelled = false;
+    api<{ data: WatermarkOptions }>("/watermark/config")
+      .then((res) => {
+        if (!cancelled && res?.data) {
+          setWm((prev) => ({
+            ...prev,
+            ...res.data,
+            enabled: prev.enabled,
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function downloadSampleCsv() {
     const blob = new Blob([SAMPLE_CSV], { type: "text/csv;charset=utf-8;" });

@@ -21,10 +21,29 @@ from .watermark import (
     DEFAULT_STYLE,
     DEFAULT_TEXT,
     apply_watermark,
+    get_platform_watermark_settings,
     load_image_bytes,
     restore_original_photo,
+    set_platform_watermark_settings,
     watermark_photo,
 )
+
+
+@csrf_exempt
+def watermark_get_config(request: HttpRequest) -> JsonResponse:
+    """Returns the platform watermark configuration standardized by Super Admin."""
+    if request.method != "GET":
+        return JsonResponse({"error": "Method not allowed"}, status=405)
+    return done(get_platform_watermark_settings())
+
+
+@admin_view
+def admin_save_watermark_config(request: HttpRequest) -> JsonResponse:
+    """Super Admin: Save and standardize the platform watermark design for all schools and owners."""
+    b = json_body(request)
+    cfg = set_platform_watermark_settings(b)
+    audit(request.me, "admin.watermark.update_config", "SiteSetting", "watermark_config", cfg, request)
+    return done(cfg)
 
 
 @csrf_exempt
@@ -162,20 +181,20 @@ def admin_bulk_restore(request: HttpRequest) -> JsonResponse:
 
 @owner_view
 def owner_watermark_photo(request: HttpRequest, photo_id: str) -> JsonResponse:
-    """Owner: Apply/re-apply watermark to one of their own school's photos."""
+    """Owner: Apply/re-apply watermark using the Super Admin's standardized platform design."""
     p = Photo.objects.filter(pk=num(photo_id), school__owner=request.me).first()
     if not p:
         return JsonResponse({"error": "Photo not found or permission denied"}, status=404)
-    b = json_body(request)
+    cfg = get_platform_watermark_settings()
     watermark_photo(
         p,
-        style=b.get("style", DEFAULT_STYLE),
-        text=b.get("text", DEFAULT_TEXT),
-        opacity=b.get("opacity", DEFAULT_OPACITY),
-        size=b.get("size", DEFAULT_SIZE),
-        color=b.get("color", DEFAULT_COLOR),
+        style=cfg.get("style", DEFAULT_STYLE),
+        text=cfg.get("text", DEFAULT_TEXT),
+        opacity=cfg.get("opacity", DEFAULT_OPACITY),
+        size=cfg.get("size", DEFAULT_SIZE),
+        color=cfg.get("color", DEFAULT_COLOR),
     )
-    audit(request.me, "owner.photo.watermark", "Photo", p.pk, b, request)
+    audit(request.me, "owner.photo.watermark", "Photo", p.pk, cfg, request)
     return done(photo_json(p))
 
 
@@ -207,11 +226,12 @@ def owner_bulk_watermark(request: HttpRequest) -> JsonResponse:
 
     photos = list(qs)
     updated = []
-    style = b.get("style", DEFAULT_STYLE)
-    text = b.get("text", DEFAULT_TEXT)
-    opacity = b.get("opacity", DEFAULT_OPACITY)
-    size = b.get("size", DEFAULT_SIZE)
-    color = b.get("color", DEFAULT_COLOR)
+    cfg = get_platform_watermark_settings()
+    style = cfg.get("style", DEFAULT_STYLE)
+    text = cfg.get("text", DEFAULT_TEXT)
+    opacity = cfg.get("opacity", DEFAULT_OPACITY)
+    size = cfg.get("size", DEFAULT_SIZE)
+    color = cfg.get("color", DEFAULT_COLOR)
 
     for p in photos:
         try:

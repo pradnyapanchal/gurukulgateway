@@ -331,3 +331,60 @@ def restore_original_photo(photo: Photo) -> Photo:
         sync_school_images(photo.school_id)
 
     return photo
+
+
+def get_platform_watermark_settings() -> dict:
+    """Returns the standardized platform watermark configuration set by Super Admin.
+    Owner panels and school uploads inherit this exact design.
+    """
+    from .models import SiteSetting
+    import json
+
+    try:
+        s = SiteSetting.objects.filter(key="watermark_config").first()
+        if s and s.value:
+            data = json.loads(s.value)
+            return {
+                "enabled": bool(data.get("enabled", True)),
+                "style": normalize_style(data.get("style", DEFAULT_STYLE)),
+                "text": str(data.get("text") or DEFAULT_TEXT),
+                "opacity": max(5, min(100, int(data.get("opacity", DEFAULT_OPACITY)))),
+                "size": max(10, min(100, int(data.get("size", DEFAULT_SIZE)))),
+                "color": str(data.get("color") or DEFAULT_COLOR),
+            }
+    except Exception as e:
+        print("Failed to read platform watermark settings:", e)
+
+    return {
+        "enabled": True,
+        "style": DEFAULT_STYLE,
+        "text": DEFAULT_TEXT,
+        "opacity": DEFAULT_OPACITY,
+        "size": DEFAULT_SIZE,
+        "color": DEFAULT_COLOR,
+    }
+
+
+def set_platform_watermark_settings(settings: dict) -> dict:
+    """Saves the platform-wide watermark design defined by Super Admin into SiteSetting."""
+    from .models import SiteSetting
+    import json
+
+    cfg = {
+        "enabled": bool(settings.get("enabled", True)),
+        "style": normalize_style(settings.get("style")),
+        "text": str(settings.get("text") or DEFAULT_TEXT),
+        "opacity": max(5, min(100, int(settings.get("opacity", DEFAULT_OPACITY)))),
+        "size": max(10, min(100, int(settings.get("size", DEFAULT_SIZE)))),
+        "color": str(settings.get("color") or DEFAULT_COLOR),
+    }
+
+    SiteSetting.objects.update_or_create(
+        key="watermark_config",
+        defaults={
+            "value": json.dumps(cfg),
+            "note": "Platform-wide standard watermark design set by Super Admin",
+        },
+    )
+    return cfg
+

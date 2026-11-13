@@ -127,3 +127,33 @@ class WatermarkEngineTests(TestCase):
         data = resp.json()
         self.assertTrue(data.get("success"))
         self.assertTrue(data.get("data", {}).get("dataUrl", "").startswith("data:image/"))
+
+    def test_platform_watermark_settings_sync(self):
+        from core.watermark import get_platform_watermark_settings, set_platform_watermark_settings
+        # 1. Update platform configuration as Super Admin
+        new_cfg = {
+            "enabled": True,
+            "style": "bottom-right",
+            "text": "GurukulGateway Official",
+            "opacity": 45,
+            "size": 65,
+            "color": "gold",
+        }
+        saved = set_platform_watermark_settings(new_cfg)
+        self.assertEqual(saved["style"], "bottom-right")
+        self.assertEqual(saved["text"], "GurukulGateway Official")
+
+        # 2. Verify get_platform_watermark_settings returns this exact configuration
+        retrieved = get_platform_watermark_settings()
+        self.assertEqual(retrieved["style"], "bottom-right")
+        self.assertEqual(retrieved["text"], "GurukulGateway Official")
+        self.assertEqual(retrieved["opacity"], 45)
+
+        # 3. Verify GET /api/watermark/config
+        client = Client()
+        resp = client.get("/api/watermark/config", HTTP_X_REQUESTED_WITH="gurukul")
+        self.assertEqual(resp.status_code, 200)
+        resp_data = resp.json().get("data", {})
+        self.assertEqual(resp_data.get("style"), "bottom-right")
+        self.assertEqual(resp_data.get("text"), "GurukulGateway Official")
+

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, fileToDataUrl, thumb, type PhotoRec } from "@/lib/admin-api";
 import { Badge, btn, btnPrimary, input, useLoad } from "./ui";
 import WatermarkControls, {
@@ -33,6 +33,42 @@ export default function PhotoManager({
 
   // Watermark state (defaults matching mockup: Diagonal, GurukulGateway, 38% opacity, 70% size, white)
   const [wm, setWm] = useState<WatermarkOptions>(DEFAULT_WATERMARK);
+  const [savingStandard, setSavingStandard] = useState(false);
+  const [savedStandard, setSavedStandard] = useState(false);
+
+  // Synchronize with Super Admin's platform watermark configuration
+  useEffect(() => {
+    let cancelled = false;
+    api<{ data: WatermarkOptions }>("/watermark/config")
+      .then((res) => {
+        if (!cancelled && res?.data) {
+          setWm((prev) => ({
+            ...prev,
+            ...res.data,
+            enabled: prev.enabled,
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const savePlatformStandard = async () => {
+    setSavingStandard(true);
+    setMsg(null);
+    try {
+      await api("/admin/watermark/config", "POST", wm);
+      setSavedStandard(true);
+      setTimeout(() => setSavedStandard(false), 3500);
+      setMsg("Watermark design saved as platform standard for all schools & owners.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to save platform standard");
+    } finally {
+      setSavingStandard(false);
+    }
+  };
 
   // Multi-selection state
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -184,8 +220,17 @@ export default function PhotoManager({
 
   return (
     <div className="space-y-4">
-      {/* 1. Watermark settings component matching mockups */}
-      <WatermarkControls value={wm} onChange={setWm} showCheckbox={true} />
+      {/* 1. Watermark settings component matching mockups & synchronized across panels */}
+      <WatermarkControls
+        value={wm}
+        onChange={setWm}
+        showCheckbox={true}
+        isOwner={base === "/owner"}
+        canSaveStandard={base === "/admin"}
+        onSaveStandard={savePlatformStandard}
+        savingStandard={savingStandard}
+        savedStandard={savedStandard}
+      />
 
       {/* 2. Photo upload row */}
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
