@@ -234,7 +234,7 @@ export default function SuperAdminDashboard() {
   const m = dailyData?.metrics
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
+    <div className="w-full max-w-none space-y-5">
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-4">
         <div>

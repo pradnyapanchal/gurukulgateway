@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import PageLoader from '@/components/ui/Loading'
 import NotificationBell from '@/components/ui/NotificationBell'
@@ -84,6 +83,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
   const { owner, primarySchool, loading } = useOwner()
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  const [hoveredNav, setHoveredNav] = useState<{ label: string; badge?: string | undefined; top: number } | null>(null)
 
   useEffect(() => {
     try {
@@ -143,41 +143,38 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           open ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'md:w-[72px] p-3' : 'md:w-72 p-5'}`}
       >
-        {/* Brand header & collapse toggle */}
+        {/* Brand header & collapse toggle (No logo images) */}
         {!collapsed ? (
-          <div className="mb-6 flex shrink-0 items-center justify-between gap-3">
-            <Link href="/owner/dashboard" className="flex items-center gap-3 min-w-0 transition hover:opacity-90">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 overflow-hidden p-1.5 shadow-sm">
-                <Image src="/G.png" alt="GurukulGateway" width={36} height={36} className="h-full w-full object-contain" />
-              </span>
-              <div className="leading-tight min-w-0">
-                <p className="text-base font-bold text-white tracking-tight truncate">GurukulGateway</p>
-                <p className="text-[11px] text-slate-400 truncate font-medium">School Owner Portal</p>
-              </div>
+          <div className="mb-6 flex shrink-0 items-center justify-between gap-3 px-1">
+            <Link href="/owner/dashboard" className="min-w-0 transition hover:opacity-90">
+              <p className="text-base font-bold text-white tracking-tight truncate">GurukulGateway</p>
+              <p className="text-[11px] text-slate-400 truncate font-medium">School Owner Portal</p>
             </Link>
             <button
               type="button"
               onClick={toggleCollapsed}
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
-              className="hidden md:grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition"
+              className="hidden md:grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer"
             >
               <IconChevronsLeft className="h-4 w-4" />
             </button>
           </div>
         ) : (
-          <div className="mb-6 flex shrink-0 flex-col items-center gap-3">
-            <Link href="/owner/dashboard" title="GurukulGateway School Owner Portal" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 overflow-hidden p-1.5 transition hover:scale-105 shadow-sm">
-              <Image src="/G.png" alt="GurukulGateway" width={36} height={36} className="h-full w-full object-contain" />
-            </Link>
+          <div className="mb-4 flex shrink-0 flex-col items-center">
             <button
               type="button"
               onClick={toggleCollapsed}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
-              className="hidden md:grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition"
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onMouseEnter={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect()
+                setHoveredNav({ label: "Expand sidebar", top: rect.top + rect.height / 2 })
+              }}
+              onMouseLeave={() => setHoveredNav(null)}
+              className="hidden md:grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
             >
-              <IconChevronsRight className="h-4 w-4" />
+              <IconChevronsRight className="h-5 w-5" />
             </button>
           </div>
         )}
@@ -241,21 +238,29 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                   const ItemIcon = item.Icon
 
                   return (
-                    <li key={item.href} className="relative group/item">
+                    <li key={item.href} className="relative group/item flex justify-center">
                       <Link
                         href={item.href}
-                        onClick={() => setOpen(false)}
+                        onClick={() => { setOpen(false); setHoveredNav(null) }}
                         aria-label={item.label}
+                        title={item.label}
+                        onMouseEnter={(e) => {
+                          if (collapsed) {
+                            const rect = e.currentTarget.getBoundingClientRect()
+                            setHoveredNav({ label: item.label, badge: item.badge, top: rect.top + rect.height / 2 })
+                          }
+                        }}
+                        onMouseLeave={() => setHoveredNav(null)}
                         className={`flex items-center rounded-xl font-medium transition ${
-                          collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2.5'
+                          collapsed ? 'h-11 w-11 justify-center' : 'gap-3 px-3.5 py-2.5 w-full'
                         } ${
                           active
                             ? 'bg-blue-600 font-bold text-white shadow-xs'
                             : 'text-slate-300 hover:bg-white/10 hover:text-white'
                         }`}
                       >
-                        <div className="relative">
-                          <ItemIcon className="h-4 w-4 shrink-0 opacity-80" />
+                        <div className="relative flex items-center justify-center">
+                          <ItemIcon className={`${collapsed ? 'h-6 w-6' : 'h-5 w-5'} shrink-0 opacity-95`} />
                           {collapsed && item.badge && (
                             <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-blue-300 ring-2 ring-slate-900" />
                           )}
@@ -271,19 +276,6 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                           </>
                         )}
                       </Link>
-
-                      {/* Instant hover tooltip for collapsed sidebar button */}
-                      {collapsed && (
-                        <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3.5 z-50 hidden group-hover/item:flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xl ring-1 ring-white/15 whitespace-nowrap animate-in fade-in duration-100">
-                          <span>{item.label}</span>
-                          {item.badge && (
-                            <span className="rounded-full bg-blue-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
-                              {item.badge}
-                            </span>
-                          )}
-                          <span className="absolute -left-1 top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
-                        </div>
-                      )}
                     </li>
                   )
                 })}
@@ -317,7 +309,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
       {/* Main viewport */}
       <div className="flex-1 flex flex-col min-w-0 transition-all duration-200">
         {/* Executive Topbar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs md:px-8">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 px-3 sm:px-4 md:px-5 backdrop-blur-xs">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -332,29 +324,13 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               onClick={toggleCollapsed}
-              className="hidden md:grid size-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy transition shadow-2xs active:scale-95"
+              className="hidden md:grid size-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy transition shadow-2xs active:scale-95 cursor-pointer"
             >
               {collapsed ? <IconChevronsRight className="h-4 w-4" /> : <IconChevronsLeft className="h-4 w-4" />}
             </button>
 
-            {/* Responsive Logo: visible across all screen sizes */}
-            <Link href="/owner/dashboard" className="flex items-center gap-2 transition hover:opacity-90 shrink-0">
-              <Image
-                src="/G.png"
-                alt="GurukulGateway Logo"
-                width={32}
-                height={32}
-                className="h-7 w-7 sm:h-8 sm:w-8 object-contain"
-              />
-              <span className="hidden sm:inline-block font-bold text-sm text-navy tracking-tight">
-                GurukulGateway
-              </span>
-            </Link>
-
-            <span className="hidden sm:inline-block h-4 w-px bg-slate-200" />
-
             <div className="min-w-0">
-              <h1 className="text-xs sm:text-base font-bold text-navy leading-tight truncate">
+              <h1 className="text-sm sm:text-base font-bold text-navy leading-tight truncate">
                 {titleFor(pathname)}
               </h1>
               <p className="hidden sm:block text-[11px] text-slate-400 font-medium truncate">
@@ -390,10 +366,26 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         </header>
 
         {/* Content body */}
-        <main className="flex-1 overflow-x-hidden p-3 sm:p-5 md:p-8 w-full max-w-none">
+        <main className="flex-1 overflow-x-hidden p-2.5 sm:p-4 md:p-5 w-full max-w-none">
           <div className="w-full transition-all duration-200">{children}</div>
         </main>
       </div>
+
+      {/* Floating Hover Name Tooltip (Only for Sidebar Buttons) */}
+      {hoveredNav && collapsed && (
+        <div
+          style={{ top: hoveredNav.top }}
+          className="fixed left-[76px] -translate-y-1/2 z-[9999] pointer-events-none flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl ring-1 ring-white/20 whitespace-nowrap animate-in fade-in duration-75 select-none"
+        >
+          <span>{hoveredNav.label}</span>
+          {hoveredNav.badge && (
+            <span className="rounded-full bg-blue-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
+              {hoveredNav.badge}
+            </span>
+          )}
+          <span className="absolute -left-1 top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
+        </div>
+      )}
     </div>
   )
 }
