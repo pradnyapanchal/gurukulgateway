@@ -1,7 +1,0 @@
-{% if page.paginator.num_pages > 1 %}
-<div class="flex items-center gap-3 mt-4 text-sm">
-  {% if page.has_previous %}<a class="px-3 py-1 rounded border" href="?{% for k,v in f.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}tab={{ tab|default:'' }}&page={{ page.previous_page_number }}">&larr; Prev</a>{% endif %}
-  <span>Page {{ page.number }} of {{ page.paginator.num_pages }} ({{ page.paginator.count }} items)</span>
-  {% if page.has_next %}<a class="px-3 py-1 rounded border" href="?{% for k,v in f.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}tab={{ tab|default:'' }}&page={{ page.next_page_number }}">Next &rarr;</a>{% endif %}
-</div>
-{% endif %}

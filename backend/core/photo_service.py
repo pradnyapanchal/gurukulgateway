@@ -20,6 +20,22 @@ def add_photo(school_id: int, owner_id, b: dict, auto: bool) -> Photo:
     photo = Photo.objects.create(school_id=school_id, url=url, file_id=file_id, role=role, owner_id=owner_id, caption=b.get("caption") or "",
                                  category=b.get("category") or ("Cover" if role == "cover" else "Other"), is_cover=role == "cover",
                                  status="approved" if auto else "pending")
+    wm_opts = b.get("watermark")
+    if wm_opts:
+        try:
+            from .watermark import watermark_photo
+            opts = wm_opts if isinstance(wm_opts, dict) else {}
+            photo = watermark_photo(
+                photo,
+                style=opts.get("style", "diagonal"),
+                text=opts.get("text", "GurukulGateway"),
+                opacity=opts.get("opacity", 38),
+                size=opts.get("size", 70),
+                color=opts.get("color", "white"),
+            )
+        except Exception as e:
+            print("Upload-time watermark failed:", e)
+
     if auto:
         apply_approved(photo.pk)
     return photo
@@ -44,7 +60,10 @@ def apply_approved(photo_id: int) -> None:
 
 def _retire_old(school_id: int, role: str, keep_id: int) -> None:
     for old in Photo.objects.filter(school_id=school_id, role=role, status="approved").exclude(pk=keep_id):
-        delete_image(old.file_id)
+        if old.file_id:
+            delete_image(old.file_id)
+        if getattr(old, "original_file_id", None) and old.original_file_id != old.file_id:
+            delete_image(old.original_file_id)
         old.delete()
 
 
@@ -52,13 +71,17 @@ def remove_photo(photo: Photo) -> None:
     """Deletes the record, the ImageKit file and any public reference to it."""
     school = School.objects.filter(pk=photo.school_id).first()
     if school:
-        if school.image == photo.url:
+        urls_to_clean = {u for u in (photo.url, getattr(photo, "original_url", None)) if u}
+        if school.image in urls_to_clean:
             school.image = None
-        if school.logo == photo.url:
+        if school.logo in urls_to_clean:
             school.logo = None
-        school.gallery = [u for u in school.gallery if u != photo.url]
+        school.gallery = [u for u in school.gallery if u not in urls_to_clean]
         school.save()
-    delete_image(photo.file_id)
+    if photo.file_id:
+        delete_image(photo.file_id)
+    if getattr(photo, "original_file_id", None) and photo.original_file_id != photo.file_id:
+        delete_image(photo.original_file_id)
     photo.delete()
 
 

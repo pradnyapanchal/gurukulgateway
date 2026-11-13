@@ -1,77 +1,408 @@
-'use client'
-import Link from 'next/link'
-import { useState } from 'react'
-import { Badge, btn, Card, ConfirmDialog, input, PageHeader, State, Table, useLoad } from '@/components/admin/ui'
-import { api, type AdminSchool } from '@/lib/admin-api'
+"use client";
 
-type Res = { data: AdminSchool[]; meta: { total: number; page: number; pages: number; limit: number }; archivedCount?: number }
-type Next = 'approved' | 'suspended'
+import Link from "next/link";
+import { useState } from "react";
+import BulkWatermarkModal from "@/components/admin/BulkWatermarkModal";
+import type { WatermarkOptions } from "@/components/admin/WatermarkControls";
+import {
+  Badge,
+  btn,
+  btnPrimary,
+  Card,
+  ConfirmDialog,
+  input,
+  PageHeader,
+  State,
+  Table,
+  useLoad,
+} from "@/components/admin/ui";
+import { api, type AdminSchool } from "@/lib/admin-api";
+
+type Res = {
+  data: AdminSchool[];
+  meta: { total: number; page: number; pages: number; limit: number };
+  archivedCount?: number;
+};
+type Next = "approved" | "suspended";
 
 export default function Schools() {
-  const [tab, setTab] = useState<'active' | 'archived'>('active')
-  const [q, setQ] = useState(''); const [status, setStatus] = useState(''); const [page, setPage] = useState(1)
-  const [action, setAction] = useState<{ school: AdminSchool; to: Next } | null>(null); const [msg, setMsg] = useState<string | null>(null)
+  const [tab, setTab] = useState<"active" | "archived">("active");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [action, setAction] = useState<{ school: AdminSchool; to: Next } | null>(
+    null,
+  );
+  const [msg, setMsg] = useState<string | null>(null);
+
+  // Multi-selection state for schools matching mockup 1
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [chosenAction, setChosenAction] = useState<string>("watermark");
+  const [showWatermarkModal, setShowWatermarkModal] = useState(false);
+
   // Default list = every school except archived. The Archived tab shows only archived ones (with Restore). Nothing is deleted.
-  const effective = tab === 'archived' ? 'archived' : status
-  const qs = new URLSearchParams({ page: String(page), ...(q && { q }), ...(effective && { status: effective }) }).toString()
-  const { data, error, loading, reload } = useLoad(() => api<Res>(`/admin/schools?${qs}`), [qs])
+  const effective = tab === "archived" ? "archived" : status;
+  const qs = new URLSearchParams({
+    page: String(page),
+    ...(q && { q }),
+    ...(effective && { status: effective }),
+  }).toString();
+  const { data, error, loading, reload } = useLoad(
+    () => api<Res>(`/admin/schools?${qs}`),
+    [qs],
+  );
+
+  const schools = data?.data ?? [];
 
   async function run() {
-    if (!action) return
-    const { school, to } = action; setAction(null); setMsg(null)
-    try { await api(`/admin/schools/${school.id}/status`, 'PATCH', { status: to }); reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+    if (!action) return;
+    const { school, to } = action;
+    setAction(null);
+    setMsg(null);
+    try {
+      await api(`/admin/schools/${school.id}/status`, "PATCH", { status: to });
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed");
+    }
   }
+
   async function archive(s: AdminSchool, restore: boolean) {
-    setMsg(null)
-    try { await api(`/super-admin/schools/${s.id}/${restore ? 'restore' : 'archive'}`, 'POST', {}); reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+    setMsg(null);
+    try {
+      await api(
+        `/super-admin/schools/${s.id}/${restore ? "restore" : "archive"}`,
+        "POST",
+        {},
+      );
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed");
+    }
   }
+
   async function remove(s: AdminSchool) {
-    if (!confirm(`Delete ${s.name} and its photos for good? This cannot be undone. (Archive keeps everything.)`)) return
-    try { await api(`/admin/schools/${s.id}`, 'DELETE'); reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+    if (
+      !confirm(
+        `Delete ${s.name} and its photos for good? This cannot be undone. (Archive keeps everything.)`,
+      )
+    )
+      return;
+    try {
+      await api(`/admin/schools/${s.id}`, "DELETE");
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed");
+    }
   }
+
+  // Selection toggle
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === schools.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(schools.map((s) => s.id)));
+    }
+  };
+
+  const handleBulkAction = () => {
+    if (selectedIds.size === 0) {
+      setMsg("Please select at least one school.");
+      return;
+    }
+    if (chosenAction === "watermark") {
+      setShowWatermarkModal(true);
+    }
+  };
+
+  const applyWatermarkToSchools = async (opts: WatermarkOptions) => {
+    const res = await api<{ count: number }>(
+      "/admin/photos/bulk-watermark",
+      "POST",
+      {
+        schoolIds: Array.from(selectedIds),
+        style: opts.style,
+        text: opts.text,
+        opacity: opts.opacity,
+        size: opts.size,
+        color: opts.color,
+      },
+    );
+    setMsg(`Successfully watermarked ${res.count} photo(s) across selected schools.`);
+    setSelectedIds(new Set());
+  };
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Schools" subtitle="Everything except archived schools. Archived schools are hidden from the website and can be restored." actions={<Link className={btn} href="/super-admin/schools/new">New school</Link>} />
+      <PageHeader
+        title="Schools"
+        subtitle="Manage all schools, campuses, and profile records. Archived schools are hidden from the website and can be restored."
+        actions={
+          <div className="flex items-center gap-2">
+            <Link
+              className={`${btn} bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200 font-semibold`}
+              href="/super-admin/import"
+            >
+              📥 Import from file
+            </Link>
+            <Link className={btnPrimary} href="/super-admin/schools/new">
+              + New school
+            </Link>
+          </div>
+        }
+      />
+
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {(['active', 'archived'] as const).map((t) => (
-            <button key={t} onClick={() => { setTab(t); setPage(1) }} className={`rounded-lg px-3.5 py-2 text-sm font-semibold ${tab === t ? 'bg-(--ad-primary) text-white' : 'border border-(--ad-line) text-(--ad-muted)'}`}>
-              {t === 'active' ? 'All schools' : `Archived${data?.archivedCount !== undefined ? ` (${data.archivedCount})` : ''}`}
+          {(["active", "archived"] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => {
+                setTab(t);
+                setPage(1);
+                setSelectedIds(new Set());
+              }}
+              className={`rounded-lg px-3.5 py-2 text-sm font-semibold ${
+                tab === t
+                  ? "bg-(--ad-primary) text-white"
+                  : "border border-(--ad-line) text-(--ad-muted)"
+              }`}
+            >
+              {t === "active"
+                ? "All schools"
+                : `Archived${
+                    data?.archivedCount !== undefined
+                      ? ` (${data.archivedCount})`
+                      : ""
+                  }`}
             </button>
           ))}
-          <input className={`${input} ml-auto max-w-xs`} placeholder="Search name or city" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} />
-          {tab === 'active' && <select className={`${input} w-auto`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">All statuses</option><option value="approved">Live</option><option value="draft">Draft</option><option value="pending">Waiting for approval</option><option value="info_requested">Info requested</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option></select>}
+          <input
+            className={`${input} ml-auto max-w-xs`}
+            placeholder="Search name or city"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
+          />
+          {tab === "active" && (
+            <select
+              className={`${input} w-auto`}
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All statuses</option>
+              <option value="approved">Live</option>
+              <option value="draft">Draft</option>
+              <option value="pending">Waiting for approval</option>
+              <option value="info_requested">Info requested</option>
+              <option value="rejected">Rejected</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          )}
         </div>
-        {msg && <p className="mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{msg}</p>}
-        <State loading={loading && !data} error={error} empty={data?.data.length === 0}>
-          <Table head={['School', 'Location', 'Type', 'Verified', 'Status', 'Actions']}>
-            {data?.data.map((s) => (
-              <tr key={s.id}>
-                <td className="px-3 py-2"><a className="font-medium text-brand hover:underline" href={`/schools/${s.slug}`} target="_blank" rel="noreferrer">{s.name}</a></td>
-                <td className="px-3 py-2">{s.city}, {s.state}</td><td className="px-3 py-2">{s.type}</td><td className="px-3 py-2">{s.verified ? 'Yes' : 'No'}</td>
-                <td className="px-3 py-2"><Badge value={s.status === 'approved' ? 'approved' : (s.status ?? 'approved')} /></td>
-                <td className="flex flex-wrap gap-1 px-3 py-2">
-                  {tab === 'archived' ? <button className={btn} onClick={() => archive(s, true)}>Restore</button> : (
-                    <>
-                      <Link className={btn} href={`/super-admin/schools/${s.id}`}>Edit</Link>
-                      {s.status !== 'approved' && <button className={btn} onClick={() => setAction({ school: s, to: 'approved' })}>Publish</button>}
-                      {s.status === 'approved' && <button className={btn} onClick={() => setAction({ school: s, to: 'suspended' })}>Unpublish</button>}
-                      <button className={btn} onClick={() => archive(s, false)}>Archive</button>
-                    </>
-                  )}
-                  {tab === 'archived' && <button className={btn} onClick={() => remove(s)}>Delete</button>}
-                </td>
-              </tr>
-            ))}
+
+        {/* Action bar matching Mockup 1 */}
+        {tab === "active" && schools.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2.5 text-sm">
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={selectedIds.size > 0 && selectedIds.size === schools.length}
+                onChange={toggleSelectAll}
+                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span>Select all</span>
+            </label>
+            <span className="text-slate-300">|</span>
+            <span className="font-semibold text-slate-700">Action:</span>
+            <select
+              className={`${input} w-auto bg-white text-xs font-medium`}
+              value={chosenAction}
+              onChange={(e) => setChosenAction(e.target.value)}
+            >
+              <option value="watermark">
+                Add watermark to ALL photos of the selected schools (choose style next)
+              </option>
+            </select>
+            <button
+              type="button"
+              onClick={handleBulkAction}
+              disabled={selectedIds.size === 0}
+              className={`${btn} bg-sky-600 text-white hover:bg-sky-700 border-sky-600 font-semibold px-4 disabled:opacity-50`}
+            >
+              Go
+            </button>
+            <span className="text-xs text-slate-500 font-medium">
+              {selectedIds.size} of {schools.length} selected
+            </span>
+          </div>
+        )}
+
+        {msg && (
+          <div className="mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-800 border border-blue-200" role="alert">
+            {msg}
+          </div>
+        )}
+
+        <State
+          loading={loading && !data}
+          error={error}
+          empty={schools.length === 0}
+        >
+          <Table
+            head={[
+              "Select",
+              "School",
+              "Location",
+              "Type",
+              "Verified",
+              "Status",
+              "Actions",
+            ]}
+          >
+            {schools.map((s) => {
+              const isSelected = selectedIds.has(s.id);
+              return (
+                <tr
+                  key={s.id}
+                  className={isSelected ? "bg-blue-50/40" : undefined}
+                >
+                  <td className="px-3 py-2 w-8">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelect(s.id)}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                  </td>
+                  <td className="px-3 py-2">
+                    <a
+                      className="font-medium text-brand hover:underline"
+                      href={`/schools/${s.slug}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {s.name}
+                    </a>
+                  </td>
+                  <td className="px-3 py-2">
+                    {s.city}, {s.state}
+                  </td>
+                  <td className="px-3 py-2">{s.type}</td>
+                  <td className="px-3 py-2">{s.verified ? "Yes" : "No"}</td>
+                  <td className="px-3 py-2">
+                    <Badge
+                      value={
+                        s.status === "approved"
+                          ? "approved"
+                          : (s.status ?? "approved")
+                      }
+                    />
+                  </td>
+                  <td className="flex flex-wrap gap-1 px-3 py-2">
+                    {tab === "archived" ? (
+                      <button className={btn} onClick={() => archive(s, true)}>
+                        Restore
+                      </button>
+                    ) : (
+                      <>
+                        <Link
+                          className={btn}
+                          href={`/super-admin/schools/${s.id}`}
+                        >
+                          Edit
+                        </Link>
+                        {s.status !== "approved" && (
+                          <button
+                            className={btn}
+                            onClick={() => setAction({ school: s, to: "approved" })}
+                          >
+                            Publish
+                          </button>
+                        )}
+                        {s.status === "approved" && (
+                          <button
+                            className={btn}
+                            onClick={() =>
+                              setAction({ school: s, to: "suspended" })
+                            }
+                          >
+                            Unpublish
+                          </button>
+                        )}
+                        <button className={btn} onClick={() => archive(s, false)}>
+                          Archive
+                        </button>
+                      </>
+                    )}
+                    {tab === "archived" && (
+                      <button className={btn} onClick={() => remove(s)}>
+                        Delete
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </Table>
           <div className="mt-3 flex items-center justify-between text-sm text-slate-600">
             <span>{data?.meta?.total ?? 0} schools</span>
-            <span className="flex gap-2"><button className={btn} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className={btn} disabled={page >= (data?.meta?.pages ?? 1)} onClick={() => setPage(page + 1)}>Next</button></span>
+            <span className="flex gap-2">
+              <button
+                className={btn}
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                className={btn}
+                disabled={page >= (data?.meta?.pages ?? 1)}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </button>
+            </span>
           </div>
         </State>
       </Card>
-      <ConfirmDialog open={action !== null} title={action ? `Set ${action.school.name} to ${action.to === 'approved' ? 'live' : 'suspended'}?` : ''} message="This changes whether the school profile is visible to the public." onCancel={() => setAction(null)} onConfirm={run} />
+
+      <ConfirmDialog
+        open={action !== null}
+        title={
+          action
+            ? `Set ${action.school.name} to ${
+                action.to === "approved" ? "live" : "suspended"
+              }?`
+            : ""
+        }
+        message="This changes whether the school profile is visible to the public."
+        onCancel={() => setAction(null)}
+        onConfirm={run}
+      />
+
+      {/* Screen 3 Bulk Watermark Modal */}
+      <BulkWatermarkModal
+        open={showWatermarkModal}
+        count={selectedIds.size}
+        itemLabel="school(s)"
+        onCancel={() => setShowWatermarkModal(false)}
+        onApply={applyWatermarkToSchools}
+      />
     </div>
-  )
+  );
 }

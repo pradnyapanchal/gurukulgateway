@@ -31,9 +31,9 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
       <div className={`${WRAP} relative pb-6 pt-5`}>
         <div className="animate-rise flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.839rem] text-white/85">
+            <ol className="flex flex-wrap items-center gap-2 text-[0.839rem] text-white/85">
               {crumbs.map(([label, href]) => (
-                <li key={label} className="flex items-center gap-3">
+                <li key={label} className="flex items-center gap-2">
                   <Link href={href} className="transition hover:text-white">{label}</Link>
                   <span className="text-white/45" aria-hidden="true">/</span>
                 </li>

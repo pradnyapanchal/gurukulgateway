@@ -7,7 +7,8 @@ from django import forms
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import JsonResponse
-from django.template.response import TemplateResponse
+from django.conf import settings
+from django.shortcuts import redirect
 from django.urls import path, reverse
 
 from .errors import ApiError
@@ -104,7 +105,8 @@ class SchoolImportMixin:
             return self._import_post(request)
         ctx = {**self.admin_site.each_context(request), 'opts': self.model._meta, 'title': 'Import schools from file',
                'post_url': request.path, 'list_url': reverse('admin:core_school_changelist'), 'add_url': reverse('admin:core_school_add')}
-        return TemplateResponse(request, 'admin/core/school/import.html', ctx)
+        fe_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')
+        return redirect(f"{fe_url}/super-admin/import")
 
     def _import_post(self, request):
         # Everything is inside one try so any failure comes back as a readable JSON message
@@ -138,7 +140,8 @@ class SchoolImportMixin:
 # from django.contrib import admin
 # from django.core.exceptions import PermissionDenied, ValidationError
 # from django.http import JsonResponse
-# from django.template.response import TemplateResponse
+# from django.conf import settings
+from django.shortcuts import redirect
 # from django.urls import path, reverse
 
 # from .errors import ApiError
@@ -235,7 +238,8 @@ class SchoolImportMixin:
 #             return self._import_post(request)
 #         ctx = {**self.admin_site.each_context(request), 'opts': self.model._meta, 'title': 'Import schools from file',
 #                'post_url': request.path, 'list_url': reverse('admin:core_school_changelist'), 'add_url': reverse('admin:core_school_add')}
-#         return TemplateResponse(request, 'admin/core/school/import.html', ctx)
+#         fe_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')
+        return redirect(f"{fe_url}/super-admin/import")
 
 #     def _import_post(self, request):
 #         # Everything is inside one try so any failure comes back as a readable JSON message

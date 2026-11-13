@@ -62,12 +62,83 @@ export default function OwnerRecord() {
     }
     router.push('/owner/dashboard')
   }
+
   const { data, error, loading, reload } = useLoad(() => api<{ data: Rec }>(`/admin/owners/${id}`), [id])
   const r = data?.data
 
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [actionNotice, setActionNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+
+  async function toggleOwnerStatus() {
+    if (!r) return
+    const isCurrentlyActive = r.user.status === 'active'
+    const targetStatus = isCurrentlyActive ? 'suspended' : 'active'
+    const reason = window.prompt(
+      `Enter reason for ${isCurrentlyActive ? 'suspending' : 'reactivating'} this owner (required for audit):`,
+      isCurrentlyActive ? 'Policy violation / Unverified credentials' : 'Verification completed',
+    )
+    if (!reason) return
+
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      await api(`/admin/users/${id}`, 'PATCH', { status: targetStatus })
+      reload()
+      setActionNotice(`Owner successfully ${targetStatus}.`)
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Status update failed.')
+    }
+  }
+
+  async function transferSchool(school: OwnerSchool) {
+    const targetEmail = window.prompt(
+      `Transfer "${school.name}" to another registered school owner.\nEnter destination owner's email address:`
+    )
+    if (!targetEmail || !targetEmail.trim()) return
+
+    const reason = window.prompt(
+      `Enter reason for transfer of "${school.name}" to ${targetEmail}:`,
+      'Ownership reassignment per official school authority request'
+    )
+    if (!reason) return
+
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      const usersRes = await api<{ data: { id: string; email: string }[] }>(
+        `/admin/users?role=school_owner&q=${encodeURIComponent(targetEmail.trim())}`
+      )
+      const targetUser = usersRes.data?.find(
+        (u) => u.email.toLowerCase() === targetEmail.trim().toLowerCase()
+      )
+      if (!targetUser) {
+        alert(`No registered school owner found with email: ${targetEmail}`)
+        return
+      }
+
+      await api(`/admin/schools/${school.id}`, 'PATCH', { ownerId: targetUser.id })
+      reload()
+      setActionNotice(`"${school.name}" successfully transferred to ${targetEmail}.`)
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'School transfer failed.')
+    }
+  }
+
+  async function decidePhoto(photoId: number, decision: 'approved' | 'rejected') {
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      await api(`/admin/photos/${photoId}/review`, 'POST', {
+        decision,
+        note: 'Reviewed from owner record',
+      })
+      reload()
+      setActionNotice(`Photo #${photoId} ${decision}.`)
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Photo review failed.')
+    }
+  }
 
   async function decideReg(regId: string, kind: 'approve' | 'reject') {
     let reason = ''
@@ -116,10 +187,45 @@ export default function OwnerRecord() {
         </div>
       </div>
 
+      {actionNotice && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+          {actionNotice}
+        </div>
+      )}
+      {actionError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+          {actionError}
+        </div>
+      )}
+
       <State loading={loading && !data} error={error}>
         {r && (
           <>
-            <Card title="Account" action={<button type="button" onClick={handleImpersonation} className={`${btn} text-xs font-semibold text-brand`}>🔑 Login as user</button>}>
+            <Card
+              title="Account"
+              action={
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleImpersonation}
+                    className={`${btn} text-xs font-semibold text-brand`}
+                  >
+                    🔑 Login as user
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleOwnerStatus}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold shadow-2xs transition ${
+                      r.user.status === 'active'
+                        ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                        : 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {r.user.status === 'active' ? '⏸ Suspend owner' : '▶ Reactivate owner'}
+                  </button>
+                </div>
+              }
+            >
               <p className="text-sm text-slate-700">
                 {r.user.firstName} {r.user.lastName} · {r.user.email}
                 {r.user.phone ? ` · ${r.user.phone}` : ''}
@@ -148,16 +254,6 @@ export default function OwnerRecord() {
             </Card>
 
             <Card title={`Registrations (${r.registrations.length})`}>
-              {actionNotice && (
-                <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800">
-                  {actionNotice}
-                </div>
-              )}
-              {actionError && (
-                <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800">
-                  {actionError}
-                </div>
-              )}
               <div className="space-y-3">
                 {r.registrations.map((g) => (
                   <div
@@ -224,9 +320,17 @@ export default function OwnerRecord() {
                         <Link className={btn} href={`/super-admin/schools/${s.id}`}>
                           Edit
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => transferSchool(s)}
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
+                          title="Transfer ownership of this school to another owner"
+                        >
+                          ⇄ Transfer
+                        </button>
                       </span>
                     </div>
-                    <p className="text-slate-600">
+                    <p className="text-slate-600 mt-1">
                       {s.type} · {s.city}, {s.state} · {s.classes} · {s.boards?.join(', ')}
                     </p>
                     <p className="text-slate-600">
@@ -247,19 +351,37 @@ export default function OwnerRecord() {
             </Card>
 
             <Card title={`Photos (${r.photos.length})`}>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
                 {r.photos.map((p) => (
-                  <figure key={p.id} className="text-xs">
+                  <figure key={p.id} className="text-xs rounded-xl border border-slate-100 p-2 bg-slate-50/50">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={thumb(p.url, 160)}
+                      src={thumb(p.url, 200)}
                       alt={p.role}
-                      className="h-16 w-full rounded-lg object-cover"
+                      className="h-20 w-full rounded-lg object-cover"
                     />
-                    <figcaption className="mt-1 flex justify-between">
-                      <span>{p.role}</span>
+                    <figcaption className="mt-1 flex items-center justify-between text-[11px]">
+                      <span className="truncate font-medium">{p.role}</span>
                       <Badge value={p.status} />
                     </figcaption>
+                    {p.status === 'pending' && (
+                      <div className="mt-2 flex items-center justify-between gap-1 pt-1 border-t border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => decidePhoto(p.id, 'approved')}
+                          className="flex-1 rounded bg-emerald-600 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700"
+                        >
+                          ✓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => decidePhoto(p.id, 'rejected')}
+                          className="flex-1 rounded bg-rose-600 py-0.5 text-[10px] font-bold text-white hover:bg-rose-700"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
                   </figure>
                 ))}
               </div>

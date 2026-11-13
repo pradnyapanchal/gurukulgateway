@@ -3350,6 +3350,8 @@ export interface OwnerSchool {
   pendingChanges?: Record<string, unknown>;
   pendingSubmittedAt?: string;
   pendingReviewNote?: string;
+  createdAt?: string;
+  updatedAt?: string;
   verification?: {
     level?: string;
     udiseCode?: string;
@@ -3382,16 +3384,27 @@ export interface Institution {
   description?: string;
   foundedYear?: number;
 }
+export interface WatermarkSettings {
+  style?: "diagonal" | "center" | "bottom-right" | "tiled";
+  text?: string;
+  opacity?: number;
+  size?: number;
+  color?: string;
+}
 export interface PhotoRec {
   id: number;
   schoolId: number;
   url: string;
+  originalUrl?: string;
+  isWatermarked?: boolean;
+  watermarkSettings?: WatermarkSettings;
   role: "logo" | "cover" | "gallery";
+  category?: string;
   status: "pending" | "approved" | "rejected";
   caption?: string;
   reviewNote?: string;
   createdAt: string;
-  school?: { name: string; branchName?: string; city: string } | null;
+  school?: { id?: number; name: string; branchName?: string; city: string } | null;
 }
 export const thumb = (url: string, w = 240) =>
   `${url}${url.includes("?") ? "&" : "?"}tr=w-${w}`;

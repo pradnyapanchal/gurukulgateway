@@ -289,6 +289,7 @@ class PhotoUpload(Base):
     data: Str(20)
     caption: Str(0, 200) | None = None
     category: Lit(PHOTO_CATEGORIES) | None = None
+    watermark: dict | bool | None = None
 
 
 class SchoolListQuery(Base):

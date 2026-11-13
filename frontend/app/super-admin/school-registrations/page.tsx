@@ -26,19 +26,33 @@ export default function Registrations() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">School registration approvals</h1><LiveBadge at={updatedAt} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold text-navy">School registration approvals</h1><LiveBadge at={updatedAt} /></div>
       <Card action={<select className="rounded-lg border border-slate-300 px-2 py-1 text-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">All</option><option value="pending">Pending</option><option value="info_requested">Info requested</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option></select>}>
         {msg && <p className="mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{msg}</p>}
         {notice && <p className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{notice}</p>}
         <State loading={loading && !data} error={error} empty={data?.data.length === 0}>
           <Table head={['School', 'Owner', 'Location', 'Submitted', 'Verified', 'Status', 'Actions']}>
-            {data?.data.map((r) => (
-              <tr key={r.id}>
-                <td className="px-3 py-2 font-medium">{r.schoolName}</td><td className="px-3 py-2">{r.ownerName}</td><td className="px-3 py-2">{r.city}, {r.state}</td>
-                <td className="px-3 py-2">{fmt(r.createdAt)}</td><td className="px-3 py-2">{r.verified ? 'Yes' : 'No'}</td><td className="px-3 py-2"><Badge value={r.status} /></td>
-                <td className="px-3 py-2"><button className={btn} onClick={() => setView(r)}>View details</button></td>
-              </tr>
-            ))}
+            {data?.data.map((r) => {
+              const isOver48h = r.status === 'pending' && Date.now() - new Date(r.createdAt).getTime() > 48 * 3600 * 1000
+              return (
+                <tr key={r.id}>
+                  <td className="px-3 py-2 font-medium text-navy">{r.schoolName}</td>
+                  <td className="px-3 py-2">{r.ownerName}</td>
+                  <td className="px-3 py-2">{r.city}, {r.state}</td>
+                  <td className="px-3 py-2">
+                    <div>{fmt(r.createdAt)}</div>
+                    {isOver48h && (
+                      <span className="inline-block mt-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 text-[10px] font-bold">
+                        ⏳ Over 48h SLA
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2">{r.verified ? 'Yes' : 'No'}</td>
+                  <td className="px-3 py-2"><Badge value={r.status} /></td>
+                  <td className="px-3 py-2"><button className={btn} onClick={() => setView(r)}>View details</button></td>
+                </tr>
+              )
+            })}
           </Table>
           <div className="mt-3 flex justify-end gap-2"><button className={btn} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className={btn} disabled={page >= (data?.meta?.pages ?? 1)} onClick={() => setPage(page + 1)}>Next</button></div>
         </State>
@@ -47,7 +61,7 @@ export default function Registrations() {
       {view && (
         <Card title={view.schoolName} action={<button className={btn} onClick={() => setView(null)}>Close</button>}>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
-            <div><dt className="text-slate-500">Admin / owner</dt><dd>{view.ownerName}</dd></div><div><dt className="text-slate-500">Role</dt><dd>{view.designation || 'Owner'} {view.designationOther ? `(${view.designationOther})` : ''}</dd></div>
+            <div><dt className="text-slate-500">Admin / owner</dt><dd className="font-semibold text-navy">{view.ownerName}</dd></div><div><dt className="text-slate-500">Role</dt><dd>{view.designation || 'Owner'} {view.designationOther ? `(${view.designationOther})` : ''}</dd></div>
             {view.institutionName && <div><dt className="text-slate-500">Institution</dt><dd>{view.institutionName}</dd></div>}
             {view.affiliationRef && <div><dt className="text-slate-500">Affiliation / Ref</dt><dd>{view.affiliationRef}</dd></div>}
             <div><dt className="text-slate-500">Type</dt><dd>{view.schoolType} {view.schoolTypeOther ? `(${view.schoolTypeOther})` : ''}</dd></div>

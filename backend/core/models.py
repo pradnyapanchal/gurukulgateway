@@ -358,6 +358,10 @@ class Photo(TimestampedModel):
     file_id = models.CharField(max_length=100, null=True, blank=True)  # ImageKit file id
     is_cover = models.BooleanField(default=False)
     sort_order = models.IntegerField(default=0)
+    original_url = models.TextField(null=True, blank=True)
+    original_file_id = models.CharField(max_length=100, null=True, blank=True)
+    is_watermarked = models.BooleanField(default=False, db_index=True)
+    watermark_settings = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = 'photos'

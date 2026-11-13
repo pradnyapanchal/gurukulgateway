@@ -3313,7 +3313,9 @@ def _save_draft(d: dict, status: str, existing: School | None, request) -> tuple
         if role == 'gallery' and Photo.objects.filter(school=s, role='gallery').exclude(status='rejected').count() >= MAX_GALLERY:
             continue
         data_url = f'data:{f["mime"]};base64,' + base64.b64encode(f['data']).decode()
-        add_photo(s.pk, request.me.pk, {'role': role, 'fileName': f['file'].split('/')[-1], 'data': data_url}, auto=True)
+        wm_raw = request.POST.get('watermark')
+        wm_opts = json.loads(wm_raw) if wm_raw else None
+        add_photo(s.pk, request.me.pk, {'role': role, 'fileName': f['file'].split('/')[-1], 'data': data_url, 'watermark': wm_opts}, auto=True)
         if role == 'gallery' and not School.objects.get(pk=s.pk).image:
             first = Photo.objects.filter(school=s, role='gallery').order_by('id').first()
             if first:

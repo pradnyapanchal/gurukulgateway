@@ -64,8 +64,7 @@ SCHOOL_FIELDS = [
 REVIEW_FIELDS = ['id', 'school_id', 'author', 'role', 'rating', 'title', 'text', 'ratings', 'verified', 'helpful',
                  'reviewed_on', 'source', 'status', 'created_at', 'updated_at']
 FACILITY_FIELDS = ['id', 'school_id', 'group', 'name', 'description', 'available', 'icon', 'sort_order', 'created_at', 'updated_at']
-PHOTO_FIELDS = ['id', 'school_id', 'url', 'caption', 'category', 'owner_id', 'role', 'status', 'review_note', 'reviewed_at', 'sha256', 'reject_reason_code', 'reviewed_by_id',
-                'file_id', 'is_cover', 'sort_order', 'created_at', 'updated_at']
+PHOTO_FIELDS = ['id', 'school_id', 'url', 'caption', 'category', 'owner_id', 'role', 'status', 'review_note', 'reviewed_at', 'sha256', 'reject_reason_code', 'reviewed_by_id', 'file_id', 'is_cover', 'sort_order', 'original_url', 'original_file_id', 'is_watermarked', 'watermark_settings', 'created_at', 'updated_at']
 USER_FIELDS = ['id', 'first_name', 'last_name', 'email', 'phone', 'class_applying', 'role', 'status', 'owner_status', 'designation', 'designation_other', 'institution_name', 'affiliation_ref', 'email_verified',
                'phone_verified', 'last_login_at', 'created_at', 'updated_at']  # password_hash is never listed
 

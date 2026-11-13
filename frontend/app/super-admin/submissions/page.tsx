@@ -157,7 +157,8 @@ export default function Submissions() {
       {tab === 'pending_edits' && (
         <div className="space-y-4">
           <State loading={pendingEdits.loading && !pendingEdits.data} error={pendingEdits.error} empty={editsCount === 0}>
-            {pendingEdits.data?.data.map((s) => (
+            {pendingEdits.data?.data.map((s) => {
+              return (
               <Card key={s.id} title={`${s.name} — Proposed Updates`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div className="text-xs text-slate-600 space-x-2">
@@ -168,6 +169,11 @@ export default function Submissions() {
                       <>
                         <span>•</span>
                         <span>Submitted: {new Date(s.pendingSubmittedAt).toLocaleString()}</span>
+                        {Date.now() - new Date(s.pendingSubmittedAt).getTime() > 48 * 3600 * 1000 && (
+                          <span className="rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 text-[10px] font-bold">
+                            ⏳ Over 48h SLA
+                          </span>
+                        )}
                       </>
                     )}
                   </div>
@@ -225,7 +231,8 @@ export default function Submissions() {
                   </div>
                 </div>
               </Card>
-            ))}
+            )
+          })}
           </State>
         </div>
       )}
@@ -234,8 +241,20 @@ export default function Submissions() {
       {tab === 'submissions' && (
         <div className="space-y-4">
           <State loading={loading && !data} error={error} empty={submissionsCount === 0}>
-            {data?.data.map((s) => (
-              <Card key={s.id} title={`${s.name}${s.branchName ? ` (${s.branchName})` : ''}`}>
+            {data?.data.map((s) => {
+              const isOver48h = s.updatedAt && Date.now() - new Date(s.updatedAt).getTime() > 48 * 3600 * 1000
+              return (
+              <Card
+                key={s.id}
+                title={`${s.name}${s.branchName ? ` (${s.branchName})` : ''}`}
+                action={
+                  isOver48h ? (
+                    <span className="rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold">
+                      ⏳ Over 48h SLA
+                    </span>
+                  ) : undefined
+                }
+              >
                 <p className="text-sm text-slate-600">{s.type} · {s.city}, {s.state} · {s.classes} · {s.boards?.join(', ') || 'Board not set'}</p>
                 <p className="mt-1 text-sm text-slate-600">{s.address} · {s.phone} · {s.email} · {s.website}</p>
                 <p className="mt-1 text-sm text-slate-600">UDISE {s.verification?.udiseCode} · Email verified {s.verification?.emailVerifiedAt ? 'yes' : 'no'} · Phone verified {s.verification?.phoneVerifiedAt ? 'yes' : 'no'}</p>
@@ -247,7 +266,8 @@ export default function Submissions() {
                   <button className={btn} onClick={() => decide(s, 'rejected')}>Reject</button>
                 </div>
               </Card>
-            ))}
+            )
+          })}
           </State>
         </div>
       )}
