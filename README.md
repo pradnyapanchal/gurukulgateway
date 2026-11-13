@@ -3,7 +3,6 @@
 ```
 frontend/                 Next.js + TypeScript + Tailwind                     -> http://localhost:3000
 backend/                  Django + PostgreSQL (REST API, Super Admin panel)   -> http://localhost:8000/api
-backend-express-legacy/   Legacy Express API reference                        -> http://localhost:5001
 ```
 
 ## Architecture & Integration
