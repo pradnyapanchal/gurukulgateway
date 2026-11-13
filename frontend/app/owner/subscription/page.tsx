@@ -1,11 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import OwnerNav from '@/components/owner/OwnerNav'
-import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
-import { api, type AppUser } from '@/lib/admin-api'
+import { useOwner } from '@/components/owner/OwnerContext'
 
 const PLANS = [
   {
@@ -75,34 +72,13 @@ const PLANS = [
 ]
 
 export default function OwnerSubscriptionPage() {
-  const router = useRouter()
-  const [owner, setOwner] = useState<AppUser | null>(null)
+  const { owner } = useOwner()
   const [term, setTerm] = useState<'monthly' | 'yearly'>('yearly')
-  const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    api<{ data: AppUser | null }>('/auth/me')
-      .then((r) => {
-        if (r.data && r.data.role === 'school_owner') {
-          setOwner(r.data)
-        } else {
-          router.replace('/owner/login')
-        }
-      })
-      .catch(() => router.replace('/owner/login'))
-      .finally(() => setLoading(false))
-  }, [router])
-
-  if (loading || !owner) {
-    return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Loading plan...</div>
-  }
+  if (!owner) return null
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <ImpersonationBanner />
-      <OwnerNav email={owner.email} ownerStatus={owner.ownerStatus} />
-
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-8">
+    <div className="space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-brand uppercase tracking-wider">
             Plans & Subscriptions
@@ -239,7 +215,6 @@ export default function OwnerSubscriptionPage() {
             Verification and quality checks apply equally to every plan. A paying school is reviewed with the exact same strict standards as a free listing. Plans sell tools, capacity, and visibility — never trust or unverified claims.
           </p>
         </div>
-      </main>
     </div>
   )
 }

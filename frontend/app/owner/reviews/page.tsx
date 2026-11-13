@@ -1,10 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import OwnerNav from '@/components/owner/OwnerNav'
-import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
-import { api, type AppUser } from '@/lib/admin-api'
+import { useOwner } from '@/components/owner/OwnerContext'
+import { api } from '@/lib/admin-api'
 
 interface ReviewItem {
   id: number
@@ -18,26 +16,11 @@ interface ReviewItem {
 }
 
 export default function OwnerReviewsPage() {
-  const router = useRouter()
-  const [owner, setOwner] = useState<AppUser | null>(null)
+  const { owner } = useOwner()
   const [reviews, setReviews] = useState<ReviewItem[]>([])
   const [replyingTo, setReplyingTo] = useState<number | null>(null)
   const [replyText, setReplyText] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    api<{ data: AppUser | null }>('/auth/me')
-      .then((r) => {
-        if (r.data && r.data.role === 'school_owner') {
-          setOwner(r.data)
-        } else {
-          router.replace('/owner/login')
-        }
-      })
-      .catch(() => router.replace('/owner/login'))
-      .finally(() => setLoading(false))
-  }, [router])
 
   useEffect(() => {
     if (!owner) return
@@ -98,16 +81,10 @@ export default function OwnerReviewsPage() {
     }
   }
 
-  if (loading || !owner) {
-    return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Loading reviews...</div>
-  }
+  if (!owner) return null
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <ImpersonationBanner />
-      <OwnerNav email={owner.email} ownerStatus={owner.ownerStatus} />
-
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="space-y-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-navy">Parent Reviews & Feedback</h1>
@@ -223,7 +200,6 @@ export default function OwnerReviewsPage() {
             ))
           )}
         </div>
-      </main>
     </div>
   )
 }

@@ -1,10 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import OwnerNav from '@/components/owner/OwnerNav'
-import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
-import { api, type AppUser } from '@/lib/admin-api'
+import { useOwner } from '@/components/owner/OwnerContext'
 
 interface MetricTrend {
   day: string
@@ -13,22 +9,7 @@ interface MetricTrend {
 }
 
 export default function OwnerAnalyticsPage() {
-  const router = useRouter()
-  const [owner, setOwner] = useState<AppUser | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    api<{ data: AppUser | null }>('/auth/me')
-      .then((r) => {
-        if (r.data && r.data.role === 'school_owner') {
-          setOwner(r.data)
-        } else {
-          router.replace('/owner/login')
-        }
-      })
-      .catch(() => router.replace('/owner/login'))
-      .finally(() => setLoading(false))
-  }, [router])
+  const { owner } = useOwner()
 
   // Sample analytics data
   const metrics = [
@@ -48,18 +29,11 @@ export default function OwnerAnalyticsPage() {
     { day: 'Sun', views: 190, enquiries: 4 },
   ]
 
-  if (loading || !owner) {
-    return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Loading analytics...</div>
-  }
-
+  if (!owner) return null
   const maxViews = Math.max(...trends.map((t) => t.views))
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <ImpersonationBanner />
-      <OwnerNav email={owner.email} ownerStatus={owner.ownerStatus} />
-
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-navy">Performance & Visitor Analytics</h1>
           <p className="text-xs text-slate-500">
@@ -137,7 +111,6 @@ export default function OwnerAnalyticsPage() {
             </p>
           </div>
         </div>
-      </main>
     </div>
   )
 }

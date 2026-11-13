@@ -12,7 +12,8 @@ import {
 } from "react";
 import PhotoManager from "@/components/admin/PhotoManager";
 import { btn, btnPrimary, Card, input } from "@/components/admin/ui";
-import { api, ApiFail, type AppUser, type OwnerSchool } from "@/lib/admin-api";
+import { api, ApiFail, type OwnerSchool } from "@/lib/admin-api";
+import { useOwner } from "@/components/owner/OwnerContext";
 
 const STEPS = [
   "Type",
@@ -126,7 +127,7 @@ const list = (s: string) =>
 function Wizard() {
   const router = useRouter();
   const params = useSearchParams();
-  const [owner, setOwner] = useState<AppUser | null>(null);
+  const { owner } = useOwner();
   const [step, setStep] = useState(0);
   const [id, setId] = useState<number | null>(
     params.get("id") ? Number(params.get("id")) : null,
@@ -173,15 +174,6 @@ function Wizard() {
     });
   const locked = useRef(false);
 
-  useEffect(() => {
-    api<{ data: AppUser | null }>("/auth/me")
-      .then((r) =>
-        r.data && r.data.role === "school_owner" ?
-          setOwner(r.data)
-        : router.replace("/owner/login"),
-      )
-      .catch(() => router.replace("/owner/login"));
-  }, [router]);
   useEffect(() => {
     if (!owner) return;
     api<{ data: OwnerSchool[] }>("/owner/schools")

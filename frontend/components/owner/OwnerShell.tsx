@@ -1,0 +1,292 @@
+'use client'
+
+import { useState, type ComponentType, type ReactNode } from 'react'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import PageLoader from '@/components/ui/Loading'
+import NotificationBell from '@/components/ui/NotificationBell'
+import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
+import { OwnerProvider, useOwner } from './OwnerContext'
+import { api } from '@/lib/admin-api'
+import {
+  IconBell,
+  IconClipboard,
+  IconDashboard,
+  IconLogout,
+  IconMenu,
+  IconPhoto,
+  IconSchool,
+  IconStar,
+  IconUsers,
+} from '@/components/admin/icons'
+
+type NavItem = {
+  href: string
+  label: string
+  Icon: ComponentType<{ className?: string }>
+  badge?: string
+}
+
+const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = [
+  {
+    title: 'Overview',
+    items: [
+      { href: '/owner/dashboard', label: 'Dashboard', Icon: IconDashboard },
+      { href: '/owner/analytics', label: 'Performance & Analytics', Icon: IconStar },
+    ],
+  },
+  {
+    title: 'Admissions & Inquiries',
+    items: [
+      { href: '/owner/enquiries', label: 'Parent Enquiries', Icon: IconBell },
+      { href: '/owner/admissions', label: 'Admission Applications', Icon: IconClipboard },
+    ],
+  },
+  {
+    title: 'School Profile & Content',
+    items: [
+      { href: '/owner/dashboard#schools', label: 'Profile Editor & Photos', Icon: IconPhoto },
+      { href: '/owner/announcements', label: 'Announcements & Events', Icon: IconSchool },
+      { href: '/owner/reviews', label: 'Parent Reviews', Icon: IconStar },
+    ],
+  },
+  {
+    title: 'Governance & Approvals',
+    items: [
+      { href: '/owner/approvals', label: 'Approval History & Diff', Icon: IconClipboard },
+    ],
+  },
+  {
+    title: 'Account & Subscriptions',
+    items: [
+      { href: '/owner/subscription', label: 'Plans & Usage Limits', Icon: IconStar },
+      { href: '/owner/billing', label: 'Billing & GST Invoices', Icon: IconUsers },
+      { href: '/owner/support', label: 'Help & Support Desk', Icon: IconClipboard },
+    ],
+  },
+]
+
+const TITLES = new Map(OWNER_GROUPS.flatMap((g) => g.items.map((i) => [i.href, i.label] as const)))
+
+const titleFor = (path: string) =>
+  TITLES.get(path) ??
+  [...TITLES]
+    .filter(([h]) => h !== '/owner/dashboard' && path.startsWith(h))
+    .sort((a, b) => b[0].length - a[0].length)[0]?.[1] ??
+  'Owner Panel'
+
+function OwnerShellContent({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { owner, primarySchool, loading } = useOwner()
+  const [open, setOpen] = useState(false)
+
+  const isLogin = pathname === '/owner/login'
+
+  if (isLogin) {
+    return <div className="admin-surface min-h-screen">{children}</div>
+  }
+
+  if (loading || !owner) {
+    return (
+      <div className="admin-surface min-h-screen grid place-items-center">
+        <PageLoader label="Loading your school workspace..." minHeight="100vh" />
+      </div>
+    )
+  }
+
+  async function handleSignOut() {
+    await api('/auth/logout', 'POST').catch(() => null)
+    router.replace('/owner/login')
+  }
+
+  const schoolStatus = primarySchool?.status ?? owner.ownerStatus ?? 'pending'
+  const schoolPublicUrl = primarySchool?.slug ? `/schools/${primarySchool.slug}` : null
+
+  return (
+    <div className="admin-surface min-h-screen md:flex bg-slate-50 text-slate-900">
+      <ImpersonationBanner />
+
+      {/* Mobile backdrop */}
+      {open && (
+        <button
+          aria-label="Close menu"
+          className="fixed inset-0 z-30 bg-[#0f1b3d]/40 md:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      {/* Sidebar matching Super Admin executive appearance */}
+      <aside
+        className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex w-72 transform flex-col overflow-hidden bg-[#0e172a] p-5 text-white transition md:sticky md:top-0 md:h-screen md:translate-x-0 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {/* Brand header */}
+        <div className="mb-6 flex shrink-0 items-center gap-3">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20">
+            <IconSchool className="h-6 w-6 text-brand" />
+          </span>
+          <div className="leading-tight">
+            <p className="text-lg font-bold text-white tracking-tight">GurukulGateway</p>
+            <p className="text-xs text-slate-400">School Owner Portal</p>
+          </div>
+        </div>
+
+        {/* Primary School Card / Status Badge in Sidebar */}
+        <div className="mb-5 rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Assigned School
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                schoolStatus === 'approved'
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                  : schoolStatus === 'rejected'
+                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              }`}
+            >
+              {schoolStatus.replace('_', ' ')}
+            </span>
+          </div>
+          <p className="text-xs font-bold text-white truncate">
+            {primarySchool?.name || owner.institutionName || 'Your School'}
+          </p>
+          {schoolPublicUrl && (
+            <Link
+              href={schoolPublicUrl}
+              target="_blank"
+              className="text-[11px] font-semibold text-brand hover:underline inline-flex items-center gap-1 text-blue-300"
+            >
+              View live profile ↗
+            </Link>
+          )}
+        </div>
+
+        {/* Navigation list */}
+        <nav className="flex-1 overflow-y-auto no-scrollbar space-y-5 text-xs">
+          {OWNER_GROUPS.map((grp) => (
+            <div key={grp.title}>
+              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {grp.title}
+              </p>
+              <ul className="space-y-1">
+                {grp.items.map((item) => {
+                  const active =
+                    pathname === item.href ||
+                    (item.href !== '/owner/dashboard' && pathname.startsWith(item.href))
+                  const ItemIcon = item.Icon
+
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setOpen(false)}
+                        className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium transition ${
+                          active
+                            ? 'bg-blue-600 font-bold text-white shadow-xs'
+                            : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <ItemIcon className="h-4 w-4 shrink-0 opacity-80" />
+                        <span className="truncate flex-1">{item.label}</span>
+                        {item.badge && (
+                          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer sign out */}
+        <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
+          <div className="truncate">
+            <p className="text-xs font-bold text-white truncate">
+              {[owner.firstName, owner.lastName].filter(Boolean).join(' ') || owner.email}
+            </p>
+            <p className="text-[10px] text-slate-400 truncate">{owner.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            title="Sign out"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
+          >
+            <IconLogout className="h-4 w-4" />
+          </button>
+        </div>
+      </aside>
+
+      {/* Main viewport */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Executive Topbar */}
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs md:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setOpen(true)}
+              className="grid size-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 md:hidden"
+            >
+              <IconMenu className="h-5 w-5" />
+            </button>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-navy leading-tight">
+                {titleFor(pathname)}
+              </h1>
+              <p className="hidden sm:block text-[11px] text-slate-400 font-medium">
+                GurukulGateway Owner Workspace
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {schoolPublicUrl && (
+              <Link
+                href={schoolPublicUrl}
+                target="_blank"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy transition shadow-2xs"
+              >
+                <span>View website</span>
+                <span className="text-[10px]">↗</span>
+              </Link>
+            )}
+
+            <NotificationBell />
+
+            {/* User pill */}
+            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-3 shadow-2xs">
+              <span className="grid size-7 place-items-center rounded-full bg-navy text-xs font-bold text-white">
+                {(owner.firstName?.[0] || owner.email[0] || 'O').toUpperCase()}
+              </span>
+              <span className="hidden sm:inline text-xs font-semibold text-navy max-w-[140px] truncate">
+                {[owner.firstName, owner.lastName].filter(Boolean).join(' ') || owner.email}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {/* Content body */}
+        <main className="flex-1 overflow-x-hidden p-4 md:p-8">
+          <div className="mx-auto max-w-7xl">{children}</div>
+        </main>
+      </div>
+    </div>
+  )
+}
+
+export default function OwnerShell({ children }: { children: ReactNode }) {
+  return (
+    <OwnerProvider>
+      <OwnerShellContent>{children}</OwnerShellContent>
+    </OwnerProvider>
+  )
+}

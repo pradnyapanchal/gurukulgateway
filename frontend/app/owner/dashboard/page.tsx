@@ -1,13 +1,10 @@
 'use client'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Badge, btn, btnPrimary, Card, input, State, useLoad } from '@/components/admin/ui'
 import PhotoManager from '@/components/admin/PhotoManager'
-import NotificationBell from '@/components/ui/NotificationBell'
-import OwnerNav from '@/components/owner/OwnerNav'
-import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
-import { api, type AppUser, type Institution, type OwnerSchool } from '@/lib/admin-api'
+import { useOwner } from '@/components/owner/OwnerContext'
+import { api, type Institution, type OwnerSchool } from '@/lib/admin-api'
 
 const FACILITIES = ['Hostel', 'Transport', 'Sports ground', 'Swimming pool', 'Science labs', 'Computer lab', 'Library', 'Smart classes', 'Medical room', 'CCTV', 'Canteen', 'Music and arts']
 const EMPTY = {
@@ -44,8 +41,7 @@ const LOCKED: ReadonlyArray<keyof Form> = ['name', 'branchName', 'city', 'state'
 
 /** School owner panel (under the school login). Institution, many schools and branches, verification, submit for review. */
 export default function OwnerDashboard() {
-  const router = useRouter()
-  const [owner, setOwner] = useState<AppUser | null>(null)
+  const { owner } = useOwner()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<Form>(EMPTY); const [msg, setMsg] = useState<string | null>(null)
   const [q, setQ] = useState(''); const [fs, setFs] = useState('')
@@ -57,7 +53,6 @@ export default function OwnerDashboard() {
   const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; unreadNotifications: number; todo: string[] } }>('/owner/dashboard'), [owner])
   const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner])
 
-  useEffect(() => { api<{ data: AppUser | null }>('/auth/me').then((r) => (r.data && r.data.role === 'school_owner' ? setOwner(r.data) : router.replace('/owner/login'))).catch(() => router.replace('/owner/login')) }, [router])
   const all = schools.data?.data ?? []
   const shown = all.filter((s) => (!fs || s.status === fs) && (!q || `${s.name} ${s.branchName ?? ''} ${s.city}`.toLowerCase().includes(q.toLowerCase())))
   const count = (st: string) => all.filter((s) => s.status === st).length
@@ -109,17 +104,28 @@ export default function OwnerDashboard() {
     return { percent: score, missing }
   })() : null
 
-  if (!owner) return <main className="bg-(--ad-bg) text-(--ad-ink) grid min-h-screen place-items-center">Checking your sign-in…</main>
+  if (!owner) return null
   const I = instQ.data?.data
   return (
-    <div className="min-h-screen bg-(--ad-bg) text-(--ad-ink)">
-      <ImpersonationBanner />
-      <OwnerNav email={owner.email} ownerStatus={owner.ownerStatus} />
-      <main className="p-4 md:p-8"><div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex items-center justify-between gap-2"><div><h1 className="text-2xl font-bold text-navy">Owner panel</h1><p className="text-sm text-slate-500">Signed in as {owner.email}</p></div>
-        <div className="flex items-center gap-2"><NotificationBell /><Link href="/owner/admissions" className={btn}>Applications</Link>{owner.ownerStatus === 'approved' ? <Link href="/owner/schools/new" className={btnPrimary}>Add school</Link> : <button className={`${btnPrimary} opacity-60 cursor-not-allowed`} title="Add school unlocks after admin approval" disabled>Add school</button>}<Link href="/owner/enquiries" className={btn}>Enquiries</Link>
-          <button className={btn} onClick={async () => { await api('/auth/logout', 'POST').catch(() => null); router.replace('/owner/login') }}>Sign out</button></div></div>
-      {msg && <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800" role="status">{msg}</p>}
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-navy">Dashboard &amp; School Overview</h2>
+          <p className="text-xs text-slate-500">Manage your school listings, verified profile, and admission enquiries</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {owner.ownerStatus === 'approved' ? (
+            <Link href="/owner/schools/new" className={btnPrimary}>
+              + Add School
+            </Link>
+          ) : (
+            <button className={`${btnPrimary} opacity-60 cursor-not-allowed`} title="Add school unlocks after admin approval" disabled>
+              + Add School
+            </button>
+          )}
+        </div>
+      </div>
+      {msg && <p className="rounded-xl bg-blue-50 border border-blue-200 p-3.5 text-xs text-blue-900" role="status">{msg}</p>}
 
       {owner.ownerStatus && owner.ownerStatus !== 'approved' && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 shadow-sm">
@@ -259,7 +265,7 @@ export default function OwnerDashboard() {
                   <p className="mb-1 font-semibold text-navy">Verify before submitting</p>
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
                     <span>{v?.udiseCode ? '✓' : '○'} UDISE code {v?.udiseCode ?? 'missing'}</span>
-                    <span>{v?.emailVerifiedAt ? '✓' : '○'} Email{!v?.emailVerifiedAt && <button className="ml-2 font-semibold text-brand" onClick={() => requestCode(s)}>Send code</button>}</span>
+                    <span>{v?.emailVerifiedAt ? '✓' : '○'} Email{!v?.emailVerifiedAt && <button className="ml-2 font-semibold text-brand cursor-pointer" onClick={() => requestCode(s)}>Send code</button>}</span>
                   </div>
                   {codeFor?.id === s.id && (
                     <div className="mt-2 flex flex-wrap items-center gap-2"><input className={`${input} w-32`} inputMode="numeric" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} /><button className={btnPrimary} onClick={confirmCode}>Confirm</button>
@@ -278,7 +284,6 @@ export default function OwnerDashboard() {
             </Card>)
         })}
       </State>
-    </div></main>
     </div>
   )
 }
