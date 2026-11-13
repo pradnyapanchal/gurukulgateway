@@ -44,6 +44,8 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
 
     { href: '/super-admin/admissions', label: 'Admissions', Icon: IconClipboard },
 
+    { href: '/super-admin/support', label: 'Support tickets', Icon: IconClipboard },
+
   ] },
 
   { title: 'Website Content', items: [
@@ -69,6 +71,12 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
   ] },
 
   { title: 'System', items: [
+
+    { href: '/super-admin/subscriptions', label: 'Subscriptions & revenue', Icon: IconStar },
+
+    { href: '/super-admin/broadcast', label: 'Broadcast notices', Icon: IconBell },
+
+    { href: '/super-admin/duplicates', label: 'Duplicate schools', Icon: IconSearch },
 
     { href: '/super-admin/settings', label: 'Site settings', Icon: IconSettings },
 

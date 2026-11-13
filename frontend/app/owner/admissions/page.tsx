@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Badge, btn, btnPrimary, Card, input, State, useLoad } from '@/components/admin/ui'
 import { api, type Page } from '@/lib/admin-api'
 import { API_ORIGIN } from '@/lib/admissions'
+import OwnerNav from '@/components/owner/OwnerNav'
+import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
 
 interface Adm { id: string; reference?: string; feeAmount?: number; paymentStatus?: string; files?: { id: string; kind: string; fileName: string; url: string }[]; schoolName: string; branchName?: string; city: string; studentName: string; dob: string; gender: string; classApplying: string; previousSchool?: string; guardianName: string; relation: string; phone: string; email: string; address: string; message?: string; status: string; reviewNote?: string; createdAt: string }
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -19,7 +21,10 @@ export default function OwnerAdmissions() {
     try { await api(`/owner/admissions/${a.id}`, 'PATCH', { status: to, note }); setMsg(`${a.studentName}: ${to.replace('_', ' ')}. The parent was emailed.`); reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
   }
   return (
-    <main className="min-h-screen bg-(--ad-bg) p-4 text-(--ad-ink) md:p-8"><div className="mx-auto max-w-4xl space-y-4">
+    <div className="min-h-screen bg-(--ad-bg) text-(--ad-ink)">
+      <ImpersonationBanner />
+      <OwnerNav />
+      <main className="p-4 md:p-8"><div className="mx-auto max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-bold text-navy">Admission applications</h1>
         <div className="flex items-center gap-2"><select className={`${input} w-auto`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">All statuses</option>{['submitted', 'under_review', 'accepted', 'rejected', 'withdrawn'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select>
           <a className={btn} href="/api/owner/admissions?format=csv">Export CSV</a><Link href="/owner/dashboard" className={btn}>Dashboard</Link></div></div>
@@ -41,5 +46,6 @@ export default function OwnerAdmissions() {
         <div className="flex items-center justify-between text-sm text-slate-600"><span>Page {page} of {pages}</span><span className="flex gap-2"><button className={btn} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className={btn} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></span></div>
       </State>
     </div></main>
+    </div>
   )
 }

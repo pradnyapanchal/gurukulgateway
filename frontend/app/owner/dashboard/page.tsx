@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 import { Badge, btn, btnPrimary, Card, input, State, useLoad } from '@/components/admin/ui'
 import PhotoManager from '@/components/admin/PhotoManager'
 import NotificationBell from '@/components/ui/NotificationBell'
+import OwnerNav from '@/components/owner/OwnerNav'
+import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
 import { api, type AppUser, type Institution, type OwnerSchool } from '@/lib/admin-api'
 
 const FACILITIES = ['Hostel', 'Transport', 'Sports ground', 'Swimming pool', 'Science labs', 'Computer lab', 'Library', 'Smart classes', 'Medical room', 'CCTV', 'Canteen', 'Music and arts']
@@ -110,7 +112,10 @@ export default function OwnerDashboard() {
   if (!owner) return <main className="bg-(--ad-bg) text-(--ad-ink) grid min-h-screen place-items-center">Checking your sign-in…</main>
   const I = instQ.data?.data
   return (
-    <main className="bg-(--ad-bg) text-(--ad-ink) min-h-screen  p-4 md:p-8"><div className="mx-auto max-w-4xl space-y-4">
+    <div className="min-h-screen bg-(--ad-bg) text-(--ad-ink)">
+      <ImpersonationBanner />
+      <OwnerNav email={owner.email} ownerStatus={owner.ownerStatus} />
+      <main className="p-4 md:p-8"><div className="mx-auto max-w-4xl space-y-4">
       <div className="flex items-center justify-between gap-2"><div><h1 className="text-2xl font-bold text-navy">Owner panel</h1><p className="text-sm text-slate-500">Signed in as {owner.email}</p></div>
         <div className="flex items-center gap-2"><NotificationBell /><Link href="/owner/admissions" className={btn}>Applications</Link>{owner.ownerStatus === 'approved' ? <Link href="/owner/schools/new" className={btnPrimary}>Add school</Link> : <button className={`${btnPrimary} opacity-60 cursor-not-allowed`} title="Add school unlocks after admin approval" disabled>Add school</button>}<Link href="/owner/enquiries" className={btn}>Enquiries</Link>
           <button className={btn} onClick={async () => { await api('/auth/logout', 'POST').catch(() => null); router.replace('/owner/login') }}>Sign out</button></div></div>
@@ -274,5 +279,6 @@ export default function OwnerDashboard() {
         })}
       </State>
     </div></main>
+    </div>
   )
 }

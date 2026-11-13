@@ -331,14 +331,27 @@ export default function ListingCard({
       {/* Details */}
       <div className="flex min-w-0 flex-col p-5 md:p-6">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <h3 className="text-[1.08rem] sm:text-[1.118rem] font-bold leading-snug tracking-tight text-[#0e1f4d]">
-            {school.name}
+          <h3 className="text-[1.08rem] sm:text-[1.118rem] font-bold leading-snug tracking-tight text-[#0e1f4d] flex items-center gap-1.5">
+            <span>{school.name}</span>
+            {Boolean(school.verified || school.ownerId) && (
+              <span className="inline-flex items-center justify-center size-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black" title="Verified School">
+                ✓
+              </span>
+            )}
           </h3>
           <span className="flex shrink-0 items-center gap-2">
-            <Stars rating={school.rating} />
-            <b className="text-[0.874rem] text-[#0e1f4d]">
-              {school.rating.toFixed(1)}
-            </b>
+            {school.rating > 0 ? (
+              <>
+                <Stars rating={school.rating} />
+                <b className="text-[0.874rem] text-[#0e1f4d]">
+                  {school.rating.toFixed(1)}
+                </b>
+              </>
+            ) : (
+              <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[0.72rem] font-bold text-emerald-700 uppercase tracking-wide">
+                New
+              </span>
+            )}
           </span>
         </div>
         <p className="mt-2 flex items-center gap-2 text-[0.828rem] text-slate-500">

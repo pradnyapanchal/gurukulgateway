@@ -13,6 +13,7 @@
 // import SiteChrome from "./SiteChrome";
 // import TopBar from "./TopBar";
 // import TopProgressBar from "./TopProgressBar";
+import FirstVisitWelcome from "./FirstVisitWelcome";
 
 // const serif = Source_Serif_4({
 //   subsets: ["latin"],
@@ -64,6 +65,7 @@
 //                   <FloatingButtons />
 //                   <CityPicker />
 //                   <SectionLinks />
+                  <FirstVisitWelcome />
 //                 </>
 //               }
 //             >

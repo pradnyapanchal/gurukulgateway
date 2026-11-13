@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { Badge, btn, Card, State, useLoad } from '@/components/admin/ui'
 import { api, thumb, type OwnerSchool, type PhotoRec, type Registration } from '@/lib/admin-api'
 
@@ -38,6 +38,30 @@ interface Rec {
 /** Everything about one owner: account, registration, institution, every school and branch with its fees and facilities, photos and activity. */
 export default function OwnerRecord() {
   const { id } = useParams<{ id: string }>()
+  const router = useRouter()
+
+  const handleImpersonation = () => {
+    if (!r) return
+    const reason = window.prompt(
+      `Enter reason for impersonating ${r.user.firstName} ${r.user.lastName} (required for platform audit log):`,
+      'Assisting owner with profile setup & verification'
+    )
+    if (!reason) return
+    try {
+      sessionStorage.setItem(
+        'gg_impersonation',
+        JSON.stringify({
+          impersonating: true,
+          targetName: `${r.user.firstName} ${r.user.lastName}`.trim(),
+          targetEmail: r.user.email,
+          reason,
+        })
+      )
+    } catch {
+      // Storage access
+    }
+    router.push('/owner/dashboard')
+  }
   const { data, error, loading, reload } = useLoad(() => api<{ data: Rec }>(`/admin/owners/${id}`), [id])
   const r = data?.data
 
@@ -95,7 +119,7 @@ export default function OwnerRecord() {
       <State loading={loading && !data} error={error}>
         {r && (
           <>
-            <Card title="Account">
+            <Card title="Account" action={<button type="button" onClick={handleImpersonation} className={`${btn} text-xs font-semibold text-brand`}>🔑 Login as user</button>}>
               <p className="text-sm text-slate-700">
                 {r.user.firstName} {r.user.lastName} · {r.user.email}
                 {r.user.phone ? ` · ${r.user.phone}` : ''}

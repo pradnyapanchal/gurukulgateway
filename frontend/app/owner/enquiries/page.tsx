@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Badge, btn, Card, State, Table, useLoad } from '@/components/admin/ui'
 import { api, type AppUser } from '@/lib/admin-api'
+import OwnerNav from '@/components/owner/OwnerNav'
+import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
 
 interface Row { id: string; schoolName: string; parentName: string; phone: string; email?: string; classApplying?: string; message?: string; status: 'new' | 'contacted' | 'closed'; createdAt: string }
 
@@ -41,7 +43,10 @@ export default function OwnerEnquiries() {
 
   if (!ok) return <main className="admin-surface grid min-h-screen place-items-center">Checking your sign-in…</main>
   return (
-    <main className="admin-surface min-h-screen p-3 sm:p-6">
+    <div className="min-h-screen bg-(--ad-bg) text-(--ad-ink)">
+      <ImpersonationBanner />
+      <OwnerNav />
+      <main className="p-3 sm:p-6">
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-bold sm:text-2xl">Enquiries</h1>
@@ -71,5 +76,6 @@ export default function OwnerEnquiries() {
         </Card>
       </div>
     </main>
+    </div>
   )
 }

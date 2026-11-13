@@ -4,6 +4,7 @@ import type { ListedSchool } from '@/components/schools/types'
 import type { SchoolProfile } from './data'
 import { IconBook, IconCap, IconClock, IconHome, IconPin, IconShield, IconStar, IconUser } from './ProfileIcons'
 import ProfileActions from './ProfileActions'
+import CoverImage from './CoverImage'
 import { addressOf, feeHeadline, parentRating } from './extras'
 import { WRAP } from './ui'
 
@@ -26,15 +27,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
 
   return (
     <section aria-label="School summary" className="relative isolate overflow-hidden bg-slate-800 text-white">
-      {school.image ? (
-        <>
-          <div aria-hidden="true" className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: `url(${school.image})` }} />
-          {/* Light neutral fade only behind the text, so the photo stays clear */}
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-black/70 via-black/30 to-black/10" />
-        </>
-      ) : (
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-br from-slate-800 via-slate-700 to-slate-600" />
-      )}
+      <CoverImage src={school.image || ''} alt={school.name} />
       <div className={`${WRAP} relative pb-6 pt-5`}>
         <div className="animate-rise flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Breadcrumb">
