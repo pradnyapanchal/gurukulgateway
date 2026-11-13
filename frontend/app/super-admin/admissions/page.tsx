@@ -19,7 +19,7 @@ export default function AdminAdmissions() {
   const d = useLoad(() => api<Page<Row> & { summary: Summary }>(`/admin/admissions?${qs}`), [qs], 20_000)
   const pages = d.data?.meta.pages ?? 1
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="mx-auto w-full space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-bold">Admissions and registrations by school</h1>
         <a className={btn} href={`${API_ORIGIN}/api/admin/admissions?format=csv${q ? `&q=${encodeURIComponent(q)}` : ''}${status ? `&status=${status}` : ''}${pay ? `&paymentStatus=${pay}` : ''}`}>Export CSV</a></div>
       {d.data?.summary && <div className="grid gap-3 sm:grid-cols-3">{[['Applications', d.data.summary.total], ['Fees paid', d.data.summary.paid], ['Fees collected', rupees(d.data.summary.collected)]].map(([l, v]) => <Card key={l as string}><p className="text-xs text-(--ad-muted)">{l}</p><p className="text-2xl font-bold">{v}</p></Card>)}</div>}

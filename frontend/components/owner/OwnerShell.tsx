@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import PageLoader from '@/components/ui/Loading'
 import NotificationBell from '@/components/ui/NotificationBell'
@@ -145,15 +146,15 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         {/* Brand header & collapse toggle */}
         {!collapsed ? (
           <div className="mb-6 flex shrink-0 items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20">
-                <IconSchool className="h-6 w-6 text-brand" />
+            <Link href="/owner/dashboard" className="flex items-center gap-3 min-w-0 transition hover:opacity-90">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 overflow-hidden p-1.5 shadow-sm">
+                <Image src="/G.png" alt="GurukulGateway" width={36} height={36} className="h-full w-full object-contain" />
               </span>
               <div className="leading-tight min-w-0">
-                <p className="text-lg font-bold text-white tracking-tight truncate">GurukulGateway</p>
-                <p className="text-xs text-slate-400 truncate">School Owner Portal</p>
+                <p className="text-base font-bold text-white tracking-tight truncate">GurukulGateway</p>
+                <p className="text-[11px] text-slate-400 truncate font-medium">School Owner Portal</p>
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={toggleCollapsed}
@@ -166,9 +167,9 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           </div>
         ) : (
           <div className="mb-6 flex shrink-0 flex-col items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20" title="GurukulGateway School Owner Portal">
-              <IconSchool className="h-6 w-6 text-brand" />
-            </span>
+            <Link href="/owner/dashboard" title="GurukulGateway School Owner Portal" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 overflow-hidden p-1.5 transition hover:scale-105 shadow-sm">
+              <Image src="/G.png" alt="GurukulGateway" width={36} height={36} className="h-full w-full object-contain" />
+            </Link>
             <button
               type="button"
               onClick={toggleCollapsed}
@@ -240,11 +241,10 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                   const ItemIcon = item.Icon
 
                   return (
-                    <li key={item.href}>
+                    <li key={item.href} className="relative group/item">
                       <Link
                         href={item.href}
                         onClick={() => setOpen(false)}
-                        title={collapsed ? `${item.label}${item.badge ? ` (${item.badge})` : ''}` : undefined}
                         aria-label={item.label}
                         className={`flex items-center rounded-xl font-medium transition ${
                           collapsed ? 'justify-center p-2.5' : 'gap-3 px-3.5 py-2.5'
@@ -271,6 +271,19 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                           </>
                         )}
                       </Link>
+
+                      {/* Instant hover tooltip for collapsed sidebar button */}
+                      {collapsed && (
+                        <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3.5 z-50 hidden group-hover/item:flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xl ring-1 ring-white/15 whitespace-nowrap animate-in fade-in duration-100">
+                          <span>{item.label}</span>
+                          {item.badge && (
+                            <span className="rounded-full bg-blue-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                              {item.badge}
+                            </span>
+                          )}
+                          <span className="absolute -left-1 top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
+                        </div>
+                      )}
                     </li>
                   )
                 })}
@@ -305,7 +318,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 transition-all duration-200">
         {/* Executive Topbar */}
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs md:px-8">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               aria-label="Open menu"
@@ -323,11 +336,28 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             >
               {collapsed ? <IconChevronsRight className="h-4 w-4" /> : <IconChevronsLeft className="h-4 w-4" />}
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-navy leading-tight">
+
+            {/* Responsive Logo: visible across all screen sizes */}
+            <Link href="/owner/dashboard" className="flex items-center gap-2 transition hover:opacity-90 shrink-0">
+              <Image
+                src="/G.png"
+                alt="GurukulGateway Logo"
+                width={32}
+                height={32}
+                className="h-7 w-7 sm:h-8 sm:w-8 object-contain"
+              />
+              <span className="hidden sm:inline-block font-bold text-sm text-navy tracking-tight">
+                GurukulGateway
+              </span>
+            </Link>
+
+            <span className="hidden sm:inline-block h-4 w-px bg-slate-200" />
+
+            <div className="min-w-0">
+              <h1 className="text-xs sm:text-base font-bold text-navy leading-tight truncate">
                 {titleFor(pathname)}
               </h1>
-              <p className="hidden sm:block text-[11px] text-slate-400 font-medium">
+              <p className="hidden sm:block text-[11px] text-slate-400 font-medium truncate">
                 GurukulGateway Owner Workspace
               </p>
             </div>
@@ -360,8 +390,8 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         </header>
 
         {/* Content body */}
-        <main className="flex-1 overflow-x-hidden p-4 md:p-8">
-          <div className="mx-auto w-full transition-all duration-200">{children}</div>
+        <main className="flex-1 overflow-x-hidden p-3 sm:p-5 md:p-8 w-full max-w-none">
+          <div className="w-full transition-all duration-200">{children}</div>
         </main>
       </div>
     </div>

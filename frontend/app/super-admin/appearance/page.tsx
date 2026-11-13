@@ -253,7 +253,7 @@ export default function AppearancePage() {
 
   return (
 
-    <div className="mx-auto max-w-[1200px] space-y-8">
+    <div className="mx-auto w-full space-y-8">
 
       {/* Header */}
 

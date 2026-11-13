@@ -46,7 +46,7 @@ export default function OwnerApprovalsPage() {
   }, [owner])
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 w-full">
       <div>
         <h1 className="text-2xl font-bold text-navy tracking-tight">Approvals &amp; Moderation History</h1>
         <p className="text-xs text-slate-500 mt-1">

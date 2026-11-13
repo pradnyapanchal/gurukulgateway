@@ -8,7 +8,7 @@ interface Row { id: string; schoolName: string; parentName: string; phone: strin
 export default function AdminEnquiries() {
   const q = useLoad(() => api<{ data: Row[] }>('/admin/enquiries?limit=100').then((r) => r.data), [], 15_000)
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
+    <div className="mx-auto w-full space-y-5">
       <h1 className="text-xl font-bold">Parent enquiries</h1>
       <Card>
         <State loading={q.loading} error={q.error} empty={q.data?.length === 0}>

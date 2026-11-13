@@ -81,7 +81,7 @@ export default function OwnerBillingPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 w-full">
       <div>
         <h1 className="text-2xl font-bold text-navy tracking-tight">Billing &amp; GST Information</h1>
         <p className="text-xs text-slate-500 mt-1">

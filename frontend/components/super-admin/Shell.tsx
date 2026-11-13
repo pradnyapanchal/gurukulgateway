@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 
 import { usePathname, useRouter } from 'next/navigation'
 
@@ -307,13 +308,15 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
         {/* Brand header & collapse toggle */}
         {!collapsed ? (
           <div className="mb-6 flex shrink-0 items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20"><IconShield className="h-6 w-6" /></span>
+            <Link href="/super-admin" className="flex items-center gap-3 min-w-0 transition hover:opacity-90">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 overflow-hidden p-1.5 shadow-sm">
+                <Image src="/G.png" alt="GurukulGateway" width={36} height={36} className="h-full w-full object-contain" />
+              </span>
               <div className="leading-tight min-w-0">
-                <p className="text-lg font-bold truncate">GurukulGateway</p>
-                <p className="text-xs text-white/60 truncate">Super admin</p>
+                <p className="text-base font-bold truncate text-white tracking-tight">GurukulGateway</p>
+                <p className="text-[11px] text-white/60 truncate font-medium">Super admin</p>
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={toggleCollapsed}
@@ -326,9 +329,9 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
           </div>
         ) : (
           <div className="mb-6 flex shrink-0 flex-col items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20" title="GurukulGateway Super Admin">
-              <IconShield className="h-6 w-6" />
-            </span>
+            <Link href="/super-admin" title="GurukulGateway Super Admin" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 overflow-hidden p-1.5 transition hover:scale-105 shadow-sm">
+              <Image src="/G.png" alt="GurukulGateway" width={36} height={36} className="h-full w-full object-contain" />
+            </Link>
             <button
               type="button"
               onClick={toggleCollapsed}
@@ -363,25 +366,39 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
                   return (
 
-                    <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? 'page' : undefined}
-                      title={collapsed ? `${label}${n > 0 ? ` (${n})` : ''}` : undefined}
-                      aria-label={label}
-                      className={`ad-nav-link flex items-center rounded-xl text-[0.9rem] font-medium transition ${collapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} ${active ? 'bg-white/12 text-white shadow-inner font-semibold' : 'text-white/70 hover:bg-white/8 hover:text-white'}`}>
+                    <div key={href} className="relative group/item">
+                      <Link href={href} onClick={() => setOpen(false)} aria-current={active ? 'page' : undefined}
+                        aria-label={label}
+                        className={`ad-nav-link flex items-center rounded-xl text-[0.9rem] font-medium transition ${collapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} ${active ? 'bg-white/12 text-white shadow-inner font-semibold' : 'text-white/70 hover:bg-white/8 hover:text-white'}`}>
 
-                      <div className="relative">
-                        <Icon className="h-5 w-5 shrink-0" />
-                        {collapsed && n > 0 && (
-                          <span className="absolute -top-1 -right-1.5 h-2.5 w-2.5 rounded-full bg-(--ad-rose) ring-2 ring-slate-900" />
+                        <div className="relative">
+                          <Icon className="h-5 w-5 shrink-0" />
+                          {collapsed && n > 0 && (
+                            <span className="absolute -top-1 -right-1.5 h-2.5 w-2.5 rounded-full bg-(--ad-rose) ring-2 ring-slate-900" />
+                          )}
+                        </div>
+                        {!collapsed && (
+                          <>
+                            <span className="truncate flex-1">{label}</span>
+                            {n > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white">{n}</span>}
+                          </>
                         )}
-                      </div>
-                      {!collapsed && (
-                        <>
-                          <span className="truncate flex-1">{label}</span>
-                          {n > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white">{n}</span>}
-                        </>
-                      )}
 
-                    </Link>
+                      </Link>
+
+                      {/* Instant hover tooltip for collapsed sidebar button */}
+                      {collapsed && (
+                        <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3.5 z-50 hidden group-hover/item:flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xl ring-1 ring-white/15 whitespace-nowrap animate-in fade-in duration-100">
+                          <span>{label}</span>
+                          {n > 0 && (
+                            <span className="rounded-full bg-(--ad-rose) px-1.5 py-0.2 text-[10px] font-bold text-white">
+                              {n}
+                            </span>
+                          )}
+                          <span className="absolute -left-1 top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
+                        </div>
+                      )}
+                    </div>
 
                   )
 
@@ -445,7 +462,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
         <header className="ad-glass sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-(--ad-line) px-4 py-3 md:px-8">
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
 
             <button className="rounded-xl border border-(--ad-line) p-2 md:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><IconMenu className="h-5 w-5" /></button>
 
@@ -459,7 +476,23 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
               {collapsed ? <IconChevronsRight className="h-4 w-4" /> : <IconChevronsLeft className="h-4 w-4" />}
             </button>
 
-            <p className="text-sm font-semibold text-(--ad-ink)">{titleFor(path)}</p>
+            {/* Responsive Logo: visible across all screen sizes */}
+            <Link href="/super-admin" className="flex items-center gap-2 transition hover:opacity-90 shrink-0">
+              <Image
+                src="/G.png"
+                alt="GurukulGateway Logo"
+                width={32}
+                height={32}
+                className="h-7 w-7 sm:h-8 sm:w-8 object-contain"
+              />
+              <span className="hidden sm:inline-block font-bold text-sm text-(--ad-ink) tracking-tight">
+                GurukulGateway
+              </span>
+            </Link>
+
+            <span className="hidden sm:inline-block h-4 w-px bg-(--ad-line)" />
+
+            <p className="text-xs sm:text-sm font-semibold text-(--ad-ink) truncate">{titleFor(path)}</p>
 
           </div>
 
@@ -489,7 +522,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
         </header>
 
-        <main className="ad-fade p-4 md:p-8 w-full max-w-full">{children}</main>
+        <main className="ad-fade p-3 sm:p-5 md:p-8 w-full max-w-none">{children}</main>
 
       </div>
 
