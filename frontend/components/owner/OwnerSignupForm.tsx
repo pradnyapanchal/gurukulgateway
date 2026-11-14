@@ -13,8 +13,8 @@ type Errors = Record<string, string[]>
 
 function UserIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
         <circle cx="12" cy="7" r="4" />
       </svg>
@@ -24,8 +24,8 @@ function UserIcon() {
 
 function BuildingIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
       </svg>
     </span>
@@ -34,8 +34,8 @@ function BuildingIcon() {
 
 function MailIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
       </svg>
     </span>
@@ -44,8 +44,8 @@ function MailIcon() {
 
 function LockIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
         <path strokeLinecap="round" strokeLinejoin="round" d="M7 11V7a5 5 0 0110 0v4" />
       </svg>
@@ -55,8 +55,8 @@ function LockIcon() {
 
 function PinIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
         <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
@@ -66,8 +66,8 @@ function PinIcon() {
 
 function ChevronDown() {
   return (
-    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
       </svg>
     </span>
@@ -115,7 +115,7 @@ function Field({
       </label>
       <div className="relative">{children}</div>
       {errors[name]?.[0] && (
-        <p className="mt-1 text-xs text-rose-700 font-medium leading-tight" role="alert">
+        <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium leading-tight" role="alert">
           {errors[name][0]}
         </p>
       )}
@@ -228,8 +228,8 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       setOtpMsg({
         ok: true,
         text: res.data?.delivery === 'console'
-          ? `${res.message} (Dev mode: check server console).`
-          : 'Verification code sent to your inbox!',
+          ? `${res.message} (Dev mode: check console).`
+          : 'Verification code sent to your email!',
       })
     } catch (err) {
       const msg = err instanceof ApiFail ? (err.details?.['email']?.[0] ?? err.message) : 'Failed to send OTP.'
@@ -244,7 +244,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
   // Verify OTP
   async function handleVerifyOtp() {
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setOtpMsg({ ok: false, text: 'Enter the 6-digit code sent to your email.' })
+      setOtpMsg({ ok: false, text: 'Enter the 6-digit code.' })
       return
     }
     try {
@@ -326,9 +326,9 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
   }
 
   return (
-    <form onSubmit={(e) => { void submit(e) }} className="space-y-2.5 sm:space-y-3" noValidate>
+    <form onSubmit={(e) => { void submit(e) }} className="space-y-1.5 sm:space-y-2" noValidate>
       {/* Row 1: Owner Name & Designation */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <Field label="Owner full name" name="fullName" errors={errors}>
           <UserIcon />
           <input
@@ -346,7 +346,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           <select
             value={f.designation}
             onChange={(e) => set('designation')(e.target.value)}
-            className={`${fieldInput} pr-8 appearance-none cursor-pointer truncate`}
+            className={`${fieldInput} pr-7 appearance-none cursor-pointer truncate`}
           >
             {DESIGNATIONS.map((d) => (
               <option key={d} value={d}>{d}</option>
@@ -370,7 +370,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       )}
 
       {/* Row 2: School Name & School Type */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <div className="relative">
           <Field label="School name" name="schoolName" errors={errors}>
             <BuildingIcon />
@@ -388,7 +388,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           </Field>
 
           {selectedClaim && (
-            <div className="mt-1 flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs text-teal-800">
+            <div className="mt-0.5 flex items-center justify-between rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[0.66rem] text-teal-800">
               <span className="truncate">Claiming: <strong>{selectedClaim.name}</strong></span>
               <button
                 type="button"
@@ -401,8 +401,8 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           )}
 
           {schoolSuggestions.length > 0 && !selectedClaim && (
-            <ul className="absolute z-30 mt-1 max-h-40 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-              <li className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-400">Claim profile:</li>
+            <ul className="absolute z-30 mt-1 max-h-36 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+              <li className="px-2.5 py-0.5 text-[0.66rem] font-bold uppercase tracking-wider text-slate-400">Claim profile:</li>
               {schoolSuggestions.map((s) => (
                 <li key={s.id}>
                   <button
@@ -414,10 +414,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                       set('state')(s.state)
                       setSchoolSuggestions([])
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-[#2563eb]"
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-[#2563eb]"
                   >
                     <span className="font-semibold truncate">{s.name}</span>
-                    <span className="shrink-0 text-xs text-slate-500 ml-1.5">{s.city}</span>
+                    <span className="shrink-0 text-[0.66rem] text-slate-500 ml-1">{s.city}</span>
                   </button>
                 </li>
               ))}
@@ -430,7 +430,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             <select
               value={f.schoolType}
               onChange={(e) => set('schoolType')(e.target.value)}
-              className={`${fieldInput} pr-8 appearance-none cursor-pointer truncate`}
+              className={`${fieldInput} pr-7 appearance-none cursor-pointer truncate`}
             >
               {SCHOOL_TYPES.map((t) => (
                 <option key={t} value={t}>{t}</option>
@@ -439,7 +439,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             <ChevronDown />
           </Field>
           {f.schoolType === 'Other' && (
-            <div className="mt-1.5">
+            <div className="mt-1">
               <input
                 value={f.schoolTypeOther}
                 onChange={(e) => set('schoolTypeOther')(e.target.value)}
@@ -453,12 +453,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       </div>
 
       {/* Row 3: State & City */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <Field label="State" name="state" errors={errors}>
           <select
             value={f.state}
             onChange={(e) => set('state')(e.target.value)}
-            className={`${fieldInput} pr-8 appearance-none cursor-pointer truncate`}
+            className={`${fieldInput} pr-7 appearance-none cursor-pointer truncate`}
             aria-invalid={bad('state')}
           >
             <option value="">Select state</option>
@@ -485,10 +485,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       </div>
 
       {/* Row 4: Mobile & Official Email */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <Field label="Mobile number" name="ownerPhone" errors={errors}>
           <div className="flex">
-            <span className="grid h-9.5 sm:h-10 place-items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-600">
+            <span className="grid h-8 sm:h-8.5 place-items-center rounded-l-lg sm:rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-2 text-xs font-semibold text-slate-600">
               +91
             </span>
             <input
@@ -519,12 +519,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             type="email"
             inputMode="email"
             placeholder="principal@school.edu.in"
-            className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-22' : ''}`}
+            className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-20' : ''}`}
             readOnly={otpVerified}
             aria-invalid={bad('ownerEmail')}
           />
           {otpVerified && (
-            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+            <span className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[0.66rem] font-bold text-emerald-800">
               <span>✓</span> Verified
             </span>
           )}
@@ -532,14 +532,15 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       </div>
 
       {isFreeDomain && !otpVerified && (
-        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-2.5 py-1 border border-amber-200">
+        <p className="text-[0.66rem] text-amber-700 bg-amber-50 rounded-md px-2 py-0.5 border border-amber-200">
           ⚠️ Official institutional domain ensures faster approval.
         </p>
       )}
 
-      {/* Row 5: Security Verification (Full-Width, Uncramped, Lookable Size) */}
-      {!otpVerified ? (
-        <div className="rounded-xl border border-blue-100 bg-[#f8faff] p-2.5 sm:p-3 space-y-2.5 shadow-2xs">
+      {/* Row 5: Full-Width Captcha (Left) & Code Entry with Small 'Send Code' Button (Right) */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
+        {/* Left: 100% Full-Width Edge-to-Edge CAPTCHA with ZERO SPACE */}
+        <div>
           <Captcha
             nonce={captchaNonce}
             onId={setCaptchaId}
@@ -547,59 +548,71 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             onText={setCaptchaText}
             error={errors['captchaText']?.[0]}
           />
+        </div>
 
-          {/* Action Row: Send Verification Code Button */}
-          {!otpSent ? (
-            <button
-              type="button"
-              disabled={otpSending || !captchaText.trim() || !f.email.trim()}
-              onClick={() => { void handleSendOtp() }}
-              className="inline-flex h-9.5 sm:h-10 w-full items-center justify-center rounded-xl bg-[#0e1f4d] px-3 text-xs sm:text-sm font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
-            >
-              {otpSending ? 'Sending verification code…' : 'Send verification code to email'}
-            </button>
+        {/* Right: Enter Code + Small Send Code Button (No Extra Text) */}
+        <div>
+          <label className={fieldLabel}>
+            Verify email <span className="text-rose-600" aria-hidden="true">*</span>
+          </label>
+          {!otpVerified ? (
+            otpSent ? (
+              <div className="flex items-center gap-1.5">
+                <input
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6-digit OTP"
+                  className={`${fieldInput} text-center tracking-[0.2em] font-mono text-xs sm:text-sm font-bold`}
+                />
+                <button
+                  type="button"
+                  disabled={otpCode.length !== 6}
+                  onClick={() => { void handleVerifyOtp() }}
+                  className={`${smallBtn} shrink-0`}
+                >
+                  Verify
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <input
+                  value={captchaText}
+                  onChange={(e) => setCaptchaText(e.target.value)}
+                  maxLength={12}
+                  placeholder="Code"
+                  className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
+                />
+                <button
+                  type="button"
+                  disabled={otpSending || !captchaText.trim() || !f.email.trim()}
+                  onClick={() => { void handleSendOtp() }}
+                  className="inline-flex h-8 sm:h-8.5 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
+                >
+                  {otpSending ? 'Sending…' : 'Send Code'}
+                </button>
+              </div>
+            )
           ) : (
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1 border-t border-blue-100">
-              <span className="text-xs font-semibold text-slate-700 shrink-0">
-                Enter 6-digit email OTP:
-              </span>
-              <input
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="6-digit code"
-                className="h-9.5 sm:h-10 flex-1 min-w-[120px] rounded-xl border border-slate-300 bg-white px-3 text-center font-mono text-sm sm:text-base font-bold tracking-[0.25em] text-[#0e1f4d] outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
-              />
-              <button
-                type="button"
-                disabled={otpCode.length !== 6}
-                onClick={() => { void handleVerifyOtp() }}
-                className={`${smallBtn} px-4 shrink-0`}
-              >
-                Verify Code
-              </button>
+            <div className="h-8 sm:h-8.5 flex items-center justify-center gap-1 rounded-lg sm:rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-xs font-semibold text-emerald-800">
+              <span>✓ Email verified</span>
             </div>
           )}
+        </div>
+      </div>
 
-          {otpMsg && (
-            <p className={`text-xs font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-              {otpMsg.text}
-              {otpSent && !otpVerified && otpWait > 0 && (
-                <span className="text-slate-400 ml-1.5">({otpWait}s to resend)</span>
-              )}
-            </p>
+      {otpMsg && (
+        <p className={`text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+          {otpMsg.text}
+          {otpSent && !otpVerified && otpWait > 0 && (
+            <span className="text-slate-400 ml-1">({otpWait}s to resend)</span>
           )}
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-          <span className="grid size-5 place-items-center rounded-full bg-emerald-600 text-white text-xs font-bold">✓</span>
-          <span>Official school email verified successfully</span>
-        </div>
+        </p>
       )}
 
       {/* Row 6: Password & Confirm Password */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <Field label="Create password" name="password" errors={errors}>
           <LockIcon />
           <input
@@ -615,7 +628,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           <button
             type="button"
             onClick={() => setShowPw((v) => !v)}
-            className="absolute inset-y-0 right-0 px-2.5 text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8] cursor-pointer"
+            className="absolute inset-y-0 right-0 px-2 text-[0.68rem] font-semibold text-[#2563eb] hover:text-[#1d4ed8] cursor-pointer"
           >
             {showPw ? 'Hide' : 'Show'}
           </button>
@@ -641,13 +654,13 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         <button
           type="button"
           onClick={() => setShowOptionalFields((v) => !v)}
-          className="text-xs font-medium text-[#2563eb] hover:underline inline-flex items-center gap-1 cursor-pointer"
+          className="text-[0.68rem] font-medium text-[#2563eb] hover:underline inline-flex items-center gap-1 cursor-pointer"
         >
           <span>{showOptionalFields ? '− Hide' : '+ Add'} trust / affiliation reference (optional)</span>
         </button>
 
         {showOptionalFields && (
-          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 pt-2 border-t border-slate-100">
+          <div className="mt-1.5 grid grid-cols-2 gap-2 sm:gap-2.5 pt-1.5 border-t border-slate-100">
             <Field label="Trust / Society Name" name="institutionName" errors={errors} required={false}>
               <input
                 value={f.institutionName}
@@ -673,12 +686,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
       {/* Row 7: Consent Checkbox */}
       <div>
-        <label className="flex cursor-pointer items-start gap-2 text-xs leading-snug text-slate-600">
+        <label className="flex cursor-pointer items-start gap-2 text-[0.68rem] sm:text-[0.72rem] leading-snug text-slate-600">
           <input
             type="checkbox"
             checked={consent}
             onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5 size-4 shrink-0 rounded accent-[#2563eb] cursor-pointer"
+            className="mt-0.5 size-3.5 sm:size-4 shrink-0 rounded accent-[#2563eb] cursor-pointer"
           />
           <span>
             I confirm I am authorized to register this institution and agree to the{' '}
@@ -689,12 +702,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           </span>
         </label>
         {errors['consent']?.[0] && (
-          <p className="mt-1 text-xs text-rose-700 font-medium" role="alert">{errors['consent'][0]}</p>
+          <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium" role="alert">{errors['consent'][0]}</p>
         )}
       </div>
 
       {formError && (
-        <p className="rounded-xl border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700" role="alert">
+        <p className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-xs text-rose-700" role="alert">
           {formError}
         </p>
       )}
@@ -704,13 +717,13 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         type="submit"
         disabled={busy}
         aria-busy={busy}
-        className="btn-shine inline-flex h-10 sm:h-10.5 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] text-sm font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+        className="btn-shine inline-flex h-8.5 sm:h-9 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-[0.85rem] font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
       >
         {busy && <Spinner />}
         <span>{busy ? 'Submitting registration…' : 'Submit School for Admin Approval →'}</span>
       </button>
 
-      <p className="text-center text-xs text-slate-500 pt-0.5">
+      <p className="text-center text-[0.72rem] sm:text-xs text-slate-500 pt-0.5">
         Already registered?{' '}
         <Link href="/owner/login" className="font-semibold text-[#2563eb] hover:underline">
           Sign in
