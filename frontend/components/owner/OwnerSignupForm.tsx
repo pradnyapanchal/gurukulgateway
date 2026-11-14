@@ -539,7 +539,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
       {/* Row 5: Security Verification (Captcha full width + OTP verify inline) */}
       <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
-        {/* Left: CAPTCHA (Image full width edge-to-edge + Code input) */}
+        {/* Left: CAPTCHA (Lookable size with clear letters) */}
         <div>
           <Captcha
             nonce={captchaNonce}
@@ -564,13 +564,13 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                   inputMode="numeric"
                   maxLength={6}
                   placeholder="6-digit code"
-                  className={`${fieldInput} text-center tracking-[0.2em] font-mono text-xs sm:text-sm font-bold`}
+                  className={`${fieldInput} h-9 sm:h-9.5 md:h-10 text-center tracking-[0.2em] font-mono text-xs sm:text-sm font-bold`}
                 />
                 <button
                   type="button"
                   disabled={otpCode.length !== 6}
                   onClick={() => { void handleVerifyOtp() }}
-                  className={`${smallBtn} shrink-0`}
+                  className={`${smallBtn} h-9 sm:h-9.5 md:h-10 shrink-0`}
                 >
                   Verify
                 </button>
@@ -580,13 +580,13 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 type="button"
                 disabled={otpSending || !captchaText.trim() || !f.email.trim()}
                 onClick={() => { void handleSendOtp() }}
-                className="inline-flex h-8 sm:h-8.5 w-full items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
+                className="inline-flex h-9 sm:h-9.5 md:h-10 w-full items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs sm:text-[0.82rem] font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
               >
                 {otpSending ? 'Sending code…' : 'Send verification code'}
               </button>
             )
           ) : (
-            <div className="h-8 sm:h-8.5 flex items-center justify-center gap-1 rounded-lg sm:rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800">
+            <div className="h-9 sm:h-9.5 md:h-10 flex items-center justify-center gap-1 rounded-lg sm:rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800">
               <span>✓ Official email verified</span>
             </div>
           )}
@@ -594,7 +594,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       </div>
 
       {otpMsg && (
-        <p className={`text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+        <p className={`text-[0.66rem] sm:text-xs font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
           {otpMsg.text}
           {otpSent && !otpVerified && otpWait > 0 && (
             <span className="text-slate-400 ml-1">({otpWait}s to resend)</span>
@@ -708,7 +708,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         type="submit"
         disabled={busy}
         aria-busy={busy}
-        className="btn-shine inline-flex h-8.5 sm:h-9 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-[0.85rem] font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+        className="btn-shine inline-flex h-9 sm:h-9.5 md:h-10 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
       >
         {busy && <Spinner />}
         <span>{busy ? 'Submitting registration…' : 'Submit School for Admin Approval →'}</span>

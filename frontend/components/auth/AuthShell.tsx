@@ -167,18 +167,18 @@ export default function AuthShell({
         </Link>
       </header>
 
-      {/* Main Content Grid: Side-by-side from md (768px+) so tablets and laptops never stack! */}
+      {/* Main Content Grid: Side-by-side on desktop (lg+ 1024px+), centered and generous on tablets/pad (md 768px-1023px) */}
       <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 md:px-8">
-        <div className="w-full grid items-center gap-4 md:gap-8 lg:gap-10 md:grid-cols-2">
-          {/* Left Hero Section: Centered when stacked, left-aligned on desktop */}
-          <section className="max-w-[520px] text-center md:text-left mx-auto md:mx-0">
+        <div className="w-full grid items-center gap-4 md:gap-6 lg:gap-10 lg:grid-cols-2">
+          {/* Left Hero Section: Centered when stacked on mobile/tablet, left-aligned on desktop */}
+          <section className="max-w-[540px] md:max-w-[580px] lg:max-w-[520px] text-center lg:text-left mx-auto lg:mx-0">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-2 py-0.5 sm:px-2.5 sm:py-0.5 text-[0.66rem] sm:text-xs font-semibold text-[#8a5a05] shadow-2xs">
               <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
               {badgeText}
             </div>
 
             <h1
-              className="mt-1 sm:mt-1.5 font-serif text-[1.25rem] sm:text-[1.55rem] md:text-[2.2rem] lg:text-[2.7rem] font-bold leading-[1.12]"
+              className="mt-1 sm:mt-1.5 font-serif text-[1.25rem] sm:text-[1.55rem] md:text-[2rem] lg:text-[2.7rem] font-bold leading-[1.12]"
               style={{ color: NAVY }}
             >
               <span>{lead}</span>
@@ -186,11 +186,11 @@ export default function AuthShell({
             </h1>
 
             {/* Description: customizable or default */}
-            <p className="mt-1 sm:mt-1.5 max-w-[420px] text-[0.74rem] sm:text-[0.8rem] md:text-[0.88rem] leading-snug text-slate-600 mx-auto md:mx-0">
+            <p className="mt-1 sm:mt-1.5 max-w-[460px] text-[0.74rem] sm:text-[0.8rem] md:text-[0.86rem] leading-snug text-slate-600 mx-auto lg:mx-0">
               {description ?? 'Every great journey starts at the right gate. We help you find the school that fits your child and your family.'}
             </p>
 
-            <ul className="hidden md:block mt-3 space-y-1.5 text-left">
+            <ul className="hidden lg:block mt-3 space-y-1.5 text-left">
               {points.map((p) => (
                 <li
                   key={p}
@@ -203,10 +203,10 @@ export default function AuthShell({
             </ul>
           </section>
 
-          {/* Right Form Card */}
-          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[520px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[450px] lg:max-w-[470px]'}`}>
+          {/* Right Form Card: Generous readable width on tablet and desktop */}
+          <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[460px] lg:max-w-[470px]'}`}>
             <div className={`rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/90 bg-white/95 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] md:shadow-[0_24px_55px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md transition-all ${
-              wide ? 'p-3 sm:p-4 lg:p-5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+              wide ? 'p-3 sm:p-4 md:p-5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
             }`}>
               {children}
             </div>

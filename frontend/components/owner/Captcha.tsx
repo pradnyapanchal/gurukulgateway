@@ -48,8 +48,8 @@ export default function Captcha({
 
   return (
     <div className="w-full">
-      <div className="flex items-center justify-between mb-0.5">
-        <label className="text-[0.68rem] sm:text-[0.72rem] font-medium text-slate-700" htmlFor="captcha-text">
+      <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+        <label className="text-[0.68rem] sm:text-[0.72rem] md:text-[0.76rem] font-medium text-slate-700" htmlFor="captcha-text">
           Security code <span className="text-rose-600" aria-hidden="true">*</span>
         </label>
         <button
@@ -58,7 +58,7 @@ export default function Captcha({
             onText('')
             setReload((n) => n + 1)
           }}
-          className="text-[0.68rem] font-semibold text-[#2563eb] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+          className="text-[0.68rem] sm:text-[0.72rem] font-semibold text-[#2563eb] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
           title="Request new image"
         >
           <span aria-hidden="true">↻</span>
@@ -67,8 +67,8 @@ export default function Captcha({
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2">
-        {/* Full-width Captcha Image Box - Edge-to-edge, zero white margins */}
-        <div className="relative h-8 sm:h-8.5 flex-1 overflow-hidden rounded-lg sm:rounded-xl border border-slate-300 bg-white shadow-2xs flex items-center justify-center">
+        {/* Full-width Lookable Captcha Image Box - Edge-to-edge, zero white margins, lookable size */}
+        <div className="relative h-9 sm:h-9.5 md:h-10 flex-1 min-w-[125px] sm:min-w-[140px] overflow-hidden rounded-lg sm:rounded-xl border border-slate-300 bg-white shadow-2xs flex items-center justify-center">
           {image && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -78,8 +78,8 @@ export default function Captcha({
               className="h-full w-full select-none object-fill block"
             />
           )}
-          {!image && !failed && <span className="text-[0.68rem] text-slate-400" role="status">Loading…</span>}
-          {failed && <span className="px-1 text-center text-[0.68rem] text-rose-700" role="alert">Load error</span>}
+          {!image && !failed && <span className="text-[0.68rem] sm:text-xs text-slate-400" role="status">Loading…</span>}
+          {failed && <span className="px-1 text-center text-[0.68rem] sm:text-xs text-rose-700" role="alert">Load error</span>}
         </div>
 
         {/* Captcha Input */}
@@ -87,7 +87,7 @@ export default function Captcha({
           id="captcha-text"
           value={text}
           onChange={(e) => onText(e.target.value)}
-          className="h-8 sm:h-8.5 w-24 sm:w-28 shrink-0 rounded-lg sm:rounded-xl border border-slate-300 bg-white px-2 text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#0e1f4d] placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 outline-none transition hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
+          className="h-9 sm:h-9.5 md:h-10 w-24 sm:w-28 md:w-32 shrink-0 rounded-lg sm:rounded-xl border border-slate-300 bg-white px-2 sm:px-2.5 text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#0e1f4d] placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 outline-none transition hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
           placeholder="Code"
           autoComplete="off"
           autoCapitalize="characters"
@@ -96,7 +96,7 @@ export default function Captcha({
           aria-invalid={Boolean(error)}
         />
       </div>
-      {error && <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium" role="alert">{error}</p>}
+      {error && <p className="mt-0.5 text-[0.66rem] sm:text-[0.7rem] text-rose-700 font-medium" role="alert">{error}</p>}
     </div>
   )
 }
