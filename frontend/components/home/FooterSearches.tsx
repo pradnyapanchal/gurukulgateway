@@ -10,7 +10,7 @@ export default function FooterSearches() {
 
   return (
     <div className="mt-10 border-t border-white/10 pt-8">
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-4 sm:gap-5">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/5">
           <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="10" fill="#f5c542" />
@@ -24,8 +24,12 @@ export default function FooterSearches() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Board" className="mt-6 grid grid-cols-2 items-center rounded-2xl border border-white/15 bg-white/5 p-1 sm:p-[5px] lg:grid-cols-4 lg:rounded-full">
-        {SEARCH_TABS.map((t, i) => {
+      <div
+        role="tablist"
+        aria-label="Board"
+        className="mt-6 grid grid-cols-2 gap-1.5 sm:gap-2 rounded-2xl border border-white/15 bg-white/5 p-1.5 sm:p-2 lg:grid-cols-4 lg:rounded-full"
+      >
+        {SEARCH_TABS.map((t) => {
           const selected = t.board === board
           return (
             <button
@@ -34,17 +38,24 @@ export default function FooterSearches() {
               role="tab"
               aria-selected={selected}
               onClick={() => setBoard(t.board)}
-              className={`flex items-center justify-center gap-1.5 sm:gap-3 rounded-full px-2 sm:px-3 py-2 sm:py-2.5 text-[0.76rem] sm:text-[0.88rem] font-semibold transition duration-200 active:scale-95 min-h-[42px] ${
-                selected ? 'bg-[#2f63e8] shadow-lg shadow-blue-600/30' : `hover:bg-white/10 ${i > 0 ? 'lg:border-l lg:border-white/10' : ''}`
+              className={`flex items-center justify-center gap-2 sm:gap-2.5 rounded-xl lg:rounded-full px-2.5 sm:px-4 py-2 sm:py-2.5 text-[0.78rem] sm:text-[0.86rem] font-semibold transition duration-200 active:scale-95 min-h-[44px] ${
+                selected
+                  ? 'bg-[#2f63e8] text-white shadow-md shadow-blue-600/30'
+                  : 'text-white/80 hover:bg-white/10 hover:text-white'
               }`}
             >
               <span
-                className="grid h-[28px] w-[28px] sm:h-[35px] sm:w-[35px] shrink-0 place-items-center rounded-full border-2 border-white/90 text-[0.42rem] sm:text-[0.5rem] font-bold tracking-tight text-white"
+                className="grid h-[28px] w-[28px] sm:h-[32px] sm:w-[32px] shrink-0 place-items-center rounded-full border-2 border-white/90 text-[0.52rem] sm:text-[0.6rem] font-bold tracking-tight text-white"
                 style={{ background: t.color }}
               >
                 {t.board}
               </span>
-              {t.label}
+              <span className="truncate">
+                <span className="hidden sm:inline">Popular </span>
+                {t.board}
+                <span className="hidden sm:inline"> School Searches</span>
+                <span className="sm:hidden"> Searches</span>
+              </span>
             </button>
           )
         })}

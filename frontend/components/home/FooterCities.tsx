@@ -38,9 +38,9 @@ export default function FooterCities() {
   return (
     <div className="border-t border-white/10 pt-7">
       <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-4 sm:gap-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/5">
-            <TabBadge color={active.color} size={34} />
+            <TabBadge color={active.color} size={32} />
           </span>
           <div>
             <h3 className="text-h4 font-bold leading-tight tracking-tight">
@@ -53,26 +53,26 @@ export default function FooterCities() {
         <div
           role="tablist"
           aria-label="School type"
-          className="flex w-full items-center overflow-x-auto rounded-full border border-white/15 bg-white/5 p-1 [scrollbar-width:none] sm:w-auto sm:p-[5px]"
+          className="flex w-full sm:w-auto items-center gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl sm:rounded-full border border-white/15 bg-white/5 p-1.5 sm:p-[5px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch]"
         >
-          {CITY_TABS.map((t, i) => {
+          {CITY_TABS.map((t) => {
             const selected = t.key === tab;
             return (
-              <div key={t.key} className="flex items-center">
-                {i > 0 && !selected && CITY_TABS[i - 1]?.key !== tab && (
-                  <span className="h-6 w-px bg-white/15" />
-                )}
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setTab(t.key)}
-                  className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-[0.82rem] font-semibold transition duration-200 active:scale-95 sm:gap-3 sm:px-3.5 sm:text-[0.9rem] min-h-[40px] ${selected ? "bg-[#2f63e8] shadow-lg shadow-blue-600/30" : "hover:bg-white/10"}`}
-                >
-                  <TabBadge color={t.color} />
-                  {t.label}
-                </button>
-              </div>
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setTab(t.key)}
+                className={`flex flex-1 sm:flex-initial shrink-0 items-center justify-center gap-2 rounded-xl sm:rounded-full px-3.5 py-2 text-[0.8rem] sm:text-[0.88rem] font-semibold transition duration-200 active:scale-95 min-h-[40px] whitespace-nowrap ${
+                  selected
+                    ? "bg-[#2f63e8] text-white shadow-md shadow-blue-600/30"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <TabBadge color={t.color} size={28} />
+                <span>{t.label}</span>
+              </button>
             );
           })}
         </div>
