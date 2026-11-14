@@ -73,7 +73,7 @@ function MobileItem({ item, active, onNavigate }: Readonly<{ item: NavItemData; 
           href={item.href}
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
-          className={`flex-1 py-3.5 text-[0.9375rem] ${active ? 'font-semibold text-brand' : 'font-medium'}`}
+          className={`flex-1 py-3 text-[0.9375rem] ${active ? 'font-semibold text-brand' : 'font-medium'}`}
         >
           {item.label}
         </Link>
@@ -83,18 +83,18 @@ function MobileItem({ item, active, onNavigate }: Readonly<{ item: NavItemData; 
             aria-expanded={open}
             aria-label={`${item.label} submenu`}
             onClick={() => setOpen((o) => !o)}
-            className="grid h-10 w-10 place-items-center rounded-full transition active:scale-90"
+            className="grid h-9 w-9 place-items-center rounded-full transition active:scale-90"
           >
-            <Chevron className={`h-4 w-4 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+            <Chevron className={`h-4 w-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
           </button>
         )}
       </div>
       {menu && (
-        <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+        <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
           <ul className="overflow-hidden">
             {menu.map((m) => (
               <li key={m.label}>
-                <Link href={m.href} onClick={onNavigate} className="block rounded-lg py-2.5 pl-4 text-[0.84rem] text-slate-600 transition hover:text-brand">
+                <Link href={m.href} onClick={onNavigate} className="block rounded-lg py-2 pl-4 text-[0.84rem] text-slate-600 transition hover:text-brand">
                   {m.label}
                 </Link>
               </li>
@@ -109,39 +109,24 @@ function MobileItem({ item, active, onNavigate }: Readonly<{ item: NavItemData; 
 export default function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
-  const headerRef = useRef<HTMLElement>(null)
+  const topBarRef = useRef<HTMLDivElement>(null)
 
-  // Publish the real header height so in-page jumps stop exactly under it.
-  // Avoid publishing when menu is open so opening/closing animation doesn't cause constant 60fps style reflows.
+  // Measure only the top bar height so mobile drawer animations NEVER cause layout thrashing
   useEffect(() => {
-    const el = headerRef.current
+    const el = topBarRef.current
     if (!el) return undefined
     const publish = () => {
-      if (!menuOpen) {
-        document.documentElement.style.setProperty('--header-h', `${el.offsetHeight - 1}px`)
-      }
+      document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`)
     }
     publish()
     const ro = new ResizeObserver(publish)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [pathname, menuOpen])
+  }, [pathname])
 
   const closeMenu = () => setMenuOpen(false)
 
-  // Lock body scroll while mobile menu is open to prevent touch conflicts.
-  useEffect(() => {
-    if (menuOpen) {
-      const original = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
-      return () => {
-        document.body.style.overflow = original
-      }
-    }
-    return undefined
-  }, [menuOpen])
-
-  // Close the mobile menu with Escape.
+  // Close the mobile menu on Escape key
   useEffect(() => {
     if (!menuOpen) return undefined
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false)
@@ -150,8 +135,8 @@ export default function Navbar() {
   }, [menuOpen])
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 bg-white/95 shadow-xs backdrop-blur-md">
-      <div className="container-x flex h-[4.25rem] items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 bg-white/95 shadow-xs backdrop-blur-md">
+      <div ref={topBarRef} className="container-x flex h-[4.25rem] items-center justify-between gap-4">
         <Link href="/home" aria-label="Gurukul Gateway home" className="flex shrink-0 items-center transition-transform duration-300 hover:scale-[1.03]">
           <Image
             src="/gurukullogo.png"
@@ -162,6 +147,7 @@ export default function Navbar() {
             className="h-10 w-auto object-contain md:h-11"
           />
         </Link>
+
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-0.5 xl:gap-1.5">
             {NAV.map((n) => (
@@ -169,35 +155,52 @@ export default function Navbar() {
             ))}
           </ul>
         </nav>
+
         <div className="flex items-center gap-2.5">
           <AuthButton />
+
+          {/* Smooth hardware-accelerated hamburger toggle button */}
           <button
             type="button"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((o) => !o)}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-[#0e1f4d] transition active:scale-90 touch-manipulation select-none hover:bg-slate-50 lg:hidden"
+            className="relative grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-[#0e1f4d] transition-colors duration-150 active:scale-95 touch-manipulation select-none hover:bg-slate-50 lg:hidden cursor-pointer"
           >
-            {menuOpen ? (
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            ) : (
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <line x1="3.75" y1="6.75" x2="20.25" y2="6.75" />
-                <line x1="3.75" y1="12" x2="20.25" y2="12" />
-                <line x1="3.75" y1="17.25" x2="20.25" y2="17.25" />
-              </svg>
-            )}
+            <div className="relative h-3.5 w-4 flex flex-col justify-between" aria-hidden="true">
+              <span
+                className={`h-[2px] w-full rounded-full bg-current transition-transform duration-200 ease-out origin-center ${
+                  menuOpen ? 'translate-y-[6px] rotate-45' : ''
+                }`}
+              />
+              <span
+                className={`h-[2px] w-full rounded-full bg-current transition-opacity duration-150 ${
+                  menuOpen ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
+              <span
+                className={`h-[2px] w-full rounded-full bg-current transition-transform duration-200 ease-out origin-center ${
+                  menuOpen ? '-translate-y-[6px] -rotate-45' : ''
+                }`}
+              />
+            </div>
           </button>
         </div>
       </div>
 
-      <div id="mobile-menu" className={`grid overflow-hidden transition-[grid-template-rows] duration-300 ease-out lg:hidden ${menuOpen ? 'grid-rows-[1fr] border-t border-slate-100' : 'grid-rows-[0fr]'}`}>
-        <div className="min-h-0 overflow-hidden">
-          <nav aria-label="Mobile" className="container-x max-h-[70vh] overflow-y-auto pb-4">
+      {/* GPU-accelerated overlay mobile drawer with zero layout reflows */}
+      <div
+        id="mobile-menu"
+        aria-hidden={!menuOpen}
+        className={`absolute inset-x-0 top-full z-50 border-t border-slate-100 bg-white shadow-2xl transition-all duration-200 ease-out lg:hidden ${
+          menuOpen
+            ? 'opacity-100 translate-y-0 pointer-events-auto visible'
+            : 'opacity-0 -translate-y-2 pointer-events-none invisible'
+        }`}
+      >
+        <div className="container-x max-h-[75vh] overflow-y-auto py-3 pb-5">
+          <nav aria-label="Mobile">
             <ul>
               {NAV.map((n) => (
                 <MobileItem key={n.label} item={n} active={isActive(n.href, pathname)} onNavigate={closeMenu} />
@@ -208,10 +211,17 @@ export default function Navbar() {
         </div>
       </div>
 
+      {/* Subtle backdrop overlay for outside tap */}
+      <div
+        aria-hidden="true"
+        onClick={closeMenu}
+        className={`fixed inset-0 top-[4.25rem] z-30 bg-black/20 backdrop-blur-[1px] transition-opacity duration-200 lg:hidden ${
+          menuOpen ? 'opacity-100 pointer-events-auto visible' : 'opacity-0 pointer-events-none invisible'
+        }`}
+      />
+
       {isHomePath(pathname) && (
-        <div className={menuOpen ? 'hidden' : 'block'}>
-          <JumpBar menuOpen={menuOpen} />
-        </div>
+        <JumpBar menuOpen={menuOpen} />
       )}
 
       <ScrollProgress />
