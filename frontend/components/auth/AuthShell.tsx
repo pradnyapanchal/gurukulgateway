@@ -201,7 +201,7 @@ export default function AuthShell({
 
         {/* Right Form Card */}
         <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[580px]' : 'max-w-[450px]'}`}>
-          <div className="rounded-2xl sm:rounded-[28px] border border-white/90 bg-white/95 p-5 sm:p-8 lg:p-[32px] shadow-[0_20px_50px_-15px_rgba(14,31,77,0.20)] backdrop-blur-md transition-all">
+          <div className="rounded-2xl sm:rounded-[28px] border border-white/90 bg-white/95 p-4 sm:p-8 lg:p-[32px] shadow-[0_20px_50px_-15px_rgba(14,31,77,0.20)] backdrop-blur-md transition-all">
             {children}
           </div>
         </section>

@@ -28,7 +28,7 @@ export default function ParentRegister() {
         'A free counsellor guides you through admissions',
       ]}
     >
-      <h2 className="mb-4 sm:mb-5 font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
+      <h2 className="mb-3 sm:mb-5 font-serif text-[1.5rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
         Create your account
       </h2>
 
@@ -40,7 +40,7 @@ export default function ParentRegister() {
         {(errors) => (
           <>
             {/* First Name & Last Name */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <AuthField label="First name" name="firstName" errors={errors}>
                 <AuthInput
                   name="firstName"
@@ -65,7 +65,7 @@ export default function ParentRegister() {
             <AuthEmailVerify errors={errors} />
 
             {/* Mobile Number & Class Applying For */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-[1.15fr_0.85fr] sm:grid-cols-2 gap-2.5 sm:gap-3">
               <AuthField label="Mobile number" name="phone" errors={errors}>
                 <AuthInput
                   name="phone"
@@ -76,12 +76,12 @@ export default function ParentRegister() {
                   icon="phone"
                 />
               </AuthField>
-              <AuthField label="Class applying for" name="classApplying" errors={errors}>
+              <AuthField label="Class" name="classApplying" errors={errors}>
                 <div className="relative">
                   <select
                     name="classApplying"
                     defaultValue="Class 1"
-                    className={`${authInput} pr-8 appearance-none cursor-pointer`}
+                    className={`${authInput} pr-7 sm:pr-8 appearance-none cursor-pointer truncate text-xs sm:text-sm`}
                     required
                   >
                     {CLASSES.map((c) => (
@@ -90,7 +90,7 @@ export default function ParentRegister() {
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 text-slate-400">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -100,19 +100,19 @@ export default function ParentRegister() {
             </div>
 
             {/* Password & Confirm Password */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <AuthField label="Password" name="password" errors={errors}>
                 <AuthPasswordInput
                   name="password"
-                  placeholder="Create password"
+                  placeholder="Password"
                   autoComplete="new-password"
                   required
                 />
               </AuthField>
-              <AuthField label="Confirm password" name="confirmPassword" errors={errors}>
+              <AuthField label="Confirm" name="confirmPassword" errors={errors}>
                 <AuthPasswordInput
                   name="confirmPassword"
-                  placeholder="Repeat password"
+                  placeholder="Confirm"
                   autoComplete="new-password"
                   required
                 />
@@ -148,7 +148,7 @@ export default function ParentRegister() {
         )}
       </AuthForm>
 
-      <p className="mt-5 text-center text-xs sm:text-sm text-slate-600">
+      <p className="mt-3.5 sm:mt-5 text-center text-xs sm:text-sm text-slate-600">
         Already have an account?{' '}
         <Link href="/login" className="font-semibold text-[#2563eb] hover:underline">
           Sign in

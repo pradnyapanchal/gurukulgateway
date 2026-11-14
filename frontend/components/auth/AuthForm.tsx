@@ -5,15 +5,15 @@ import { Spinner } from '@/components/ui/Loading'
 import { api, ApiFail } from '@/lib/admin-api'
 
 export const authInput =
-  'block h-10 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/15'
+  'block h-9.5 sm:h-10 w-full rounded-xl border border-slate-300 bg-white px-3 sm:px-3.5 text-xs sm:text-sm text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/15'
 
 export const authInputWithIcon =
-  'block h-10 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3.5 text-sm text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/15'
+  'block h-9.5 sm:h-10 w-full rounded-xl border border-slate-300 bg-white pl-8.5 sm:pl-10 pr-3 sm:pr-3.5 text-xs sm:text-sm text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/15'
 
 export const authInputWithIconAndToggle =
-  'block h-10 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-10 text-sm text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/15'
+  'block h-9.5 sm:h-10 w-full rounded-xl border border-slate-300 bg-white pl-8 sm:pl-10 pr-8 sm:pr-10 text-xs sm:text-sm text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/15'
 
-export const authLabel = 'block text-[0.82rem] font-medium text-slate-700'
+export const authLabel = 'block text-[0.78rem] sm:text-[0.82rem] font-medium text-slate-700'
 
 export const authSecondaryBtn =
   'inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-2xs transition hover:border-[#2563eb] hover:bg-[#f5f8ff]'
@@ -44,7 +44,7 @@ export function AuthField({
 
 export function MailIcon() {
   return (
-    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+    <span className="pointer-events-none absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
       </svg>
@@ -54,7 +54,7 @@ export function MailIcon() {
 
 export function LockIcon() {
   return (
-    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+    <span className="pointer-events-none absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
         <path strokeLinecap="round" strokeLinejoin="round" d="M7 11V7a5 5 0 0110 0v4" />
@@ -65,7 +65,7 @@ export function LockIcon() {
 
 export function UserIcon() {
   return (
-    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+    <span className="pointer-events-none absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
         <circle cx="12" cy="7" r="4" />
@@ -76,7 +76,7 @@ export function UserIcon() {
 
 export function PhoneIcon() {
   return (
-    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+    <span className="pointer-events-none absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
       </svg>
@@ -89,7 +89,7 @@ export function EyeToggle({ show, onToggle }: Readonly<{ show: boolean; onToggle
     <button
       type="button"
       onClick={onToggle}
-      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+      className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
       aria-label={show ? 'Hide password' : 'Show password'}
     >
       {show ? (
@@ -207,7 +207,7 @@ export function AuthForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3.5">
+    <form onSubmit={submit} className="space-y-2.5 sm:space-y-3.5">
       {children(errors)}
       {error && (
         <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs sm:text-sm font-medium text-rose-700" role="alert">
