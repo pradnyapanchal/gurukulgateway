@@ -1,0 +1,68 @@
+import os
+import sys
+from django.core.management import call_command
+from django.core.management.base import BaseCommand
+from django.core.management.color import no_style
+from django.db import connection
+from core.models import School, Facility, Photo, Review, ClassFee
+
+class Command(BaseCommand):
+    help = 'Seeds the database with schools from schools_dump.json if fewer than 50 approved schools exist.'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--force',
+            action='store_true',
+            help='Force seeding even if 50+ schools already exist.',
+        )
+
+    def handle(self, *args, **options):
+        force = options.get('force', False)
+        current_count = School.objects.filter(status='approved').count()
+
+        if current_count >= 50 and not force:
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f'Database already populated with {current_count} approved schools. Skipping seed.'
+                )
+            )
+            return
+
+        self.stdout.write(
+            self.style.WARNING(
+                f'Current approved school count ({current_count}) is under 50. Seeding from schools_dump.json...'
+            )
+        )
+
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+        dump_path = os.path.join(base_dir, 'schools_dump.json')
+
+        if not os.path.exists(dump_path):
+            self.stdout.write(self.style.ERROR(f'Dump file not found at: {dump_path}'))
+            return
+
+        try:
+            self.stdout.write('Loading schools_dump.json via loaddata...')
+            call_command('loaddata', dump_path, ignorenonexistent=True)
+
+            # Reset database sequences for PostgreSQL
+            with connection.cursor() as cursor:
+                statements = connection.ops.sequence_reset_sql(
+                    no_style(),
+                    [School, Facility, Photo, Review, ClassFee]
+                )
+                for sql in statements:
+                    cursor.execute(sql)
+
+            new_count = School.objects.filter(status='approved').count()
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f'Successfully populated database! Approved schools count: {new_count}.'
+                )
+            )
+        except Exception as e:
+            self.stdout.write(
+                self.style.ERROR(f'Error during seeding: {e}')
+            )
+            # Do not exit with 1 on Render so build continues
+            sys.exit(0)
