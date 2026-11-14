@@ -320,10 +320,58 @@
 
 
 /* ---------- Auto-Hiding Ultra-Thin Scrollbars Across Panels & Tables ---------- */
-::-webkit-scrollbar-button {
+/* Completely disable and hide all Windows arrow buttons, tracks, and corners */
+::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner,
+::-webkit-resizer,
+*::-webkit-resizer {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
+}
+
+/* Universal ultra-thin scrollbar: invisible by default, visible only on hover */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+*:hover {
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+*::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+  transition: background-color 0.2s ease-in-out;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
+/* Dark sidebars & headers: white translucent thumb on hover */
+.ad-sidebar *:hover::-webkit-scrollbar-thumb,
+aside *:hover::-webkit-scrollbar-thumb,
+[data-sidebar] *:hover::-webkit-scrollbar-thumb,
+.dark *:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+.ad-sidebar *::-webkit-scrollbar-thumb:hover,
+aside *::-webkit-scrollbar-thumb:hover,
+[data-sidebar] *::-webkit-scrollbar-thumb:hover,
+.dark *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
 }
 
 .no-scrollbar {

@@ -1,39 +1,240 @@
 'use client'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+
 import { useEffect, useState } from 'react'
-import { Badge, btn, Card, State, useLoad } from '@/components/admin/ui'
-import { api, type Page } from '@/lib/admin-api'
+import Link from 'next/link'
+import { useParent } from '@/components/account/ParentShell'
+import { parentApi, type ParentApplication } from '@/lib/parent-api'
 
-interface Adm { id: string; reference?: string; trackUrl?: string; feeAmount?: number; paymentStatus?: string; schoolId: number; schoolName: string; branchName?: string; city: string; studentName: string; classApplying: string; status: string; reviewNote?: string; createdAt: string }
-const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+export default function ApplicationsTrackerPage() {
+  const { activeChild } = useParent()
+  const [applications, setApplications] = useState<ParentApplication[]>([])
+  const [loading, setLoading] = useState(true)
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null)
 
-/** A parent's own applications: status, school's note, withdraw. 10 per page. */
-export default function MyApplications() {
-  const router = useRouter(); const [page, setPage] = useState(1); const [msg, setMsg] = useState<string | null>(null)
-  const { data, error, loading, reload } = useLoad(() => api<{ data: Adm[] }>(`/admissions?page=${page}&limit=10`), [page])
-  const signedOut = Boolean(error && /sign in/i.test(error))
-  useEffect(() => { if (signedOut) router.replace('/login?next=/account/applications') }, [signedOut, router])
-  if (signedOut) return null
-  const pages = (data?.meta as Page<unknown>['meta'] | undefined)?.pages ?? 1
-  async function withdraw(a: Adm) {
-    if (!confirm(`Withdraw the application for ${a.studentName}?`)) return
-    try { await api(`/admissions/${a.id}`, 'PATCH', { status: 'withdrawn' }); setMsg('Application withdrawn.'); reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+  const loadApplications = () => {
+    setLoading(true)
+    parentApi.getApplications(activeChild?.id)
+      .then((res) => setApplications(res.data.applications || []))
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false))
   }
+
+  useEffect(() => {
+    loadApplications()
+  }, [activeChild])
+
+  const handleWithdraw = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to withdraw the application to ${name}?`)) return
+    setWithdrawingId(id)
+    try {
+      await parentApi.withdrawApplication(id)
+      loadApplications()
+    } catch (e) {
+      alert('Failed to withdraw application')
+    } finally {
+      setWithdrawingId(null)
+    }
+  }
+
+  // Group applications by batch ID
+  const batches = applications.reduce((acc, app) => {
+    const bId = app.batchId || 'DIRECT'
+    if (!acc[bId]) acc[bId] = []
+    acc[bId].push(app)
+    return acc
+  }, {} as Record<string, ParentApplication[]>)
+
+  const steps = [
+    { num: 1, label: 'Submitted' },
+    { num: 2, label: 'Received' },
+    { num: 3, label: 'Under Review' },
+    { num: 4, label: 'Test / Interview' },
+    { num: 5, label: 'Decision' },
+  ]
+
   return (
-    <main className="min-h-screen bg-(--ad-bg) p-4 text-(--ad-ink) md:p-8"><div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold text-navy">My admission applications</h1><Link href="/account" className="text-sm font-medium text-brand">← Account</Link></div>
-      {msg && <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800" role="status">{msg}</p>}
-      <State loading={loading && !data} error={error} empty={data?.data.length === 0}>
-        {data?.data.map((a) => (
-          <Card key={a.id}>
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold text-navy">{a.studentName} · {a.classApplying}</p><p className="text-sm text-slate-500">{a.schoolName}{a.branchName ? ` (${a.branchName})` : ''}, {a.city} · applied {fmt(a.createdAt)}</p></div><span className="flex gap-2"><Badge value={a.status} />{a.paymentStatus && <Badge value={`fee ${a.paymentStatus.replace('_', ' ')}`} />}</span></div>
-            {a.reference && <p className="mt-1 text-xs text-slate-500">Reference {a.reference}</p>}
-            {a.reviewNote && <p className="mt-2 text-sm text-slate-600">Note from the school: {a.reviewNote}</p>}
-            <div className="mt-3 flex flex-wrap gap-2"><Link className={btn} href={`/admissions/manage/${a.id}`}>{a.paymentStatus === 'unpaid' ? 'Documents and pay fee' : 'Documents and receipt'}</Link>{a.trackUrl && <Link className={btn} href={a.trackUrl}>Public tracking page</Link>}{['submitted', 'under_review'].includes(a.status) && <button className={btn} onClick={() => withdraw(a)}>Withdraw</button>}</div>
-          </Card>))}
-        <div className="flex items-center justify-between text-sm text-slate-600"><span>Page {page} of {pages}</span><span className="flex gap-2"><button className={btn} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className={btn} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></span></div>
-      </State>
-    </div></main>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">Applications Tracker</h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Track stage updates, test slots, and decisions across all schools applied for {activeChild ? activeChild.name : 'your child'}.
+          </p>
+        </div>
+        <Link
+          href="/explore-schools"
+          className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm"
+        >
+          + Apply to More Schools
+        </Link>
+      </div>
+
+      {loading ? (
+        <div className="flex h-64 items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        </div>
+      ) : applications.length === 0 ? (
+        <div className="rounded-3xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
+          <span className="text-4xl">📝</span>
+          <h3 className="mt-3 text-sm font-bold text-slate-900">No applications submitted yet</h3>
+          <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+            Choose schools into your basket and submit your common application in one click.
+          </p>
+          <Link
+            href="/explore-schools"
+            className="mt-5 inline-block px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold"
+          >
+            Explore Schools Now →
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {Object.entries(batches).map(([batchId, apps]) => (
+            <div key={batchId} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+              {/* Batch Header */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-mono font-bold">
+                    {batchId}
+                  </span>
+                  <span className="text-xs font-bold text-slate-700">
+                    {apps.length} School Application{apps.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  Applied: {new Date((apps[0]?.createdAt ?? '')).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </span>
+              </div>
+
+              {/* Applications within batch */}
+              <div className="space-y-4">
+                {apps.map((a) => {
+                  const isWithdrawn = a.status === 'withdrawn'
+                  const isAccepted = a.status === 'accepted' || a.offerStatus === 'offer_accepted'
+                  const isRejected = a.status === 'rejected'
+
+                  return (
+                    <div
+                      key={a.id}
+                      className={`rounded-2xl border p-4 transition ${
+                        isWithdrawn ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-bold text-sm text-slate-900">{a.schoolName}</h3>
+                            {a.reference && (
+                              <span className="text-[10px] font-mono font-semibold text-slate-400">
+                                Ref: {a.reference}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {a.studentName} · {a.classApplying} ({a.session}) · {a.city}, {a.state}
+                          </p>
+                        </div>
+
+                        {/* Status Tag */}
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-bold capitalize ${
+                              isAccepted
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : isRejected || isWithdrawn
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : a.offerStatus
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-blue-50 text-blue-700 border border-blue-200'
+                            }`}
+                          >
+                            {isWithdrawn
+                              ? 'Withdrawn'
+                              : isAccepted
+                              ? 'Offer Accepted'
+                              : a.offerStatus
+                              ? a.offerStatus.replace('_', ' ')
+                              : a.status.replace('_', ' ')}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* 5-Step Progress Bar Pipeline */}
+                      {!isWithdrawn && (
+                        <div className="py-2">
+                          <div className="grid grid-cols-5 gap-1 sm:gap-2">
+                            {steps.map((st) => {
+                              const done = a.step >= st.num
+                              const current = a.step === st.num
+                              return (
+                                <div key={st.num} className="text-center">
+                                  <div
+                                    className={`h-2 rounded-full transition ${
+                                      done ? (isAccepted ? 'bg-emerald-500' : 'bg-blue-600') : 'bg-slate-100'
+                                    }`}
+                                  />
+                                  <span
+                                    className={`block text-[10px] sm:text-[11px] mt-1 font-semibold truncate ${
+                                      current ? 'text-blue-700 font-bold' : done ? 'text-slate-700' : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {st.label}
+                                  </span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* School Note */}
+                      {a.reviewNote && (
+                        <div className="mt-3 p-3 rounded-xl bg-slate-50 text-xs text-slate-700 border border-slate-100">
+                          <span className="font-bold text-slate-900">Note from Admissions Desk: </span>
+                          <span>{a.reviewNote}</span>
+                        </div>
+                      )}
+
+                      {/* Actions */}
+                      <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2">
+                          {a.slug && (
+                            <Link
+                              href={`/admissions/track/${a.slug}`}
+                              target="_blank"
+                              className="font-semibold text-blue-600 hover:underline"
+                            >
+                              Public Status Link ↗
+                            </Link>
+                          )}
+                          {a.offerStatus && (
+                            <Link
+                              href="/account/offers"
+                              className="font-bold text-emerald-700 hover:underline"
+                            >
+                              View Offer Details →
+                            </Link>
+                          )}
+                        </div>
+
+                        {!isWithdrawn && !isAccepted && (
+                          <button
+                            onClick={() => handleWithdraw(a.id, a.schoolName)}
+                            disabled={withdrawingId === a.id}
+                            className="text-slate-400 hover:text-rose-600 font-medium transition"
+                          >
+                            {withdrawingId === a.id ? 'Withdrawing...' : 'Withdraw Application'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

@@ -28,7 +28,7 @@ FACILITY_GROUPS = ['Advanced Facilities', 'Boarding', 'Class', 'Disabled Friendl
                    'Infrastructure', 'Lab', 'Safety and Security', 'Sports and Fitness', 'Other']
 PHOTO_CATEGORIES = ['Cover', 'Campus', 'Classroom', 'Lab', 'Sports', 'Hostel', 'Library', 'Auditorium',
                     'Safety', 'Activities', 'Other']
-ROLES = ['parent', 'school_owner', 'admin']
+ROLES = ['parent', 'student', 'school_owner', 'admin']
 USER_STATUSES = ['active', 'suspended', 'deleted']
 
 
@@ -99,6 +99,13 @@ class User(TimestampedModel):
     designation_other = models.CharField(max_length=120, blank=True, default='')
     institution_name = models.CharField(max_length=200, blank=True, default='')
     affiliation_ref = models.CharField(max_length=100, blank=True, default='')
+    parent_email = models.EmailField(null=True, blank=True)
+    city = models.CharField(max_length=100, default='', blank=True)
+    state = models.CharField(max_length=100, default='', blank=True)
+    consent_terms = models.BooleanField(default=True)
+    consent_contact = models.BooleanField(default=True)
+    consent_email_updates = models.BooleanField(default=False)
+    active_child_id = models.CharField(max_length=40, default='', blank=True)
 
     class Meta:
         db_table = 'users'
@@ -502,6 +509,11 @@ class Enquiry(TimestampedModel):
     class_applying = models.CharField(max_length=40, null=True, blank=True)
     message = models.TextField(default='', blank=True)
     status = models.CharField(max_length=12, choices=choices(ENQUIRY_STATUSES), default='new', db_index=True)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='enquiries', db_column='user_id')
+    response_note = models.TextField(default='', blank=True)
+    follow_up_message = models.TextField(default='', blank=True)
+    visit_requested_date = models.DateField(null=True, blank=True)
+    visit_status = models.CharField(max_length=20, default='', blank=True)
 
     class Meta:
         db_table = 'enquiries'
@@ -537,6 +549,17 @@ class Admission(TimestampedModel):
     fee_amount = models.IntegerField(default=0, help_text='application fee in rupees')
     payment_status = models.CharField(max_length=14, choices=choices(['unpaid', 'paid', 'not_required']), default='unpaid', db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
+    batch_id = models.CharField(max_length=40, blank=True, default='', db_index=True)
+    child = models.ForeignKey('ChildProfile', on_delete=models.SET_NULL, null=True, blank=True, related_name='admissions', db_column='child_id')
+    offer_status = models.CharField(max_length=30, default='', blank=True, db_index=True)
+    offer_note = models.TextField(default='', blank=True)
+    offer_fee_info = models.TextField(default='', blank=True)
+    offer_accept_by = models.DateTimeField(null=True, blank=True)
+    offer_joining_date = models.DateField(null=True, blank=True)
+    offer_time_extended = models.BooleanField(default=False)
+    test_slot = models.DateTimeField(null=True, blank=True)
+    test_status = models.CharField(max_length=30, default='', blank=True)
+    test_instructions = models.TextField(default='', blank=True)
 
     DEFAULT_FEE = 500  # used when the school has not set an application fee
 
@@ -874,3 +897,80 @@ class SlugRedirect(models.Model):
 
     def __str__(self) -> str:
         return f'{self.old_slug} -> {self.school_id}'
+
+
+class ChildProfile(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    parent = models.ForeignKey(User, on_delete=models.CASCADE, related_name='children', db_column='parent_id')
+    name = models.CharField(max_length=100)
+    dob = models.DateField(null=True, blank=True)
+    gender = models.CharField(max_length=20, default='any')
+    class_applying = models.CharField(max_length=40)
+    board = models.CharField(max_length=40, default='', blank=True)
+    type_preference = models.CharField(max_length=40, default='boarding', blank=True)
+    budget = models.CharField(max_length=60, default='', blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'child_profiles'
+
+    def __str__(self) -> str:
+        return f'{self.name} ({self.class_applying})'
+
+
+class BasketItem(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='basket_items', db_column='user_id')
+    child = models.ForeignKey(ChildProfile, on_delete=models.SET_NULL, null=True, blank=True, related_name='basket_items', db_column='child_id')
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='+', db_column='school_id')
+
+    class Meta:
+        db_table = 'basket_items'
+        unique_together = [('user', 'child', 'school')]
+
+
+class SavedSchool(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='saved_schools', db_column='user_id')
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='+', db_column='school_id')
+    shortlist_name = models.CharField(max_length=100, default='Default', blank=True)
+    notes = models.TextField(default='', blank=True)
+    alert_fee = models.BooleanField(default=True)
+    alert_admission = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'saved_schools'
+        unique_together = [('user', 'school')]
+
+
+class CampusVisit(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='campus_visits', db_column='user_id')
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='+', db_column='school_id')
+    student_name = models.CharField(max_length=100)
+    visit_date = models.DateField()
+    visit_time = models.CharField(max_length=40, default='10:00 AM')
+    status = models.CharField(max_length=20, default='requested', db_index=True)
+    notes = models.TextField(default='', blank=True)
+    reschedule_reason = models.TextField(default='', blank=True)
+
+    class Meta:
+        db_table = 'campus_visits'
+
+
+class CounsellingRequest(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='counselling_requests', db_column='user_id')
+    student_name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=40)
+    class_applying = models.CharField(max_length=40)
+    preferred_location = models.CharField(max_length=100, default='', blank=True)
+    budget = models.CharField(max_length=60, default='', blank=True)
+    status = models.CharField(max_length=20, default='requested', db_index=True)
+    counsellor_name = models.CharField(max_length=100, default='', blank=True)
+    session_time = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(default='', blank=True)
+    recommended_school_ids = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = 'counselling_requests'

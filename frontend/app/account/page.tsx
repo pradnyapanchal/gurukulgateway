@@ -1,333 +1,222 @@
-// 'use client'
-// import Link from 'next/link'
-// import { useRouter } from 'next/navigation'
-// import { useEffect } from 'react'
-// import { Badge, btn, Card, State, useLoad } from '@/components/admin/ui'
-// import { api, type AppUser, type Registration } from '@/lib/admin-api'
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useParent } from '@/components/account/ParentShell'
+import { parentApi, type ParentOverviewData } from '@/lib/parent-api'
+
+export default function AccountDashboard() {
+  const { user, activeChild } = useParent()
+  const [data, setData] = useState<ParentOverviewData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [addingToBasket, setAddingToBasket] = useState<number | null>(null)
+  const [addedSuccess, setAddedSuccess] = useState<number | null>(null)
 
-// const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
-
-// /** The signed-in user's own account, read from the database. School owners also see their registration status. */
-// export default function Account() {
-//   const router = useRouter()
-//   const { data, error, loading } = useLoad(async () => {
-//     const user = (await api<{ data: AppUser }>('/auth/me')).data
-//     const regs = user.role === 'school_owner' ? (await api<{ data: Registration[] }>('/school-registrations/mine')).data : []
-//     return { user, regs }
-//   }, [], 15_000)
-
-//   // Not signed in: go to the login page.
-//   const signedOut = Boolean(error && /sign in/i.test(error))
-//   useEffect(() => { if (signedOut) router.replace('/login') }, [signedOut, router])
-//   if (signedOut) return null
-
-//   const logout = async () => { await api('/auth/logout', 'POST').catch(() => null); router.replace('/login') }
-
-//   return (
-//     <main className="bg-(--ad-bg) text-(--ad-ink) min-h-screen p-4 md:p-8">
-//       <div className="mx-auto max-w-3xl space-y-5">
-//         <div className="flex items-center justify-between"><Link href="/home" className="text-sm font-medium text-brand">← Back to home</Link><button className={btn} onClick={logout}>Log out</button></div>
-//         <State loading={loading && !data} error={error}>
-//           {data && (<>
-//             <Card title={`Hello, ${data.user.firstName}!`}>
-//               <dl className="grid gap-3 text-sm sm:grid-cols-2">
-//                 <div><dt className="text-slate-500">Name</dt><dd className="font-medium">{data.user.firstName} {data.user.lastName}</dd></div>
-//                 <div><dt className="text-slate-500">Email</dt><dd className="font-medium">{data.user.email}</dd></div>
-//                 <div><dt className="text-slate-500">Mobile</dt><dd className="font-medium">{data.user.phone ?? '-'}</dd></div>
-//                 <div><dt className="text-slate-500">Account type</dt><dd className="font-medium">{data.user.role.replace('_', ' ')}</dd></div>
-//                 {data.user.classApplying && <div><dt className="text-slate-500">Class applying for</dt><dd className="font-medium">{data.user.classApplying}</dd></div>}
-//                 <div><dt className="text-slate-500">Member since</dt><dd className="font-medium">{fmt(data.user.createdAt)}</dd></div>
-//               </dl>
-//               {data.user.role === 'parent' && <Link href="/account/applications" className="mt-4 inline-block text-sm font-semibold text-brand">My admission applications →</Link>}
-//               {data.user.role === 'admin' && <Link href="/admin" className="mt-4 inline-block text-sm font-semibold text-brand">Open admin panel →</Link>}
-//             </Card>
-//             {data.user.role === 'school_owner' && (
-//               <Card title="Your school registrations">
-//                 <State loading={false} error={null} empty={data.regs.length === 0}>
-//                   <ul className="space-y-3">{data.regs.map((r) => (
-//                     <li key={r.id} className="flex items-center justify-between gap-3 rounded-xl border border-(--ad-line) p-3">
-//                       <div><p className="font-medium">{r.schoolName}</p><p className="text-xs text-slate-500">Submitted {fmt(r.createdAt)} · {r.city}</p>{r.reviewNote && <p className="mt-1 text-xs text-slate-600">Note from admin: {r.reviewNote}</p>}</div>
-//                       <Badge value={r.status} />
-//                     </li>
-//                   ))}</ul>
-//                 </State>
-//               </Card>
-//             )}
-//           </>)}
-//         </State>
-//       </div>
-//     </main>
-//   )
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// 'use client'
-// import Link from 'next/link'
-// import { useRouter } from 'next/navigation'
-// import { useEffect } from 'react'
-// import { Badge, btn, Card, State, useLoad } from '@/components/admin/ui'
-// import { api, type AppUser, type Registration } from '@/lib/admin-api'
-
-// const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
-
-// /** The signed-in user's own account, read from the database. School owners also see their registration status. */
-// export default function Account() {
-//   const router = useRouter()
-//   const { data, error, loading } = useLoad(async () => {
-//     const user = (await api<{ data: AppUser }>('/auth/me')).data
-//     const regs = user.role === 'school_owner' ? (await api<{ data: Registration[] }>('/school-registrations/mine')).data : []
-//     return { user, regs }
-//   }, [], 15_000)
-
-//   // Not signed in: go to the login page.
-//   const signedOut = Boolean(error && /sign in/i.test(error))
-//   useEffect(() => { if (signedOut) router.replace('/login') }, [signedOut, router])
-//   if (signedOut) return null
-
-//   const logout = async () => { await api('/auth/logout', 'POST').catch(() => null); router.replace('/login') }
-
-//   return (
-//     <main className="bg-(--ad-bg) text-(--ad-ink) min-h-screen p-4 md:p-8">
-//       <div className="mx-auto max-w-3xl space-y-5">
-//         <div className="flex items-center justify-between"><Link href="/home" className="text-sm font-medium text-brand">← Back to home</Link><button className={btn} onClick={logout}>Log out</button></div>
-//         <State loading={loading && !data} error={error}>
-//           {data && (<>
-//             <Card title={`Hello, ${data.user.firstName}!`}>
-//               <dl className="grid gap-3 text-sm sm:grid-cols-2">
-//                 <div><dt className="text-slate-500">Name</dt><dd className="font-medium">{data.user.firstName} {data.user.lastName}</dd></div>
-//                 <div><dt className="text-slate-500">Email</dt><dd className="font-medium">{data.user.email}</dd></div>
-//                 <div><dt className="text-slate-500">Mobile</dt><dd className="font-medium">{data.user.phone ?? '-'}</dd></div>
-//                 <div><dt className="text-slate-500">Account type</dt><dd className="font-medium">{data.user.role.replace('_', ' ')}</dd></div>
-//                 {data.user.classApplying && <div><dt className="text-slate-500">Class applying for</dt><dd className="font-medium">{data.user.classApplying}</dd></div>}
-//                 <div><dt className="text-slate-500">Member since</dt><dd className="font-medium">{fmt(data.user.createdAt)}</dd></div>
-//               </dl>
-//               {data.user.role === 'parent' && <Link href="/account/applications" className="mt-4 inline-block text-sm font-semibold text-brand">My admission applications →</Link>}
-//               {data.user.role === 'admin' && <Link href="/admin" className="mt-4 inline-block text-sm font-semibold text-brand">Open admin panel →</Link>}
-//             </Card>
-//             {data.user.role === 'school_owner' && (
-//               <Card title="Your school registrations">
-//                 <State loading={false} error={null} empty={data.regs.length === 0}>
-//                   <ul className="space-y-3">{data.regs.map((r) => (
-//                     <li key={r.id} className="flex items-center justify-between gap-3 rounded-xl border border-(--ad-line) p-3">
-//                       <div><p className="font-medium">{r.schoolName}</p><p className="text-xs text-slate-500">Submitted {fmt(r.createdAt)} · {r.city}</p>{r.reviewNote && <p className="mt-1 text-xs text-slate-600">Note from admin: {r.reviewNote}</p>}</div>
-//                       <Badge value={r.status} />
-//                     </li>
-//                   ))}</ul>
-//                 </State>
-//               </Card>
-//             )}
-//           </>)}
-//         </State>
-//       </div>
-//     </main>
-//   )
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-"use client";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { Badge, btn, Card, State, useLoad } from "@/components/admin/ui";
-import { api, type AppUser, type Registration } from "@/lib/admin-api";
-
-const fmt = (iso?: string) =>
-  iso ?
-    new Date(iso).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    })
-  : "-";
-
-/** The signed-in user's own account, read from the database. School owners also see their registration status. */
-export default function Account() {
-  const router = useRouter();
-  const { data, error, loading } = useLoad(
-    async () => {
-      const user = (await api<{ data: AppUser | null }>("/auth/me")).data;
-      if (!user) throw new Error("Please sign in to view your account.");
-      const regs =
-        user.role === "school_owner" ?
-          (await api<{ data: Registration[] }>("/school-registrations/mine"))
-            .data
-        : [];
-      return { user, regs };
-    },
-    [],
-    15_000,
-  );
-
-  // Not signed in: go to the login page.
-  const signedOut = Boolean(error && /sign in/i.test(error));
   useEffect(() => {
-    if (signedOut) router.replace("/login");
-  }, [signedOut, router]);
-  if (signedOut) return null;
+    parentApi.getOverview()
+      .then((res) => setData(res.data))
+      .catch((e) => console.error('Overview error:', e))
+      .finally(() => setLoading(false))
+  }, [activeChild])
 
-  const logout = async () => {
-    await api("/auth/logout", "POST").catch(() => null);
-    router.replace("/login");
-  };
+  const handleQuickAdd = async (schoolId: number) => {
+    setAddingToBasket(schoolId)
+    try {
+      await parentApi.addToBasket(schoolId, activeChild?.id)
+      setAddedSuccess(schoolId)
+      setTimeout(() => setAddedSuccess(null), 2500)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to add to basket')
+    } finally {
+      setAddingToBasket(null)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+      </div>
+    )
+  }
+
+  const counts = data?.counts || { applications: 0, enquiries: 0, offers: 0, saved: 0, basket: 0 }
 
   return (
-    <main className="bg-(--ad-bg) text-(--ad-ink) min-h-screen p-4 md:p-8">
-      <div className="mx-auto max-w-3xl space-y-5">
-        <div className="flex items-center justify-between">
-          <Link href="/home" className="text-sm font-medium text-brand">
-            ← Back to home
-          </Link>
-          <button className={btn} onClick={logout}>
-            Log out
-          </button>
-        </div>
-        <State loading={loading && !data} error={error}>
-          {data && (
-            <>
-              <Card title={`Hello, ${data.user.firstName}!`}>
-                <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-slate-500">Name</dt>
-                    <dd className="font-medium">
-                      {data.user.firstName} {data.user.lastName}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500">Email</dt>
-                    <dd className="font-medium">{data.user.email}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500">Mobile</dt>
-                    <dd className="font-medium">{data.user.phone ?? "-"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500">Account type</dt>
-                    <dd className="font-medium">
-                      {data.user.role.replace("_", " ")}
-                    </dd>
-                  </div>
-                  {data.user.classApplying && (
-                    <div>
-                      <dt className="text-slate-500">Class applying for</dt>
-                      <dd className="font-medium">{data.user.classApplying}</dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt className="text-slate-500">Member since</dt>
-                    <dd className="font-medium">{fmt(data.user.createdAt)}</dd>
-                  </div>
-                </dl>
-                {data.user.role === "parent" && (
-                  <Link
-                    href="/account/applications"
-                    className="mt-4 inline-block text-sm font-semibold text-brand"
-                  >
-                    My admission applications →
-                  </Link>
-                )}
-                {data.user.role === "admin" && (
-                  <Link
-                    href="/super-admin"
-                    className="mt-4 inline-block text-sm font-semibold text-brand"
-                  >
-                    Open admin panel →
-                  </Link>
-                )}
-              </Card>
-              {data.user.role === "school_owner" && (
-                <Card title="Your school registrations">
-                  <State
-                    loading={false}
-                    error={null}
-                    empty={data.regs.length === 0}
-                  >
-                    <ul className="space-y-3">
-                      {data.regs.map((r) => (
-                        <li
-                          key={r.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-(--ad-line) p-3"
-                        >
-                          <div>
-                            <p className="font-medium">{r.schoolName}</p>
-                            <p className="text-xs text-slate-500">
-                              Submitted {fmt(r.createdAt)} · {r.city}
-                            </p>
-                            {r.reviewNote && (
-                              <p className="mt-1 text-xs text-slate-600">
-                                Note from admin: {r.reviewNote}
-                              </p>
-                            )}
-                          </div>
-                          <Badge value={r.status} />
-                        </li>
-                      ))}
-                    </ul>
-                  </State>
-                </Card>
+    <div className="space-y-6">
+      {/* Welcome Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-linear-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-8 text-white shadow-xl shadow-blue-900/10">
+        <div className="relative z-10 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur text-blue-200 text-xs font-semibold mb-3">
+            <span>Student & Parent Portal</span>
+            <span>•</span>
+            <span className="text-white font-bold">{activeChild ? `Managing: ${activeChild.name}` : 'Welcome'}</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            Hello, {user?.firstName}! 👋
+          </h1>
+          <p className="mt-2 text-sm text-blue-100/90 leading-relaxed">
+            Search top boarding & day schools, compare side-by-side, apply to multiple schools with one common form, and track decisions in real-time.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link
+              href="/explore-schools"
+              className="px-4 py-2 rounded-xl bg-white text-blue-700 text-xs font-bold shadow-sm hover:bg-blue-50 transition"
+            >
+              Explore Schools →
+            </Link>
+            <Link
+              href="/account/basket"
+              className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/20 text-white text-xs font-bold backdrop-blur transition flex items-center gap-1.5"
+            >
+              <span>Application Basket</span>
+              {counts.basket > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-blue-500 text-[10px] font-black">{counts.basket}</span>
               )}
-            </>
-          )}
-        </State>
+            </Link>
+            <Link
+              href="/account/counselling"
+              className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/20 text-white text-xs font-bold backdrop-blur transition"
+            >
+              Free Counselling
+            </Link>
+          </div>
+        </div>
+
+        {/* Decorative background glow */}
+        <div className="absolute right-0 top-0 -mt-12 -mr-12 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
       </div>
-    </main>
-  );
+
+      {/* Critical Alerts / Upcoming Events */}
+      {(data?.upcomingVisit || data?.upcomingTest) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {data.upcomingVisit && (
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <span className="p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">🏛️</span>
+              <div className="text-xs">
+                <p className="font-bold text-emerald-900">Upcoming Campus Visit</p>
+                <p className="text-emerald-700 mt-0.5">{data.upcomingVisit.schoolName}</p>
+                <p className="text-slate-600 mt-1 font-medium">Date: {data.upcomingVisit.date} at {data.upcomingVisit.time} ({data.upcomingVisit.status})</p>
+              </div>
+            </div>
+          )}
+          {data.upcomingTest && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+              <span className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">📋</span>
+              <div className="text-xs">
+                <p className="font-bold text-amber-900">Test / Interview Scheduled</p>
+                <p className="text-amber-700 mt-0.5">{data.upcomingTest.schoolName}</p>
+                <p className="text-slate-600 mt-1 font-medium">Slot: {new Date(data.upcomingTest.slot).toLocaleDateString()} ({data.upcomingTest.status})</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Metric Cards Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {[
+          { label: 'Applications', count: counts.applications, href: '/account/applications', color: 'text-blue-600', icon: '📝' },
+          { label: 'Offers Received', count: counts.offers, href: '/account/offers', color: 'text-emerald-600', icon: '🏆' },
+          { label: 'Enquiries Sent', count: counts.enquiries, href: '/account/enquiries', color: 'text-indigo-600', icon: '💬' },
+          { label: 'Saved Schools', count: counts.saved, href: '/account/saved', color: 'text-amber-600', icon: '⭐' },
+          { label: 'Basket Items', count: counts.basket, href: '/account/basket', color: 'text-purple-600', icon: '🎒' },
+        ].map((card) => (
+          <Link
+            key={card.label}
+            href={card.href}
+            className="flex flex-col justify-between p-4 rounded-2xl border border-slate-200 bg-white hover:border-blue-400 hover:shadow-md transition group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-lg">{card.icon}</span>
+              <span className={`text-xl font-black ${card.color}`}>{card.count}</span>
+            </div>
+            <p className="text-xs font-semibold text-slate-600 mt-2 group-hover:text-blue-600 transition">{card.label}</p>
+          </Link>
+        ))}
+      </div>
+
+      {/* Continue where you left off */}
+      {data?.continueAction && (
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white font-bold text-sm shrink-0">
+              ➜
+            </span>
+            <div>
+              <p className="text-xs font-bold text-slate-800">Continue where you left off</p>
+              <p className="text-xs text-slate-600 mt-0.5">{data.continueAction.title} · <span className="font-semibold text-blue-700">{data.continueAction.status}</span></p>
+            </div>
+          </div>
+          <Link
+            href={data.continueAction.link}
+            className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 transition"
+          >
+            Resume →
+          </Link>
+        </div>
+      )}
+
+      {/* Recommended Schools Section */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Recommended Schools</h2>
+            <p className="text-xs text-slate-500">
+              {activeChild ? `Matching ${activeChild.name}'s profile (${activeChild.classApplying}, ${activeChild.board || 'Any Board'})` : 'Top ranked boarding & day schools in India'}
+            </p>
+          </div>
+          <Link href="/explore-schools" className="text-xs font-semibold text-blue-600 hover:underline">
+            View all schools →
+          </Link>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {data?.recommendedSchools.map((s) => (
+            <div
+              key={s.id}
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 hover:shadow-md transition"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-600">
+                    {s.board || 'CBSE'}
+                  </span>
+                  <span className="flex items-center gap-1 text-[11px] font-bold text-amber-600">
+                    ★ {s.rating.toFixed(1)}
+                  </span>
+                </div>
+                <Link href={`/schools/${s.slug}`} className="mt-2 block font-bold text-xs text-slate-900 hover:text-blue-600 line-clamp-1">
+                  {s.name}
+                </Link>
+                <p className="text-[11px] text-slate-500 mt-0.5">{s.city}, {s.state}</p>
+                <p className="text-[10px] font-semibold text-blue-600 mt-1">{s.schoolType}</p>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <Link
+                  href={`/schools/${s.slug}`}
+                  className="text-xs font-semibold text-slate-600 hover:text-slate-900"
+                >
+                  Details
+                </Link>
+                <button
+                  onClick={() => handleQuickAdd(s.id)}
+                  disabled={addingToBasket === s.id}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 ${
+                    addedSuccess === s.id
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-900 hover:bg-blue-600 text-white'
+                  }`}
+                >
+                  {addedSuccess === s.id ? '✓ In Basket' : addingToBasket === s.id ? 'Adding...' : '+ Add to Basket'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
 }

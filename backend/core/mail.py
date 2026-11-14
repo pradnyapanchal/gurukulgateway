@@ -23,7 +23,9 @@ def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) 
     rep = [reply_to or M.get("MAIL_REPLY_TO") or M.get("SMTP_USER") or "support@gurukulgateway.com"]
     from_email = M.get("MAIL_FROM") or f"GurukulGateway <{M.get('SMTP_USER') or 'noreply@gurukulgateway.com'}>"
 
-    brevo_key = (M.get("BREVO_API_KEY") or "").strip()
+    brevo_key = (M.get("BREVO_API_KEY") or settings.env("BRAVO_API_KEY", "") or settings.env("BRAVO_KEY", "") or "").strip()
+    if not brevo_key and (M.get("SMTP_PASS") or "").strip().startswith("xkeysib-"):
+        brevo_key = (M.get("SMTP_PASS") or "").strip()
     if brevo_key:
         sender_email = M.get("MAIL_FROM") or M.get("SMTP_USER") or "pradnyapanchal130@gmail.com"
         sender_name = "Gurukul Gateway"

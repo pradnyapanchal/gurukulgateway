@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -49,6 +49,46 @@ urlpatterns = [
     re_path(r'^api/super-admin/home-sections' + OPT, sa.sa_home_sections),
     re_path(r'^api/super-admin/import' + OPT, sa.sa_import),
     re_path(r'^api/health' + OPT, views.health),
+
+    # --- student & parent panel ---
+    re_path(r'^api/auth/otp/send' + OPT, vp.auth_otp_send),
+    re_path(r'^api/auth/otp/login' + OPT, vp.auth_otp_login),
+    re_path(r'^api/auth/guest-enquiry' + OPT, vp.auth_guest_enquiry),
+
+    re_path(r'^api/parent/overview' + OPT, vp.parent_overview),
+    re_path(r'^api/parent/children/(?P<id>[^/]+)' + OPT, vp.parent_child_detail),
+    re_path(r'^api/parent/children' + OPT, vp.parent_children),
+    re_path(r'^api/parent/active-child' + OPT, vp.parent_active_child),
+
+    re_path(r'^api/parent/basket/clear' + OPT, vp.parent_basket_clear),
+    re_path(r'^api/parent/basket/(?P<id>[^/]+)' + OPT, vp.parent_basket_item),
+    re_path(r'^api/parent/basket' + OPT, vp.parent_basket),
+
+    re_path(r'^api/parent/applications/batch' + OPT, vp.parent_batch_submit),
+    re_path(r'^api/parent/applications/(?P<id>[^/]+)/withdraw' + OPT, vp.parent_application_withdraw),
+    re_path(r'^api/parent/applications' + OPT, vp.parent_applications),
+
+    re_path(r'^api/parent/offers/(?P<id>[^/]+)/decide' + OPT, vp.parent_offer_decide),
+    re_path(r'^api/parent/offers' + OPT, vp.parent_offers),
+
+    re_path(r'^api/parent/enquiries/(?P<id>[^/]+)/follow-up' + OPT, vp.parent_enquiry_followup),
+    re_path(r'^api/parent/enquiries' + OPT, vp.parent_enquiries),
+
+    re_path(r'^api/parent/visits/(?P<id>[^/]+)' + OPT, vp.parent_visit_detail),
+    re_path(r'^api/parent/visits' + OPT, vp.parent_visits),
+
+    re_path(r'^api/parent/tests/(?P<id>[^/]+)/decide' + OPT, vp.parent_test_decide),
+    re_path(r'^api/parent/tests' + OPT, vp.parent_tests),
+
+    re_path(r'^api/parent/counselling/apply-recommended' + OPT, vp.parent_counselling_apply_all),
+    re_path(r'^api/parent/counselling' + OPT, vp.parent_counselling),
+
+    re_path(r'^api/parent/saved/(?P<id>[^/]+)' + OPT, vp.parent_saved_item),
+    re_path(r'^api/parent/saved' + OPT, vp.parent_saved),
+
+    re_path(r'^api/parent/reviews' + OPT, vp.parent_reviews),
+    re_path(r'^api/parent/profile' + OPT, vp.parent_profile),
+    re_path(r'^api/parent/privacy/download' + OPT, vp.parent_privacy_download),
 
     # --- auth ---
     re_path(r'^api/auth/register' + OPT, views.auth_register),

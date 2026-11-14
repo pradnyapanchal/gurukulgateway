@@ -341,7 +341,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
           </div>
         )}
 
-        <nav aria-label="Main navigation" className={`ad-scroll flex-1 space-y-4 overflow-y-auto ${collapsed ? "px-1" : "pr-1"}`}>
+        <nav aria-label="Main navigation" className={`flex-1 space-y-4 overflow-y-auto ${collapsed ? "no-scrollbar px-1" : "ad-scroll pr-1"}`}>
 
 
           {GROUPS.map((g, gIdx) => (

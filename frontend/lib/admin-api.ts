@@ -3264,9 +3264,11 @@ export interface AppUser {
   lastName: string;
   email: string;
   phone?: string;
+  city?: string;
+  state?: string;
   classApplying?: string;
   lastLoginAt?: string;
-  role: "parent" | "school_owner" | "admin";
+  role: "parent" | "student" | "school_owner" | "admin";
   status: "active" | "suspended" | "deleted";
   ownerStatus?: "pending_verification" | "info_requested" | "approved" | "rejected" | "suspended";
   designation?: string;

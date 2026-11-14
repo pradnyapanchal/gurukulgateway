@@ -1,0 +1,212 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useParent } from '@/components/account/ParentShell'
+import { parentApi, type CounsellingData } from '@/lib/parent-api'
+
+export default function CounsellingPage() {
+  const router = useRouter()
+  const { user, activeChild, refreshData } = useParent()
+  const [data, setData] = useState<CounsellingData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [requesting, setRequesting] = useState(false)
+
+  // Form
+  const [studentName, setStudentName] = useState(activeChild?.name || '')
+  const [phone, setPhone] = useState(user?.phone || '')
+  const [classApplying, setClassApplying] = useState(activeChild?.classApplying || 'Class 6')
+  const [preferredLocation, setPreferredLocation] = useState('Dehradun, Mussoorie, Shimla')
+  const [budget, setBudget] = useState('4 - 7 Lakhs / year')
+
+  const loadCounselling = () => {
+    setLoading(true)
+    parentApi.getCounselling()
+      .then((res) => setData(res.data))
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    loadCounselling()
+  }, [])
+
+  const handleRequest = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setRequesting(true)
+    try {
+      await parentApi.requestCounselling({
+        studentName,
+        phone,
+        classApplying,
+        preferredLocation,
+        budget,
+      })
+      alert('Counselling request submitted! An expert admissions advisor has been assigned.')
+      loadCounselling()
+    } catch (e) {
+      alert('Failed to request counselling')
+    } finally {
+      setRequesting(false)
+    }
+  }
+
+  const handleApplyAllRecommended = async () => {
+    try {
+      const res = await parentApi.applyAllRecommended()
+      await refreshData()
+      alert(res.data.message)
+      router.push('/account/basket')
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to add recommended schools')
+    }
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Header Banner */}
+      <div className="rounded-3xl bg-linear-to-r from-blue-700 to-indigo-800 p-6 sm:p-8 text-white shadow-lg">
+        <span className="px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider">
+          Free Admissions Guidance
+        </span>
+        <h1 className="mt-3 text-2xl sm:text-3xl font-black text-white">
+          GurukulGateway Education Counselling
+        </h1>
+        <p className="mt-2 text-xs sm:text-sm text-blue-100 max-w-2xl leading-relaxed">
+          Get unbiased, expert advice tailored to your budget, board preference, and child's interests. Free at launch.
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="flex h-64 items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        </div>
+      ) : data?.hasRequest && data.request ? (
+        <div className="space-y-6">
+          {/* Active Session Status Card */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Your Counselling Status</h2>
+                <p className="text-xs text-slate-500">Student: {data.request.studentName} ({data.request.classApplying})</p>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 uppercase tracking-wider">
+                {data.request.status}
+              </span>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4 text-xs text-slate-700">
+              <div className="p-3 rounded-xl bg-slate-50">
+                <p className="text-slate-400 font-semibold mb-1">Assigned Advisor:</p>
+                <p className="font-bold text-slate-900 text-sm">{data.request.counsellorName}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Specialist in Residential & Boarding Schools</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50">
+                <p className="text-slate-400 font-semibold mb-1">Session Schedule:</p>
+                <p className="font-bold text-slate-900 text-sm">
+                  {data.request.sessionTime ? new Date(data.request.sessionTime).toLocaleString('en-IN') : 'Call in Progress / Within 24h'}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Free 1-on-1 Phone / Video Call</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Counsellor Recommended Shortlist */}
+          {data.request.recommendedSchools && data.request.recommendedSchools.length > 0 && (
+            <div className="rounded-2xl border border-blue-200 bg-white p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Recommended Shortlist by Counsellor</h3>
+                  <p className="text-xs text-slate-500">Schools curated based on your preferences</p>
+                </div>
+                <button
+                  onClick={handleApplyAllRecommended}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition"
+                >
+                  ⚡ Apply to All Recommended
+                </button>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {data.request.recommendedSchools.map((s) => (
+                  <div key={s.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+                    <p className="font-bold text-xs text-slate-900">{s.name}</p>
+                    <p className="text-[11px] text-slate-500">{s.city}, {s.state} · {s.board} · {s.schoolType}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Request Form */
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4">
+          <h2 className="text-base font-bold text-slate-900">Request Free 1-on-1 Guidance</h2>
+          <form onSubmit={handleRequest} className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Student Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Contact Phone *</label>
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Class Applying For *</label>
+                <input
+                  type="text"
+                  required
+                  value={classApplying}
+                  onChange={(e) => setClassApplying(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Annual Budget Preference</label>
+                <input
+                  type="text"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  placeholder="e.g. 3 to 6 Lakhs"
+                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Preferred Location / States</label>
+                <input
+                  type="text"
+                  value={preferredLocation}
+                  onChange={(e) => setPreferredLocation(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                disabled={requesting}
+                className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 disabled:opacity-50"
+              >
+                {requesting ? 'Connecting...' : 'Request Free Counselling Call →'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}
