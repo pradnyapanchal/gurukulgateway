@@ -110,6 +110,7 @@ export default function SchoolFacts({
     ["Affiliation no.", school.affiliationNo],
     ["Board", school.boards?.join(", ")],
     ["Medium", school.medium],
+    ["Gender", school.gender],
     ["Academic session", school.academicSession],
     ["School timing", school.schoolTiming],
     ["Boarding type", school.boardingType],

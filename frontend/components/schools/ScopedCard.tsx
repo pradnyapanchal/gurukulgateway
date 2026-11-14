@@ -18,7 +18,7 @@ export default function ScopedCard({ school }: Readonly<{ school: ListedSchool }
       <div className="flex flex-1 flex-col p-4">
         <h3 className="text-[1.02rem] font-bold leading-tight text-[#0e1f4d]"><Link href={profileHref(school)} className="hover:underline">{school.name}</Link></h3>
         <p className="mt-1 text-[0.8rem] text-slate-500">{school.city}, {school.state} · {school.type}</p>
-        <p className="mt-2 text-[0.8rem] text-slate-600">{boardLabel(school)} · {school.classes} · {school.gender}</p>
+        <p className="mt-2 text-[0.8rem] text-slate-600">{boardLabel(school)} · {school.classes}</p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div>
             <p className="text-[0.72rem] text-slate-500">{fee.label}</p>
