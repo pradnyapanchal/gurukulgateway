@@ -14,9 +14,29 @@ function Check() {
   )
 }
 
-function Sparkle({ className, style }: { className?: string; style?: React.CSSProperties }) {
+function Sparkle({
+  className,
+  style,
+  delay = '0s',
+  duration = '4.2s',
+}: {
+  className?: string
+  style?: React.CSSProperties
+  delay?: string
+  duration?: string
+}) {
   return (
-    <svg viewBox="0 0 24 24" className={`pointer-events-none absolute text-white/90 drop-shadow-[0_0_10px_rgba(255,255,255,0.95)] ${className ?? ''}`} style={style} fill="currentColor" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      className={`pointer-events-none absolute text-white/90 drop-shadow-[0_0_12px_rgba(255,255,255,0.95)] animate-sparkle-twinkle ${className ?? ''}`}
+      style={{
+        animationDelay: delay,
+        animationDuration: duration,
+        ...style,
+      }}
+      fill="currentColor"
+      aria-hidden
+    >
       <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z" />
     </svg>
   )
@@ -108,14 +128,14 @@ function SilkBackground() {
       <div className="absolute -bottom-16 left-0 h-80 w-80 rounded-full bg-[#fef3c7]/75 blur-3xl" />
       <div className="absolute bottom-[20%] left-[8%] h-44 w-44 rounded-full bg-[#fde68a]/45 blur-2xl" />
 
-      {/* 4-point Sparkles scattered across background */}
-      <Sparkle className="h-6 w-6 top-[8%] left-[28%]" />
-      <Sparkle className="h-4 w-4 top-[14%] left-[62%]" />
-      <Sparkle className="h-7 w-7 top-[72%] left-[45%]" />
-      <Sparkle className="h-5 w-5 top-[38%] right-[8%]" />
-      <Sparkle className="h-4 w-4 top-[84%] right-[22%]" />
-      <Sparkle className="h-3 w-3 top-[25%] left-[12%]" />
-      <Sparkle className="h-5 w-5 bottom-[12%] left-[5%]" />
+      {/* 4-point Sparkles scattered across background with subtle animated twinkle */}
+      <Sparkle className="h-6 w-6 top-[8%] left-[28%]" delay="0s" duration="3.8s" />
+      <Sparkle className="h-4 w-4 top-[14%] left-[62%]" delay="1.3s" duration="4.4s" />
+      <Sparkle className="h-7 w-7 top-[72%] left-[45%]" delay="2.5s" duration="5.1s" />
+      <Sparkle className="h-5 w-5 top-[38%] right-[8%]" delay="0.7s" duration="3.6s" />
+      <Sparkle className="h-4 w-4 top-[84%] right-[22%]" delay="1.9s" duration="4.8s" />
+      <Sparkle className="h-3 w-3 top-[25%] left-[12%]" delay="3.1s" duration="4.1s" />
+      <Sparkle className="h-5 w-5 bottom-[12%] left-[5%]" delay="1.6s" duration="4.5s" />
 
       {/* Bottom gradient fade for building harmony - subtle to keep line-art clearly visible */}
       <div className="absolute bottom-0 left-0 right-0 h-36 bg-linear-to-t from-[#cdd9f6]/25 to-transparent" />
@@ -142,6 +162,16 @@ export default function AuthShell({
 }>) {
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between">
+      <style>{`
+        @keyframes sparkleTwinkle {
+          0%, 100% { opacity: 0.22; transform: scale(0.7) rotate(0deg); }
+          50% { opacity: 0.95; transform: scale(1.18) rotate(14deg); }
+        }
+        .animate-sparkle-twinkle {
+          animation: sparkleTwinkle 4.2s ease-in-out infinite;
+        }
+      `}</style>
+
       <SilkBackground />
       <Building />
 
@@ -171,19 +201,28 @@ export default function AuthShell({
       <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 md:px-8">
         <div className="w-full grid items-center gap-4 md:gap-6 lg:gap-10 lg:grid-cols-2">
           {/* Left Hero Section: Centered when stacked on mobile/tablet, left-aligned on desktop */}
-          <section className="max-w-[540px] md:max-w-[580px] lg:max-w-[520px] text-center lg:text-left mx-auto lg:mx-0">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-2 py-0.5 sm:px-2.5 sm:py-0.5 text-[0.66rem] sm:text-xs font-semibold text-[#8a5a05] shadow-2xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
-              {badgeText}
+          <section className="relative max-w-[540px] md:max-w-[580px] lg:max-w-[520px] text-center lg:text-left mx-auto lg:mx-0">
+            {/* Eye-catching subtle sparkle in badge at the start */}
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a]/90 bg-gradient-to-r from-[#fef8ea] via-[#fdf1d2] to-[#fef8ea] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.66rem] sm:text-xs font-semibold text-[#8a5a05] shadow-xs relative">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+              </span>
+              <span>{badgeText}</span>
+              <span className="inline-block text-[#d97706] text-[0.7rem] animate-pulse">✦</span>
             </div>
 
-            <h1
-              className="mt-1 sm:mt-1.5 font-serif text-[1.25rem] sm:text-[1.55rem] md:text-[2rem] lg:text-[2.7rem] font-bold leading-[1.12]"
-              style={{ color: NAVY }}
-            >
-              <span>{lead}</span>
-              <span className="block text-[#1d4ed8]">{accent}</span>
-            </h1>
+            <div className="relative">
+              {/* Subtle animated sparkle accent near start */}
+              <Sparkle className="hidden sm:block -top-2.5 -left-4 h-4.5 w-4.5 text-amber-400/80 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" delay="0.4s" duration="3.4s" />
+              <h1
+                className="mt-1 sm:mt-1.5 font-serif text-[1.25rem] sm:text-[1.55rem] md:text-[2rem] lg:text-[2.7rem] font-bold leading-[1.12]"
+                style={{ color: NAVY }}
+              >
+                <span>{lead}</span>
+                <span className="block text-[#1d4ed8]">{accent}</span>
+              </h1>
+            </div>
 
             {/* Description: customizable or default */}
             <p className="mt-1 sm:mt-1.5 max-w-[460px] text-[0.74rem] sm:text-[0.8rem] md:text-[0.86rem] leading-snug text-slate-600 mx-auto lg:mx-0">
@@ -203,12 +242,26 @@ export default function AuthShell({
             </ul>
           </section>
 
-          {/* Right Form Card: Generous readable width on tablet and desktop */}
+          {/* Right Form Card: Enhanced sleek design with ambient depth & subtle top sheen */}
           <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[460px] lg:max-w-[470px]'}`}>
-            <div className={`rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/90 bg-white/95 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] md:shadow-[0_24px_55px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md transition-all ${
-              wide ? 'p-2.5 sm:p-3.5 md:p-4 lg:p-4' : 'p-4 sm:p-6 md:p-8 lg:p-9'
-            }`}>
-              {children}
+            <div className="relative group">
+              {/* Subtle ambient card glow behind */}
+              <div className="pointer-events-none absolute -inset-1 rounded-[26px] bg-gradient-to-br from-blue-400/12 via-indigo-300/8 to-amber-200/12 blur-xl opacity-75" />
+
+              {/* Enhanced Form Card Body */}
+              <div className={`relative rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/95 bg-white/96 shadow-[0_20px_50px_-14px_rgba(14,31,77,0.14),0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(37,99,235,0.03)] backdrop-blur-xl transition-all ${
+                wide ? 'p-2.5 sm:p-3.5 md:p-4 lg:p-4' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+              }`}>
+                {/* Sleek top edge ambient sheen */}
+                <div className="pointer-events-none absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-blue-500/35 to-transparent rounded-t-full" />
+
+                {/* Subtle eye-catching corner sparkle at the card start */}
+                <span className="pointer-events-none absolute top-2.5 right-3 text-[#2563eb]/45 text-[0.7rem] animate-pulse select-none" aria-hidden>
+                  ✦
+                </span>
+
+                {children}
+              </div>
             </div>
           </section>
         </div>
