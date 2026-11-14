@@ -57,17 +57,9 @@ export default function SchoolRegister() {
         'Priority search ranking and verified school trust badge',
       ]}
     >
-      <div className="mb-2 sm:mb-2.5 text-center">
-        <h2 className="font-serif text-[1.3rem] sm:text-[1.5rem] md:text-[1.65rem] font-bold text-[#0e1f4d]">
-          Register your school
-        </h2>
-        <p className="mt-0.5 text-[0.72rem] sm:text-xs text-slate-500">
-          Create your verified administrator account. Already registered?{' '}
-          <Link href="/owner/login" className="font-semibold text-[#2563eb] hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
+      <h2 className="mb-1.5 sm:mb-2 font-serif text-[1.18rem] sm:text-[1.3rem] font-bold tracking-tight text-[#0e1f4d] text-center">
+        Register your school
+      </h2>
 
       <OwnerSignupForm
         onDone={() => {

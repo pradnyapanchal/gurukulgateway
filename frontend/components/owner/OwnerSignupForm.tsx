@@ -13,8 +13,8 @@ type Errors = Record<string, string[]>
 
 function UserIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
         <circle cx="12" cy="7" r="4" />
       </svg>
@@ -24,8 +24,8 @@ function UserIcon() {
 
 function BuildingIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
       </svg>
     </span>
@@ -34,8 +34,8 @@ function BuildingIcon() {
 
 function MailIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
       </svg>
     </span>
@@ -44,8 +44,8 @@ function MailIcon() {
 
 function LockIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
         <path strokeLinecap="round" strokeLinejoin="round" d="M7 11V7a5 5 0 0110 0v4" />
       </svg>
@@ -55,8 +55,8 @@ function LockIcon() {
 
 function PinIcon() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
         <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
         <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
@@ -64,11 +64,11 @@ function PinIcon() {
   )
 }
 
-function ShieldCheckIcon() {
+function ChevronDown() {
   return (
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden>
-      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
       </svg>
     </span>
   )
@@ -83,44 +83,45 @@ const DESIGNATIONS = [
   'Other',
 ] as const
 
-const FREE_EMAIL_DOMAINS = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'rediffmail.com', 'icloud.com']
+const SCHOOL_TYPES = [
+  'Boarding School',
+  'Day School',
+  'Day-cum-Boarding',
+  'Play School',
+  'Other',
+] as const
 
-function Field({ label, name, errors, children, hint, required = true }: Readonly<{ label: string; name: string; errors: Errors; children: ReactNode; hint?: string; required?: boolean }>) {
+const FREE_EMAIL_DOMAINS = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'rediffmail.com', 'icloud.com']
+const PHONE = /^[6-9]\d{9}$/
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+function Field({
+  label,
+  name,
+  errors,
+  children,
+  required = true,
+}: Readonly<{
+  label: string
+  name: string
+  errors: Errors
+  children: ReactNode
+  required?: boolean
+}>) {
   return (
     <div>
-      <label className={fieldLabel}>{label} {required && <span className="text-rose-600" aria-hidden="true">*</span>}{children}</label>
-      {hint && !errors[name]?.[0] && <p className="mt-0.5 text-[0.66rem] sm:text-[0.7rem] text-slate-400 leading-tight">{hint}</p>}
-      {errors[name]?.[0] && <p className="mt-0.5 text-[0.66rem] sm:text-[0.7rem] text-rose-700 font-medium leading-tight" role="alert">{errors[name][0]}</p>}
+      <label className={fieldLabel}>
+        {label} {required && <span className="text-rose-600" aria-hidden="true">*</span>}
+      </label>
+      <div className="relative">{children}</div>
+      {errors[name]?.[0] && (
+        <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium leading-tight" role="alert">
+          {errors[name][0]}
+        </p>
+      )}
     </div>
   )
 }
-
-function Section({ n, title, subtitle, children }: Readonly<{ n: string; title: string; subtitle?: string; children: ReactNode }>) {
-  return (
-    <fieldset className="space-y-2 sm:space-y-2.5 border-0 p-0">
-      <legend className="mb-1.5 flex items-center gap-2 text-xs sm:text-sm font-bold text-[#0e1f4d]">
-        <span className="grid size-5 place-items-center rounded-md bg-[#2563eb] text-[0.65rem] font-bold text-white shadow-2xs" aria-hidden="true">{n}</span>
-        <span>{title}</span>
-        {subtitle && <span className="hidden sm:inline text-[0.72rem] font-normal text-slate-400">({subtitle})</span>}
-      </legend>
-      {children}
-    </fieldset>
-  )
-}
-
-function strength(p: string): number {
-  let n = 0
-  if (p.length >= 8) n++
-  if (/[A-Za-z]/.test(p) && /\d/.test(p)) n++
-  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) n++
-  if (p.length >= 12 || /[^A-Za-z0-9]/.test(p)) n++
-  return n
-}
-
-const BARS = ['bg-slate-200', 'bg-rose-500', 'bg-amber-500', 'bg-lime-500', 'bg-emerald-600'] as const
-const LABELS = ['', 'Weak', 'Fair', 'Good', 'Strong'] as const
-const PHONE = /^[6-9]\d{9}$/
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => void }>) {
   const [f, setF] = useState({
@@ -130,15 +131,19 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
     institutionName: '',
     affiliationRef: '',
     schoolName: '',
-    schoolType: 'Day School',
+    schoolType: 'Boarding School',
     schoolTypeOther: '',
     state: '',
     city: '',
     email: '',
     phone: '',
     password: '',
+    confirmPassword: '',
   })
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }))
+
+  // Collapsible optional trust/affiliation details
+  const [showOptionalFields, setShowOptionalFields] = useState(false)
 
   // School suggestions / claim search
   const [schoolSuggestions, setSchoolSuggestions] = useState<Array<{ id: number; name: string; city: string; state: string }>>([])
@@ -165,7 +170,6 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
   const [busy, setBusy] = useState(false)
 
   const cities = citySuggestions(f.state)
-  const score = strength(f.password)
   const bad = (k: string) => Boolean(errors[k]?.[0])
 
   // Detect free email domain
@@ -188,7 +192,9 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
     }
     const t = setTimeout(async () => {
       try {
-        const res = await api<{ data: Array<{ id: number; name: string; city: string; state: string }> }>(`/search/suggest?q=${encodeURIComponent(q)}`)
+        const res = await api<{ data: Array<{ id: number; name: string; city: string; state: string }> }>(
+          `/search/suggest?q=${encodeURIComponent(q)}`
+        )
         if (res?.data) setSchoolSuggestions(res.data.slice(0, 5))
       } catch {
         // ignore suggestion errors
@@ -206,7 +212,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       return
     }
     if (!captchaText.trim() || captchaText.length < 3) {
-      setOtpMsg({ ok: false, text: 'Please solve the CAPTCHA first before requesting an OTP code.' })
+      setOtpMsg({ ok: false, text: 'Please enter the security verification code.' })
       return
     }
 
@@ -222,8 +228,8 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       setOtpMsg({
         ok: true,
         text: res.data?.delivery === 'console'
-          ? `${res.message} (Development mode: code printed to backend console).`
-          : 'Verification code sent! Please check your email inbox and spam folder.',
+          ? `${res.message} (Dev mode: check server console).`
+          : 'Verification code sent to your inbox!',
       })
     } catch (err) {
       const msg = err instanceof ApiFail ? (err.details?.['email']?.[0] ?? err.message) : 'Failed to send OTP.'
@@ -238,7 +244,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
   // Verify OTP
   async function handleVerifyOtp() {
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setOtpMsg({ ok: false, text: 'Please enter the 6-digit verification code.' })
+      setOtpMsg({ ok: false, text: 'Enter the 6-digit code sent to your email.' })
       return
     }
     try {
@@ -259,15 +265,16 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
     const e: Errors = {}
     const add = (k: string, m: string) => { e[k] = [m] }
     if (!f.fullName.trim() || f.fullName.trim().length < 3) add('fullName', 'Enter your full name')
-    if (f.designation === 'Other' && !f.designationOther.trim()) add('designationOther', 'Please specify your designation')
-    if (!f.institutionName.trim() && !f.schoolName.trim()) add('schoolName', 'Enter your institution or school name')
-    if (!PHONE.test(normalizeIndianPhone(f.phone))) add('ownerPhone', 'Enter a valid 10-digit Indian mobile starting with 6-9')
+    if (f.designation === 'Other' && !f.designationOther.trim()) add('designationOther', 'Specify your designation')
+    if (!f.institutionName.trim() && !f.schoolName.trim()) add('schoolName', 'Enter your school name')
+    if (!PHONE.test(normalizeIndianPhone(f.phone))) add('ownerPhone', 'Enter a valid 10-digit mobile number')
     if (!f.state) add('state', 'Select your state')
     if (f.city.trim().length < 2) add('city', 'Enter your city')
-    if (!otpVerified || !emailProof) add('ownerEmail', 'Verify your official email address using the OTP code')
+    if (!otpVerified || !emailProof) add('ownerEmail', 'Verify your official email using OTP')
     if (f.password.length < 8) add('password', 'Password must be at least 8 characters')
     else if (!/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) add('password', 'Include at least one letter and one number')
-    if (!consent) add('consent', 'Please confirm that you are authorized to list this school')
+    if (f.confirmPassword && f.password !== f.confirmPassword) add('confirmPassword', 'Passwords do not match')
+    if (!consent) add('consent', 'Please confirm authorization to list this school')
     return e
   }
 
@@ -276,7 +283,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
     const local = validate()
     setErrors(local)
     setFormError(null)
-    if (Object.keys(local).length > 0) return setFormError('Please fix the highlighted fields before submitting.')
+    if (Object.keys(local).length > 0) return setFormError('Please complete all required fields.')
 
     setBusy(true)
     try {
@@ -284,7 +291,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         fullName: f.fullName.trim(),
         designation: f.designation === 'Other' ? f.designationOther.trim() : f.designation,
         designationOther: f.designationOther.trim(),
-        institutionName: f.institutionName.trim(),
+        institutionName: (f.institutionName || f.schoolName).trim(),
         affiliationRef: f.affiliationRef.trim(),
         schoolName: (f.schoolName || f.institutionName).trim(),
         schoolType: f.schoolType === 'Other' ? f.schoolTypeOther.trim() : f.schoolType,
@@ -319,420 +326,399 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
   }
 
   return (
-    <form onSubmit={(e) => { void submit(e) }} className="space-y-3 sm:space-y-3.5" noValidate>
-      {/* 1. Owner Identity */}
-      <Section n="01" title="Owner & Authority" subtitle="Representative Details">
-        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
-          <Field label="Owner full name" name="fullName" errors={errors} hint="Legal name as authorized representative">
-            <div className="relative">
-              <UserIcon />
-              <input
-                value={f.fullName}
-                onChange={(e) => set('fullName')(e.target.value)}
-                className={fieldInputWithIcon}
-                autoComplete="name"
-                maxLength={120}
-                placeholder="e.g. Dr. Rajesh Sharma"
-                aria-invalid={bad('fullName')}
-              />
-            </div>
-          </Field>
+    <form onSubmit={(e) => { void submit(e) }} className="space-y-2 sm:space-y-2.5" noValidate>
+      {/* Row 1: Owner Name & Designation */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <Field label="Owner full name" name="fullName" errors={errors}>
+          <UserIcon />
+          <input
+            value={f.fullName}
+            onChange={(e) => set('fullName')(e.target.value)}
+            className={fieldInputWithIcon}
+            autoComplete="name"
+            maxLength={120}
+            placeholder="Dr. Rajesh Sharma"
+            aria-invalid={bad('fullName')}
+          />
+        </Field>
 
-          <Field label="Designation / Role" name="designation" errors={errors}>
-            <div className="relative">
-              <select
-                value={f.designation}
-                onChange={(e) => set('designation')(e.target.value)}
-                className={`${fieldInput} appearance-none cursor-pointer pr-8`}
-              >
-                {DESIGNATIONS.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </span>
-            </div>
-          </Field>
-        </div>
+        <Field label="Designation / Role" name="designation" errors={errors}>
+          <select
+            value={f.designation}
+            onChange={(e) => set('designation')(e.target.value)}
+            className={`${fieldInput} pr-7 appearance-none cursor-pointer truncate`}
+          >
+            {DESIGNATIONS.map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+          <ChevronDown />
+        </Field>
+      </div>
 
-        {f.designation === 'Other' && (
-          <Field label="Specify designation" name="designationOther" errors={errors}>
+      {f.designation === 'Other' && (
+        <Field label="Specify designation" name="designationOther" errors={errors}>
+          <input
+            value={f.designationOther}
+            onChange={(e) => set('designationOther')(e.target.value)}
+            className={fieldInput}
+            maxLength={100}
+            placeholder="e.g. Managing Trustee / Founder"
+            aria-invalid={bad('designationOther')}
+          />
+        </Field>
+      )}
+
+      {/* Row 2: School Name & School Type */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <div className="relative">
+          <Field label="School name" name="schoolName" errors={errors}>
+            <BuildingIcon />
             <input
-              value={f.designationOther}
-              onChange={(e) => set('designationOther')(e.target.value)}
-              className={fieldInput}
-              maxLength={100}
-              placeholder="e.g. President / Founder"
-              aria-invalid={bad('designationOther')}
+              value={f.schoolName}
+              onChange={(e) => {
+                set('schoolName')(e.target.value)
+                if (selectedClaim) setSelectedClaim(null)
+              }}
+              className={fieldInputWithIcon}
+              maxLength={200}
+              placeholder="e.g. Oakridge International"
+              aria-invalid={bad('schoolName')}
             />
           </Field>
-        )}
 
-        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
-          <Field label="Institution / Trust Name (Optional)" name="institutionName" errors={errors} required={false} hint="Managing society, foundation or trust name">
-            <div className="relative">
-              <BuildingIcon />
+          {selectedClaim && (
+            <div className="mt-0.5 flex items-center justify-between rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[0.66rem] text-teal-800">
+              <span className="truncate">Claiming: <strong>{selectedClaim.name}</strong></span>
+              <button
+                type="button"
+                onClick={() => { setSelectedClaim(null); set('schoolName')('') }}
+                className="ml-1 shrink-0 font-semibold text-teal-900 underline"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
+          {schoolSuggestions.length > 0 && !selectedClaim && (
+            <ul className="absolute z-30 mt-1 max-h-36 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+              <li className="px-2.5 py-0.5 text-[0.66rem] font-bold uppercase tracking-wider text-slate-400">Claim profile:</li>
+              {schoolSuggestions.map((s) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedClaim({ id: s.id, name: s.name })
+                      set('schoolName')(s.name)
+                      set('city')(s.city)
+                      set('state')(s.state)
+                      setSchoolSuggestions([])
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-[#2563eb]"
+                  >
+                    <span className="font-semibold truncate">{s.name}</span>
+                    <span className="shrink-0 text-[0.66rem] text-slate-500 ml-1">{s.city}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div>
+          <Field label="School type" name="schoolType" errors={errors}>
+            <select
+              value={f.schoolType}
+              onChange={(e) => set('schoolType')(e.target.value)}
+              className={`${fieldInput} pr-7 appearance-none cursor-pointer truncate`}
+            >
+              {SCHOOL_TYPES.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+            <ChevronDown />
+          </Field>
+          {f.schoolType === 'Other' && (
+            <div className="mt-1">
+              <input
+                value={f.schoolTypeOther}
+                onChange={(e) => set('schoolTypeOther')(e.target.value)}
+                className={fieldInput}
+                maxLength={80}
+                placeholder="Specify type"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Row 3: State & City */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <Field label="State" name="state" errors={errors}>
+          <select
+            value={f.state}
+            onChange={(e) => set('state')(e.target.value)}
+            className={`${fieldInput} pr-7 appearance-none cursor-pointer truncate`}
+            aria-invalid={bad('state')}
+          >
+            <option value="">Select state</option>
+            {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <ChevronDown />
+        </Field>
+
+        <Field label="City" name="city" errors={errors}>
+          <PinIcon />
+          <input
+            value={f.city}
+            onChange={(e) => set('city')(e.target.value)}
+            list="owner-city-list"
+            className={fieldInputWithIcon}
+            maxLength={80}
+            placeholder="e.g. Dehradun, Pune"
+            aria-invalid={bad('city')}
+          />
+          <datalist id="owner-city-list">
+            {cities.map((c) => <option key={c} value={c} />)}
+          </datalist>
+        </Field>
+      </div>
+
+      {/* Row 4: Mobile & Official Email */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <Field label="Mobile number" name="ownerPhone" errors={errors}>
+          <div className="flex">
+            <span className="grid h-8 sm:h-8.5 place-items-center rounded-l-lg sm:rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-2 text-xs font-semibold text-slate-600">
+              +91
+            </span>
+            <input
+              value={f.phone}
+              onChange={(e) => set('phone')(e.target.value)}
+              type="tel"
+              inputMode="numeric"
+              maxLength={15}
+              placeholder="98765 43210"
+              className={`${fieldInput} rounded-l-none`}
+              aria-invalid={bad('ownerPhone')}
+            />
+          </div>
+        </Field>
+
+        <Field label="Official email" name="ownerEmail" errors={errors}>
+          <MailIcon />
+          <input
+            value={f.email}
+            onChange={(e) => {
+              set('email')(e.target.value)
+              if (otpVerified) {
+                setOtpVerified(false)
+                setEmailProof('')
+                setOtpSent(false)
+              }
+            }}
+            type="email"
+            inputMode="email"
+            placeholder="principal@school.edu.in"
+            className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-20' : ''}`}
+            readOnly={otpVerified}
+            aria-invalid={bad('ownerEmail')}
+          />
+          {otpVerified && (
+            <span className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[0.66rem] font-bold text-emerald-800">
+              <span>✓</span> Verified
+            </span>
+          )}
+        </Field>
+      </div>
+
+      {isFreeDomain && !otpVerified && (
+        <p className="text-[0.66rem] text-amber-700 bg-amber-50 rounded-md px-2 py-0.5 border border-amber-200">
+          ⚠️ Official institutional domain ensures faster approval.
+        </p>
+      )}
+
+      {/* Row 5: Security Verification (Captcha full width + OTP verify inline) */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
+        {/* Left: CAPTCHA (Image full width edge-to-edge + Code input) */}
+        <div>
+          <Captcha
+            nonce={captchaNonce}
+            onId={setCaptchaId}
+            text={captchaText}
+            onText={setCaptchaText}
+            error={errors['captchaText']?.[0]}
+          />
+        </div>
+
+        {/* Right: Email OTP Trigger & Verification */}
+        <div>
+          <label className={fieldLabel}>
+            Email verification <span className="text-rose-600" aria-hidden="true">*</span>
+          </label>
+          {!otpVerified ? (
+            otpSent ? (
+              <div className="flex items-center gap-1.5">
+                <input
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6-digit code"
+                  className={`${fieldInput} text-center tracking-[0.2em] font-mono text-xs sm:text-sm font-bold`}
+                />
+                <button
+                  type="button"
+                  disabled={otpCode.length !== 6}
+                  onClick={() => { void handleVerifyOtp() }}
+                  className={`${smallBtn} shrink-0`}
+                >
+                  Verify
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={otpSending || !captchaText.trim() || !f.email.trim()}
+                onClick={() => { void handleSendOtp() }}
+                className="inline-flex h-8 sm:h-8.5 w-full items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
+              >
+                {otpSending ? 'Sending code…' : 'Send verification code'}
+              </button>
+            )
+          ) : (
+            <div className="h-8 sm:h-8.5 flex items-center justify-center gap-1 rounded-lg sm:rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800">
+              <span>✓ Official email verified</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {otpMsg && (
+        <p className={`text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+          {otpMsg.text}
+          {otpSent && !otpVerified && otpWait > 0 && (
+            <span className="text-slate-400 ml-1">({otpWait}s to resend)</span>
+          )}
+        </p>
+      )}
+
+      {/* Row 6: Password & Confirm Password */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <Field label="Create password" name="password" errors={errors}>
+          <LockIcon />
+          <input
+            value={f.password}
+            onChange={(e) => set('password')(e.target.value)}
+            type={showPw ? 'text' : 'password'}
+            className={`${fieldInputWithIcon} pr-12`}
+            autoComplete="new-password"
+            maxLength={128}
+            placeholder="At least 8 chars"
+            aria-invalid={bad('password')}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPw((v) => !v)}
+            className="absolute inset-y-0 right-0 px-2 text-[0.68rem] font-semibold text-[#2563eb] hover:text-[#1d4ed8] cursor-pointer"
+          >
+            {showPw ? 'Hide' : 'Show'}
+          </button>
+        </Field>
+
+        <Field label="Confirm password" name="confirmPassword" errors={errors}>
+          <LockIcon />
+          <input
+            value={f.confirmPassword}
+            onChange={(e) => set('confirmPassword')(e.target.value)}
+            type={showPw ? 'text' : 'password'}
+            className={fieldInputWithIcon}
+            autoComplete="new-password"
+            maxLength={128}
+            placeholder="Re-enter password"
+            aria-invalid={bad('confirmPassword')}
+          />
+        </Field>
+      </div>
+
+      {/* Optional Affiliation/Trust reference disclosure */}
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowOptionalFields((v) => !v)}
+          className="text-[0.68rem] font-medium text-[#2563eb] hover:underline inline-flex items-center gap-1 cursor-pointer"
+        >
+          <span>{showOptionalFields ? '− Hide' : '+ Add'} trust / affiliation reference (optional)</span>
+        </button>
+
+        {showOptionalFields && (
+          <div className="mt-1.5 grid grid-cols-2 gap-2 sm:gap-2.5 pt-1.5 border-t border-slate-100">
+            <Field label="Trust / Society Name" name="institutionName" errors={errors} required={false}>
               <input
                 value={f.institutionName}
                 onChange={(e) => set('institutionName')(e.target.value)}
-                className={fieldInputWithIcon}
+                className={fieldInput}
                 maxLength={200}
-                placeholder="e.g. Delhi Public Educational Society"
+                placeholder="e.g. DPS Educational Trust"
               />
-            </div>
-          </Field>
+            </Field>
 
-          <Field label="Affiliation / Verification Ref (Optional)" name="affiliationRef" errors={errors} required={false} hint="CBSE/CISCE affiliation, UDISE or reg no.">
-            <div className="relative">
-              <ShieldCheckIcon />
+            <Field label="CBSE / Board Ref No." name="affiliationRef" errors={errors} required={false}>
               <input
                 value={f.affiliationRef}
                 onChange={(e) => set('affiliationRef')(e.target.value)}
-                className={fieldInputWithIcon}
+                className={fieldInput}
                 maxLength={100}
                 placeholder="e.g. CBSE/AFF/2130001"
               />
-            </div>
-          </Field>
-        </div>
-      </Section>
-
-      {/* 2. School Identification & Claim */}
-      <Section n="02" title="School Details" subtitle="Campus Information">
-        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
-          <div className="relative">
-            <Field label="School Name" name="schoolName" errors={errors} hint="Search to claim an existing school, or type a new name">
-              <div className="relative">
-                <BuildingIcon />
-                <input
-                  value={f.schoolName}
-                  onChange={(e) => {
-                    set('schoolName')(e.target.value)
-                    if (selectedClaim) setSelectedClaim(null)
-                  }}
-                  className={fieldInputWithIcon}
-                  maxLength={200}
-                  placeholder="e.g. Oakridge International School"
-                  aria-invalid={bad('schoolName')}
-                />
-              </div>
             </Field>
-
-            {selectedClaim && (
-              <div className="mt-1 flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs text-teal-800">
-                <span>Claiming: <strong>{selectedClaim.name}</strong></span>
-                <button
-                  type="button"
-                  onClick={() => { setSelectedClaim(null); set('schoolName')('') }}
-                  className="font-semibold text-teal-900 underline"
-                >
-                  Clear
-                </button>
-              </div>
-            )}
-
-            {schoolSuggestions.length > 0 && !selectedClaim && (
-              <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                <li className="px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-slate-400">Claim an existing profile:</li>
-                {schoolSuggestions.map((s) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedClaim({ id: s.id, name: s.name })
-                        set('schoolName')(s.name)
-                        set('city')(s.city)
-                        set('state')(s.state)
-                        setSchoolSuggestions([])
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-brand"
-                    >
-                      <span className="font-semibold">{s.name}</span>
-                      <span className="text-[0.68rem] text-slate-500">{s.city}, {s.state}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div>
-            <Field label="School Type" name="schoolType" errors={errors}>
-              <div className="relative">
-                <select
-                  value={f.schoolType}
-                  onChange={(e) => set('schoolType')(e.target.value)}
-                  className={`${fieldInput} appearance-none cursor-pointer pr-8`}
-                >
-                  <option>Day School</option>
-                  <option>Boarding School</option>
-                  <option>Play School</option>
-                  <option>Other</option>
-                </select>
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </span>
-              </div>
-            </Field>
-
-            {f.schoolType === 'Other' && (
-              <div className="mt-1.5">
-                <Field label="Specify School Type" name="schoolTypeOther" errors={errors}>
-                  <input
-                    value={f.schoolTypeOther}
-                    onChange={(e) => set('schoolTypeOther')(e.target.value)}
-                    className={fieldInput}
-                    maxLength={80}
-                    placeholder="e.g. Day-cum-Boarding"
-                  />
-                </Field>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
-          <Field label="State" name="state" errors={errors}>
-            <div className="relative">
-              <select
-                value={f.state}
-                onChange={(e) => set('state')(e.target.value)}
-                className={`${fieldInput} appearance-none cursor-pointer pr-8`}
-                aria-invalid={bad('state')}
-              >
-                <option value="">Select state</option>
-                {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </span>
-            </div>
-          </Field>
-
-          <Field label="City" name="city" errors={errors}>
-            <div className="relative">
-              <PinIcon />
-              <input
-                value={f.city}
-                onChange={(e) => set('city')(e.target.value)}
-                list="owner-city-list"
-                className={fieldInputWithIcon}
-                maxLength={80}
-                placeholder="Type or pick your city"
-                aria-invalid={bad('city')}
-              />
-              <datalist id="owner-city-list">
-                {cities.map((c) => <option key={c} value={c} />)}
-              </datalist>
-            </div>
-          </Field>
-        </div>
-      </Section>
-
-      {/* 3. Contact & Security Verification (CAPTCHA + Email OTP) */}
-      <Section n="03" title="Security & Verification" subtitle="Direct Admin Verification">
-        <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2">
-          <Field label="10-digit Mobile Number" name="ownerPhone" errors={errors} hint="Starts with 6, 7, 8, or 9">
-            <div className="flex">
-              <span className="grid h-9 sm:h-9.5 md:h-10 place-items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-600">+91</span>
-              <input
-                value={f.phone}
-                onChange={(e) => set('phone')(e.target.value)}
-                type="tel"
-                inputMode="numeric"
-                maxLength={15}
-                placeholder="98765 43210"
-                className={`${fieldInput} rounded-l-none`}
-                aria-invalid={bad('ownerPhone')}
-              />
-            </div>
-          </Field>
-
-          <Field label="Official School Email" name="ownerEmail" errors={errors} hint="Prefer official school domain for instant approval">
-            <div className="relative">
-              <MailIcon />
-              <input
-                value={f.email}
-                onChange={(e) => {
-                  set('email')(e.target.value)
-                  if (otpVerified) {
-                    setOtpVerified(false)
-                    setEmailProof('')
-                    setOtpSent(false)
-                  }
-                }}
-                type="email"
-                inputMode="email"
-                placeholder="principal@yourschool.edu.in"
-                className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-22' : ''}`}
-                readOnly={otpVerified}
-                aria-invalid={bad('ownerEmail')}
-              />
-              {otpVerified && (
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[0.7rem] font-bold text-emerald-800">
-                  <span>✓</span> Verified
-                </span>
-              )}
-            </div>
-          </Field>
-        </div>
-
-        {isFreeDomain && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs leading-snug text-amber-800 flex items-start gap-2">
-            <span className="shrink-0 text-sm">⚠️</span>
-            <span><strong>Free email domain ({emailDomain}):</strong> Institutional domain ensures faster approval.</span>
           </div>
         )}
+      </div>
 
-        {/* Security verification box: CAPTCHA + OTP */}
-        <div className="rounded-2xl border border-blue-100 bg-[#f8faff] p-3 sm:p-4 space-y-2.5 shadow-2xs">
-          {!otpVerified ? (
-            <>
-              <Captcha
-                nonce={captchaNonce}
-                onId={setCaptchaId}
-                text={captchaText}
-                onText={setCaptchaText}
-                error={errors['captchaText']?.[0]}
-              />
-              <div className="pt-1">
-                <button
-                  type="button"
-                  disabled={otpSending || (otpSent && otpWait > 0) || !captchaText.trim()}
-                  onClick={() => { void handleSendOtp() }}
-                  className={smallBtn}
-                >
-                  {otpSending ? 'Sending code…' : otpSent ? (otpWait > 0 ? `Resend code in ${otpWait}s` : 'Resend code') : 'Send Email OTP Code'}
-                </button>
-              </div>
-
-              {/* Step 2: OTP Code */}
-              {otpSent && (
-                <div className="pt-2 border-t border-blue-100 mt-2">
-                  <p className="text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                    <span className="inline-block h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                    Enter the 6-digit verification code from your inbox:
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder="6-digit code"
-                      className={`${fieldInput} max-w-40 text-center tracking-[0.35em] font-mono text-base font-bold`}
-                    />
-                    <button
-                      type="button"
-                      disabled={otpCode.length !== 6}
-                      onClick={() => { void handleVerifyOtp() }}
-                      className={smallBtn}
-                    >
-                      Verify OTP
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 p-2.5 text-xs font-medium text-emerald-800">
-              <span className="grid size-5 place-items-center rounded-full bg-emerald-600 text-white text-[0.7rem] font-bold">✓</span>
-              <span>Official email verified successfully! Your verification token is attached.</span>
-            </div>
-          )}
-
-          {otpMsg && (
-            <p className={`text-xs ${otpMsg.ok ? 'text-emerald-700 font-semibold' : 'text-rose-700'}`}>
-              {otpMsg.text}
-            </p>
-          )}
-        </div>
-
-        {/* Password */}
-        <div>
-          <Field label="Create Password" name="password" errors={errors}>
-            <div className="relative">
-              <LockIcon />
-              <input
-                value={f.password}
-                onChange={(e) => set('password')(e.target.value)}
-                type={showPw ? 'text' : 'password'}
-                className={`${fieldInputWithIcon} pr-14`}
-                autoComplete="new-password"
-                maxLength={128}
-                placeholder="At least 8 characters with letter and number"
-                aria-invalid={bad('password')}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                className="absolute inset-y-0 right-0 px-2.5 text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8]"
-              >
-                {showPw ? 'Hide' : 'Show'}
-              </button>
-            </div>
-          </Field>
-          <div className="mt-1 flex items-center gap-2" aria-live="polite">
-            <div className="flex flex-1 gap-1">
-              {[1, 2, 3, 4].map((i) => (
-                <span
-                  key={i}
-                  className={`h-1 flex-1 rounded-full transition-colors ${i <= score ? (BARS[score] ?? BARS[0]) : 'bg-slate-200'}`}
-                />
-              ))}
-            </div>
-            <span className="w-12 text-[0.7rem] font-medium text-slate-500">{f.password ? LABELS[score] : ''}</span>
-          </div>
-        </div>
-      </Section>
-
-      {/* 4. Terms & Submit */}
-      <Section n="04" title="Declaration & Submit" subtitle="Final Step">
-        <div>
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2 sm:p-2.5 text-[0.72rem] sm:text-xs leading-relaxed text-slate-700 transition hover:bg-slate-100/70">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-[#2563eb] cursor-pointer"
-            />
-            <span>
-              I confirm that I am authorized to represent and register this institution. I agree to the{' '}
-              <Link href="/terms" target="_blank" className="font-semibold text-[#2563eb] underline underline-offset-2">
-                Terms &amp; Conditions
-              </Link>{' '}
-              and Privacy Policy.
-            </span>
-          </label>
-          {errors['consent']?.[0] && <p className="mt-1 text-[0.7rem] text-rose-700" role="alert">{errors['consent'][0]}</p>}
-        </div>
-      </Section>
+      {/* Row 7: Consent Checkbox */}
+      <div>
+        <label className="flex cursor-pointer items-start gap-2 text-[0.68rem] sm:text-[0.72rem] leading-snug text-slate-600">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-0.5 size-3.5 sm:size-4 shrink-0 rounded accent-[#2563eb] cursor-pointer"
+          />
+          <span>
+            I confirm I am authorized to register this institution and agree to the{' '}
+            <Link href="/terms" target="_blank" className="font-semibold text-[#2563eb] underline">
+              terms
+            </Link>{' '}
+            and privacy policy.
+          </span>
+        </label>
+        {errors['consent']?.[0] && (
+          <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium" role="alert">{errors['consent'][0]}</p>
+        )}
+      </div>
 
       {formError && (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700" role="alert">
+        <p className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-xs text-rose-700" role="alert">
           {formError}
         </p>
       )}
 
+      {/* Row 8: Submit Button */}
       <button
         type="submit"
         disabled={busy}
         aria-busy={busy}
-        className="btn-shine inline-flex h-9 sm:h-9.5 md:h-10 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+        className="btn-shine inline-flex h-8.5 sm:h-9 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-[0.85rem] font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
       >
         {busy && <Spinner />}
         <span>{busy ? 'Submitting registration…' : 'Submit School for Admin Approval →'}</span>
       </button>
 
-      <p className="text-center text-[0.68rem] text-slate-400">
-        All school owner submissions are reviewed by our Super Admin team within 1–2 business days before going live.
+      <p className="text-center text-[0.72rem] sm:text-xs text-slate-500 pt-0.5">
+        Already registered?{' '}
+        <Link href="/owner/login" className="font-semibold text-[#2563eb] hover:underline">
+          Sign in
+        </Link>
       </p>
     </form>
   )
