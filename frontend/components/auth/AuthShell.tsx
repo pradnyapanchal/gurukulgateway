@@ -33,7 +33,7 @@ function Win({ x, y, w = 24, h = 32 }: Readonly<{ x: number; y: number; w?: numb
 }
 
 /** Architectural school building pinned to the bottom of the page - crisp and clearly visible */
-function Building() {
+export function Building() {
   const row = (xs: number[], y: number) => xs.map((x) => <Win key={`${x}-${y}`} x={x} y={y} />)
   return (
     <svg
@@ -202,8 +202,10 @@ export default function AuthShell({
           </section>
 
           {/* Right Form Card */}
-          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[500px]' : 'max-w-[390px]'}`}>
-            <div className="rounded-xl sm:rounded-2xl border border-white/90 bg-white/95 p-3 sm:p-4 lg:p-4.5 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] backdrop-blur-md transition-all">
+          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[500px]' : 'max-w-[390px] md:max-w-[450px] lg:max-w-[470px]'}`}>
+            <div className={`rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/90 bg-white/95 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] md:shadow-[0_24px_55px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md transition-all ${
+              wide ? 'p-3 sm:p-4 lg:p-4.5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+            }`}>
               {children}
             </div>
           </section>

@@ -7,34 +7,47 @@ import { api, ApiFail } from '@/lib/admin-api'
 export const authInput =
   'block h-8 sm:h-8.5 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white px-2.5 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
 
+export const authInputComfortable =
+  'block h-9 sm:h-10 md:h-11 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white px-3 md:px-3.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+
 export const authInputWithIcon =
   'block h-8 sm:h-8.5 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-7.5 sm:pl-8 pr-2.5 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+
+export const authInputComfortableWithIcon =
+  'block h-9 sm:h-10 md:h-11 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-8.5 sm:pl-9.5 md:pl-10.5 pr-3 md:pr-3.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
 
 export const authInputWithIconAndToggle =
   'block h-8 sm:h-8.5 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-7.5 sm:pl-8 pr-7.5 sm:pr-8 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
 
+export const authInputComfortableWithIconAndToggle =
+  'block h-9 sm:h-10 md:h-11 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-8.5 sm:pl-9.5 md:pl-10.5 pr-8.5 sm:pr-9.5 md:pr-10.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+
 export const authLabel = 'block text-[0.68rem] sm:text-[0.72rem] font-medium text-slate-700'
 
+export const authLabelComfortable = 'block text-xs sm:text-[0.8rem] md:text-[0.85rem] font-semibold text-slate-700'
+
 export const authSecondaryBtn =
-  'inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-2xs transition hover:border-[#2563eb] hover:bg-[#f5f8ff]'
+  'inline-flex h-9 sm:h-10 md:h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm md:text-[0.88rem] font-semibold text-[#0e1f4d] shadow-2xs transition hover:border-[#2563eb] hover:bg-[#f5f8ff]'
 
 export function AuthField({
   label,
   name,
   errors,
   children,
+  size = 'compact',
 }: Readonly<{
   label: string
   name: string
   errors?: Record<string, string[]> | undefined
   children: ReactNode
+  size?: 'compact' | 'comfortable'
 }>) {
   return (
-    <label className={authLabel}>
+    <label className={size === 'comfortable' ? authLabelComfortable : authLabel}>
       <span>{label}</span>
-      <div className="relative mt-0.5">{children}</div>
+      <div className={`relative ${size === 'comfortable' ? 'mt-1 sm:mt-1.5' : 'mt-0.5'}`}>{children}</div>
       {errors?.[name]?.[0] && (
-        <span className="mt-0.5 block text-[0.7rem] text-rose-600 font-medium" role="alert">
+        <span className="mt-0.5 sm:mt-1 block text-[0.7rem] sm:text-xs text-rose-600 font-medium" role="alert">
           {errors[name][0]}
         </span>
       )}
@@ -113,6 +126,7 @@ export function AuthInput({
   autoComplete,
   required,
   icon,
+  size = 'compact',
 }: Readonly<{
   name: string
   type?: string
@@ -120,7 +134,9 @@ export function AuthInput({
   autoComplete?: string
   required?: boolean
   icon?: 'email' | 'user' | 'phone' | undefined
+  size?: 'compact' | 'comfortable'
 }>) {
+  const isComfortable = size === 'comfortable'
   return (
     <div className="relative">
       {icon === 'email' && <MailIcon />}
@@ -132,7 +148,11 @@ export function AuthInput({
         placeholder={placeholder}
         autoComplete={autoComplete}
         required={required}
-        className={icon ? authInputWithIcon : authInput}
+        className={
+          isComfortable
+            ? (icon ? authInputComfortableWithIcon : authInputComfortable)
+            : (icon ? authInputWithIcon : authInput)
+        }
       />
     </div>
   )
@@ -143,13 +163,16 @@ export function AuthPasswordInput({
   placeholder,
   autoComplete,
   required,
+  size = 'compact',
 }: Readonly<{
   name: string
   placeholder?: string
   autoComplete?: string
   required?: boolean
+  size?: 'compact' | 'comfortable'
 }>) {
   const [show, setShow] = useState(false)
+  const isComfortable = size === 'comfortable'
   return (
     <div className="relative">
       <LockIcon />
@@ -159,7 +182,7 @@ export function AuthPasswordInput({
         placeholder={placeholder}
         autoComplete={autoComplete}
         required={required}
-        className={authInputWithIconAndToggle}
+        className={isComfortable ? authInputComfortableWithIconAndToggle : authInputWithIconAndToggle}
       />
       <EyeToggle show={show} onToggle={() => setShow(!show)} />
     </div>
@@ -170,11 +193,13 @@ export function AuthForm({
   path,
   onDone,
   submitLabel,
+  comfortable = false,
   children,
 }: Readonly<{
   path: string
   onDone: () => void
   submitLabel: string
+  comfortable?: boolean
   children: (errors?: Record<string, string[]>) => ReactNode
 }>) {
   const [errors, setErrors] = useState<Record<string, string[]> | undefined>()
@@ -207,16 +232,20 @@ export function AuthForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-1 sm:space-y-1.5">
+    <form onSubmit={submit} className={comfortable ? 'space-y-3 sm:space-y-3.5 md:space-y-4' : 'space-y-1 sm:space-y-1.5'}>
       {children(errors)}
       {error && (
-        <p className="rounded-lg bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700" role="alert">
+        <p className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs sm:text-sm font-medium text-rose-700" role="alert">
           {error}
         </p>
       )}
       <button
         type="submit"
-        className="inline-flex h-8 sm:h-8.5 w-full items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+        className={
+          comfortable
+            ? 'inline-flex h-9.5 sm:h-10.5 md:h-12 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm md:text-base font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer'
+            : 'inline-flex h-8 sm:h-8.5 w-full items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer'
+        }
         disabled={busy}
         aria-busy={busy}
       >

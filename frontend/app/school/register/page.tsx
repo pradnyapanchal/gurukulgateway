@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useState } from 'react'
 import OwnerSignupForm from '@/components/owner/OwnerSignupForm'
+import { Building } from '@/components/auth/AuthShell'
 
 const STEPS: readonly (readonly [string, string])[] = [
   ['Register school', 'Fill in your details and school information.'],
@@ -98,6 +99,7 @@ export default function SchoolRegister() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white">
       <SilkBackground />
+      <Building />
 
       {/* Top Header */}
       <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-6 sm:pt-8 md:px-8">
@@ -130,7 +132,7 @@ export default function SchoolRegister() {
       </header>
 
       {/* Main Grid */}
-      <main className="relative z-10 mx-auto grid max-w-[1240px] gap-8 px-4 sm:px-6 py-8 sm:py-10 md:px-8 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-10">
+      <main className="relative z-10 mx-auto grid max-w-[1240px] gap-8 px-4 sm:px-6 py-8 sm:py-10 md:px-8 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-10 pb-20">
         {/* Left Informational Aside */}
         <aside className="self-start rounded-[28px] border border-white/90 bg-linear-to-br from-[#0e1f4d] via-[#16296b] to-[#1e3a8a] p-6 text-white shadow-[0_24px_60px_-15px_rgba(14,31,77,0.35)] backdrop-blur-md sm:p-8 lg:sticky lg:top-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d48a]/30 bg-[#fdf1d2]/15 px-3 py-1 text-xs font-semibold text-[#fde68a]">
@@ -167,16 +169,18 @@ export default function SchoolRegister() {
         </aside>
 
         {/* Right Form Card */}
-        <section className="rounded-[28px] border border-white/90 bg-white/95 p-6 sm:p-8 lg:p-10 shadow-[0_24px_60px_-18px_rgba(14,31,77,0.20)] backdrop-blur-md">
-          <h2 className="font-serif text-2xl sm:text-[1.75rem] font-bold text-[#0e1f4d]">
-            Create your school admin account
-          </h2>
-          <p className="mb-8 mt-1.5 text-xs sm:text-sm text-slate-500">
-            Fields marked <span className="text-rose-600 font-semibold">*</span> are required. Already registered?{' '}
-            <Link href="/owner/login" className="font-semibold text-[#2563eb] hover:underline">
-              Sign in
-            </Link>
-          </p>
+        <section className="rounded-[28px] border border-white/90 bg-white/95 p-5 sm:p-7 lg:p-9 shadow-[0_24px_60px_-18px_rgba(14,31,77,0.20)] backdrop-blur-md">
+          <div className="mb-6 sm:mb-7 text-center">
+            <h2 className="font-serif text-2xl sm:text-[1.85rem] font-bold text-[#0e1f4d]">
+              Register your school
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-500">
+              Create your authorized institution admin account. Already registered?{' '}
+              <Link href="/owner/login" className="font-semibold text-[#2563eb] hover:underline">
+                Sign in to owner panel
+              </Link>
+            </p>
+          </div>
 
           <OwnerSignupForm
             onDone={() => {

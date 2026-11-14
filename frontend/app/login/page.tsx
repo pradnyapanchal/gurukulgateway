@@ -26,13 +26,14 @@ export default function LoginPage() {
         'Free one-to-one counselling for your family',
       ]}
     >
-      <h2 className="mb-3 sm:mb-4 font-serif text-[1.45rem] sm:text-[1.65rem] font-bold tracking-tight text-[#0e1f4d] text-center">
+      <h2 className="mb-3.5 sm:mb-4 md:mb-5 font-serif text-[1.45rem] sm:text-[1.75rem] md:text-[2.05rem] font-bold tracking-tight text-[#0e1f4d] text-center">
         Welcome back
       </h2>
 
       <AuthForm
         path="/auth/login"
         submitLabel="Sign in"
+        comfortable
         onDone={() => {
           api<{ data: AppUser }>('/auth/me')
             .then((r) => {
@@ -48,7 +49,7 @@ export default function LoginPage() {
       >
         {(errors) => (
           <>
-            <AuthField label="Email" name="email" errors={errors}>
+            <AuthField label="Email" name="email" errors={errors} size="comfortable">
               <AuthInput
                 name="email"
                 type="email"
@@ -56,29 +57,31 @@ export default function LoginPage() {
                 autoComplete="username"
                 required
                 icon="email"
+                size="comfortable"
               />
             </AuthField>
 
-            <AuthField label="Password" name="password" errors={errors}>
+            <AuthField label="Password" name="password" errors={errors} size="comfortable">
               <AuthPasswordInput
                 name="password"
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required
+                size="comfortable"
               />
             </AuthField>
           </>
         )}
       </AuthForm>
 
-      <p className="mt-5 text-center text-xs sm:text-sm text-slate-600">
+      <p className="mt-4 sm:mt-5 text-center text-xs sm:text-sm text-slate-600">
         New here?{' '}
         <Link href="/register" className="font-semibold text-[#2563eb] hover:underline">
           Create a parent account
         </Link>
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+      <div className="mt-3.5 sm:mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
         <Link href="/owner/login" className={authSecondaryBtn}>
           Owner sign in
         </Link>
