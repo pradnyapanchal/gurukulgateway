@@ -129,6 +129,7 @@ export default function AuthShell({
   points,
   wide = false,
   badgeText = 'Admissions 2027–28 are open',
+  description,
   children,
 }: Readonly<{
   lead: string
@@ -136,6 +137,7 @@ export default function AuthShell({
   points: readonly string[]
   wide?: boolean
   badgeText?: string
+  description?: string
   children: ReactNode
 }>) {
   return (
@@ -183,9 +185,9 @@ export default function AuthShell({
               <span className="block text-[#1d4ed8]">{accent}</span>
             </h1>
 
-            {/* Small description: visible on all screen sizes, centered when stacked, left on desktop */}
+            {/* Description: customizable or default */}
             <p className="mt-1 sm:mt-1.5 max-w-[420px] text-[0.74rem] sm:text-[0.8rem] md:text-[0.88rem] leading-snug text-slate-600 mx-auto md:mx-0">
-              Every great journey starts at the right gate. We help you find the school that fits your child and your family.
+              {description ?? 'Every great journey starts at the right gate. We help you find the school that fits your child and your family.'}
             </p>
 
             <ul className="hidden md:block mt-3 space-y-1.5 text-left">
@@ -202,9 +204,9 @@ export default function AuthShell({
           </section>
 
           {/* Right Form Card */}
-          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[500px]' : 'max-w-[390px] md:max-w-[450px] lg:max-w-[470px]'}`}>
+          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[520px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[450px] lg:max-w-[470px]'}`}>
             <div className={`rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/90 bg-white/95 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] md:shadow-[0_24px_55px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md transition-all ${
-              wide ? 'p-3 sm:p-4 lg:p-4.5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+              wide ? 'p-3 sm:p-4 lg:p-5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
             }`}>
               {children}
             </div>

@@ -538,10 +538,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
       {/* 3. Contact & Security Verification (CAPTCHA + Email OTP) */}
       <Section n="03" title="Security & Verification" subtitle="Direct Admin Verification">
-        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2">
           <Field label="10-digit Mobile Number" name="ownerPhone" errors={errors} hint="Starts with 6, 7, 8, or 9">
             <div className="flex">
-              <span className="grid h-8.5 sm:h-9 md:h-9.5 place-items-center rounded-l-lg sm:rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-600">+91</span>
+              <span className="grid h-9 sm:h-9.5 md:h-10 place-items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-600">+91</span>
               <input
                 value={f.phone}
                 onChange={(e) => set('phone')(e.target.value)}
@@ -571,12 +571,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 type="email"
                 inputMode="email"
                 placeholder="principal@yourschool.edu.in"
-                className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-20' : ''}`}
+                className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-22' : ''}`}
                 readOnly={otpVerified}
                 aria-invalid={bad('ownerEmail')}
               />
               {otpVerified && (
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[0.68rem] font-bold text-emerald-800">
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[0.7rem] font-bold text-emerald-800">
                   <span>✓</span> Verified
                 </span>
               )}
@@ -585,20 +585,16 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </div>
 
         {isFreeDomain && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-[0.72rem] leading-snug text-amber-800 flex items-start gap-1.5">
-            <span className="shrink-0 text-xs">⚠️</span>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs leading-snug text-amber-800 flex items-start gap-2">
+            <span className="shrink-0 text-sm">⚠️</span>
             <span><strong>Free email domain ({emailDomain}):</strong> Institutional domain ensures faster approval.</span>
           </div>
         )}
 
-        {/* Security check & OTP box */}
-        <div className="rounded-xl border border-blue-100 bg-[#f8faff] p-2 sm:p-2.5 space-y-1.5 shadow-2xs">
+        {/* Security verification box: CAPTCHA + OTP */}
+        <div className="rounded-2xl border border-blue-100 bg-[#f8faff] p-3 sm:p-4 space-y-2.5 shadow-2xs">
           {!otpVerified ? (
             <>
-              <p className="text-[0.7rem] font-semibold text-slate-700 flex items-center gap-1.5">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-600" />
-                Step 1: Security check to request verification code
-              </p>
               <Captcha
                 nonce={captchaNonce}
                 onId={setCaptchaId}
@@ -606,23 +602,23 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 onText={setCaptchaText}
                 error={errors['captchaText']?.[0]}
               />
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <div className="pt-1">
                 <button
                   type="button"
                   disabled={otpSending || (otpSent && otpWait > 0) || !captchaText.trim()}
                   onClick={() => { void handleSendOtp() }}
                   className={smallBtn}
                 >
-                  {otpSending ? 'Sending…' : otpSent ? (otpWait > 0 ? `Resend in ${otpWait}s` : 'Resend code') : 'Send Email OTP'}
+                  {otpSending ? 'Sending code…' : otpSent ? (otpWait > 0 ? `Resend code in ${otpWait}s` : 'Resend code') : 'Send Email OTP Code'}
                 </button>
               </div>
 
               {/* Step 2: OTP Code */}
               {otpSent && (
-                <div className="pt-1.5 border-t border-blue-100 mt-1">
-                  <p className="text-[0.7rem] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    Step 2: Enter 6-digit verification code from your inbox
+                <div className="pt-2 border-t border-blue-100 mt-2">
+                  <p className="text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                    <span className="inline-block h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+                    Enter the 6-digit verification code from your inbox:
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <input
@@ -631,7 +627,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                       inputMode="numeric"
                       maxLength={6}
                       placeholder="6-digit code"
-                      className={`${fieldInput} max-w-36 text-center tracking-[0.3em] font-mono text-sm font-semibold`}
+                      className={`${fieldInput} max-w-40 text-center tracking-[0.35em] font-mono text-base font-bold`}
                     />
                     <button
                       type="button"
@@ -646,14 +642,14 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               )}
             </>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/90 p-1.5 text-xs font-medium text-emerald-800">
-              <span className="grid size-4 place-items-center rounded-full bg-emerald-600 text-white text-[0.65rem] font-bold">✓</span>
-              <span>Official email verified successfully!</span>
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 p-2.5 text-xs font-medium text-emerald-800">
+              <span className="grid size-5 place-items-center rounded-full bg-emerald-600 text-white text-[0.7rem] font-bold">✓</span>
+              <span>Official email verified successfully! Your verification token is attached.</span>
             </div>
           )}
 
           {otpMsg && (
-            <p className={`text-[0.7rem] ${otpMsg.ok ? 'text-emerald-700 font-semibold' : 'text-rose-700'}`}>
+            <p className={`text-xs ${otpMsg.ok ? 'text-emerald-700 font-semibold' : 'text-rose-700'}`}>
               {otpMsg.text}
             </p>
           )}
