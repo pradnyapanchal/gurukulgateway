@@ -167,8 +167,8 @@ export default function AuthShell({
       {/* Main Content Grid: Side-by-side from md (768px+) so tablets and laptops never stack! */}
       <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-2 sm:py-3 md:px-8">
         <div className="w-full grid items-center gap-6 md:gap-8 lg:gap-10 md:grid-cols-2">
-          {/* Left Hero Section: Consistently left-aligned across all breakpoints */}
-          <section className="max-w-[520px] text-left">
+          {/* Left Hero Section: Centered when stacked, left-aligned on desktop */}
+          <section className="max-w-[520px] text-center md:text-left mx-auto md:mx-0">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.7rem] sm:text-xs font-semibold text-[#8a5a05] shadow-2xs">
               <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
               {badgeText}
@@ -182,8 +182,8 @@ export default function AuthShell({
               <span className="block text-[#1d4ed8]">{accent}</span>
             </h1>
 
-            {/* Detailed text and bullets: perfectly aligned to the left */}
-            <p className="hidden md:block mt-2 sm:mt-3 max-w-[460px] text-[0.9rem] sm:text-[0.95rem] leading-relaxed text-slate-600">
+            {/* Small description: visible on all screen sizes, centered when stacked, left on desktop */}
+            <p className="mt-2 sm:mt-2.5 max-w-[460px] text-[0.84rem] sm:text-[0.9rem] md:text-[0.95rem] leading-relaxed text-slate-600 mx-auto md:mx-0">
               Every great journey starts at the right gate. We help you find the school that fits your child and your family.
             </p>
 
