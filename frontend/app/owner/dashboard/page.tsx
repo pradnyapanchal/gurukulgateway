@@ -50,7 +50,7 @@ export default function OwnerDashboard() {
   const [codeFor, setCodeFor] = useState<{ id: number; demo?: string } | null>(null); const [code, setCode] = useState('')
   const [instEdit, setInstEdit] = useState(false); const [inst, setInst] = useState({ name: '', trustName: '', website: '', description: '' })
   const schools = useLoad(() => api<{ data: OwnerSchool[] }>('/owner/schools'), [owner])
-  const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; unreadNotifications: number; todo: string[] } }>('/owner/dashboard'), [owner])
+  const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; unreadNotifications: number; todo: string[]; openLeads?: number; followupsToday?: number; admittedLeads?: number; totalLeads?: number } }>('/owner/dashboard'), [owner])
   const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner])
 
   const all = schools.data?.data ?? []
@@ -158,13 +158,49 @@ export default function OwnerDashboard() {
       )}
 
       {dash.data && (
-        <div className="grid gap-3 sm:grid-cols-4">
-          {([['Schools', dash.data.data.schools], ['Pending photos', dash.data.data.pendingPhotos], ['Open enquiries', dash.data.data.openEnquiries], ['Unread alerts', dash.data.data.unreadNotifications]] as const).map(([l, n]) => (
-            <div key={l} className="rounded-2xl border border-(--ad-line) bg-white p-4 shadow-(--ad-shadow)"><p className="text-xs font-medium text-(--ad-muted)">{l}</p><p className="mt-1 text-2xl font-bold">{n}</p></div>
-          ))}
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-4">
+            {([['Schools', dash.data.data.schools], ['Pending photos', dash.data.data.pendingPhotos], ['Open enquiries', dash.data.data.openEnquiries], ['Unread alerts', dash.data.data.unreadNotifications]] as const).map(([l, n]) => (
+              <div key={l} className="rounded-2xl border border-(--ad-line) bg-white p-4 shadow-(--ad-shadow)"><p className="text-xs font-medium text-(--ad-muted)">{l}</p><p className="mt-1 text-2xl font-bold">{n}</p></div>
+            ))}
+          </div>
+
+          <div className="rounded-2xl border border-blue-200 bg-linear-to-r from-blue-50/80 to-indigo-50/60 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-[#0e1f4d]">Admission Leads Pipeline</span>
+                <span className="rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5">NEW</span>
+              </div>
+              <p className="text-xs text-slate-600">Track and respond to incoming family enquiries, campus visits, and applications.</p>
+            </div>
+
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="text-center px-3 py-1 bg-white rounded-xl border border-slate-200">
+                <span className="block text-[11px] font-medium text-slate-500">Open Leads</span>
+                <strong className="text-base font-bold text-blue-700">{dash.data.data.openLeads ?? 0}</strong>
+              </div>
+              <div className="text-center px-3 py-1 bg-white rounded-xl border border-slate-200">
+                <span className="block text-[11px] font-medium text-slate-500">Follow-ups Today</span>
+                <strong className="text-base font-bold text-amber-700">{dash.data.data.followupsToday ?? 0}</strong>
+              </div>
+              <div className="text-center px-3 py-1 bg-white rounded-xl border border-slate-200">
+                <span className="block text-[11px] font-medium text-slate-500">Admitted</span>
+                <strong className="text-base font-bold text-emerald-700">{dash.data.data.admittedLeads ?? 0}</strong>
+              </div>
+              <Link
+                href="/owner/leads"
+                className="h-9 px-3.5 rounded-xl bg-[#2563eb] hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition flex items-center shrink-0"
+              >
+                Open Leads Inbox →
+              </Link>
+            </div>
+          </div>
+
           {dash.data.data.todo.length > 0 && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:col-span-4"><p className="mb-1 font-semibold">To do</p><ul className="list-inside list-disc space-y-0.5">{dash.data.data.todo.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul></div>)}
-        </div>)}
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:col-span-4"><p className="mb-1 font-semibold">To do</p><ul className="list-inside list-disc space-y-0.5">{dash.data.data.todo.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul></div>
+          )}
+        </div>
+      )}
 
       {primaryCompleteness && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

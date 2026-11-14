@@ -1,0 +1,742 @@
+import csv
+import io
+from datetime import date, datetime, timedelta
+from django.db.models import Q, Avg, Count
+from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
+
+from .auth import authenticate
+from .errors import ApiError
+from .validators import json_body
+from .middleware import client_ip
+from .models import (
+    Lead,
+    LeadEvent,
+    LeadTemplate,
+    LeadStageConfig,
+    School,
+    User,
+    AuditLog,
+)
+from .lead_service import (
+    get_stage_maps,
+    lead_to_dict,
+    record_stage_change,
+    record_lead_note,
+    record_lead_followup,
+    record_lead_assignment,
+    record_lead_reply,
+    merge_leads,
+    sanitize_csv_cell,
+    init_default_stages_and_templates,
+)
+
+
+def _require_admin(request) -> User:
+    u = getattr(request, 'me', None)
+    if not u and hasattr(request, 'get_user'):
+        u = request.get_user()
+    if not u:
+        from .auth import load_user
+        u = load_user(request)
+    if not u or u.role != 'admin':
+        raise ApiError(403, 'Admin access required')
+    request.me = u
+    return u
+
+
+def _require_owner(request) -> User:
+    u = getattr(request, 'me', None) or authenticate(request)
+    request.me = u
+    if not u or u.role not in ('school_owner', 'admin'):
+        raise ApiError(403, 'School owner access required')
+    return u
+
+
+def _get_base_queryset(request, is_superadmin: bool):
+    init_default_stages_and_templates()
+    if is_superadmin:
+        _require_admin(request)
+        return Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
+    else:
+        u = _require_owner(request)
+        # Strictly own schools only
+        return Lead.objects.filter(
+            school__owner=u, is_merged=False
+        ).select_related('school', 'assigned_to')
+
+
+# =============================================================================
+# 1. Lead List & Add (Super Admin & Owner)
+# =============================================================================
+
+def handle_leads_list_or_create(request, is_superadmin: bool):
+    if request.method == 'GET':
+        qs = _get_base_queryset(request, is_superadmin)
+
+        stage = request.GET.get('stage')
+        if stage:
+            stages = [s.strip() for s in stage.split(',') if s.strip()]
+            if stages:
+                qs = qs.filter(stage__in=stages)
+
+        source = request.GET.get('source')
+        if source:
+            qs = qs.filter(source=source)
+
+        school_id = request.GET.get('schoolId')
+        if school_id and school_id.isdigit():
+            qs = qs.filter(school_id=int(school_id))
+
+        q = (request.GET.get('q') or '').strip()
+        if q:
+            qs = qs.filter(
+                Q(parent_name__icontains=q)
+                | Q(child_name__icontains=q)
+                | Q(email__icontains=q)
+                | Q(phone__icontains=q)
+                | Q(school__name__icontains=q)
+            )
+
+        followup = request.GET.get('followup')
+        today = date.today()
+        if followup == 'today':
+            qs = qs.filter(follow_up_date=today)
+        elif followup == 'overdue':
+            qs = qs.filter(follow_up_date__lt=today)
+        elif followup == 'due_or_overdue':
+            qs = qs.filter(follow_up_date__lte=today)
+
+        noreply = request.GET.get('noreply')
+        if noreply in ('1', 'true'):
+            cutoff = timezone.now() - timedelta(hours=48)
+            qs = qs.filter(stage='new', created_at__lte=cutoff)
+
+        fmt = request.GET.get('format')
+        d_map, p_map = get_stage_maps()
+
+        # CSV Export
+        if fmt == 'csv':
+            leads = qs.order_by('-created_at')[:2000]
+            output = io.StringIO()
+            writer = csv.writer(output)
+            writer.writerow([
+                'Lead ID',
+                'School Name',
+                'Parent Name',
+                'Child Name',
+                'Email',
+                'Phone',
+                'Class Applying',
+                'Session',
+                'Source',
+                'Stage',
+                'Follow-up Date',
+                '48h No Reply',
+                'Created At',
+            ])
+            for l in leads:
+                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map)
+                writer.writerow([
+                    sanitize_csv_cell(d['id']),
+                    sanitize_csv_cell(d['schoolName']),
+                    sanitize_csv_cell(d['parentName']),
+                    sanitize_csv_cell(d['childName']),
+                    sanitize_csv_cell(d['email']),
+                    sanitize_csv_cell(d['phone']),
+                    sanitize_csv_cell(d['classApplying']),
+                    sanitize_csv_cell(d['session']),
+                    sanitize_csv_cell(d['source']),
+                    sanitize_csv_cell(d['stageDisplay']),
+                    sanitize_csv_cell(d['followUpDate'] or ''),
+                    'Yes' if d['is48hUnreplied'] else 'No',
+                    sanitize_csv_cell(d['createdAt']),
+                ])
+            resp = HttpResponse(output.getvalue(), content_type='text/csv; charset=utf-8')
+            resp['Content-Disposition'] = f'attachment; filename="leads-{today}.csv"'
+            return resp
+
+        # Board View
+        view_mode = request.GET.get('view')
+        if view_mode == 'board':
+            leads = list(qs.order_by('-last_activity_at')[:500])
+            columns = {k: [] for k in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']}
+            for l in leads:
+                if l.stage in columns:
+                    columns[l.stage].append(lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map))
+                else:
+                    columns['new'].append(lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map))
+
+            board_data = []
+            for stage_key in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']:
+                board_data.append({
+                    'stageKey': stage_key,
+                    'stageDisplay': d_map.get(stage_key, stage_key.title()),
+                    'count': len(columns[stage_key]),
+                    'leads': columns[stage_key],
+                })
+            return JsonResponse({'success': True, 'data': {'board': board_data}})
+
+        # Paged List View
+        total = qs.count()
+        page = max(1, int(request.GET.get('page') or 1))
+        limit = min(100, max(1, int(request.GET.get('limit') or 25)))
+        offset = (page - 1) * limit
+        leads = qs.order_by('-last_activity_at')[offset : offset + limit]
+
+        items = [lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map) for l in leads]
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'total': total,
+                'page': page,
+                'limit': limit,
+                'items': items,
+            },
+        })
+
+    elif request.method == 'POST':
+        # Add manual lead
+        body = json_body(request)
+        school_id = body.get('schoolId')
+        if not school_id:
+            raise ApiError(400, 'School ID is required')
+
+        if is_superadmin:
+            _require_admin(request)
+            school = School.objects.filter(pk=int(school_id)).first()
+        else:
+            u = _require_owner(request)
+            school = School.objects.filter(pk=int(school_id), owner=u).first()
+
+        if not school:
+            raise ApiError(404, 'School not found')
+
+        parent_name = (body.get('parentName') or '').strip()
+        email = (body.get('email') or '').strip().lower()
+        if not parent_name or not email:
+            raise ApiError(400, 'Parent name and email are required')
+
+        followup_date = None
+        if body.get('followUpDate'):
+            try:
+                followup_date = datetime.strptime(body['followUpDate'][:10], '%Y-%m-%d').date()
+            except ValueError:
+                pass
+
+        assigned_user = None
+        if is_superadmin and body.get('assignedToId'):
+            assigned_user = User.objects.filter(id=body['assignedToId']).first()
+
+        lead = Lead.objects.create(
+            school=school,
+            source=body.get('source') or 'manual',
+            parent_name=parent_name,
+            phone=(body.get('phone') or '').strip(),
+            email=email,
+            child_name=(body.get('childName') or '').strip(),
+            class_applying=(body.get('classApplying') or '').strip(),
+            session=body.get('session') or '2027-28',
+            message=(body.get('message') or '').strip(),
+            stage=body.get('stage') or 'new',
+            assigned_to=assigned_user,
+            follow_up_date=followup_date,
+        )
+
+        author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
+        LeadEvent.objects.create(
+            lead=lead,
+            event_type='created',
+            author_name=author_name,
+            author_user=request.me,
+            payload={'source': lead.source, 'note': 'Manual lead creation'},
+        )
+
+        AuditLog.objects.create(
+            actor=request.me,
+            action='lead_create_manual',
+            target_type='lead',
+            target_id=str(lead.id),
+            meta={'school': school.name, 'source': lead.source, 'actor_name': author_name},
+        )
+
+        return JsonResponse({'success': True, 'data': lead_to_dict(lead, is_staff=True)}, status=201)
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+# =============================================================================
+# 2. Lead Detail & Update
+# =============================================================================
+
+def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
+    qs = _get_base_queryset(request, is_superadmin)
+    lead = qs.filter(id=lead_id).first()
+    if not lead:
+        raise ApiError(404, 'Lead not found')
+
+    author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
+
+    if request.method == 'GET':
+        events = list(lead.events.all().order_by('created_at'))
+        timeline = []
+        for ev in events:
+            timeline.append({
+                'id': ev.id,
+                'eventType': ev.event_type,
+                'authorName': ev.author_name,
+                'payload': ev.payload,
+                'createdAt': ev.created_at.isoformat(),
+            })
+
+        data = lead_to_dict(lead, is_staff=True)
+        data['timeline'] = timeline
+
+        # Potential duplicates at same school
+        dupes = Lead.objects.filter(
+            school=lead.school, is_merged=False
+        ).exclude(id=lead.id).filter(
+            Q(email__iexact=lead.email) | (Q(phone=lead.phone) & ~Q(phone=''))
+        )[:5]
+        data['duplicates'] = [
+            {
+                'id': d.id,
+                'parentName': d.parent_name,
+                'childName': d.child_name,
+                'stage': d.stage,
+                'source': d.source,
+                'createdAt': d.created_at.isoformat(),
+            }
+            for d in dupes
+        ]
+
+        return JsonResponse({'success': True, 'data': data})
+
+    elif request.method == 'PATCH':
+        body = json_body(request)
+
+        # 1. Stage change
+        if 'stage' in body:
+            new_stage = body['stage']
+            lost_reason = body.get('lostReason', '')
+            try:
+                record_stage_change(lead, new_stage, author_name, request.me, lost_reason)
+            except ValueError as e:
+                raise ApiError(400, str(e))
+
+        # 2. Follow-up date
+        if 'followUpDate' in body:
+            val = body['followUpDate']
+            followup_date = None
+            if val:
+                try:
+                    followup_date = datetime.strptime(val[:10], '%Y-%m-%d').date()
+                except ValueError:
+                    pass
+            record_lead_followup(lead, followup_date, author_name, request.me)
+
+        # 3. Assigned to (Super Admin only)
+        if is_superadmin and 'assignedToId' in body:
+            aid = body['assignedToId']
+            assigned_user = User.objects.filter(id=aid).first() if aid else None
+            record_lead_assignment(lead, assigned_user, author_name, request.me)
+
+        # 4. Note
+        if body.get('note'):
+            record_lead_note(lead, body['note'], author_name, request.me)
+
+        # 5. Outbound Reply
+        if body.get('replied'):
+            rep = body['replied']
+            channel = rep.get('channel', 'Manual')
+            tmpl_name = rep.get('templateName', 'Custom')
+            text = rep.get('text', '')
+            record_lead_reply(lead, channel, tmpl_name, text, author_name, request.me)
+
+        # Refetch
+        lead.refresh_from_db()
+        return JsonResponse({'success': True, 'data': lead_to_dict(lead, is_staff=True)})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+# =============================================================================
+# 3. Lead Merge & Bulk Stage Change
+# =============================================================================
+
+def handle_lead_merge(request, lead_id: str, is_superadmin: bool):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    qs = _get_base_queryset(request, is_superadmin)
+    source_lead = qs.filter(id=lead_id).first()
+    if not source_lead:
+        raise ApiError(404, 'Lead not found')
+
+    body = json_body(request)
+    into_id = body.get('intoId')
+    if not into_id:
+        raise ApiError(400, 'Target lead ID (intoId) is required')
+
+    target_lead = qs.filter(id=into_id).first()
+    if not target_lead:
+        raise ApiError(404, 'Target lead not found or not owned by school')
+
+    author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
+    try:
+        merge_leads(source_lead, target_lead, author_name, request.me)
+    except ValueError as e:
+        raise ApiError(400, str(e))
+
+    return JsonResponse({'success': True, 'message': 'Leads merged successfully'})
+
+
+def handle_leads_bulk(request, is_superadmin: bool):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    body = json_body(request)
+    ids = body.get('ids', [])
+    stage = body.get('stage')
+    lost_reason = body.get('lostReason', '')
+
+    if not ids or not isinstance(ids, list):
+        raise ApiError(400, 'ids array is required')
+    if len(ids) > 100:
+        raise ApiError(400, 'Cannot bulk update more than 100 leads at once')
+    if not stage:
+        raise ApiError(400, 'stage is required')
+
+    qs = _get_base_queryset(request, is_superadmin).filter(id__in=ids)
+    author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
+
+    updated_count = 0
+    for lead in qs:
+        try:
+            record_stage_change(lead, stage, author_name, request.me, lost_reason)
+            updated_count += 1
+        except ValueError:
+            pass
+
+    return JsonResponse({
+        'success': True,
+        'message': f'Bulk updated {updated_count} leads to {stage}',
+        'count': updated_count,
+    })
+
+
+# =============================================================================
+# 4. Reports (Funnel, Source, City, Response Times, Slow Schools)
+# =============================================================================
+
+def handle_leads_reports(request, is_superadmin: bool):
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    qs = _get_base_queryset(request, is_superadmin)
+
+    days = int(request.GET.get('days') or 30)
+    cutoff = timezone.now() - timedelta(days=days)
+    period_qs = qs.filter(created_at__gte=cutoff)
+
+    # 1. Funnel (Stages)
+    stage_counts = {k: 0 for k in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']}
+    for item in period_qs.values('stage').annotate(cnt=Count('id')):
+        if item['stage'] in stage_counts:
+            stage_counts[item['stage']] = item['cnt']
+
+    d_map, _ = get_stage_maps()
+    funnel = [
+        {'stage': s, 'label': d_map.get(s, s.title()), 'count': stage_counts[s]}
+        for s in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']
+    ]
+
+    # 2. Source Breakdown
+    source_counts = list(
+        period_qs.values('source').annotate(count=Count('id')).order_by('-count')
+    )
+
+    # 3. City Breakdown
+    city_counts = list(
+        period_qs.values('school__city').annotate(count=Count('id')).order_by('-count')[:10]
+    )
+
+    # 4. Response Time Metrics
+    responded = period_qs.filter(first_response_time__isnull=False)
+    times = list(responded.values_list('first_response_time', flat=True))
+
+    avg_minutes = 0
+    median_minutes = 0
+    within_24h_pct = 0.0
+
+    if times:
+        avg_minutes = round(sum(times) / len(times) / 60.0, 1)
+        sorted_times = sorted(times)
+        mid = len(sorted_times) // 2
+        median_minutes = round(sorted_times[mid] / 60.0, 1)
+
+        within_24h = sum(1 for t in times if t <= 86400)
+        within_24h_pct = round((within_24h / len(times)) * 100.0, 1)
+
+    # 5. Overdue and 48h unreplied
+    cutoff_48h = timezone.now() - timedelta(hours=48)
+    no_reply_48h = period_qs.filter(stage='new', created_at__lte=cutoff_48h).count()
+    overdue_followups = period_qs.filter(follow_up_date__lt=date.today()).count()
+
+    # 6. Schools sitting on new leads (sorted by oldest new lead)
+    slow_schools = []
+    if is_superadmin:
+        unreplied_leads = (
+            Lead.objects.filter(is_merged=False, stage='new')
+            .values('school_id', 'school__name', 'school__city')
+            .annotate(new_count=Count('id'))
+            .order_by('-new_count')[:15]
+        )
+        for s in unreplied_leads:
+            oldest = (
+                Lead.objects.filter(school_id=s['school_id'], is_merged=False, stage='new')
+                .order_by('created_at')
+                .first()
+            )
+            age_hours = round((timezone.now() - oldest.created_at).total_seconds() / 3600.0, 1) if oldest else 0
+            slow_schools.append({
+                'schoolId': s['school_id'],
+                'schoolName': s['school__name'],
+                'city': s['school__city'],
+                'newLeadsCount': s['new_count'],
+                'oldestHours': age_hours,
+            })
+
+    return JsonResponse({
+        'success': True,
+        'data': {
+            'days': days,
+            'totalLeads': period_qs.count(),
+            'funnel': funnel,
+            'bySource': source_counts,
+            'byCity': [{'city': c['school__city'], 'count': c['count']} for c in city_counts],
+            'responseTime': {
+                'avgMinutes': avg_minutes,
+                'medianMinutes': median_minutes,
+                'within24hPercent': within_24h_pct,
+            },
+            'noReply48hCount': no_reply_48h,
+            'overdueFollowups': overdue_followups,
+            'slowSchools': slow_schools,
+        },
+    })
+
+
+# =============================================================================
+# 5. Reply Templates & Stage Names
+# =============================================================================
+
+def handle_leads_templates(request, is_superadmin: bool):
+    init_default_stages_and_templates()
+    if request.method == 'GET':
+        if is_superadmin:
+            _require_admin(request)
+            templates = LeadTemplate.objects.all().order_by('created_at')
+        else:
+            u = _require_owner(request)
+            # Shared templates + templates for owner's schools
+            templates = LeadTemplate.objects.filter(
+                Q(school__isnull=True) | Q(school__owner=u)
+            ).order_by('created_at')
+
+        items = [
+            {
+                'id': t.id,
+                'name': t.name,
+                'body': t.body,
+                'isShared': t.school_id is None,
+                'schoolId': t.school_id,
+                'schoolName': t.school.name if t.school else 'All Schools (Shared)',
+            }
+            for t in templates
+        ]
+        return JsonResponse({'success': True, 'data': items})
+
+    elif request.method == 'POST':
+        body = json_body(request)
+        name = (body.get('name') or '').strip()
+        template_body = (body.get('body') or '').strip()
+        if not name or not template_body:
+            raise ApiError(400, 'Name and template body are required')
+
+        school = None
+        if is_superadmin:
+            _require_admin(request)
+            if body.get('schoolId'):
+                school = School.objects.filter(pk=int(body['schoolId'])).first()
+        else:
+            u = _require_owner(request)
+            school_id = body.get('schoolId')
+            if school_id:
+                school = School.objects.filter(pk=int(school_id), owner=u).first()
+                if not school:
+                    raise ApiError(404, 'School not found')
+
+        t = LeadTemplate.objects.create(
+            name=name,
+            body=template_body,
+            school=school,
+            created_by=request.me,
+        )
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'id': t.id,
+                'name': t.name,
+                'body': t.body,
+                'isShared': t.school_id is None,
+                'schoolId': t.school_id,
+            },
+        }, status=201)
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+def handle_leads_template_delete(request, template_id: str, is_superadmin: bool):
+    if request.method != 'DELETE':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    if is_superadmin:
+        _require_admin(request)
+        t = LeadTemplate.objects.filter(id=template_id).first()
+    else:
+        u = _require_owner(request)
+        # Owners can only delete templates belonging to their schools (not shared)
+        t = LeadTemplate.objects.filter(id=template_id, school__owner=u).first()
+
+    if not t:
+        raise ApiError(404, 'Template not found or cannot be deleted')
+
+    t.delete()
+    return JsonResponse({'success': True, 'message': 'Template deleted'})
+
+
+def handle_leads_stages(request, is_superadmin: bool):
+    init_default_stages_and_templates()
+    if request.method == 'GET':
+        configs = list(LeadStageConfig.objects.all().order_by('order'))
+        return JsonResponse({
+            'success': True,
+            'data': [
+                {
+                    'stageKey': c.stage_key,
+                    'displayName': c.display_name,
+                    'parentLabel': c.parent_label,
+                    'order': c.order,
+                }
+                for c in configs
+            ],
+        })
+
+    elif request.method == 'PUT':
+        if not is_superadmin:
+            raise ApiError(403, 'Only Super Admin can rename stage labels')
+        _require_admin(request)
+        body = json_body(request)
+        stages_data = body.get('stages', [])
+        if not isinstance(stages_data, list):
+            raise ApiError(400, 'stages must be a list')
+
+        for item in stages_data:
+            s_key = item.get('stageKey')
+            if s_key:
+                cfg = LeadStageConfig.objects.filter(stage_key=s_key).first()
+                if cfg:
+                    if item.get('displayName'):
+                        cfg.display_name = item['displayName'].strip()
+                    if item.get('parentLabel'):
+                        cfg.parent_label = item['parentLabel'].strip()
+                    cfg.save()
+
+        AuditLog.objects.create(
+            actor=request.me,
+            action='lead_stage_rename',
+            target_type='lead_stages',
+            target_id='config',
+            meta={'updated': len(stages_data), 'actor': request.me.email},
+        )
+
+        return JsonResponse({'success': True, 'message': 'Stages updated successfully'})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+# =============================================================================
+# 6. Parent Lead Endpoint (GET /api/leads/mine)
+# =============================================================================
+
+def handle_parent_my_leads(request):
+    """Parent view: returns plain-language stage labels only, no notes/assignment."""
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    u = getattr(request, 'me', None) or authenticate(request)
+    request.me = u
+    if not u:
+        raise ApiError(401, 'Please sign in to view your enquiries and applications')
+
+    leads = Lead.objects.filter(
+        Q(linked_user=u) | Q(email__iexact=u.email),
+        is_merged=False,
+    ).select_related('school').order_by('-last_activity_at')
+
+    d_map, p_map = get_stage_maps()
+    items = [lead_to_dict(l, is_staff=False, display_map=d_map, parent_map=p_map) for l in leads]
+
+    return JsonResponse({'success': True, 'data': {'count': len(items), 'leads': items}})
+
+
+# =============================================================================
+# View Wrappers for URLs
+# =============================================================================
+
+def sa_leads(request):
+    return handle_leads_list_or_create(request, is_superadmin=True)
+
+def sa_lead_detail(request, id: str):
+    return handle_lead_detail_or_update(request, id, is_superadmin=True)
+
+def sa_lead_merge(request, id: str):
+    return handle_lead_merge(request, id, is_superadmin=True)
+
+def sa_leads_bulk(request):
+    return handle_leads_bulk(request, is_superadmin=True)
+
+def sa_leads_reports(request):
+    return handle_leads_reports(request, is_superadmin=True)
+
+def sa_leads_templates(request):
+    return handle_leads_templates(request, is_superadmin=True)
+
+def sa_leads_template_delete(request, id: str):
+    return handle_leads_template_delete(request, id, is_superadmin=True)
+
+def sa_leads_stages(request):
+    return handle_leads_stages(request, is_superadmin=True)
+
+
+def owner_leads(request):
+    return handle_leads_list_or_create(request, is_superadmin=False)
+
+def owner_lead_detail(request, id: str):
+    return handle_lead_detail_or_update(request, id, is_superadmin=False)
+
+def owner_lead_merge(request, id: str):
+    return handle_lead_merge(request, id, is_superadmin=False)
+
+def owner_leads_bulk(request):
+    return handle_leads_bulk(request, is_superadmin=False)
+
+def owner_leads_reports(request):
+    return handle_leads_reports(request, is_superadmin=False)
+
+def owner_leads_templates(request):
+    return handle_leads_templates(request, is_superadmin=False)
+
+def owner_leads_template_delete(request, id: str):
+    return handle_leads_template_delete(request, id, is_superadmin=False)

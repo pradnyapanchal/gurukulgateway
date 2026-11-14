@@ -974,3 +974,90 @@ class CounsellingRequest(TimestampedModel):
 
     class Meta:
         db_table = 'counselling_requests'
+
+
+# =============================================================================
+# Leads System (Chunks 49–51)
+# =============================================================================
+
+LEAD_SOURCES = ['enquiry', 'application', 'visit', 'callback', 'counselling', 'manual']
+LEAD_STAGES = ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']
+
+STAGE_PARENT_LABELS = {
+    'new': 'Enquiry sent',
+    'contacted': 'School has replied',
+    'visit_planned': 'Visit scheduled',
+    'applied': 'Application received',
+    'admitted': 'Offer received',
+    'lost': 'Closed',
+}
+
+
+class Lead(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='leads', db_column='school_id')
+    source = models.CharField(max_length=30, default='enquiry', db_index=True)
+    parent_name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=40, default='', blank=True)
+    email = models.CharField(max_length=120, db_index=True)
+    child_name = models.CharField(max_length=120, default='', blank=True)
+    class_applying = models.CharField(max_length=60, default='', blank=True)
+    session = models.CharField(max_length=40, default='2027-28', blank=True)
+    message = models.TextField(default='', blank=True)
+    stage = models.CharField(max_length=40, default='new', db_index=True)
+    lost_reason = models.TextField(default='', blank=True)
+    assigned_to = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='assigned_leads', db_column='assigned_to_id')
+    follow_up_date = models.DateField(null=True, blank=True, db_index=True)
+    first_response_time = models.IntegerField(null=True, blank=True)  # seconds
+    first_responded_at = models.DateTimeField(null=True, blank=True)
+    last_activity_at = models.DateTimeField(default=timezone.now, db_index=True)
+    linked_enquiry = models.ForeignKey('Enquiry', null=True, blank=True, on_delete=models.SET_NULL, related_name='leads')
+    linked_admission = models.ForeignKey('Admission', null=True, blank=True, on_delete=models.SET_NULL, related_name='leads')
+    linked_user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='leads')
+    merged_into = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='merged_leads')
+    is_merged = models.BooleanField(default=False, db_index=True)
+
+    class Meta:
+        db_table = 'leads'
+        indexes = [
+            models.Index(fields=['school', 'stage']),
+            models.Index(fields=['school', 'email']),
+            models.Index(fields=['follow_up_date']),
+        ]
+
+
+class LeadEvent(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    lead = models.ForeignKey(Lead, on_delete=models.CASCADE, related_name='events', db_column='lead_id')
+    event_type = models.CharField(max_length=40, db_index=True)  # created, stage_change, note, follow_up, assignment, reply, merge
+    author_name = models.CharField(max_length=120, default='System')
+    author_user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='lead_events')
+    payload = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = 'lead_events'
+        ordering = ['created_at']
+
+
+class LeadTemplate(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, null=True, blank=True, on_delete=models.CASCADE, related_name='lead_templates', db_column='school_id')
+    name = models.CharField(max_length=120)
+    body = models.TextField()
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='lead_templates')
+
+    class Meta:
+        db_table = 'lead_templates'
+
+
+class LeadStageConfig(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    stage_key = models.CharField(max_length=40, unique=True)
+    display_name = models.CharField(max_length=60)
+    parent_label = models.CharField(max_length=60)
+    order = models.IntegerField(default=0)
+
+    class Meta:
+        db_table = 'lead_stage_configs'
+        ordering = ['order']
+

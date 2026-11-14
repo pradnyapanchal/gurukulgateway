@@ -40,6 +40,7 @@ const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem>
   {
     title: 'Admissions & Inquiries',
     items: [
+      { href: '/owner/leads', label: 'Unified Leads', Icon: IconUsers },
       { href: '/owner/enquiries', label: 'Parent Enquiries', Icon: IconBell },
       { href: '/owner/admissions', label: 'Admission Applications', Icon: IconClipboard },
     ],

@@ -2,7 +2,8 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { btnPrimary, input } from '@/components/admin/ui'
+import AuthShell from '@/components/auth/AuthShell'
+import { authInput, authInputWithIcon, MailIcon, LockIcon } from '@/components/auth/AuthForm'
 import { Spinner } from '@/components/ui/Loading'
 import { api } from '@/lib/admin-api'
 
@@ -41,7 +42,6 @@ function Form() {
     setCapLoading(true)
     setCapError(null)
 
-    // Add cache buster to guarantee fresh challenge
     const url = `/super-admin/captcha?_t=${Date.now()}`
 
     api<{ data: Captcha }>(url)
@@ -59,7 +59,6 @@ function Form() {
         console.warn('Captcha fetch failed:', msg)
         setCapError('Could not load code')
 
-        // Auto retry up to 4 times with backoff (essential when Render backend is waking from sleep)
         if (retryCountRef.current < 4) {
           retryCountRef.current += 1
           const delay = retryCountRef.current * 2000
@@ -73,7 +72,6 @@ function Form() {
       })
   }, [])
 
-  // On mount: immediately start loading captcha in parallel with config check
   useEffect(() => {
     loadCaptcha(false)
 
@@ -144,19 +142,23 @@ function Form() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center p-4">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-(--ad-line) bg-(--ad-card) p-8 shadow-sm"
-        autoComplete="off"
-      >
-        <div className="mb-2">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-linear-to-br from-[#2f6bff] to-[#1f4fd8] text-lg font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.3)]">
-            G
-          </span>
-          <h1 className="mt-4 text-2xl font-bold text-(--ad-ink)">Super admin sign in</h1>
-          <p className="text-sm text-(--ad-muted)">
-            {step ? `Enter the 6-digit code we e-mailed to ${step.hint}` : 'GurukulGateway management console'}
+    <AuthShell
+      lead="Enterprise Core."
+      accent="Control & Security."
+      badgeText="Platform Security Core"
+      points={[
+        'Dual-factor authentication & challenge verification',
+        'Full audit trail logging & IP security guard',
+        'Real-time management for schools, admissions & leads',
+      ]}
+    >
+      <form onSubmit={submit} className="space-y-4" autoComplete="off">
+        <div>
+          <h2 className="font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
+            Super admin sign in
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            {step ? `Enter the 6-digit code e-mailed to ${step.hint}` : 'GurukulGateway central management console.'}
           </p>
         </div>
 
@@ -167,7 +169,7 @@ function Form() {
         )}
 
         {step ? (
-          <>
+          <div className="space-y-3">
             <input
               name="code"
               inputMode="numeric"
@@ -177,61 +179,70 @@ function Form() {
               autoFocus
               autoComplete="one-time-code"
               placeholder="123456"
-              className={`${input} text-center text-lg tracking-[0.4em]`}
+              className={`${authInput} text-center text-xl font-mono tracking-[0.4em]`}
             />
-            <button
-              type="button"
-              onClick={resend}
-              className="text-xs font-semibold text-(--ad-primary) hover:underline cursor-pointer"
-            >
-              Send a new code
-            </button>
-          </>
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={resend}
+                className="text-xs font-semibold text-[#2563eb] hover:underline cursor-pointer"
+              >
+                Send a new code
+              </button>
+            </div>
+          </div>
         ) : (
-          <>
-            <input
-              name="email"
-              type="email"
-              required
-              autoComplete="username"
-              placeholder="Email"
-              className={input}
-            />
-            <input
-              name="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              placeholder="Password"
-              className={input}
-            />
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[0.82rem] font-medium text-slate-700 mb-1">Admin Email</label>
+              <div className="relative">
+                <MailIcon />
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  placeholder="admin@gurukulgateway.com"
+                  className={authInputWithIcon}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[0.82rem] font-medium text-slate-700 mb-1">Master Password</label>
+              <div className="relative">
+                <LockIcon />
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter administrator password"
+                  className={authInputWithIcon}
+                />
+              </div>
+            </div>
 
             {captchaOn && (
-              <div className="space-y-2">
+              <div className="space-y-2 pt-1">
+                <label className="block text-[0.82rem] font-medium text-slate-700">Security verification</label>
                 <div className="flex items-center gap-2">
-                  {/* Captcha Box */}
-                  <div className="relative flex h-[76px] w-[220px] items-center justify-center overflow-hidden rounded-xl border border-(--ad-line) bg-slate-50">
+                  <div className="relative flex h-[68px] w-full max-w-[210px] items-center justify-center overflow-hidden rounded-xl border border-slate-300 bg-slate-50">
                     {cap ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={cap.image}
-                        alt="Security image code"
-                        width={220}
-                        height={76}
-                        className="h-full w-full object-cover"
-                      />
+                      <img src={cap.image} alt="Security verification code" width={210} height={68} className="h-full w-full object-cover" />
                     ) : capLoading ? (
                       <div className="flex flex-col items-center justify-center gap-1.5 p-2 text-center">
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--ad-primary) border-t-transparent" />
-                        <span className="text-[0.68rem] font-medium text-(--ad-muted)">Loading security code…</span>
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#2563eb] border-t-transparent" />
+                        <span className="text-[0.68rem] font-medium text-slate-500">Loading code...</span>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center justify-center gap-1 p-2 text-center">
-                        <span className="text-[0.68rem] text-rose-600 font-medium">{capError ?? "Server waking up…"}</span>
+                        <span className="text-[0.68rem] text-rose-600 font-medium">{capError ?? 'Server waking up...'}</span>
                         <button
                           type="button"
                           onClick={() => loadCaptcha(true)}
-                          className="text-[0.72rem] font-bold text-(--ad-primary) hover:underline cursor-pointer"
+                          className="text-[0.72rem] font-bold text-[#2563eb] hover:underline cursor-pointer"
                         >
                           ↻ Tap to reload
                         </button>
@@ -239,14 +250,13 @@ function Form() {
                     )}
                   </div>
 
-                  {/* Manual Reload Button */}
                   <button
                     type="button"
                     onClick={() => loadCaptcha(true)}
                     disabled={capLoading}
                     aria-label="Generate new security code"
                     title="Reload security code"
-                    className="grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-bg) text-lg font-bold text-(--ad-muted) transition hover:border-(--ad-primary) hover:text-(--ad-primary) active:scale-95 disabled:opacity-50 cursor-pointer"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-300 bg-white text-base font-bold text-slate-600 shadow-2xs transition hover:border-[#2563eb] hover:text-[#2563eb] active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     <span className={capLoading ? 'animate-spin inline-block' : ''}>↻</span>
                   </button>
@@ -259,30 +269,31 @@ function Form() {
                   autoCapitalize="characters"
                   spellCheck={false}
                   maxLength={8}
-                  placeholder="TYPE THE LETTERS YOU SEE"
-                  className={`${input} uppercase tracking-widest font-mono text-center text-sm`}
+                  placeholder="TYPE LETTERS SHOWN ABOVE"
+                  className={`${authInput} uppercase tracking-widest font-mono text-center text-sm`}
                 />
               </div>
             )}
-          </>
+          </div>
         )}
 
         {error && (
-          <p className="rounded-lg bg-rose-50 p-2.5 text-xs font-semibold text-rose-700 border border-rose-200" role="alert">
+          <p className="rounded-xl bg-rose-50 p-2.5 text-xs font-semibold text-rose-700 border border-rose-200" role="alert">
             {error}
           </p>
         )}
 
         <button
-          className={`${btnPrimary} inline-flex w-full items-center justify-center gap-2.5 py-3 text-sm font-semibold cursor-pointer`}
+          type="submit"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] text-sm sm:text-base font-semibold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           disabled={busy || (captchaOn && !cap && capLoading)}
           aria-busy={busy}
         >
           {busy && <Spinner />}
-          {busy ? (step ? 'Verifying…' : 'Signing in…') : step ? 'Verify and sign in' : 'Sign in'}
+          <span>{busy ? (step ? 'Verifying...' : 'Signing in...') : step ? 'Verify & sign in →' : 'Sign in →'}</span>
         </button>
       </form>
-    </div>
+    </AuthShell>
   )
 }
 

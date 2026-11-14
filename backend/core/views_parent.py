@@ -227,6 +227,12 @@ def auth_guest_enquiry(request):
         status='new',
     )
 
+    try:
+        from .lead_service import sync_lead_for_enquiry
+        sync_lead_for_enquiry(enquiry)
+    except Exception as ex:
+        print('[sync lead error]:', ex)
+
     # In-app notification
     Notification.objects.create(
         user=user,
@@ -562,6 +568,12 @@ def parent_batch_submit(request):
                 payment_status='not_required' if getattr(school, 'application_fee', 0) == 0 else 'unpaid',
             )
             created_admissions.append(adm)
+
+            try:
+                from .lead_service import sync_lead_for_admission
+                sync_lead_for_admission(adm)
+            except Exception as ex:
+                print('[sync lead error]:', ex)
 
             # In-app notification for each school
             Notification.objects.create(

@@ -304,8 +304,13 @@ def school_enquiry_create(request, key):
     d = parse(EnquiryBody, json_body(request))
     e = Enquiry.objects.create(school=s, parent_name=d['parentName'], email=d.get('email'), phone=d['phone'],
                                class_applying=d.get('classApplying'), message=d.get('message') or '')
+    try:
+        from .lead_service import sync_lead_for_enquiry
+        sync_lead_for_enquiry(e)
+    except Exception as ex:
+        print('[sync lead error]:', ex)
     if s.owner_id:
-        notify(s.owner_id, 'enquiry.new', 'New enquiry', f'{e.parent_name} asked about {s.name}', '/owner/dashboard')
+        notify(s.owner_id, 'enquiry.new', 'New enquiry', f'{e.parent_name} asked about {s.name}', '/owner/leads')
     return done(enquiry_json(e), status=201)
 
 
@@ -338,16 +343,30 @@ def my_institution(request) -> Institution:
 @owner_view
 def owner_dashboard(request):
     """Counts + to-do list for the owner's home screen."""
+    from datetime import date
+    from .models import Lead
     mine = School.objects.filter(owner=request.me)
     by_status = {r['status']: r['n'] for r in mine.values('status').annotate(n=Count('id'))}
     pending_photos = Photo.objects.filter(owner=request.me, status='pending').count()
     todo: list[str] = []
     for s in mine.order_by('id')[:20]:
         todo += todo_for(s, pending_photos)
+
+    today = date.today()
+    leads_qs = Lead.objects.filter(school__owner=request.me, is_merged=False)
+    open_leads = leads_qs.filter(stage='new').count()
+    followups_today = leads_qs.filter(follow_up_date=today).count()
+    admitted_leads = leads_qs.filter(stage='admitted').count()
+    total_leads = leads_qs.count()
+
     return done({
         'schoolsByStatus': by_status, 'schools': sum(by_status.values()), 'pendingPhotos': pending_photos,
         'openEnquiries': Enquiry.objects.filter(school__owner=request.me, status='new').count(),
         'unreadNotifications': Notification.objects.filter(user=request.me, read_at__isnull=True).count(),
+        'openLeads': open_leads,
+        'followupsToday': followups_today,
+        'admittedLeads': admitted_leads,
+        'totalLeads': total_leads,
         'todo': todo,
         'registrations': [registration_json(r) for r in SchoolRegistration.objects.filter(owner=request.me).order_by('-created_at')],
     })

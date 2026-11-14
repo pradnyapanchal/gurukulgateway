@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, type CSSProperties } from 'react'
 import Reveal from '@/components/home/Reveal'
 import type { ListedSchool } from '@/components/schools/types'
+import EnquiryModal from '@/components/common/EnquiryModal'
 import { ADMISSION_STEPS, admissionRows, ageCriteria, DOCUMENTS, SESSIONS } from './data'
 import { IconCheck, IconDoc } from './ProfileIcons'
 import { useToast } from './Toast'
@@ -16,6 +17,8 @@ const H3 = 'text-[1.092rem] font-bold text-[#0e1f4d]'
 export default function AdmissionForm({ school, applicationFee }: Readonly<{ school: ListedSchool; applicationFee: string }>) {
   const say = useToast()
   const [session, setSession] = useState<(typeof SESSIONS)[number]>('2027-2028')
+  const [enquiryOpen, setEnquiryOpen] = useState(false)
+  const [enquiryClass, setEnquiryClass] = useState('Class 1')
   // Rows only animate after the visitor switches session, so the first load stays calm.
   const [switched, setSwitched] = useState(false)
   const rows = admissionRows(school, session)
@@ -92,7 +95,14 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
                             Notify me
                           </button>
                           {r.open && (
-                            <button type="button" onClick={() => say(`Enquiry noted for ${r.cls} at ${school.name}`)} className="btn-shine rounded-lg bg-[#3441d6] px-4 py-2 text-[0.839rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] hover:shadow-lg hover:shadow-indigo-600/25 active:scale-95">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEnquiryClass(r.cls)
+                                setEnquiryOpen(true)
+                              }}
+                              className="btn-shine rounded-lg bg-[#3441d6] px-4 py-2 text-[0.839rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] hover:shadow-lg hover:shadow-indigo-600/25 active:scale-95"
+                            >
                               Enquire
                             </button>
                           )}
@@ -167,6 +177,16 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
           </div>
         </div>
       </Reveal>
+
+      {/* Direct Enquiry Modal */}
+      <EnquiryModal
+        isOpen={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        schoolId={school.id}
+        schoolName={school.name}
+        schoolCity={school.city}
+        initialClass={enquiryClass}
+      />
     </section>
   )
 }

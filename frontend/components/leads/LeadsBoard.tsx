@@ -1,0 +1,127 @@
+'use client'
+
+import type { LeadItem } from './types'
+
+interface LeadsBoardProps {
+  leads: LeadItem[]
+  onSelectLead: (id: string) => void
+  onMoveStage: (id: string, stage: string) => void
+  isAdmin?: boolean
+}
+
+const COLUMNS = [
+  { key: 'new', label: 'New', badgeBg: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { key: 'contacted', label: 'Contacted', badgeBg: 'bg-amber-50 text-amber-700 border-amber-200' },
+  { key: 'visit_planned', label: 'Visit planned', badgeBg: 'bg-purple-50 text-purple-700 border-purple-200' },
+  { key: 'applied', label: 'Applied', badgeBg: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  { key: 'admitted', label: 'Admitted', badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { key: 'lost', label: 'Lost', badgeBg: 'bg-rose-50 text-rose-700 border-rose-200' },
+] as const
+
+export default function LeadsBoard({
+  leads,
+  onSelectLead,
+  onMoveStage,
+  isAdmin = false,
+}: Readonly<LeadsBoardProps>) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 overflow-x-auto pb-4">
+      {COLUMNS.map((col) => {
+        const colLeads = leads.filter((l) => l.stage === col.key)
+        return (
+          <div
+            key={col.key}
+            className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/70 p-3 min-w-[240px] max-h-[calc(100vh-14rem)] overflow-hidden"
+          >
+            {/* Column Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 mb-3">
+              <div className="flex items-center gap-2">
+                <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${col.badgeBg}`}>
+                  {col.label}
+                </span>
+                <span className="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+                  {colLeads.length}
+                </span>
+              </div>
+            </div>
+
+            {/* Column Cards */}
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+              {colLeads.length === 0 ? (
+                <div className="p-4 text-center text-xs text-slate-400 italic">No leads in this stage</div>
+              ) : (
+                colLeads.map((lead) => (
+                  <div
+                    key={lead.id}
+                    onClick={() => onSelectLead(lead.id)}
+                    className="group relative rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs hover:shadow-md hover:border-blue-300 transition cursor-pointer space-y-2"
+                  >
+                    {/* Top Badges */}
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 uppercase">
+                        {lead.source}
+                      </span>
+                      {lead.noReply48h && (
+                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800" title="No reply for over 48 hours">
+                          ⚠️ 48h
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Names */}
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition line-clamp-1">
+                        {lead.parentName}
+                      </h4>
+                      <p className="text-xs text-slate-500 line-clamp-1">
+                        {lead.childName ? `Child: ${lead.childName}` : 'Student'} • {lead.classApplying || 'Class N/A'}
+                      </p>
+                    </div>
+
+                    {/* School (for Super Admin) */}
+                    {isAdmin && (
+                      <p className="text-[11px] font-medium text-slate-600 line-clamp-1">
+                        🏫 {lead.schoolName}
+                      </p>
+                    )}
+
+                    {/* Follow-up reminder flags */}
+                    {lead.isFollowUpOverdue && (
+                      <div className="rounded-md bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700">
+                        🚨 Follow-up overdue
+                      </div>
+                    )}
+                    {lead.isFollowUpToday && (
+                      <div className="rounded-md bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800">
+                        🔔 Follow-up today
+                      </div>
+                    )}
+
+                    {/* Quick Stage Move Dropdown */}
+                    <div
+                      className="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span>Move:</span>
+                      <select
+                        value={lead.stage}
+                        onChange={(e) => onMoveStage(lead.id, e.target.value)}
+                        className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-700 outline-none hover:border-blue-400 cursor-pointer"
+                      >
+                        {COLUMNS.map((c) => (
+                          <option key={c.key} value={c.key}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

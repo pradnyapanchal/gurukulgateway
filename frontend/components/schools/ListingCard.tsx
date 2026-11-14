@@ -265,11 +265,13 @@
 //   );
 // }
 
+import { useState } from "react";
 import Link from "next/link";
 import { boardLabel, feeHeadline } from "@/components/profile/extras";
 import { profileHref } from "./profile";
 import Stars from "./Stars";
 import type { ListedSchool } from "./types";
+import EnquiryModal from "@/components/common/EnquiryModal";
 
 interface ListingCardProps {
   school: ListedSchool;
@@ -287,6 +289,7 @@ export default function ListingCard({
   onSave,
   onCompare,
 }: Readonly<ListingCardProps>) {
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const tint = "linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0) 55%)";
   const background =
     school.image ?
@@ -402,12 +405,13 @@ export default function ListingCard({
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-          <Link
-            href={`${profileHref(school)}#admissions`}
-            className="rounded-lg bg-[#3441d6] py-3 text-[0.874rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] hover:shadow-lg hover:shadow-indigo-600/25 active:scale-[0.98] text-center"
+          <button
+            type="button"
+            onClick={() => setEnquiryOpen(true)}
+            className="rounded-lg bg-[#3441d6] py-3 text-[0.874rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] hover:shadow-lg hover:shadow-indigo-600/25 active:scale-[0.98] text-center cursor-pointer"
           >
             Enquire
-          </Link>
+          </button>
           <Link
             href={profileHref(school)}
             className="rounded-lg border border-slate-200 bg-white py-3 text-[0.874rem] font-semibold text-[#0e1f4d] transition duration-200 hover:border-[#3441d6] hover:text-[#3441d6] active:scale-[0.98] text-center"
@@ -448,6 +452,14 @@ export default function ListingCard({
           </button>
         </div>
       </div>
+
+      <EnquiryModal
+        isOpen={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        schoolId={school.id}
+        schoolName={school.name}
+        schoolCity={school.city}
+      />
     </article>
   );
 }

@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -22,6 +22,14 @@ urlpatterns = [
 
 
     # ---- super-admin (Next.js panel at /super-admin) ----
+    re_path(r'^api/super-admin/leads/reports' + OPT, vl.sa_leads_reports),
+    re_path(r'^api/super-admin/leads/templates/(?P<id>[a-f0-9]{24})' + OPT, vl.sa_leads_template_delete),
+    re_path(r'^api/super-admin/leads/templates' + OPT, vl.sa_leads_templates),
+    re_path(r'^api/super-admin/leads/stages' + OPT, vl.sa_leads_stages),
+    re_path(r'^api/super-admin/leads/bulk' + OPT, vl.sa_leads_bulk),
+    re_path(r'^api/super-admin/leads/(?P<id>[a-f0-9]{24})/merge' + OPT, vl.sa_lead_merge),
+    re_path(r'^api/super-admin/leads/(?P<id>[a-f0-9]{24})' + OPT, vl.sa_lead_detail),
+    re_path(r'^api/super-admin/leads' + OPT, vl.sa_leads),
     re_path(r'^api/super-admin/config' + OPT, sa.sa_config),
     re_path(r'^api/super-admin/captcha' + OPT, sa.sa_captcha),
     re_path(r'^api/super-admin/login/verify' + OPT, sa.sa_login_verify),
@@ -129,6 +137,18 @@ urlpatterns = [
     # --- public helpers for the wizard / profile ---
     re_path(r'^api/facility-catalog' + OPT, p.facility_catalog),
     re_path(r'^api/schools/(?P<key>[^/]+)/enquiries' + OPT, p.school_enquiry_create),
+
+    # --- parent leads ---
+    re_path(r'^api/leads/mine' + OPT, vl.handle_parent_my_leads),
+
+    # --- owner leads ---
+    re_path(r'^api/owner/leads/reports' + OPT, vl.owner_leads_reports),
+    re_path(r'^api/owner/leads/templates/(?P<id>[a-f0-9]{24})' + OPT, vl.owner_leads_template_delete),
+    re_path(r'^api/owner/leads/templates' + OPT, vl.owner_leads_templates),
+    re_path(r'^api/owner/leads/bulk' + OPT, vl.owner_leads_bulk),
+    re_path(r'^api/owner/leads/(?P<id>[a-f0-9]{24})/merge' + OPT, vl.owner_lead_merge),
+    re_path(r'^api/owner/leads/(?P<id>[a-f0-9]{24})' + OPT, vl.owner_lead_detail),
+    re_path(r'^api/owner/leads' + OPT, vl.owner_leads),
 
     # --- owner panel ---
     re_path(r'^api/owner/dashboard' + OPT, p.owner_dashboard),
