@@ -221,7 +221,9 @@ export default function Navbar() {
       />
 
       {isHomePath(pathname) && (
-        <JumpBar menuOpen={menuOpen} />
+        <div className={menuOpen ? 'hidden lg:block' : 'block'}>
+          <JumpBar menuOpen={menuOpen} />
+        </div>
       )}
 
       <ScrollProgress />
