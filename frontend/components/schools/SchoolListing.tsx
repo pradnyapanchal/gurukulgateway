@@ -599,6 +599,7 @@ export default function SchoolListing({
               alt="Gurukul Gateway"
               width={140}
               height={38}
+              style={{ width: "auto", height: "auto" }}
               className="h-9 w-auto object-contain"
             />
           </Link>

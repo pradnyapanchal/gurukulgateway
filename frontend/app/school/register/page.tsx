@@ -52,7 +52,7 @@ export default function SchoolRegister() {
         <SilkBackground />
         <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-6 sm:pt-8">
           <Link href="/home" aria-label="Gurukul Gateway home">
-            <Image src="/gurukullogo.png" alt="Gurukul Gateway" width={145} height={44} priority className="h-auto w-[130px]" />
+            <Image src="/gurukullogo.png" alt="Gurukul Gateway" width={145} height={44} priority style={{ width: 'auto', height: 'auto' }} className="h-auto w-[130px]" />
           </Link>
           <Link href="/home" className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-4 py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-sm backdrop-blur-md transition hover:bg-white">
             <span aria-hidden>←</span> Back to home
@@ -108,6 +108,7 @@ export default function SchoolRegister() {
             width={150}
             height={46}
             priority
+            style={{ width: 'auto', height: 'auto' }}
             className="h-auto w-[125px] sm:w-[145px] object-contain transition group-hover:opacity-90"
           />
         </Link>

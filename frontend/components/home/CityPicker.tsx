@@ -146,6 +146,7 @@ export default function CityPicker() {
               alt="Gurukul Gateway"
               width={150}
               height={40}
+              style={{ width: 'auto', height: 'auto' }}
               className="h-8 w-auto object-contain"
             />
           </span>

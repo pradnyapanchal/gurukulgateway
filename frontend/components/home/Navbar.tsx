@@ -144,6 +144,7 @@ export default function Navbar() {
             width={220}
             height={58}
             preload
+            style={{ width: 'auto', height: 'auto' }}
             className="h-10 w-auto object-contain md:h-11"
           />
         </Link>

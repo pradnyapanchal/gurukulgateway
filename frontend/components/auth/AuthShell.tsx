@@ -152,6 +152,7 @@ export default function AuthShell({
             width={130}
             height={38}
             priority
+            style={{ width: 'auto', height: 'auto' }}
             className="h-auto w-[110px] sm:w-[130px] object-contain transition group-hover:opacity-90"
           />
         </Link>
