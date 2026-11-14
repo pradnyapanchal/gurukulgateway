@@ -1,331 +1,416 @@
-/*
- * Admin + owner panel design tokens (Tailwind v4 reads these through the `--ad-*` utilities used across components/admin).
- * Enterprise-grade, clean, professional SaaS typography and color system.
- */
-:root {
-  --ad-primary: #2563eb;
-  --ad-primary-dark: #1d4ed8;
-  --ad-primary-soft: #eff6ff;
-  --ad-ink: #0f172a;
-  --ad-muted: #64748b;
-  --ad-line: #e2e8f0;
-  --ad-bg: #f8fafc;
-  --ad-card: #ffffff;
-  --ad-radius: 0.875rem;
-  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-  --ad-green: #10b981;
-  --ad-amber: #f59e0b;
-  --ad-violet: #6366f1;
-  --ad-rose: #ef4444;
-  --ad-side: #0f172a;
-  --ad-side-2: #1e293b;
-}
-
-.admin-surface {
-  background: var(--ad-bg);
-  color: var(--ad-ink);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: -0.011em;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-.ad-sidebar {
-  background: linear-gradient(180deg, var(--ad-side) 0%, var(--ad-side-2) 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ad-nav-link { position: relative; }
-.ad-nav-link[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  left: -1.25rem;
-  top: 22%;
-  bottom: 22%;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--ad-primary);
-}
-
-.ad-glass {
-  background: color-mix(in srgb, var(--ad-card) 92%, transparent);
-  backdrop-filter: blur(12px);
-}
-
-.ad-lift {
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.ad-lift:hover {
-  border-color: color-mix(in srgb, var(--ad-primary) 35%, var(--ad-line));
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-}
-
-@keyframes ad-fade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-.ad-fade { animation: ad-fade 0.25s ease both; }
-@media (prefers-reduced-motion: reduce) {
-  .ad-fade, .ad-lift { animation: none; transition: none; }
-}
-
-
-/* ==========================================================================
-   Super Admin Themes (All Clean, Professional Light Palettes - High Contrast)
-   ========================================================================== */
-
-/* 1. Executive Light (Clean corporate white & slate, standard enterprise default) */
-[data-admin-theme='executive-light'],
-html[data-admin-theme='executive-light'] {
-  --ad-bg: #f8fafc;
-  --ad-card: #ffffff;
-  --ad-ink: #0f172a;
-  --ad-muted: #64748b;
-  --ad-line: #e2e8f0;
-  --ad-primary: #2563eb;
-  --ad-primary-dark: #1d4ed8;
-  --ad-primary-soft: #eff6ff;
-  --ad-side: #0f172a;
-  --ad-side-2: #1e293b;
-  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-}
-
-/* 2. Peach Coral & Porcelain (Clean light slate with coral highlights) */
-[data-admin-theme='navy-coral'],
-[data-admin-theme='executive-navy'],
-html[data-admin-theme='navy-coral'],
-html[data-admin-theme='executive-navy'] {
-  --ad-bg: #f8fafc;
-  --ad-card: #ffffff;
-  --ad-ink: #0f172a;
-  --ad-muted: #64748b;
-  --ad-line: #e2e8f0;
-  --ad-primary: #f43f5e;
-  --ad-primary-dark: #e11d48;
-  --ad-primary-soft: #fff1f2;
-  --ad-side: #0f172a;
-  --ad-side-2: #1e293b;
-  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-}
-
-/* 3. Soft Plum Amethyst (Clean lavender-white light corporate palette) */
-[data-admin-theme='plum-amethyst'],
-html[data-admin-theme='plum-amethyst'] {
-  --ad-bg: #faf5ff;
-  --ad-card: #ffffff;
-  --ad-ink: #2e1065;
-  --ad-muted: #6b21a8;
-  --ad-line: #f3e8ff;
-  --ad-primary: #9333ea;
-  --ad-primary-dark: #7e22ce;
-  --ad-primary-soft: #f5f3ff;
-  --ad-side: #1e113a;
-  --ad-side-2: #2d1b4e;
-  --ad-shadow: 0 1px 3px rgba(46, 16, 101, 0.05), 0 1px 2px rgba(46, 16, 101, 0.03);
-}
-
-/* 4. Cyber Horizon (Clean light teal & cyan executive palette) */
-[data-admin-theme='cyber-horizon'],
-[data-admin-theme='midnight-cyber'],
-html[data-admin-theme='cyber-horizon'],
-html[data-admin-theme='midnight-cyber'] {
-  --ad-bg: #f0fdfa;
-  --ad-card: #ffffff;
-  --ad-ink: #134e4a;
-  --ad-muted: #0f766e;
-  --ad-line: #ccfbf1;
-  --ad-primary: #0d9488;
-  --ad-primary-dark: #0f766e;
-  --ad-primary-soft: #f0fdfa;
-  --ad-side: #0f2924;
-  --ad-side-2: #133a33;
-  --ad-shadow: 0 1px 3px rgba(19, 78, 74, 0.05), 0 1px 2px rgba(19, 78, 74, 0.03);
-}
-
-/* 5. Slate Sky Light (Neutral cool slate with sky blue highlights) */
-[data-admin-theme='slate-charcoal'],
-[data-admin-theme='slate-obsidian'],
-html[data-admin-theme='slate-charcoal'],
-html[data-admin-theme='slate-obsidian'] {
-  --ad-bg: #f1f5f9;
-  --ad-card: #ffffff;
-  --ad-ink: #0f172a;
-  --ad-muted: #475569;
-  --ad-line: #e2e8f0;
-  --ad-primary: #0284c7;
-  --ad-primary-dark: #0369a1;
-  --ad-primary-soft: #e0f2fe;
-  --ad-side: #0f172a;
-  --ad-side-2: #1e293b;
-  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-}
-
-/* 6. Warm Indigo & Sand (Corporate Enterprise Ivory) */
-[data-admin-theme='warm-indigo'],
-[data-admin-theme='royal-navy'],
-html[data-admin-theme='warm-indigo'],
-html[data-admin-theme='royal-navy'] {
-  --ad-bg: #f9fafb;
-  --ad-card: #ffffff;
-  --ad-ink: #111827;
-  --ad-muted: #6b7280;
-  --ad-line: #e5e7eb;
-  --ad-primary: #4f46e5;
-  --ad-primary-dark: #4338ca;
-  --ad-primary-soft: #eef2ff;
-  --ad-side: #18181b;
-  --ad-side-2: #27272a;
-  --ad-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.02);
-}
-
-/* 7. Forest Slate (Clean, Light Sage & Emerald - Bright & Legible) */
-[data-admin-theme='forest-slate'],
-[data-admin-theme='emerald-twilight'],
-html[data-admin-theme='forest-slate'],
-html[data-admin-theme='emerald-twilight'] {
-  --ad-bg: #f0fdf4;
-  --ad-card: #ffffff;
-  --ad-ink: #064e3b;
-  --ad-muted: #047857;
-  --ad-line: #dcfce7;
-  --ad-primary: #059669;
-  --ad-primary-dark: #047857;
-  --ad-primary-soft: #ecfdf5;
-  --ad-side: #0b2e23;
-  --ad-side-2: #124233;
-  --ad-shadow: 0 1px 3px rgba(6, 78, 59, 0.05), 0 1px 2px rgba(6, 78, 59, 0.03);
-}
-
-
-/* ==========================================================================
-   Choice Accent Colors (Selectable Brand Accents)
-   ========================================================================== */
-
-[data-admin-accent='coral'] {
-  --ad-primary: #ff6584;
-  --ad-primary-dark: #f43f5e;
-  --ad-primary-soft: rgba(255, 101, 132, 0.15);
-}
-
-[data-admin-accent='cyan'] {
-  --ad-primary: #06b6d4;
-  --ad-primary-dark: #0891b2;
-  --ad-primary-soft: rgba(6, 182, 212, 0.15);
-}
-
-[data-admin-accent='pink'] {
-  --ad-primary: #ec4899;
-  --ad-primary-dark: #db2777;
-  --ad-primary-soft: rgba(236, 72, 153, 0.15);
-}
-
-[data-admin-accent='blue'] {
-  --ad-primary: #2563eb;
-  --ad-primary-dark: #1d4ed8;
-  --ad-primary-soft: rgba(37, 99, 235, 0.12);
-}
-
-[data-admin-accent='indigo'] {
-  --ad-primary: #4f46e5;
-  --ad-primary-dark: #4338ca;
-  --ad-primary-soft: rgba(79, 70, 229, 0.12);
-}
-
-[data-admin-accent='emerald'] {
-  --ad-primary: #059669;
-  --ad-primary-dark: #047857;
-  --ad-primary-soft: rgba(5, 150, 105, 0.12);
-}
-
-[data-admin-accent='amber'] {
-  --ad-primary: #d97706;
-  --ad-primary-dark: #b45309;
-  --ad-primary-soft: rgba(217, 119, 6, 0.12);
-}
-
-[data-admin-accent='slate'] {
-  --ad-primary: #475569;
-  --ad-primary-dark: #334155;
-  --ad-primary-soft: rgba(71, 85, 105, 0.12);
-}
-
-
-/* In-dashboard custom scrollbars - clean and understated */
-.ad-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--ad-line) transparent;
-}
-.ad-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-.ad-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.ad-scroll::-webkit-scrollbar-thumb {
-  background: var(--ad-line);
-  border-radius: 9999px;
-}
-.ad-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--ad-muted);
-}
-
-
-/* ==========================================================================
-   Interactive Contrast & Font Visibility (Hover, Focus, Click States)
-   Ensures text remains 100% visible across all color themes
-   ========================================================================== */
-
-.admin-surface button,
-.admin-surface a {
-  color: inherit;
-}
-
-/* Table rows hover and active contrast */
-.admin-surface table tbody tr {
-  color: var(--ad-ink);
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.admin-surface table tbody tr:hover {
-  background-color: var(--ad-primary-soft) !important;
-}
-.admin-surface table tbody tr:hover td {
-  color: var(--ad-ink) !important;
-}
-.admin-surface table tbody tr:active {
-  background-color: color-mix(in srgb, var(--ad-primary) 22%, var(--ad-card)) !important;
-}
-.admin-surface table tbody tr:active td {
-  color: var(--ad-ink) !important;
-}
-
-/* Form inputs hover and focus font visibility */
-.admin-surface input,
-.admin-surface textarea,
-.admin-surface select {
-  color: var(--ad-ink) !important;
-  background-color: var(--ad-card);
-}
-.admin-surface input:focus,
-.admin-surface textarea:focus,
-.admin-surface select:focus {
-  color: var(--ad-ink) !important;
-  border-color: var(--ad-primary) !important;
-}
-
-/* Interactive card and button hover/click feedback */
-.ad-btn-interactive {
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-  color: var(--ad-ink);
-}
-.ad-btn-interactive:hover {
-  border-color: var(--ad-primary) !important;
-  color: var(--ad-primary) !important;
-  background-color: var(--ad-primary-soft) !important;
-}
-.ad-btn-interactive:active {
-  transform: scale(0.98);
-  border-color: var(--ad-primary) !important;
-  color: var(--ad-primary) !important;
-  background-color: color-mix(in srgb, var(--ad-primary) 20%, var(--ad-card)) !important;
-}
+/*
+ * Admin + owner panel design tokens (Tailwind v4 reads these through the `--ad-*` utilities used across components/admin).
+ * Enterprise-grade, clean, professional SaaS typography and color system.
+ */
+:root {
+  --ad-primary: #2563eb;
+  --ad-primary-dark: #1d4ed8;
+  --ad-primary-soft: #eff6ff;
+  --ad-ink: #0f172a;
+  --ad-muted: #64748b;
+  --ad-line: #e2e8f0;
+  --ad-bg: #f8fafc;
+  --ad-card: #ffffff;
+  --ad-radius: 0.875rem;
+  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --ad-green: #10b981;
+  --ad-amber: #f59e0b;
+  --ad-violet: #6366f1;
+  --ad-rose: #ef4444;
+  --ad-side: #0f172a;
+  --ad-side-2: #1e293b;
+}
+
+.admin-surface {
+  background: var(--ad-bg);
+  color: var(--ad-ink);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ad-sidebar {
+  background: linear-gradient(180deg, var(--ad-side) 0%, var(--ad-side-2) 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ad-nav-link { position: relative; }
+.ad-nav-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -1.25rem;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ad-primary);
+}
+
+.ad-glass {
+  background: color-mix(in srgb, var(--ad-card) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.ad-lift {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ad-lift:hover {
+  border-color: color-mix(in srgb, var(--ad-primary) 35%, var(--ad-line));
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+@keyframes ad-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.ad-fade { animation: ad-fade 0.25s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .ad-fade, .ad-lift { animation: none; transition: none; }
+}
+
+
+/* ==========================================================================
+   Super Admin Themes (All Clean, Professional Light Palettes - High Contrast)
+   ========================================================================== */
+
+/* 1. Executive Light (Clean corporate white & slate, standard enterprise default) */
+[data-admin-theme='executive-light'],
+html[data-admin-theme='executive-light'] {
+  --ad-bg: #f8fafc;
+  --ad-card: #ffffff;
+  --ad-ink: #0f172a;
+  --ad-muted: #64748b;
+  --ad-line: #e2e8f0;
+  --ad-primary: #2563eb;
+  --ad-primary-dark: #1d4ed8;
+  --ad-primary-soft: #eff6ff;
+  --ad-side: #0f172a;
+  --ad-side-2: #1e293b;
+  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+/* 2. Peach Coral & Porcelain (Clean light slate with coral highlights) */
+[data-admin-theme='navy-coral'],
+[data-admin-theme='executive-navy'],
+html[data-admin-theme='navy-coral'],
+html[data-admin-theme='executive-navy'] {
+  --ad-bg: #f8fafc;
+  --ad-card: #ffffff;
+  --ad-ink: #0f172a;
+  --ad-muted: #64748b;
+  --ad-line: #e2e8f0;
+  --ad-primary: #f43f5e;
+  --ad-primary-dark: #e11d48;
+  --ad-primary-soft: #fff1f2;
+  --ad-side: #0f172a;
+  --ad-side-2: #1e293b;
+  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+/* 3. Soft Plum Amethyst (Clean lavender-white light corporate palette) */
+[data-admin-theme='plum-amethyst'],
+html[data-admin-theme='plum-amethyst'] {
+  --ad-bg: #faf5ff;
+  --ad-card: #ffffff;
+  --ad-ink: #2e1065;
+  --ad-muted: #6b21a8;
+  --ad-line: #f3e8ff;
+  --ad-primary: #9333ea;
+  --ad-primary-dark: #7e22ce;
+  --ad-primary-soft: #f5f3ff;
+  --ad-side: #1e113a;
+  --ad-side-2: #2d1b4e;
+  --ad-shadow: 0 1px 3px rgba(46, 16, 101, 0.05), 0 1px 2px rgba(46, 16, 101, 0.03);
+}
+
+/* 4. Cyber Horizon (Clean light teal & cyan executive palette) */
+[data-admin-theme='cyber-horizon'],
+[data-admin-theme='midnight-cyber'],
+html[data-admin-theme='cyber-horizon'],
+html[data-admin-theme='midnight-cyber'] {
+  --ad-bg: #f0fdfa;
+  --ad-card: #ffffff;
+  --ad-ink: #134e4a;
+  --ad-muted: #0f766e;
+  --ad-line: #ccfbf1;
+  --ad-primary: #0d9488;
+  --ad-primary-dark: #0f766e;
+  --ad-primary-soft: #f0fdfa;
+  --ad-side: #0f2924;
+  --ad-side-2: #133a33;
+  --ad-shadow: 0 1px 3px rgba(19, 78, 74, 0.05), 0 1px 2px rgba(19, 78, 74, 0.03);
+}
+
+/* 5. Slate Sky Light (Neutral cool slate with sky blue highlights) */
+[data-admin-theme='slate-charcoal'],
+[data-admin-theme='slate-obsidian'],
+html[data-admin-theme='slate-charcoal'],
+html[data-admin-theme='slate-obsidian'] {
+  --ad-bg: #f1f5f9;
+  --ad-card: #ffffff;
+  --ad-ink: #0f172a;
+  --ad-muted: #475569;
+  --ad-line: #e2e8f0;
+  --ad-primary: #0284c7;
+  --ad-primary-dark: #0369a1;
+  --ad-primary-soft: #e0f2fe;
+  --ad-side: #0f172a;
+  --ad-side-2: #1e293b;
+  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+/* 6. Warm Indigo & Sand (Corporate Enterprise Ivory) */
+[data-admin-theme='warm-indigo'],
+[data-admin-theme='royal-navy'],
+html[data-admin-theme='warm-indigo'],
+html[data-admin-theme='royal-navy'] {
+  --ad-bg: #f9fafb;
+  --ad-card: #ffffff;
+  --ad-ink: #111827;
+  --ad-muted: #6b7280;
+  --ad-line: #e5e7eb;
+  --ad-primary: #4f46e5;
+  --ad-primary-dark: #4338ca;
+  --ad-primary-soft: #eef2ff;
+  --ad-side: #18181b;
+  --ad-side-2: #27272a;
+  --ad-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.02);
+}
+
+/* 7. Forest Slate (Clean, Light Sage & Emerald - Bright & Legible) */
+[data-admin-theme='forest-slate'],
+[data-admin-theme='emerald-twilight'],
+html[data-admin-theme='forest-slate'],
+html[data-admin-theme='emerald-twilight'] {
+  --ad-bg: #f0fdf4;
+  --ad-card: #ffffff;
+  --ad-ink: #064e3b;
+  --ad-muted: #047857;
+  --ad-line: #dcfce7;
+  --ad-primary: #059669;
+  --ad-primary-dark: #047857;
+  --ad-primary-soft: #ecfdf5;
+  --ad-side: #0b2e23;
+  --ad-side-2: #124233;
+  --ad-shadow: 0 1px 3px rgba(6, 78, 59, 0.05), 0 1px 2px rgba(6, 78, 59, 0.03);
+}
+
+
+/* ==========================================================================
+   Choice Accent Colors (Selectable Brand Accents)
+   ========================================================================== */
+
+[data-admin-accent='coral'] {
+  --ad-primary: #ff6584;
+  --ad-primary-dark: #f43f5e;
+  --ad-primary-soft: rgba(255, 101, 132, 0.15);
+}
+
+[data-admin-accent='cyan'] {
+  --ad-primary: #06b6d4;
+  --ad-primary-dark: #0891b2;
+  --ad-primary-soft: rgba(6, 182, 212, 0.15);
+}
+
+[data-admin-accent='pink'] {
+  --ad-primary: #ec4899;
+  --ad-primary-dark: #db2777;
+  --ad-primary-soft: rgba(236, 72, 153, 0.15);
+}
+
+[data-admin-accent='blue'] {
+  --ad-primary: #2563eb;
+  --ad-primary-dark: #1d4ed8;
+  --ad-primary-soft: rgba(37, 99, 235, 0.12);
+}
+
+[data-admin-accent='indigo'] {
+  --ad-primary: #4f46e5;
+  --ad-primary-dark: #4338ca;
+  --ad-primary-soft: rgba(79, 70, 229, 0.12);
+}
+
+[data-admin-accent='emerald'] {
+  --ad-primary: #059669;
+  --ad-primary-dark: #047857;
+  --ad-primary-soft: rgba(5, 150, 105, 0.12);
+}
+
+[data-admin-accent='amber'] {
+  --ad-primary: #d97706;
+  --ad-primary-dark: #b45309;
+  --ad-primary-soft: rgba(217, 119, 6, 0.12);
+}
+
+[data-admin-accent='slate'] {
+  --ad-primary: #475569;
+  --ad-primary-dark: #334155;
+  --ad-primary-soft: rgba(71, 85, 105, 0.12);
+}
+
+
+/* ==========================================================================
+   Ultra-Thin Auto-Hiding Scrollbar (Invisible When Idle, Sleek on Hover)
+   ========================================================================== */
+
+/* Completely remove clunky browser arrow buttons across all panels */
+::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* No-scrollbar utility: completely hides scrollbar while keeping scrollability */
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Sidebar Navigation Scrollbar: 100% invisible when not doing anything */
+.ad-sidebar nav,
+aside nav,
+[data-sidebar] nav {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.3s ease;
+}
+
+.ad-sidebar nav:hover,
+aside nav:hover,
+[data-sidebar] nav:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.ad-sidebar nav::-webkit-scrollbar,
+aside nav::-webkit-scrollbar,
+[data-sidebar] nav::-webkit-scrollbar {
+  width: 3.5px;
+  height: 3.5px;
+}
+
+.ad-sidebar nav::-webkit-scrollbar-track,
+aside nav::-webkit-scrollbar-track,
+[data-sidebar] nav::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.ad-sidebar nav::-webkit-scrollbar-thumb,
+aside nav::-webkit-scrollbar-thumb,
+[data-sidebar] nav::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+  transition: background-color 0.3s ease;
+}
+
+/* Shows a sleek, thin translucent thumb ONLY when hovering the sidebar */
+.ad-sidebar nav:hover::-webkit-scrollbar-thumb,
+aside nav:hover::-webkit-scrollbar-thumb,
+[data-sidebar] nav:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.ad-sidebar nav::-webkit-scrollbar-thumb:hover,
+aside nav::-webkit-scrollbar-thumb:hover,
+[data-sidebar] nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* In-dashboard custom scrollbars - clean, ultra-thin, invisible when idle */
+.ad-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.3s ease;
+}
+
+.ad-scroll:hover {
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.ad-scroll::-webkit-scrollbar {
+  width: 3.5px;
+  height: 3.5px;
+}
+
+.ad-scroll::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.ad-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+  transition: background-color 0.3s ease;
+}
+
+.ad-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.ad-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
+
+/* ==========================================================================
+   Interactive Contrast & Font Visibility (Hover, Focus, Click States)
+   Ensures text remains 100% visible across all color themes
+   ========================================================================== */
+
+.admin-surface button,
+.admin-surface a {
+  color: inherit;
+}
+
+/* Table rows hover and active contrast */
+.admin-surface table tbody tr {
+  color: var(--ad-ink);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.admin-surface table tbody tr:hover {
+  background-color: var(--ad-primary-soft) !important;
+}
+.admin-surface table tbody tr:hover td {
+  color: var(--ad-ink) !important;
+}
+.admin-surface table tbody tr:active {
+  background-color: color-mix(in srgb, var(--ad-primary) 22%, var(--ad-card)) !important;
+}
+.admin-surface table tbody tr:active td {
+  color: var(--ad-ink) !important;
+}
+
+/* Form inputs hover and focus font visibility */
+.admin-surface input,
+.admin-surface textarea,
+.admin-surface select {
+  color: var(--ad-ink) !important;
+  background-color: var(--ad-card);
+}
+.admin-surface input:focus,
+.admin-surface textarea:focus,
+.admin-surface select:focus {
+  color: var(--ad-ink) !important;
+  border-color: var(--ad-primary) !important;
+}
+
+/* Interactive card and button hover/click feedback */
+.ad-btn-interactive {
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  color: var(--ad-ink);
+}
+.ad-btn-interactive:hover {
+  border-color: var(--ad-primary) !important;
+  color: var(--ad-primary) !important;
+  background-color: var(--ad-primary-soft) !important;
+}
+.ad-btn-interactive:active {
+  transform: scale(0.98);
+  border-color: var(--ad-primary) !important;
+  color: var(--ad-primary) !important;
+  background-color: color-mix(in srgb, var(--ad-primary) 20%, var(--ad-card)) !important;
+}

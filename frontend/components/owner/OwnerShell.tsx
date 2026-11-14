@@ -220,7 +220,8 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         )}
 
         {/* Navigation list */}
-        <nav className="flex-1 overflow-y-auto no-scrollbar space-y-5 text-xs">
+        <nav className={`ad-scroll flex-1 space-y-4 overflow-y-auto ${collapsed ? "px-1" : "pr-1"} text-xs`}>
+
           {OWNER_GROUPS.map((grp, gIdx) => (
             <div key={grp.title}>
               {!collapsed ? (
