@@ -30,16 +30,17 @@ export default function Captcha({
       .then((r) => {
         if (!live) return
         let img = r.data.image
-        // Ensure SVG stretches 100% full-width without any left/right whitespace
+        // Optimize SVG aspect ratio & font so characters are crisp, beautiful, and never squashed
         if (img && img.startsWith('data:image/svg+xml;base64,')) {
           try {
-            const raw = atob(img.replace('data:image/svg+xml;base64,', ''))
-            const patched = raw.includes('preserveAspectRatio')
-              ? raw.replace(/preserveAspectRatio="[^"]*"/, 'preserveAspectRatio="none"')
-              : raw.replace('<svg ', '<svg preserveAspectRatio="none" ')
-            img = 'data:image/svg+xml;base64,' + btoa(patched)
+            let raw = atob(img.replace('data:image/svg+xml;base64,', ''))
+            raw = raw.replace(/font-family="[^"]*"/g, 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"')
+            if (!raw.includes('preserveAspectRatio')) {
+              raw = raw.replace('<svg ', '<svg preserveAspectRatio="none" ')
+            }
+            img = 'data:image/svg+xml;base64,' + btoa(raw)
           } catch {
-            // fallback to original
+            // fallback
           }
         }
         setImage(img)
@@ -76,8 +77,8 @@ export default function Captcha({
         </button>
       </div>
 
-      {/* 100% Full-Width Edge-to-Edge Captcha Frame with ZERO Space/Gutters */}
-      <div className="relative h-8 sm:h-8.5 w-full overflow-hidden rounded-lg sm:rounded-xl border border-slate-300 bg-white shadow-2xs block p-0 m-0">
+      {/* 100% Full-Width Edge-to-Edge Captcha Frame with ZERO Space/Gutters & Natural Proportions */}
+      <div className="relative h-8.5 sm:h-9 w-full overflow-hidden rounded-lg sm:rounded-xl border border-slate-300 bg-white shadow-2xs block p-0 m-0">
         {image && (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img

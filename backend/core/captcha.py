@@ -1,19 +1,20 @@
 import base64
 import hashlib
 import hmac
+import random
 import secrets
 from datetime import timedelta
-from random import SystemRandom
-
-from . import conf as settings
+from django.conf import settings
 from django.utils import timezone
-
 from .models import Captcha
 
-_rnd = SystemRandom()
-CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L look-alikes
-LENGTH, TTL = 6, 300
+# Non-confusable alphanumeric characters: omitted O, 0, I, 1, L to ensure high readability
+CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+LENGTH = 6
+TTL = 300  # 5 minutes
+
 _key = hmac.new(settings.JWT_ACCESS_SECRET.encode(), b"captcha-answer", hashlib.sha256).digest()
+_rnd = random.SystemRandom()
 
 
 def _hash(cid: str, answer: str) -> str:
@@ -25,20 +26,31 @@ def _between(a: int, b: int) -> int:
 
 
 def draw_svg(text: str) -> str:
-    W, H, hue = 220, 76, _between(0, 359)
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" preserveAspectRatio="none">',
-           f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl({hue},70%,93%)"/><stop offset="1" stop-color="hsl({(hue + 70) % 360},70%,85%)"/></linearGradient></defs>',
-           f'<rect width="{W}" height="{H}" fill="url(#g)"/>']
-    for _ in range(5):
-        out.append(f'<path d="M{_between(0, 40)} {_between(5, H - 5)} C{_between(40, 100)} {_between(0, H)} {_between(100, 160)} {_between(0, H)} {_between(170, W)} {_between(5, H - 5)}" stroke="hsl({_between(0, 359)},60%,55%)" stroke-width="{_between(1, 2)}" fill="none" opacity="0.55"/>')
-    step = (W - 20) / len(text)
-    for i, ch in enumerate(text):
-        x, y = 10 + i * step + _between(-2, 2), 52 + _between(-6, 6)
-        out.append(f'<text transform="translate({x} {y}) rotate({_between(-25, 25)}) skewX({_between(-12, 12)})" font-size="{_between(38, 48)}" font-weight="700" font-family="\'Courier New\',Courier,monospace" fill="hsl({_between(0, 359)},65%,{_between(20, 36)}%)">{ch}</text>')
+    # 260x44 aspect ratio matches the form input container perfectly so text is never squashed or stretched
+    W, H, hue = 260, 44, _between(0, 359)
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" preserveAspectRatio="none">',
+        f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl({hue},65%,95%)"/><stop offset="1" stop-color="hsl({(hue + 45) % 360},65%,88%)"/></linearGradient></defs>',
+        f'<rect width="{W}" height="{H}" fill="url(#g)"/>',
+    ]
+    # Smooth subtle security curves
     for _ in range(3):
-        out.append(f'<path d="M0 {_between(15, H - 15)} Q{_between(40, 90)} {_between(0, H)} {_between(100, 150)} {_between(15, H - 15)} T{W} {_between(15, H - 15)}" stroke="hsl({_between(0, 359)},55%,35%)" stroke-width="{_between(1, 2)}" fill="none" opacity="0.8"/>')
-    for _ in range(45):
-        out.append(f'<circle cx="{_between(0, W)}" cy="{_between(0, H)}" r="{_between(1, 2)}" fill="hsl({_between(0, 359)},50%,40%)" opacity="0.6"/>')
+        out.append(
+            f'<path d="M0 {_between(8, H - 8)} Q{_between(40, 90)} {_between(0, H)} {_between(120, 180)} {_between(0, H)} T{W} {_between(8, H - 8)}" stroke="hsl({_between(0, 359)},50%,45%)" stroke-width="{_between(1, 2)}" fill="none" opacity="0.55"/>'
+        )
+    # Evenly distribute characters across the full width
+    step = (W - 28) / len(text)
+    for i, ch in enumerate(text):
+        x = 14 + i * step + _between(-2, 2)
+        y = 31 + _between(-2, 2)
+        out.append(
+            f'<text transform="translate({x} {y}) rotate({_between(-10, 10)})" font-size="{_between(24, 28)}" font-weight="700" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" fill="hsl({_between(0, 359)},75%,{_between(20, 32)}%)">{ch}</text>'
+        )
+    # Background security confetti dots
+    for _ in range(25):
+        out.append(
+            f'<circle cx="{_between(0, W)}" cy="{_between(0, H)}" r="{_between(1, 2)}" fill="hsl({_between(0, 359)},45%,45%)" opacity="0.45"/>'
+        )
     out.append("</svg>")
     return "".join(out)
 
