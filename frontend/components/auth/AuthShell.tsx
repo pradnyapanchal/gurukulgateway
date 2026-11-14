@@ -147,15 +147,15 @@ export default function AuthShell({
 
       {/* Top Header */}
       <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-2 sm:pt-2.5 pb-0.5 sm:pb-1 md:px-8">
-        <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition">
+        <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway — Your Path to Education"
-            width={130}
-            height={38}
+            width={220}
+            height={58}
             priority
             style={{ width: 'auto', height: 'auto' }}
-            className="h-auto w-[110px] sm:w-[130px] object-contain transition group-hover:opacity-90"
+            className="h-8.5 sm:h-9.5 md:h-10.5 w-auto object-contain transition group-hover:opacity-95 drop-shadow-2xs"
           />
         </Link>
         <Link

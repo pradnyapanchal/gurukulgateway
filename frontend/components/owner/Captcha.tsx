@@ -26,11 +26,24 @@ export default function Captcha({
     let timer: ReturnType<typeof setTimeout> | undefined
     setImage(null)
     setFailed(false)
-    api<CaptchaPayload>('/owner-signup/captcha')
+    const loadCaptcha = async () => {
+      try {
+        return await api<CaptchaPayload>('/owner-signup/captcha')
+      } catch {
+        // Direct fallback to live Render backend if local/proxy API is offline
+        const res = await fetch('https://gurukul-backend-0scx.onrender.com/api/owner-signup/captcha', {
+          headers: { 'X-Requested-With': 'gurukul' },
+        })
+        if (!res.ok) throw new Error('Captcha fetch failed')
+        return (await res.json()) as CaptchaPayload
+      }
+    }
+
+    loadCaptcha()
       .then((r) => {
         if (!live) return
         let img = r.data.image
-        // Optimize SVG aspect ratio & font so characters are crisp, beautiful, and never squashed
+        // Ensure SVG fills the container edge-to-edge
         if (img && img.startsWith('data:image/svg+xml;base64,')) {
           try {
             let raw = atob(img.replace('data:image/svg+xml;base64,', ''))

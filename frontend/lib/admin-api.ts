@@ -3471,20 +3471,36 @@ async function raw(
     : path === "/auth/me" ? 6_000
     : path.includes("captcha") ? 35_000
     : 25_000;
-  return fetch(`${apiBase()}${path}`, {
-    method,
-    credentials: "include",
-    signal: AbortSignal.timeout(ms),
-    headers: {
-      "X-Requested-With": "gurukul",
-      ...(body !== undefined && !(body instanceof FormData) ?
-        { "Content-Type": "application/json" }
+
+  const doRequest = (base: string) =>
+    fetch(`${base}${path}`, {
+      method,
+      credentials: "include",
+      signal: AbortSignal.timeout(ms),
+      headers: {
+        "X-Requested-With": "gurukul",
+        ...(body !== undefined && !(body instanceof FormData) ?
+          { "Content-Type": "application/json" }
+        : {}),
+      },
+      ...(body !== undefined ?
+        { body: body instanceof FormData ? body : JSON.stringify(body) }
       : {}),
-    },
-    ...(body !== undefined ?
-      { body: body instanceof FormData ? body : JSON.stringify(body) }
-    : {}),
-  });
+    });
+
+  try {
+    return await doRequest(apiBase());
+  } catch (err) {
+    const base = apiBase();
+    if (base.includes("localhost") || base.includes("127.0.0.1") || base === "/api") {
+      try {
+        return await doRequest("https://gurukul-backend-0scx.onrender.com/api");
+      } catch {
+        // preserve original error
+      }
+    }
+    throw err;
+  }
 }
 /** Calls the API. On a 401 it tries one silent refresh-token rotation, then repeats the call. */
 export async function api<T = unknown>(
