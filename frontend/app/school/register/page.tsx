@@ -6,13 +6,6 @@ import { useState } from 'react'
 import OwnerSignupForm from '@/components/owner/OwnerSignupForm'
 import { Building } from '@/components/auth/AuthShell'
 
-const STEPS: readonly (readonly [string, string])[] = [
-  ['Register school', 'Fill in your details and school information.'],
-  ['Verify email', 'Enter the 6-digit code sent to your inbox.'],
-  ['Admin review', 'Our verification team reviews and approves your listing.'],
-  ['Open panel', 'Sign in to manage admissions, enquiries and leads.'],
-]
-
 function Sparkle({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
     <svg viewBox="0 0 24 24" className={`pointer-events-none absolute text-white/90 drop-shadow-[0_0_10px_rgba(255,255,255,0.95)] ${className ?? ''}`} style={style} fill="currentColor" aria-hidden>
@@ -51,42 +44,42 @@ export default function SchoolRegister() {
     return (
       <div className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans">
         <SilkBackground />
-        <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-6 sm:pt-8">
+        <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-2.5 sm:pt-3 pb-1">
           <Link href="/home" aria-label="Gurukul Gateway home">
-            <Image src="/gurukullogo.png" alt="Gurukul Gateway" width={145} height={44} priority style={{ width: 'auto', height: 'auto' }} className="h-auto w-[130px]" />
+            <Image src="/gurukullogo.png" alt="Gurukul Gateway" width={130} height={38} priority style={{ width: 'auto', height: 'auto' }} className="h-auto w-[110px] sm:w-[125px]" />
           </Link>
-          <Link href="/home" className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-4 py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-sm backdrop-blur-md transition hover:bg-white">
+          <Link href="/home" className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3 py-1 text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white">
             <span aria-hidden>←</span> Back to home
           </Link>
         </header>
 
-        <main className="relative z-10 mx-auto grid min-h-[calc(100vh-6.5rem)] max-w-lg place-items-center px-4 py-12">
-          <div className="w-full rounded-[28px] border border-white/90 bg-white/95 p-7 sm:p-10 text-center shadow-[0_24px_60px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md">
-            <div className="mx-auto mb-5 grid size-16 place-items-center rounded-2xl bg-amber-50 text-3xl shadow-inner ring-8 ring-amber-50/70" aria-hidden="true">
+        <main className="relative z-10 mx-auto grid min-h-[calc(100vh-6.5rem)] max-w-lg place-items-center px-4 py-8">
+          <div className="w-full rounded-2xl sm:rounded-3xl border border-white/90 bg-white/95 p-6 sm:p-8 text-center shadow-[0_24px_60px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md">
+            <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-amber-50 text-2xl shadow-inner ring-6 ring-amber-50/70" aria-hidden="true">
               ⏳
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#0e1f4d]">Your request is pending</h1>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#0e1f4d]">Your request is pending</h1>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
               Thank you! Our verification team will review your school credentials. You will be notified via email as soon as it is approved.
             </p>
-            <ol className="mx-auto mt-6 max-w-sm space-y-3 text-left text-sm">
+            <ol className="mx-auto mt-4 max-w-xs space-y-2 text-left text-xs sm:text-sm">
               {['Request received', 'Admin review (in progress)', 'Approval email, then sign in'].map((t, i) => (
-                <li key={t} className="flex items-center gap-3">
-                  <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${i === 0 ? 'bg-emerald-600 text-white' : i === 1 ? 'bg-amber-400 text-[#0e1f4d]' : 'bg-slate-200 text-slate-500'}`}>
+                <li key={t} className="flex items-center gap-2.5">
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-[0.68rem] font-bold ${i === 0 ? 'bg-emerald-600 text-white' : i === 1 ? 'bg-amber-400 text-[#0e1f4d]' : 'bg-slate-200 text-slate-500'}`}>
                     {i === 0 ? '✓' : i + 1}
                   </span>
                   <span className={i === 2 ? 'text-slate-500' : 'font-medium text-slate-800'}>{t}</span>
                 </li>
               ))}
             </ol>
-            <p className="mt-6 text-xs text-slate-500">
+            <p className="mt-4 text-[0.72rem] text-slate-500">
               Until it is approved you will not be able to sign in. A confirmation was sent to your email.
             </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link href="/home" className="rounded-xl bg-[#2563eb] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#1d4ed8]">
+            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+              <Link href="/home" className="rounded-xl bg-[#2563eb] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#1d4ed8]">
                 Back to home
               </Link>
-              <Link href="/owner/login" className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0e1f4d] shadow-2xs transition hover:border-[#2563eb] hover:bg-[#f5f8ff]">
+              <Link href="/owner/login" className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-2xs transition hover:border-[#2563eb] hover:bg-[#f5f8ff]">
                 Owner sign in
               </Link>
             </div>
@@ -97,85 +90,53 @@ export default function SchoolRegister() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white">
+    <div className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between">
       <SilkBackground />
       <Building />
 
-      {/* Top Header */}
-      <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-6 sm:pt-8 md:px-8">
+      {/* Top Header - Compact & Adjustable across all screen sizes */}
+      <header className="relative z-10 mx-auto flex w-full max-w-[1240px] items-center justify-between px-3 sm:px-6 pt-2 sm:pt-2.5 pb-1 md:px-8">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway"
-            width={150}
-            height={46}
+            width={130}
+            height={38}
             priority
             style={{ width: 'auto', height: 'auto' }}
-            className="h-auto w-[125px] sm:w-[145px] object-contain transition group-hover:opacity-90"
+            className="h-auto w-[105px] sm:w-[125px] object-contain transition group-hover:opacity-90"
           />
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <Link
             href="/owner/login"
-            className="hidden sm:inline-flex items-center rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:border-blue-400"
+            className="inline-flex items-center rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:border-blue-400"
           >
             Owner sign in
           </Link>
           <Link
             href="/home"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-sm backdrop-blur-md transition hover:bg-white hover:shadow-md"
+            className="inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/75 px-2.5 py-1 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white"
           >
-            <span aria-hidden className="text-sm">←</span>
+            <span aria-hidden className="text-xs">←</span>
             <span>Back to home</span>
           </Link>
         </div>
       </header>
 
-      {/* Main Grid */}
-      <main className="relative z-10 mx-auto grid max-w-[1240px] gap-8 px-4 sm:px-6 py-8 sm:py-10 md:px-8 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-10 pb-20">
-        {/* Left Informational Aside */}
-        <aside className="self-start rounded-[28px] border border-white/90 bg-linear-to-br from-[#0e1f4d] via-[#16296b] to-[#1e3a8a] p-6 text-white shadow-[0_24px_60px_-15px_rgba(14,31,77,0.35)] backdrop-blur-md sm:p-8 lg:sticky lg:top-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d48a]/30 bg-[#fdf1d2]/15 px-3 py-1 text-xs font-semibold text-[#fde68a]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
-            Admissions 2027–28
-          </div>
-          <h1 className="mt-4 font-serif text-2xl sm:text-3xl font-bold leading-tight text-white">
-            List your school on GurukulGateway
-          </h1>
-          <p className="mt-2 text-xs sm:text-sm text-blue-100/80 leading-relaxed">
-            Reach thousands of verified parents searching for quality schools. Partner. Promote. Prosper.
-          </p>
-
-          <ol className="mt-6 space-y-4">
-            {STEPS.map(([t, d], i) => (
-              <li key={t} className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-bold ring-1 ring-white/30 text-white">
-                  {i + 1}
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-white">{t}</p>
-                  <p className="text-xs leading-relaxed text-blue-200/80">{d}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-8 border-t border-white/15 pt-5 text-xs text-blue-100/80">
-            Already registered?{' '}
-            <Link href="/owner/login" className="font-semibold text-[#fde68a] hover:underline">
-              Sign in to your owner panel →
-            </Link>
-          </div>
-        </aside>
-
-        {/* Right Form Card */}
-        <section className="rounded-[28px] border border-white/90 bg-white/95 p-5 sm:p-7 lg:p-9 shadow-[0_24px_60px_-18px_rgba(14,31,77,0.20)] backdrop-blur-md">
-          <div className="mb-6 sm:mb-7 text-center">
-            <h2 className="font-serif text-2xl sm:text-[1.85rem] font-bold text-[#0e1f4d]">
+      {/* Main Form Container - Centered, Responsive & Space-Optimized */}
+      <main className="relative z-10 mx-auto w-full max-w-[760px] px-3 sm:px-5 py-1.5 sm:py-3 my-auto pb-16 sm:pb-24">
+        <section className="w-full rounded-2xl sm:rounded-3xl border border-white/90 bg-white/95 p-3.5 sm:p-5 md:p-6 shadow-[0_16px_45px_-15px_rgba(14,31,77,0.18)] backdrop-blur-md transition-all">
+          <div className="mb-3 sm:mb-4 text-center">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-2.5 py-0.5 text-[0.66rem] sm:text-xs font-semibold text-[#8a5a05] shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
+              Admissions 2027–28 • School Partner Portal
+            </div>
+            <h1 className="mt-1 font-serif text-[1.35rem] sm:text-[1.65rem] md:text-[1.85rem] font-bold text-[#0e1f4d]">
               Register your school
-            </h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500">
-              Create your authorized institution admin account. Already registered?{' '}
+            </h1>
+            <p className="mt-0.5 text-[0.72rem] sm:text-xs text-slate-500">
+              Create your verified school admin account. Already registered?{' '}
               <Link href="/owner/login" className="font-semibold text-[#2563eb] hover:underline">
                 Sign in to owner panel
               </Link>

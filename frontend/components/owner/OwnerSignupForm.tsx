@@ -89,19 +89,19 @@ function Field({ label, name, errors, children, hint, required = true }: Readonl
   return (
     <div>
       <label className={fieldLabel}>{label} {required && <span className="text-rose-600" aria-hidden="true">*</span>}{children}</label>
-      {hint && !errors[name]?.[0] && <p className="mt-1 text-[0.72rem] text-slate-500 leading-tight">{hint}</p>}
-      {errors[name]?.[0] && <p className="mt-1 text-[0.72rem] text-rose-700 font-medium leading-tight" role="alert">{errors[name][0]}</p>}
+      {hint && !errors[name]?.[0] && <p className="mt-0.5 text-[0.66rem] sm:text-[0.7rem] text-slate-400 leading-tight">{hint}</p>}
+      {errors[name]?.[0] && <p className="mt-0.5 text-[0.66rem] sm:text-[0.7rem] text-rose-700 font-medium leading-tight" role="alert">{errors[name][0]}</p>}
     </div>
   )
 }
 
 function Section({ n, title, subtitle, children }: Readonly<{ n: string; title: string; subtitle?: string; children: ReactNode }>) {
   return (
-    <fieldset className="space-y-3.5 border-0 p-0">
-      <legend className="mb-2.5 flex items-center gap-2.5 text-[0.95rem] font-bold text-[#0e1f4d]">
-        <span className="grid size-6.5 place-items-center rounded-lg bg-[#2563eb] text-xs font-bold text-white shadow-2xs shadow-blue-500/30" aria-hidden="true">{n}</span>
+    <fieldset className="space-y-2 sm:space-y-2.5 border-0 p-0">
+      <legend className="mb-1.5 flex items-center gap-2 text-xs sm:text-sm font-bold text-[#0e1f4d]">
+        <span className="grid size-5 place-items-center rounded-md bg-[#2563eb] text-[0.65rem] font-bold text-white shadow-2xs" aria-hidden="true">{n}</span>
         <span>{title}</span>
-        {subtitle && <span className="hidden sm:inline text-xs font-normal text-slate-400">({subtitle})</span>}
+        {subtitle && <span className="hidden sm:inline text-[0.72rem] font-normal text-slate-400">({subtitle})</span>}
       </legend>
       {children}
     </fieldset>
@@ -319,10 +319,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
   }
 
   return (
-    <form onSubmit={(e) => { void submit(e) }} className="space-y-6 sm:space-y-7" noValidate>
+    <form onSubmit={(e) => { void submit(e) }} className="space-y-3 sm:space-y-3.5" noValidate>
       {/* 1. Owner Identity */}
       <Section n="01" title="Owner & Authority" subtitle="Representative Details">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
           <Field label="Owner full name" name="fullName" errors={errors} hint="Legal name as authorized representative">
             <div className="relative">
               <UserIcon />
@@ -371,7 +371,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           </Field>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
           <Field label="Institution / Trust Name (Optional)" name="institutionName" errors={errors} required={false} hint="Managing society, foundation or trust name">
             <div className="relative">
               <BuildingIcon />
@@ -402,7 +402,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
       {/* 2. School Identification & Claim */}
       <Section n="02" title="School Details" subtitle="Campus Information">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
           <div className="relative">
             <Field label="School Name" name="schoolName" errors={errors} hint="Search to claim an existing school, or type a new name">
               <div className="relative">
@@ -422,7 +422,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             </Field>
 
             {selectedClaim && (
-              <div className="mt-1.5 flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs text-teal-800">
+              <div className="mt-1 flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs text-teal-800">
                 <span>Claiming: <strong>{selectedClaim.name}</strong></span>
                 <button
                   type="button"
@@ -436,7 +436,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
             {schoolSuggestions.length > 0 && !selectedClaim && (
               <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                <li className="px-3 py-1 text-[0.72rem] font-bold uppercase tracking-wider text-slate-400">Claim an existing profile:</li>
+                <li className="px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-slate-400">Claim an existing profile:</li>
                 {schoolSuggestions.map((s) => (
                   <li key={s.id}>
                     <button
@@ -448,10 +448,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                         set('state')(s.state)
                         setSchoolSuggestions([])
                       }}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs sm:text-sm text-slate-700 hover:bg-blue-50 hover:text-brand"
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-blue-50 hover:text-brand"
                     >
                       <span className="font-semibold">{s.name}</span>
-                      <span className="text-[0.7rem] text-slate-500">{s.city}, {s.state}</span>
+                      <span className="text-[0.68rem] text-slate-500">{s.city}, {s.state}</span>
                     </button>
                   </li>
                 ))}
@@ -481,7 +481,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             </Field>
 
             {f.schoolType === 'Other' && (
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <Field label="Specify School Type" name="schoolTypeOther" errors={errors}>
                   <input
                     value={f.schoolTypeOther}
@@ -496,7 +496,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
           <Field label="State" name="state" errors={errors}>
             <div className="relative">
               <select
@@ -538,10 +538,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
       {/* 3. Contact & Security Verification (CAPTCHA + Email OTP) */}
       <Section n="03" title="Security & Verification" subtitle="Direct Admin Verification">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:gap-2.5 sm:grid-cols-2">
           <Field label="10-digit Mobile Number" name="ownerPhone" errors={errors} hint="Starts with 6, 7, 8, or 9">
             <div className="flex">
-              <span className="grid h-10 sm:h-10.5 place-items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-600">+91</span>
+              <span className="grid h-8.5 sm:h-9 md:h-9.5 place-items-center rounded-l-lg sm:rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-600">+91</span>
               <input
                 value={f.phone}
                 onChange={(e) => set('phone')(e.target.value)}
@@ -571,13 +571,13 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 type="email"
                 inputMode="email"
                 placeholder="principal@yourschool.edu.in"
-                className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-24' : ''}`}
+                className={`${fieldInputWithIcon} ${otpVerified ? 'border-emerald-400 bg-emerald-50/50 pr-20' : ''}`}
                 readOnly={otpVerified}
                 aria-invalid={bad('ownerEmail')}
               />
               {otpVerified && (
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[0.72rem] font-bold text-emerald-800">
-                  <span className="text-xs">✓</span> Verified
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[0.68rem] font-bold text-emerald-800">
+                  <span>✓</span> Verified
                 </span>
               )}
             </div>
@@ -585,19 +585,19 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </div>
 
         {isFreeDomain && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 sm:p-3 text-xs leading-relaxed text-amber-800 flex items-start gap-2">
-            <span className="shrink-0 text-sm">⚠️</span>
-            <span><strong>Free email domain detected ({emailDomain}):</strong> Free domains (Gmail, Yahoo) require extra verification. Using your school&apos;s institutional domain ensures faster approval.</span>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-[0.72rem] leading-snug text-amber-800 flex items-start gap-1.5">
+            <span className="shrink-0 text-xs">⚠️</span>
+            <span><strong>Free email domain ({emailDomain}):</strong> Institutional domain ensures faster approval.</span>
           </div>
         )}
 
         {/* Security check & OTP box */}
-        <div className="rounded-2xl border border-blue-100 bg-[#f8faff] p-3.5 sm:p-4.5 space-y-3 shadow-2xs">
+        <div className="rounded-xl border border-blue-100 bg-[#f8faff] p-2 sm:p-2.5 space-y-1.5 shadow-2xs">
           {!otpVerified ? (
             <>
-              <p className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-blue-600" />
-                Step 1: Solve the security check to request verification code
+              <p className="text-[0.7rem] font-semibold text-slate-700 flex items-center gap-1.5">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-600" />
+                Step 1: Security check to request verification code
               </p>
               <Captcha
                 nonce={captchaNonce}
@@ -606,32 +606,32 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 onText={setCaptchaText}
                 error={errors['captchaText']?.[0]}
               />
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 <button
                   type="button"
                   disabled={otpSending || (otpSent && otpWait > 0) || !captchaText.trim()}
                   onClick={() => { void handleSendOtp() }}
                   className={smallBtn}
                 >
-                  {otpSending ? 'Sending code…' : otpSent ? (otpWait > 0 ? `Resend in ${otpWait}s` : 'Resend code') : 'Send Email OTP Code'}
+                  {otpSending ? 'Sending…' : otpSent ? (otpWait > 0 ? `Resend in ${otpWait}s` : 'Resend code') : 'Send Email OTP'}
                 </button>
               </div>
 
               {/* Step 2: OTP Code */}
               {otpSent && (
-                <div className="pt-2 border-t border-blue-100 mt-2">
-                  <p className="text-xs font-semibold text-slate-700 mb-2 flex items-center gap-1.5">
-                    <span className="inline-block h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                    Step 2: Enter the 6-digit verification code sent to your inbox
+                <div className="pt-1.5 border-t border-blue-100 mt-1">
+                  <p className="text-[0.7rem] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    Step 2: Enter 6-digit verification code from your inbox
                   </p>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       inputMode="numeric"
                       maxLength={6}
                       placeholder="6-digit code"
-                      className={`${fieldInput} sm:max-w-44 text-center tracking-[0.4em] font-mono text-base font-semibold`}
+                      className={`${fieldInput} max-w-36 text-center tracking-[0.3em] font-mono text-sm font-semibold`}
                     />
                     <button
                       type="button"
@@ -646,14 +646,14 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               )}
             </>
           ) : (
-            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-xs font-medium text-emerald-800">
-              <span className="grid size-5 place-items-center rounded-full bg-emerald-600 text-white text-[0.7rem] font-bold">✓</span>
-              <span>Official email verified successfully! Your account verification proof is attached.</span>
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/90 p-1.5 text-xs font-medium text-emerald-800">
+              <span className="grid size-4 place-items-center rounded-full bg-emerald-600 text-white text-[0.65rem] font-bold">✓</span>
+              <span>Official email verified successfully!</span>
             </div>
           )}
 
           {otpMsg && (
-            <p className={`text-xs ${otpMsg.ok ? 'text-emerald-700 font-semibold' : 'text-rose-700'}`}>
+            <p className={`text-[0.7rem] ${otpMsg.ok ? 'text-emerald-700 font-semibold' : 'text-rose-700'}`}>
               {otpMsg.text}
             </p>
           )}
@@ -668,7 +668,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 value={f.password}
                 onChange={(e) => set('password')(e.target.value)}
                 type={showPw ? 'text' : 'password'}
-                className={`${fieldInputWithIcon} pr-16`}
+                className={`${fieldInputWithIcon} pr-14`}
                 autoComplete="new-password"
                 maxLength={128}
                 placeholder="At least 8 characters with letter and number"
@@ -677,22 +677,22 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               <button
                 type="button"
                 onClick={() => setShowPw((v) => !v)}
-                className="absolute inset-y-0 right-0 px-3.5 text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8]"
+                className="absolute inset-y-0 right-0 px-2.5 text-xs font-semibold text-[#2563eb] hover:text-[#1d4ed8]"
               >
                 {showPw ? 'Hide' : 'Show'}
               </button>
             </div>
           </Field>
-          <div className="mt-2 flex items-center gap-2" aria-live="polite">
+          <div className="mt-1 flex items-center gap-2" aria-live="polite">
             <div className="flex flex-1 gap-1">
               {[1, 2, 3, 4].map((i) => (
                 <span
                   key={i}
-                  className={`h-1.5 flex-1 rounded-full transition-colors ${i <= score ? (BARS[score] ?? BARS[0]) : 'bg-slate-200'}`}
+                  className={`h-1 flex-1 rounded-full transition-colors ${i <= score ? (BARS[score] ?? BARS[0]) : 'bg-slate-200'}`}
                 />
               ))}
             </div>
-            <span className="w-12 text-xs font-medium text-slate-600">{f.password ? LABELS[score] : ''}</span>
+            <span className="w-12 text-[0.7rem] font-medium text-slate-500">{f.password ? LABELS[score] : ''}</span>
           </div>
         </div>
       </Section>
@@ -700,12 +700,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       {/* 4. Terms & Submit */}
       <Section n="04" title="Declaration & Submit" subtitle="Final Step">
         <div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs sm:text-sm leading-relaxed text-slate-700 transition hover:bg-slate-100/70">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2 sm:p-2.5 text-[0.72rem] sm:text-xs leading-relaxed text-slate-700 transition hover:bg-slate-100/70">
             <input
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 size-4.5 shrink-0 accent-[#2563eb] cursor-pointer"
+              className="mt-0.5 size-4 shrink-0 accent-[#2563eb] cursor-pointer"
             />
             <span>
               I confirm that I am authorized to represent and register this institution. I agree to the{' '}
@@ -715,12 +715,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               and Privacy Policy.
             </span>
           </label>
-          {errors['consent']?.[0] && <p className="mt-1.5 text-xs text-rose-700" role="alert">{errors['consent'][0]}</p>}
+          {errors['consent']?.[0] && <p className="mt-1 text-[0.7rem] text-rose-700" role="alert">{errors['consent'][0]}</p>}
         </div>
       </Section>
 
       {formError && (
-        <p className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs sm:text-sm text-rose-700" role="alert">
+        <p className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700" role="alert">
           {formError}
         </p>
       )}
@@ -729,13 +729,13 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         type="submit"
         disabled={busy}
         aria-busy={busy}
-        className="btn-shine inline-flex h-11.5 sm:h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-linear-to-r from-[#2563eb] to-[#1d4ed8] text-sm sm:text-base font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+        className="btn-shine inline-flex h-9 sm:h-9.5 md:h-10 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
       >
         {busy && <Spinner />}
         <span>{busy ? 'Submitting registration…' : 'Submit School for Admin Approval →'}</span>
       </button>
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-[0.68rem] text-slate-400">
         All school owner submissions are reviewed by our Super Admin team within 1–2 business days before going live.
       </p>
     </form>

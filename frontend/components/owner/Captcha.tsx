@@ -28,16 +28,16 @@ export default function Captcha({ nonce, onId, text, onText, error }: Readonly<{
   return (
     <div>
       <label className={fieldLabel} htmlFor="captcha-text">Security check <span className="text-rose-600" aria-hidden="true">*</span></label>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex h-19 w-full max-w-55 items-center justify-center overflow-hidden rounded-xl border border-slate-300 bg-slate-100">
-          {image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={image} alt="Captcha. Type the letters and numbers you see." width={220} height={76} draggable={false} className="h-full w-full select-none object-cover" />}
-          {!image && !failed && <span className="text-xs text-slate-500" role="status">Loading…</span>}
-          {failed && <span className="px-2 text-center text-xs text-rose-700" role="alert">Could not load the image</span>}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex h-9 sm:h-9.5 w-32 sm:w-36 items-center justify-center overflow-hidden rounded-lg sm:rounded-xl border border-slate-300 bg-slate-100">
+          {image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={image} alt="Captcha. Type the letters and numbers you see." width={160} height={42} draggable={false} className="h-full w-full select-none object-cover" />}
+          {!image && !failed && <span className="text-[0.7rem] text-slate-500" role="status">Loading…</span>}
+          {failed && <span className="px-1 text-center text-[0.7rem] text-rose-700" role="alert">Load error</span>}
         </div>
-        <button type="button" onClick={() => { onText(''); setReload((n) => n + 1) }} className="inline-flex h-11 items-center gap-1.5 self-start rounded-xl border border-slate-300 bg-white px-4 text-[0.8125rem] font-semibold text-slate-700 transition hover:border-brand hover:text-brand sm:self-center"><span aria-hidden="true">↻</span> New image</button>
+        <button type="button" onClick={() => { onText(''); setReload((n) => n + 1) }} className="inline-flex h-8.5 sm:h-9 items-center gap-1 rounded-lg sm:rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#2563eb] hover:text-[#2563eb]"><span aria-hidden="true">↻</span> New</button>
+        <input id="captcha-text" value={text} onChange={(e) => onText(e.target.value)} className={`${fieldInput} max-w-36 sm:max-w-40 uppercase tracking-[0.25em] text-xs`} placeholder="Characters" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={12} aria-invalid={Boolean(error)} />
       </div>
-      <input id="captcha-text" value={text} onChange={(e) => onText(e.target.value)} className={`${fieldInput} mt-2.5 max-w-55 uppercase tracking-[0.3em]`} placeholder="Type the characters" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={12} aria-invalid={Boolean(error)} />
-      {error && <p className="mt-1.5 text-xs text-rose-700" role="alert">{error}</p>}
+      {error && <p className="mt-1 text-[0.7rem] text-rose-700" role="alert">{error}</p>}
     </div>
   )
 }
