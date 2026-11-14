@@ -34,7 +34,6 @@ export default function Captcha({
         if (img && img.startsWith('data:image/svg+xml;base64,')) {
           try {
             let raw = atob(img.replace('data:image/svg+xml;base64,', ''))
-            raw = raw.replace(/font-family="[^"]*"/g, 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"')
             if (!raw.includes('preserveAspectRatio')) {
               raw = raw.replace('<svg ', '<svg preserveAspectRatio="none" ')
             }

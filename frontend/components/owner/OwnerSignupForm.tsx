@@ -140,7 +140,44 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
     password: '',
     confirmPassword: '',
   })
-  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }))
+  const set = (k: keyof typeof f) => (v: string) => {
+    setF((x) => ({ ...x, [k]: v }))
+    setErrors((prev) => {
+      const fieldKey = k === 'phone' ? 'ownerPhone' : k === 'email' ? 'ownerEmail' : k
+      if (!prev[fieldKey] && !prev[k]) return prev
+      const next = { ...prev }
+      delete next[fieldKey]
+      delete next[k]
+      return next
+    })
+  }
+
+  const updateConsent = (checked: boolean) => {
+    setConsent(checked)
+    if (errors['consent']) {
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next['consent']
+        return next
+      })
+    }
+  }
+
+  const updateCaptchaText = (v: string) => {
+    setCaptchaText(v)
+    if (errors['captchaText']) {
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next['captchaText']
+        return next
+      })
+    }
+  }
+
+  const updateOtpCode = (v: string) => {
+    setOtpCode(v)
+    if (otpMsg && !otpMsg.ok) setOtpMsg(null)
+  }
 
   // Collapsible optional trust/affiliation details
   const [showOptionalFields, setShowOptionalFields] = useState(false)
@@ -243,6 +280,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
   // Verify OTP
   async function handleVerifyOtp() {
+    if (!otpSent) {
+      setOtpMsg({ ok: false, text: "Click 'Send Code' first to receive your 6-digit OTP." })
+      return
+    }
     if (!/^\d{6}$/.test(otpCode.trim())) {
       setOtpMsg({ ok: false, text: 'Enter the 6-digit OTP code.' })
       return
@@ -273,7 +314,8 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
     if (!otpVerified || !emailProof) add('ownerEmail', 'Verify your official email using OTP')
     if (f.password.length < 8) add('password', 'Password must be at least 8 characters')
     else if (!/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) add('password', 'Include at least one letter and one number')
-    if (f.confirmPassword && f.password !== f.confirmPassword) add('confirmPassword', 'Passwords do not match')
+    if (!f.confirmPassword) add('confirmPassword', 'Please confirm your password')
+    else if (f.password !== f.confirmPassword) add('confirmPassword', 'Passwords do not match')
     if (!consent) add('consent', 'Please confirm authorization to list this school')
     return e
   }
@@ -541,18 +583,6 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
         {/* Left: 100% Full-Width Edge-to-Edge CAPTCHA Image (Enhanced Anti-Bot Difficulty) */}
         <div>
-          <div className="flex items-center justify-between mb-0.5">
-            <label className={fieldLabel}>
-              Security check <span className="text-rose-600" aria-hidden="true">*</span>
-            </label>
-            <button
-              type="button"
-              onClick={() => setCaptchaNonce((n) => n + 1)}
-              className="text-[0.66rem] font-semibold text-[#2563eb] hover:text-[#1d4ed8] inline-flex items-center gap-0.5 cursor-pointer"
-            >
-              ↻ Refresh
-            </button>
-          </div>
           <Captcha
             nonce={captchaNonce}
             onId={setCaptchaId}
@@ -568,7 +598,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           <div className="flex items-center gap-1.5">
             <input
               value={captchaText}
-              onChange={(e) => setCaptchaText(e.target.value)}
+              onChange={(e) => updateCaptchaText(e.target.value)}
               maxLength={12}
               placeholder="Type characters"
               className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
@@ -589,8 +619,8 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       <div className="rounded-lg sm:rounded-xl border border-blue-200/80 bg-blue-50/50 p-1.5 sm:p-2">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[0.62rem] font-bold text-white">
-              ✓
+            <span className={`flex size-4.5 shrink-0 items-center justify-center rounded-full text-[0.62rem] font-bold text-white ${otpVerified ? 'bg-emerald-600' : 'bg-blue-600'}`}>
+              {otpVerified ? '✓' : '✉'}
             </span>
             <div className="text-[0.68rem] sm:text-[0.72rem] text-slate-700 leading-tight">
               <span className="font-semibold text-[#0e1f4d]">Email OTP code:</span>{' '}
@@ -608,7 +638,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             <div className="flex items-center gap-1.5 shrink-0">
               <input
                 value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={(e) => updateOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric"
                 maxLength={6}
                 placeholder="6-digit OTP"
@@ -718,7 +748,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           <input
             type="checkbox"
             checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
+            onChange={(e) => updateConsent(e.target.checked)}
             className="size-3.5 sm:size-4 rounded accent-[#2563eb] cursor-pointer shrink-0"
           />
           <span>
