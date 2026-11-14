@@ -46,16 +46,17 @@ export default function Footer() {
             </ul>
           </div>
 
-          <nav aria-label="Footer" className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:pl-2">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4 lg:pl-2">
             {FOOTER_COLUMNS.map((col) => (
-              <div key={col.title}>
-                <h3 className="text-h4 font-bold tracking-tight">{col.title}</h3>
-                <span className="mt-3 block h-[3px] w-[35px] rounded-full bg-[#3b6cf0]" />
-                <ul className="mt-5 space-y-3.5">
+              <div key={col.title} className="min-w-0">
+                <h3 className="text-[0.92rem] sm:text-h4 font-bold tracking-tight">{col.title}</h3>
+                <span className="mt-2.5 sm:mt-3 block h-[2.5px] sm:h-[3px] w-[30px] sm:w-[35px] rounded-full bg-[#3b6cf0]" />
+                <ul className="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3.5">
                   {col.links.map((l) => (
                     <li key={l.label}>
-                      <FooterLink href={l.href} className="group flex w-fit max-w-full items-center gap-2.5 text-[0.8rem] leading-6 text-white/90 transition hover:text-gold">
-                        <span>{l.label}</span><span className="text-white/60 transition-transform duration-200 group-hover:translate-x-1"><ThinArrow /></span>
+                      <FooterLink href={l.href} className="group flex w-fit max-w-full items-center gap-1.5 sm:gap-2.5 text-[0.76rem] sm:text-[0.8rem] leading-snug sm:leading-6 text-white/90 transition hover:text-gold">
+                        <span className="truncate">{l.label}</span>
+                        <span className="shrink-0 text-white/60 transition-transform duration-200 group-hover:translate-x-1"><ThinArrow /></span>
                       </FooterLink>
                     </li>
                   ))}
