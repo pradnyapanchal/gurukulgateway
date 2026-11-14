@@ -26,12 +26,9 @@ export default function LoginPage() {
         'Free one-to-one counselling for your family',
       ]}
     >
-      <h2 className="font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
+      <h2 className="mb-4 sm:mb-6 font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
         Welcome back
       </h2>
-      <p className="mb-6 mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-500">
-        Sign in to shortlist schools, track your enquiries and talk to a counsellor.
-      </p>
 
       <AuthForm
         path="/auth/login"
