@@ -127,7 +127,7 @@ class BulkPlanning(unittest.TestCase):
 
 
 class IndexingAndLinks(unittest.TestCase):
-    site = 'https://gurukulgateway.vercel.app'
+    site = 'https://gurukulgateway-bay.vercel.app'
 
     def test_noindex_actions(self):
         new, status, _, _ = seo.plan_one(seo.State(), 'noindex_on', {}, {}, False)
@@ -140,7 +140,7 @@ class IndexingAndLinks(unittest.TestCase):
         self.assertEqual(seo.validate_canonical('', self.site), ([], ''))
         self.assertTrue(seo.validate_canonical('https://evil.example/x', self.site)[0])
         self.assertTrue(seo.validate_canonical('javascript:alert(1)', self.site)[0])
-        self.assertTrue(seo.validate_canonical('https://gurukulgateway.vercel.app/a b', self.site)[0])
+        self.assertTrue(seo.validate_canonical('https://gurukulgateway-bay.vercel.app/a b', self.site)[0])
 
     def test_image_url_rules(self):
         self.assertEqual(seo.validate_image_url(''), [])

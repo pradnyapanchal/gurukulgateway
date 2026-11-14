@@ -96,7 +96,7 @@ DEFAULT_CSRF_ORIGINS = {
     'http://localhost:8000',
     'http://127.0.0.1:8000',
     'http://localhost:3000',
-    'https://gurukulgateway.vercel.app',
+    'https://gurukulgateway-bay.vercel.app',
     'https://gurukulgateway-git-main-pradnya18.vercel.app',
 }
 CSRF_TRUSTED_ORIGINS = list({o.strip() for o in env('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()} | DEFAULT_CSRF_ORIGINS)

@@ -160,7 +160,7 @@ export type SchoolSeo = {
 export const SERVER_API_URL = (
   typeof window === "undefined" && process.env.BACKEND_URL ?
     `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api`
-  : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api")
+  : (process.env.NEXT_PUBLIC_API_URL ?? "https://gurukul-backend-0scx.onrender.com/api")
 )
   .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
   .replace(/\/+$/, "");

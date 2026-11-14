@@ -4,7 +4,7 @@ import os
 env = os.environ.get
 IS_PROD = (env('APP_ENV') or env('NODE_ENV') or 'development') == 'production'
 JWT_ACCESS_SECRET = env('JWT_ACCESS_SECRET') or 'dev-only-access-secret-change-me-0123456789'
-FRONTEND_URL = env('FRONTEND_URL', 'https://gurukulgateway.vercel.app')
+FRONTEND_URL = env('FRONTEND_URL', 'https://gurukulgateway-bay.vercel.app')
 ADMIN_NOTIFY_EMAIL = env('ADMIN_NOTIFY_EMAIL')
 IMAGEKIT_PRIVATE_KEY = env('IMAGEKIT_PRIVATE_KEY')
 IMAGEKIT_URL_ENDPOINT = env('IMAGEKIT_URL_ENDPOINT')

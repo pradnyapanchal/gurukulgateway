@@ -1212,7 +1212,7 @@ class CorsMiddleware:
         norm = origin.rstrip('/')
         if any(norm == a.rstrip('/') for a in settings.CORS_ORIGINS):
             return True
-        if norm in {'https://gurukulgateway.vercel.app', 'https://gurukulgateway-git-main-pradnya18.vercel.app'}:
+        if norm in {'https://gurukulgateway-bay.vercel.app', 'https://gurukulgateway-git-main-pradnya18.vercel.app'}:
             return True
         if (norm.startswith('https://gurukulgateway') or norm.startswith('https://gurukul-gateway')) and norm.endswith('.vercel.app'):
             return True
