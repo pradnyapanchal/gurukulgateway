@@ -42,6 +42,30 @@ function Sparkle({
   )
 }
 
+function CircleDot({
+  className,
+  style,
+  delay = '0s',
+  duration = '4.8s',
+}: {
+  className?: string
+  style?: React.CSSProperties
+  delay?: string
+  duration?: string
+}) {
+  return (
+    <span
+      className={`pointer-events-none absolute rounded-full animate-circle-pulse ${className ?? ''}`}
+      style={{
+        animationDelay: delay,
+        animationDuration: duration,
+        ...style,
+      }}
+      aria-hidden
+    />
+  )
+}
+
 /** Rounded window with cross for line-art school */
 function Win({ x, y, w = 24, h = 32 }: Readonly<{ x: number; y: number; w?: number; h?: number }>) {
   return (
@@ -129,13 +153,26 @@ function SilkBackground() {
       <div className="absolute bottom-[20%] left-[8%] h-44 w-44 rounded-full bg-[#fde68a]/45 blur-2xl" />
 
       {/* 4-point Sparkles scattered across background with subtle animated twinkle */}
-      <Sparkle className="h-6 w-6 top-[8%] left-[28%]" delay="0s" duration="3.8s" />
-      <Sparkle className="h-4 w-4 top-[14%] left-[62%]" delay="1.3s" duration="4.4s" />
+      <Sparkle className="h-6 w-6 top-[7%] left-[28%]" delay="0s" duration="3.8s" />
+      <Sparkle className="h-4 w-4 top-[13%] left-[62%]" delay="1.3s" duration="4.4s" />
       <Sparkle className="h-7 w-7 top-[72%] left-[45%]" delay="2.5s" duration="5.1s" />
       <Sparkle className="h-5 w-5 top-[38%] right-[8%]" delay="0.7s" duration="3.6s" />
       <Sparkle className="h-4 w-4 top-[84%] right-[22%]" delay="1.9s" duration="4.8s" />
-      <Sparkle className="h-3 w-3 top-[25%] left-[12%]" delay="3.1s" duration="4.1s" />
+      <Sparkle className="h-3.5 w-3.5 top-[24%] left-[12%]" delay="3.1s" duration="4.1s" />
       <Sparkle className="h-5 w-5 bottom-[12%] left-[5%]" delay="1.6s" duration="4.5s" />
+      <Sparkle className="h-4 w-4 top-[20%] left-[78%]" delay="0.9s" duration="4.2s" />
+      <Sparkle className="h-4.5 w-4.5 top-[48%] left-[16%]" delay="2.1s" duration="3.9s" />
+      <Sparkle className="h-4 w-4 top-[64%] right-[32%]" delay="1.4s" duration="4.7s" />
+      <Sparkle className="h-3.5 w-3.5 top-[32%] left-[48%]" delay="2.8s" duration="3.5s" />
+
+      {/* Floating subtle circle dots (pearl, golden & sky blue ambient bokeh) */}
+      <CircleDot className="top-[18%] left-[22%] size-2 bg-amber-300/60 shadow-[0_0_8px_rgba(252,211,77,0.7)]" delay="0.5s" duration="4.5s" />
+      <CircleDot className="top-[10%] left-[52%] size-1.5 bg-blue-300/70 shadow-[0_0_6px_rgba(147,197,253,0.8)]" delay="1.8s" duration="5.2s" />
+      <CircleDot className="top-[65%] left-[18%] size-2.5 bg-amber-200/50 shadow-[0_0_8px_rgba(253,230,138,0.6)]" delay="2.3s" duration="4.8s" />
+      <CircleDot className="top-[44%] right-[16%] size-2 bg-blue-400/50 shadow-[0_0_8px_rgba(96,165,250,0.7)]" delay="1.1s" duration="4.2s" />
+      <CircleDot className="top-[78%] right-[12%] size-1.5 bg-white/80 shadow-[0_0_6px_rgba(255,255,255,0.9)]" delay="3.0s" duration="5.5s" />
+      <CircleDot className="bottom-[22%] left-[38%] size-2 bg-blue-300/60 shadow-[0_0_6px_rgba(147,197,253,0.7)]" delay="0.8s" duration="4.6s" />
+      <CircleDot className="bottom-[18%] right-[28%] size-1.5 bg-amber-300/65 shadow-[0_0_6px_rgba(252,211,77,0.6)]" delay="2.0s" duration="4.9s" />
 
       {/* Bottom gradient fade for building harmony - subtle to keep line-art clearly visible */}
       <div className="absolute bottom-0 left-0 right-0 h-36 bg-linear-to-t from-[#cdd9f6]/25 to-transparent" />
@@ -169,6 +206,13 @@ export default function AuthShell({
         }
         .animate-sparkle-twinkle {
           animation: sparkleTwinkle 4.2s ease-in-out infinite;
+        }
+        @keyframes circlePulse {
+          0%, 100% { opacity: 0.25; transform: scale(0.8) translateY(0); }
+          50% { opacity: 0.85; transform: scale(1.15) translateY(-5px); }
+        }
+        .animate-circle-pulse {
+          animation: circlePulse 4.8s ease-in-out infinite;
         }
       `}</style>
 
@@ -213,8 +257,9 @@ export default function AuthShell({
             </div>
 
             <div className="relative">
-              {/* Subtle animated sparkle accent near start */}
-              <Sparkle className="hidden sm:block -top-2.5 -left-4 h-4.5 w-4.5 text-amber-400/80 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" delay="0.4s" duration="3.4s" />
+              {/* Subtle animated sparkle & small circle accents near start */}
+              <Sparkle className="hidden sm:block -top-2.5 -left-4 h-4.5 w-4.5 text-amber-400/85 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]" delay="0.4s" duration="3.4s" />
+              <CircleDot className="hidden sm:block -top-1 -left-1 size-1.5 bg-amber-300/70 shadow-[0_0_5px_rgba(252,211,77,0.8)]" delay="0.8s" duration="4s" />
               <h1
                 className="mt-1 sm:mt-1.5 font-serif text-[1.25rem] sm:text-[1.55rem] md:text-[2rem] lg:text-[2.7rem] font-bold leading-[1.12]"
                 style={{ color: NAVY }}
@@ -242,23 +287,24 @@ export default function AuthShell({
             </ul>
           </section>
 
-          {/* Right Form Card: Enhanced sleek design with ambient depth & subtle top sheen */}
+          {/* Right Form Card: Enhanced sleek design in manner way with ambient depth */}
           <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[460px] lg:max-w-[470px]'}`}>
             <div className="relative group">
               {/* Subtle ambient card glow behind */}
-              <div className="pointer-events-none absolute -inset-1 rounded-[26px] bg-gradient-to-br from-blue-400/12 via-indigo-300/8 to-amber-200/12 blur-xl opacity-75" />
+              <div className="pointer-events-none absolute -inset-1.5 rounded-[28px] bg-gradient-to-br from-blue-400/12 via-indigo-300/8 to-amber-200/12 blur-xl opacity-75" />
 
-              {/* Enhanced Form Card Body */}
-              <div className={`relative rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/95 bg-white/96 shadow-[0_20px_50px_-14px_rgba(14,31,77,0.14),0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(37,99,235,0.03)] backdrop-blur-xl transition-all ${
+              {/* Form Card Body */}
+              <div className={`relative rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/95 bg-white/[0.97] ring-1 ring-slate-900/[0.04] shadow-[0_22px_60px_-15px_rgba(14,31,77,0.13),0_0_0_1px_rgba(255,255,255,0.95)] backdrop-blur-xl transition-all ${
                 wide ? 'p-2.5 sm:p-3.5 md:p-4 lg:p-4' : 'p-4 sm:p-6 md:p-8 lg:p-9'
               }`}>
                 {/* Sleek top edge ambient sheen */}
-                <div className="pointer-events-none absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-blue-500/35 to-transparent rounded-t-full" />
+                <div className="pointer-events-none absolute inset-x-12 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-blue-500/35 to-transparent rounded-t-full" />
 
-                {/* Subtle eye-catching corner sparkle at the card start */}
-                <span className="pointer-events-none absolute top-2.5 right-3 text-[#2563eb]/45 text-[0.7rem] animate-pulse select-none" aria-hidden>
-                  ✦
-                </span>
+                {/* Subtle eye-catching corner accents at card start */}
+                <div className="pointer-events-none absolute top-2.5 right-3 flex items-center gap-1 select-none" aria-hidden>
+                  <span className="size-1.5 rounded-full bg-blue-400/40 animate-pulse" />
+                  <span className="text-[#2563eb]/45 text-[0.7rem] animate-pulse">✦</span>
+                </div>
 
                 {children}
               </div>
