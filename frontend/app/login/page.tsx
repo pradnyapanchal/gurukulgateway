@@ -26,7 +26,7 @@ export default function LoginPage() {
         'Free one-to-one counselling for your family',
       ]}
     >
-      <h2 className="mb-4 sm:mb-6 font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d] text-center">
+      <h2 className="mb-3 sm:mb-4 font-serif text-[1.45rem] sm:text-[1.65rem] font-bold tracking-tight text-[#0e1f4d] text-center">
         Welcome back
       </h2>
 

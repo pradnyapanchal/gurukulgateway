@@ -139,72 +139,74 @@ export default function AuthShell({
   children: ReactNode
 }>) {
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white">
+    <main className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between">
       <SilkBackground />
       <Building />
 
       {/* Top Header */}
-      <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-5 sm:pt-8 md:px-8">
+      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-3 sm:pt-4 pb-1 sm:pb-2 md:px-8">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway — Your Path to Education"
-            width={150}
-            height={46}
+            width={140}
+            height={42}
             priority
-            className="h-auto w-[125px] sm:w-[145px] object-contain transition group-hover:opacity-90"
+            className="h-auto w-[115px] sm:w-[135px] object-contain transition group-hover:opacity-90"
           />
         </Link>
         <Link
           href="/home"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-xs backdrop-blur-md transition hover:bg-white hover:shadow-sm"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3 py-1 sm:px-3.5 sm:py-1.5 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
         >
           <span aria-hidden className="text-sm">←</span>
           <span>Back to home</span>
         </Link>
       </header>
 
-      {/* Main Content Grid: Balanced on mobile (no huge scrolling), rich on desktop */}
-      <div className="relative z-10 mx-auto grid min-h-[calc(100vh-5.5rem)] max-w-[1240px] items-center gap-5 sm:gap-8 lg:gap-12 px-4 sm:px-6 pb-12 pt-3 sm:pt-6 md:px-8 lg:grid-cols-2 lg:pb-16">
-        {/* Left Hero Section: Compact on mobile, rich on desktop */}
-        <section className="max-w-[560px] text-center lg:text-left lg:-mt-4">
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-3 py-1 sm:px-3.5 sm:py-1.5 text-[0.72rem] sm:text-xs font-semibold text-[#8a5a05] shadow-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
-            {badgeText}
-          </div>
+      {/* Main Content Grid: Side-by-side from md (768px+) so tablets and laptops never stack! */}
+      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-2 sm:py-3 md:px-8">
+        <div className="w-full grid items-center gap-6 md:gap-8 lg:gap-10 md:grid-cols-2">
+          {/* Left Hero Section: Consistently left-aligned across all breakpoints */}
+          <section className="max-w-[520px] text-left">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.7rem] sm:text-xs font-semibold text-[#8a5a05] shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
+              {badgeText}
+            </div>
 
-          <h1
-            className="mt-2.5 sm:mt-4 font-serif text-[1.75rem] sm:text-[2.6rem] lg:text-[3.5rem] font-bold leading-[1.15] lg:leading-[1.1]"
-            style={{ color: NAVY }}
-          >
-            <span>{lead}</span>
-            <span className="block text-[#1d4ed8]">{accent}</span>
-          </h1>
+            <h1
+              className="mt-2 sm:mt-2.5 font-serif text-[1.65rem] sm:text-[2.2rem] md:text-[2.5rem] lg:text-[3rem] font-bold leading-[1.12]"
+              style={{ color: NAVY }}
+            >
+              <span>{lead}</span>
+              <span className="block text-[#1d4ed8]">{accent}</span>
+            </h1>
 
-          {/* Detailed text and bullets: visible on tablet/desktop to save vertical space on mobile */}
-          <p className="hidden sm:block mt-3 sm:mt-4 max-w-[490px] text-[0.95rem] sm:text-[1.05rem] leading-relaxed text-slate-600 mx-auto lg:mx-0">
-            Every great journey starts at the right gate. We help you find the school that fits your child and your family.
-          </p>
+            {/* Detailed text and bullets: perfectly aligned to the left */}
+            <p className="hidden md:block mt-2 sm:mt-3 max-w-[460px] text-[0.9rem] sm:text-[0.95rem] leading-relaxed text-slate-600">
+              Every great journey starts at the right gate. We help you find the school that fits your child and your family.
+            </p>
 
-          <ul className="hidden sm:block mt-5 sm:mt-6 space-y-2.5 sm:space-y-3.5 text-left max-w-fit mx-auto lg:mx-0">
-            {points.map((p) => (
-              <li
-                key={p}
-                className="flex items-center gap-3 text-[0.88rem] sm:text-[0.97rem] text-slate-700 font-medium"
-              >
-                <Check />
-                <span>{p}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+            <ul className="hidden md:block mt-3.5 sm:mt-4 space-y-2 text-left">
+              {points.map((p) => (
+                <li
+                  key={p}
+                  className="flex items-center gap-2.5 text-[0.84rem] sm:text-[0.9rem] text-slate-700 font-medium"
+                >
+                  <Check />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-        {/* Right Form Card */}
-        <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[580px]' : 'max-w-[450px]'}`}>
-          <div className="rounded-2xl sm:rounded-[28px] border border-white/90 bg-white/95 p-4 sm:p-8 lg:p-[32px] shadow-[0_20px_50px_-15px_rgba(14,31,77,0.20)] backdrop-blur-md transition-all">
-            {children}
-          </div>
-        </section>
+          {/* Right Form Card */}
+          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[540px]' : 'max-w-[420px]'}`}>
+            <div className="rounded-xl sm:rounded-2xl border border-white/90 bg-white/95 p-3.5 sm:p-5 lg:p-5.5 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] backdrop-blur-md transition-all">
+              {children}
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   )

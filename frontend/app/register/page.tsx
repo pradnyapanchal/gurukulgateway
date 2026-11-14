@@ -35,7 +35,7 @@ export default function ParentRegister() {
         'A free counsellor guides you through admissions',
       ]}
     >
-      <h2 className="mb-3 sm:mb-5 font-serif text-[1.5rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d] text-center">
+      <h2 className="mb-2 sm:mb-2.5 font-serif text-[1.3rem] sm:text-[1.45rem] font-bold tracking-tight text-[#0e1f4d] text-center">
         Create your account
       </h2>
 
@@ -160,13 +160,13 @@ export default function ParentRegister() {
             </div>
 
             {/* Terms Agreement Checkbox */}
-            <div className="pt-1">
-              <label className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-600 cursor-pointer select-none">
+            <div className="pt-0.5">
+              <label className="flex items-center gap-2 text-[0.72rem] sm:text-xs text-slate-600 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   name="consent"
                   defaultChecked
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
                 />
                 <span>
                   I agree to the{' '}
@@ -181,14 +181,14 @@ export default function ParentRegister() {
                 </span>
               </label>
               {errors?.['consent']?.[0] && (
-                <p className="mt-1 text-xs text-rose-600 font-medium">{errors['consent'][0]}</p>
+                <p className="mt-0.5 text-[0.7rem] text-rose-600 font-medium">{errors['consent'][0]}</p>
               )}
             </div>
           </>
         )}
       </AuthForm>
 
-      <p className="mt-3.5 sm:mt-5 text-center text-xs sm:text-sm text-slate-600">
+      <p className="mt-2 text-center text-xs text-slate-600">
         Already have an account?{' '}
         <Link href="/login" className="font-semibold text-[#2563eb] hover:underline">
           Sign in
