@@ -39,6 +39,9 @@ export default function LoginPage() {
         onDone={() => {
           api<{ data: AppUser }>('/auth/me')
             .then((r) => {
+              try {
+                if (r.data) localStorage.setItem('gg_user', JSON.stringify(r.data))
+              } catch {}
               const role = r.data?.role
               const dest = nextPath() ?? (role === 'admin' ? '/super-admin' : role === 'school_owner' ? '/owner/dashboard' : '/account')
               router.push(dest)
