@@ -208,11 +208,11 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
     setOtpMsg(null)
     const cleanEmail = f.email.trim().toLowerCase()
     if (!EMAIL_RE.test(cleanEmail)) {
-      setOtpMsg({ ok: false, text: 'Please enter a valid official email address.' })
+      setOtpMsg({ ok: false, text: 'Enter a valid official email address.' })
       return
     }
     if (!captchaText.trim() || captchaText.length < 3) {
-      setOtpMsg({ ok: false, text: 'Please enter the security verification code.' })
+      setOtpMsg({ ok: false, text: 'Please type the security code from the image.' })
       return
     }
 
@@ -229,7 +229,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         ok: true,
         text: res.data?.delivery === 'console'
           ? `${res.message} (Dev mode: check console).`
-          : 'Verification code sent to your email!',
+          : 'Verification code sent! Check your inbox.',
       })
     } catch (err) {
       const msg = err instanceof ApiFail ? (err.details?.['email']?.[0] ?? err.message) : 'Failed to send OTP.'
@@ -244,7 +244,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
   // Verify OTP
   async function handleVerifyOtp() {
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setOtpMsg({ ok: false, text: 'Enter the 6-digit code.' })
+      setOtpMsg({ ok: false, text: 'Enter the 6-digit OTP code.' })
       return
     }
     try {
@@ -537,82 +537,76 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </p>
       )}
 
-      {/* Row 5: Full-Width Captcha (Left) & Code Entry with Small 'Send Code' Button (Right) */}
+      {/* Row 5: Security Code (CAPTCHA) & Send Code Button */}
       <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
-        {/* Left: 100% Full-Width Edge-to-Edge CAPTCHA with ZERO SPACE */}
+        {/* Left: 100% Full-Width Edge-to-Edge CAPTCHA Image (Enhanced Anti-Bot Difficulty) */}
         <div>
           <Captcha
             nonce={captchaNonce}
             onId={setCaptchaId}
-            text={captchaText}
-            onText={setCaptchaText}
             error={errors['captchaText']?.[0]}
           />
         </div>
 
-        {/* Right: Enter Code + Small Send Code Button (No Extra Text) */}
+        {/* Right: Enter Security Code + Small 'Send Code' Button */}
         <div>
           <label className={fieldLabel}>
-            Verify email <span className="text-rose-600" aria-hidden="true">*</span>
+            Security code text <span className="text-rose-600" aria-hidden="true">*</span>
+          </label>
+          <div className="flex items-center gap-1.5">
+            <input
+              value={captchaText}
+              onChange={(e) => setCaptchaText(e.target.value)}
+              maxLength={12}
+              placeholder="Type code"
+              className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
+            />
+            <button
+              type="button"
+              disabled={otpSending || !captchaText.trim() || !f.email.trim() || (otpSent && otpWait > 0)}
+              onClick={() => { void handleSendOtp() }}
+              className="inline-flex h-8 sm:h-8.5 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
+            >
+              {otpSending ? 'Sending…' : otpSent && otpWait > 0 ? `${otpWait}s` : 'Send Code'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 6: Dedicated Email OTP Code Input & Password */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
+        {/* Left: Always-Visible Dedicated Email OTP Input Field */}
+        <div>
+          <label className={fieldLabel}>
+            Email OTP code <span className="text-rose-600" aria-hidden="true">*</span>
           </label>
           {!otpVerified ? (
-            otpSent ? (
-              <div className="flex items-center gap-1.5">
-                <input
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="6-digit OTP"
-                  className={`${fieldInput} text-center tracking-[0.2em] font-mono text-xs sm:text-sm font-bold`}
-                />
-                <button
-                  type="button"
-                  disabled={otpCode.length !== 6}
-                  onClick={() => { void handleVerifyOtp() }}
-                  className={`${smallBtn} shrink-0`}
-                >
-                  Verify
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <input
-                  value={captchaText}
-                  onChange={(e) => setCaptchaText(e.target.value)}
-                  maxLength={12}
-                  placeholder="Code"
-                  className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
-                />
-                <button
-                  type="button"
-                  disabled={otpSending || !captchaText.trim() || !f.email.trim()}
-                  onClick={() => { void handleSendOtp() }}
-                  className="inline-flex h-8 sm:h-8.5 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
-                >
-                  {otpSending ? 'Sending…' : 'Send Code'}
-                </button>
-              </div>
-            )
+            <div className="flex items-center gap-1.5">
+              <input
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder={otpSent ? "Enter 6-digit OTP" : "6-digit OTP (send code first)"}
+                className={`${fieldInput} text-center tracking-[0.2em] font-mono text-xs sm:text-sm font-bold`}
+              />
+              <button
+                type="button"
+                disabled={otpCode.length !== 6}
+                onClick={() => { void handleVerifyOtp() }}
+                className={`${smallBtn} shrink-0`}
+              >
+                Verify
+              </button>
+            </div>
           ) : (
             <div className="h-8 sm:h-8.5 flex items-center justify-center gap-1 rounded-lg sm:rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-xs font-semibold text-emerald-800">
               <span>✓ Email verified</span>
             </div>
           )}
         </div>
-      </div>
 
-      {otpMsg && (
-        <p className={`text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-          {otpMsg.text}
-          {otpSent && !otpVerified && otpWait > 0 && (
-            <span className="text-slate-400 ml-1">({otpWait}s to resend)</span>
-          )}
-        </p>
-      )}
-
-      {/* Row 6: Password & Confirm Password */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        {/* Right: Create Password */}
         <Field label="Create password" name="password" errors={errors}>
           <LockIcon />
           <input
@@ -633,7 +627,16 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             {showPw ? 'Hide' : 'Show'}
           </button>
         </Field>
+      </div>
 
+      {otpMsg && (
+        <p className={`text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+          {otpMsg.text}
+        </p>
+      )}
+
+      {/* Row 7: Confirm Password & Consent Checkbox */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
         <Field label="Confirm password" name="confirmPassword" errors={errors}>
           <LockIcon />
           <input
@@ -647,6 +650,27 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             aria-invalid={bad('confirmPassword')}
           />
         </Field>
+
+        <div className="pb-0.5">
+          <label className="flex cursor-pointer items-start gap-1.5 text-[0.68rem] sm:text-[0.72rem] leading-tight text-slate-600">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-0.5 size-3.5 sm:size-4 shrink-0 rounded accent-[#2563eb] cursor-pointer"
+            />
+            <span>
+              I agree to{' '}
+              <Link href="/terms" target="_blank" className="font-semibold text-[#2563eb] underline">
+                terms
+              </Link>{' '}
+              & privacy policy.
+            </span>
+          </label>
+          {errors['consent']?.[0] && (
+            <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium" role="alert">{errors['consent'][0]}</p>
+          )}
+        </div>
       </div>
 
       {/* Optional Affiliation/Trust reference disclosure */}
@@ -681,28 +705,6 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               />
             </Field>
           </div>
-        )}
-      </div>
-
-      {/* Row 7: Consent Checkbox */}
-      <div>
-        <label className="flex cursor-pointer items-start gap-2 text-[0.68rem] sm:text-[0.72rem] leading-snug text-slate-600">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5 size-3.5 sm:size-4 shrink-0 rounded accent-[#2563eb] cursor-pointer"
-          />
-          <span>
-            I confirm I am authorized to register this institution and agree to the{' '}
-            <Link href="/terms" target="_blank" className="font-semibold text-[#2563eb] underline">
-              terms
-            </Link>{' '}
-            and privacy policy.
-          </span>
-        </label>
-        {errors['consent']?.[0] && (
-          <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium" role="alert">{errors['consent'][0]}</p>
         )}
       </div>
 
