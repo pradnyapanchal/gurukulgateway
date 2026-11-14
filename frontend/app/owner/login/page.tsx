@@ -19,10 +19,10 @@ export default function OwnerLogin() {
         'Direct parent communication & campus visit scheduler',
       ]}
     >
-      <h2 className="font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
+      <h2 className="font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d] text-center">
         School owner sign in
       </h2>
-      <p className="mb-6 mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-500">
+      <p className="mb-6 mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-500 text-center">
         Use the email and password from your school registration. You can sign in once an admin has approved it.
       </p>
 

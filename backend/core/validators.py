@@ -633,6 +633,8 @@ def register_body(body: dict) -> dict:
         e.add('confirmPassword', 'Passwords do not match')
     if body.get('consent') is not True:
         e.add('consent', 'Please accept the terms and privacy policy')
+    out['schoolType'] = str(body.get('schoolType') or 'Boarding School').strip()
+    out['preferredCity'] = str(body.get('preferredCity') or '').strip()
     out['password'] = pw
     e.raise_if_any()
     return out

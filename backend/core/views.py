@@ -2841,7 +2841,7 @@ def auth_register(request):
         if not vid or not consume_proof(vid, 'email', b['email']):
             raise ApiError(400, 'Verify your email first', {'emailProof': ['Verify your email with the 6-digit code we send you']})
         user = User.objects.create(first_name=b['firstName'], last_name=b['lastName'], class_applying=b['classApplying'], email=b['email'],
-                                   phone=b['phone'], role='parent', email_verified=True, password_hash=hash_password(b['password']))
+                                   phone=b['phone'], city=b.get('preferredCity') or '', role='parent', email_verified=True, password_hash=hash_password(b['password']))
         resp = ok(user_json(user), status=201)
         start_session(r, resp, user)
         return resp

@@ -14,6 +14,13 @@ const CLASSES = [
   ...Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`),
 ]
 
+const SCHOOL_TYPES = [
+  'Boarding School',
+  'Day School',
+  'Day Cum Boarding',
+  'Play School',
+]
+
 export default function ParentRegister() {
   const router = useRouter()
 
@@ -28,7 +35,7 @@ export default function ParentRegister() {
         'A free counsellor guides you through admissions',
       ]}
     >
-      <h2 className="mb-3 sm:mb-5 font-serif text-[1.5rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
+      <h2 className="mb-3 sm:mb-5 font-serif text-[1.5rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d] text-center">
         Create your account
       </h2>
 
@@ -64,19 +71,21 @@ export default function ParentRegister() {
             {/* Email with Verification Code */}
             <AuthEmailVerify errors={errors} />
 
-            {/* Mobile Number & Class Applying For */}
-            <div className="grid grid-cols-[1.15fr_0.85fr] sm:grid-cols-2 gap-2.5 sm:gap-3">
-              <AuthField label="Mobile number" name="phone" errors={errors}>
-                <AuthInput
-                  name="phone"
-                  type="tel"
-                  placeholder="98765 43210"
-                  autoComplete="tel-national"
-                  required
-                  icon="phone"
-                />
-              </AuthField>
-              <AuthField label="Class" name="classApplying" errors={errors}>
+            {/* Mobile Number */}
+            <AuthField label="Mobile number" name="phone" errors={errors}>
+              <AuthInput
+                name="phone"
+                type="tel"
+                placeholder="98765 43210"
+                autoComplete="tel-national"
+                required
+                icon="phone"
+              />
+            </AuthField>
+
+            {/* 3-Field Preference Row: Admission Class, School Type, Preferred City */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+              <AuthField label="Admission class" name="classApplying" errors={errors}>
                 <div className="relative">
                   <select
                     name="classApplying"
@@ -90,13 +99,44 @@ export default function ParentRegister() {
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                   </span>
                 </div>
               </AuthField>
+
+              <AuthField label="School type" name="schoolType" errors={errors}>
+                <div className="relative">
+                  <select
+                    name="schoolType"
+                    defaultValue="Boarding School"
+                    className={`${authInput} pr-7 sm:pr-8 appearance-none cursor-pointer truncate text-xs sm:text-sm`}
+                  >
+                    {SCHOOL_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </span>
+                </div>
+              </AuthField>
+
+              <div className="col-span-2 sm:col-span-1">
+                <AuthField label="Preferred city" name="preferredCity" errors={errors}>
+                  <AuthInput
+                    name="preferredCity"
+                    placeholder="e.g. Dehradun, Pune"
+                    autoComplete="address-level2"
+                  />
+                </AuthField>
+              </div>
             </div>
 
             {/* Password & Confirm Password */}
