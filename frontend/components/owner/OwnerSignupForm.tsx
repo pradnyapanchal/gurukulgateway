@@ -484,27 +484,9 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </Field>
       </div>
 
-      {/* Row 4: Mobile & Official Email */}
+      {/* Row 4: Official Email & Mobile Number */}
       <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-        <Field label="Mobile number" name="ownerPhone" errors={errors}>
-          <div className="flex">
-            <span className="grid h-8 sm:h-8.5 place-items-center rounded-l-lg sm:rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-2 text-xs font-semibold text-slate-600">
-              +91
-            </span>
-            <input
-              value={f.phone}
-              onChange={(e) => set('phone')(e.target.value)}
-              type="tel"
-              inputMode="numeric"
-              maxLength={15}
-              placeholder="98765 43210"
-              className={`${fieldInput} rounded-l-none`}
-              aria-invalid={bad('ownerPhone')}
-            />
-          </div>
-        </Field>
-
-        <Field label="Official email" name="ownerEmail" errors={errors}>
+        <Field label="Official school email" name="ownerEmail" errors={errors}>
           <MailIcon />
           <input
             value={f.email}
@@ -529,6 +511,24 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             </span>
           )}
         </Field>
+
+        <Field label="Mobile number" name="ownerPhone" errors={errors}>
+          <div className="flex">
+            <span className="grid h-8 sm:h-8.5 place-items-center rounded-l-lg sm:rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-2 text-xs font-semibold text-slate-600">
+              +91
+            </span>
+            <input
+              value={f.phone}
+              onChange={(e) => set('phone')(e.target.value)}
+              type="tel"
+              inputMode="numeric"
+              maxLength={15}
+              placeholder="98765 43210"
+              className={`${fieldInput} rounded-l-none`}
+              aria-invalid={bad('ownerPhone')}
+            />
+          </div>
+        </Field>
       </div>
 
       {isFreeDomain && !otpVerified && (
@@ -541,6 +541,18 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
         {/* Left: 100% Full-Width Edge-to-Edge CAPTCHA Image (Enhanced Anti-Bot Difficulty) */}
         <div>
+          <div className="flex items-center justify-between mb-0.5">
+            <label className={fieldLabel}>
+              Security check <span className="text-rose-600" aria-hidden="true">*</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setCaptchaNonce((n) => n + 1)}
+              className="text-[0.66rem] font-semibold text-[#2563eb] hover:text-[#1d4ed8] inline-flex items-center gap-0.5 cursor-pointer"
+            >
+              ↻ Refresh
+            </button>
+          </div>
           <Captcha
             nonce={captchaNonce}
             onId={setCaptchaId}
@@ -558,7 +570,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               value={captchaText}
               onChange={(e) => setCaptchaText(e.target.value)}
               maxLength={12}
-              placeholder="Type code"
+              placeholder="Type characters"
               className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
             />
             <button
@@ -573,40 +585,62 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </div>
       </div>
 
-      {/* Row 6: Dedicated Email OTP Code Input & Password */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
-        {/* Left: Always-Visible Dedicated Email OTP Input Field */}
-        <div>
-          <label className={fieldLabel}>
-            Email OTP code <span className="text-rose-600" aria-hidden="true">*</span>
-          </label>
+      {/* Row 6: Email OTP Verification Bar (Immediate follow-up after Email & Send Code) */}
+      <div className="rounded-lg sm:rounded-xl border border-blue-200/80 bg-blue-50/50 p-1.5 sm:p-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[0.62rem] font-bold text-white">
+              ✓
+            </span>
+            <div className="text-[0.68rem] sm:text-[0.72rem] text-slate-700 leading-tight">
+              <span className="font-semibold text-[#0e1f4d]">Email OTP code:</span>{' '}
+              {otpVerified ? (
+                <span className="text-emerald-700 font-semibold">Official email verified successfully</span>
+              ) : otpSent ? (
+                <span className="text-blue-800 font-medium">Code sent to {f.email.trim() || 'email'}. Enter 6-digit OTP:</span>
+              ) : (
+                <span className="text-slate-500">Enter security characters above & click Send Code</span>
+              )}
+            </div>
+          </div>
+
           {!otpVerified ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <input
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric"
                 maxLength={6}
-                placeholder={otpSent ? "Enter 6-digit OTP" : "6-digit OTP (send code first)"}
-                className={`${fieldInput} text-center tracking-[0.2em] font-mono text-xs sm:text-sm font-bold`}
+                placeholder="6-digit OTP"
+                className="h-8 w-28 sm:w-32 rounded-lg border border-slate-300 bg-white px-2 text-center font-mono text-xs sm:text-sm font-bold tracking-[0.2em] shadow-2xs focus:border-[#2563eb] focus:outline-none focus:ring-1 focus:ring-[#2563eb]"
               />
               <button
                 type="button"
                 disabled={otpCode.length !== 6}
                 onClick={() => { void handleVerifyOtp() }}
-                className={`${smallBtn} shrink-0`}
+                className={smallBtn}
               >
                 Verify
               </button>
             </div>
           ) : (
-            <div className="h-8 sm:h-8.5 flex items-center justify-center gap-1 rounded-lg sm:rounded-xl border border-emerald-200 bg-emerald-50 px-2 text-xs font-semibold text-emerald-800">
-              <span>✓ Email verified</span>
+            <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 shrink-0">
+              <span>✓ Email Verified</span>
             </div>
           )}
         </div>
+        {otpMsg && (
+          <p className={`mt-1 text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+            {otpMsg.text}
+            {otpSent && !otpVerified && otpWait > 0 && (
+              <span className="text-slate-400 ml-1">({otpWait}s to resend)</span>
+            )}
+          </p>
+        )}
+      </div>
 
-        {/* Right: Create Password */}
+      {/* Row 7: Other Input Fields - Create Password & Confirm Password Side by Side */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <Field label="Create password" name="password" errors={errors}>
           <LockIcon />
           <input
@@ -627,16 +661,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             {showPw ? 'Hide' : 'Show'}
           </button>
         </Field>
-      </div>
 
-      {otpMsg && (
-        <p className={`text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
-          {otpMsg.text}
-        </p>
-      )}
-
-      {/* Row 7: Confirm Password & Consent Checkbox */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
         <Field label="Confirm password" name="confirmPassword" errors={errors}>
           <LockIcon />
           <input
@@ -650,31 +675,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             aria-invalid={bad('confirmPassword')}
           />
         </Field>
-
-        <div className="pb-0.5">
-          <label className="flex cursor-pointer items-start gap-1.5 text-[0.68rem] sm:text-[0.72rem] leading-tight text-slate-600">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 size-3.5 sm:size-4 shrink-0 rounded accent-[#2563eb] cursor-pointer"
-            />
-            <span>
-              I agree to{' '}
-              <Link href="/terms" target="_blank" className="font-semibold text-[#2563eb] underline">
-                terms
-              </Link>{' '}
-              & privacy policy.
-            </span>
-          </label>
-          {errors['consent']?.[0] && (
-            <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium" role="alert">{errors['consent'][0]}</p>
-          )}
-        </div>
       </div>
 
       {/* Optional Affiliation/Trust reference disclosure */}
-      <div>
+      <div className="pt-0.5">
         <button
           type="button"
           onClick={() => setShowOptionalFields((v) => !v)}
@@ -705,6 +709,31 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               />
             </Field>
           </div>
+        )}
+      </div>
+
+      {/* Row 8: Centered Terms Agreement Checkbox (Not squeezed after any input field) */}
+      <div className="flex flex-col items-center justify-center pt-0.5 text-center">
+        <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 text-[0.7rem] sm:text-[0.74rem] text-slate-600 hover:text-slate-900 transition select-none">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="size-3.5 sm:size-4 rounded accent-[#2563eb] cursor-pointer shrink-0"
+          />
+          <span>
+            I agree to the{' '}
+            <Link href="/terms" target="_blank" className="font-semibold text-[#2563eb] underline hover:text-[#1d4ed8]">
+              terms & conditions
+            </Link>{' '}
+            and{' '}
+            <Link href="/privacy" target="_blank" className="font-semibold text-[#2563eb] underline hover:text-[#1d4ed8]">
+              privacy policy
+            </Link>.
+          </span>
+        </label>
+        {errors['consent']?.[0] && (
+          <p className="mt-0.5 text-[0.66rem] text-rose-700 font-medium" role="alert">{errors['consent'][0]}</p>
         )}
       </div>
 
