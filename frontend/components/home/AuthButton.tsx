@@ -19,18 +19,20 @@ const USER_STORAGE_KEY = "gg_user";
  * Renders Login and "Get Started" (registration) buttons immediately (0ms delay),
  * without waiting for slow backend round-trips.
  *
- * For returning logged-in users, checks cached localStorage session instantly,
- * then validates/refreshes in the background (stale-while-revalidate).
+ * Uses mounted hydration lock to guarantee 100% identical SSR & client initial render (0 hydration mismatch),
+ * and wraps in a stable container div to preserve DOM tree structure.
  */
 export default function AuthButton({
   mobile = false,
 }: Readonly<{ mobile?: boolean }>) {
   const router = useRouter();
 
-  // Initialize with null so Login & Get Started render INSTANTLY on first paint (0ms wait)
+  const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<AppUser | null>(null);
 
   useEffect(() => {
+    setMounted(true);
+
     // 1. Instant local cache check for returning users (0ms UI restoration)
     try {
       const cached = localStorage.getItem(USER_STORAGE_KEY);
@@ -61,7 +63,6 @@ export default function AuthButton({
       })
       .catch(() => {
         if (!active) return;
-        // 401 or network failure — visitor state
         try {
           localStorage.removeItem(USER_STORAGE_KEY);
         } catch {}
@@ -86,15 +87,19 @@ export default function AuthButton({
   const base =
     "items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white text-[0.84rem] font-semibold transition duration-200 hover:border-brand hover:bg-blue-50 hover:text-brand";
 
+  // During SSR and initial client hydration frame, render visitor state so SSR matches client 100%.
+  // Once mounted, if a user session is active, it smoothly displays their profile.
+  const activeUser = mounted ? user : null;
+
   if (mobile) {
-    return user ? (
-      <div className="mt-3 flex gap-2 sm:hidden">
+    return activeUser ? (
+      <div className="mt-3 flex gap-2 sm:hidden" suppressHydrationWarning>
         <Link
-          href={homeFor(user.role)}
+          href={homeFor(activeUser.role)}
           prefetch={true}
           className={`flex flex-1 justify-center py-3 ${base}`}
         >
-          {user.firstName}
+          {activeUser.firstName}
         </Link>
         <button
           onClick={logout}
@@ -104,7 +109,7 @@ export default function AuthButton({
         </button>
       </div>
     ) : (
-      <div className="mt-3 flex gap-2 sm:hidden">
+      <div className="mt-3 flex gap-2 sm:hidden" suppressHydrationWarning>
         <Link
           href="/login"
           prefetch={true}
@@ -123,35 +128,39 @@ export default function AuthButton({
     );
   }
 
-  return user ? (
-    <div className="hidden items-center gap-2 sm:flex">
-      <Link
-        href={homeFor(user.role)}
-        prefetch={true}
-        className={`flex px-4 py-2.5 ${base}`}
-      >
-        Hi, {user.firstName}
-      </Link>
-      <button onClick={logout} className={`flex px-4 py-2.5 ${base}`}>
-        Log out
-      </button>
+  return (
+    <div className="flex items-center gap-2" suppressHydrationWarning>
+      {activeUser ? (
+        <div className="hidden items-center gap-2 sm:flex">
+          <Link
+            href={homeFor(activeUser.role)}
+            prefetch={true}
+            className={`flex px-4 py-2.5 ${base}`}
+          >
+            Hi, {activeUser.firstName}
+          </Link>
+          <button onClick={logout} className={`flex px-4 py-2.5 ${base}`}>
+            Log out
+          </button>
+        </div>
+      ) : (
+        <>
+          <Link
+            href="/login"
+            prefetch={true}
+            className={`hidden px-5 py-2.5 sm:flex ${base}`}
+          >
+            Login
+          </Link>
+          <Link
+            href="/register"
+            prefetch={true}
+            className={getStarted}
+          >
+            Get Started <Arrow className="hidden h-3.5 w-3.5 sm:block" />
+          </Link>
+        </>
+      )}
     </div>
-  ) : (
-    <>
-      <Link
-        href="/login"
-        prefetch={true}
-        className={`hidden px-5 py-2.5 sm:flex ${base}`}
-      >
-        Login
-      </Link>
-      <Link
-        href="/register"
-        prefetch={true}
-        className={getStarted}
-      >
-        Get Started <Arrow className="hidden h-3.5 w-3.5 sm:block" />
-      </Link>
-    </>
   );
 }
