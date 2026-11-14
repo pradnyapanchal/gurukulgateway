@@ -3,7 +3,6 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 const NAVY = '#0e1f4d'
-const LINE = '#b9c4e6'
 
 function Check() {
   return (
@@ -33,11 +32,19 @@ function Win({ x, y, w = 24, h = 32 }: Readonly<{ x: number; y: number; w?: numb
   )
 }
 
-/** Architectural school building pinned to the bottom of the page */
+/** Architectural school building pinned to the bottom of the page - crisp and clearly visible */
 function Building() {
   const row = (xs: number[], y: number) => xs.map((x) => <Win key={`${x}-${y}`} x={x} y={y} />)
   return (
-    <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[280px] sm:h-[340px] w-full opacity-65" viewBox="0 0 1440 330" preserveAspectRatio="xMidYMax slice" fill="none" stroke={LINE} strokeWidth="1.6" aria-hidden>
+    <svg
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[220px] sm:h-[300px] md:h-[340px] w-full opacity-85 transition-opacity"
+      viewBox="0 0 1440 330"
+      preserveAspectRatio="xMidYMax slice"
+      fill="none"
+      stroke="#6e8ed6"
+      strokeWidth="1.8"
+      aria-hidden
+    >
       {/* ground */}
       <path d="M0 322H1440" />
       {/* left wing + tower */}
@@ -110,8 +117,8 @@ function SilkBackground() {
       <Sparkle className="h-3 w-3 top-[25%] left-[12%]" />
       <Sparkle className="h-5 w-5 bottom-[12%] left-[5%]" />
 
-      {/* Bottom gradient fade for building harmony */}
-      <div className="absolute bottom-0 left-0 right-0 h-52 bg-linear-to-t from-[#cdd9f6]/55 via-[#e2ebfc]/25 to-transparent" />
+      {/* Bottom gradient fade for building harmony - subtle to keep line-art clearly visible */}
+      <div className="absolute bottom-0 left-0 right-0 h-36 bg-linear-to-t from-[#cdd9f6]/25 to-transparent" />
     </div>
   )
 }
@@ -137,7 +144,7 @@ export default function AuthShell({
       <Building />
 
       {/* Top Header */}
-      <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-6 sm:pt-8 md:px-8">
+      <header className="relative z-10 mx-auto flex max-w-[1240px] items-center justify-between px-4 sm:px-6 pt-5 sm:pt-8 md:px-8">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition">
           <Image
             src="/gurukullogo.png"
@@ -150,34 +157,41 @@ export default function AuthShell({
         </Link>
         <Link
           href="/home"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-sm backdrop-blur-md transition hover:bg-white hover:shadow-md"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-xs backdrop-blur-md transition hover:bg-white hover:shadow-sm"
         >
           <span aria-hidden className="text-sm">←</span>
           <span>Back to home</span>
         </Link>
       </header>
 
-      {/* Main Content Grid */}
-      <div className="relative z-10 mx-auto grid min-h-[calc(100vh-6.5rem)] max-w-[1240px] items-center gap-8 lg:gap-12 px-4 sm:px-6 pb-24 pt-6 md:px-8 lg:grid-cols-2 lg:pb-16">
-        {/* Left Hero Section */}
-        <section className="max-w-[560px] lg:-mt-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-3.5 py-1.5 text-xs font-semibold text-[#8a5a05] shadow-xs">
+      {/* Main Content Grid: Balanced on mobile (no huge scrolling), rich on desktop */}
+      <div className="relative z-10 mx-auto grid min-h-[calc(100vh-5.5rem)] max-w-[1240px] items-center gap-5 sm:gap-8 lg:gap-12 px-4 sm:px-6 pb-12 pt-3 sm:pt-6 md:px-8 lg:grid-cols-2 lg:pb-16">
+        {/* Left Hero Section: Compact on mobile, rich on desktop */}
+        <section className="max-w-[560px] text-center lg:text-left lg:-mt-4">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-3 py-1 sm:px-3.5 sm:py-1.5 text-[0.72rem] sm:text-xs font-semibold text-[#8a5a05] shadow-xs">
             <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
             {badgeText}
           </div>
 
-          <h1 className="mt-4 font-serif text-[2.5rem] font-bold leading-[1.1] sm:text-[3.2rem] lg:text-[3.5rem]" style={{ color: NAVY }}>
-            {lead}
+          <h1
+            className="mt-2.5 sm:mt-4 font-serif text-[1.75rem] sm:text-[2.6rem] lg:text-[3.5rem] font-bold leading-[1.15] lg:leading-[1.1]"
+            style={{ color: NAVY }}
+          >
+            <span>{lead}</span>
             <span className="block text-[#1d4ed8]">{accent}</span>
           </h1>
 
-          <p className="mt-4 max-w-[490px] text-[0.98rem] sm:text-[1.05rem] leading-relaxed text-slate-600">
+          {/* Detailed text and bullets: visible on tablet/desktop to save vertical space on mobile */}
+          <p className="hidden sm:block mt-3 sm:mt-4 max-w-[490px] text-[0.95rem] sm:text-[1.05rem] leading-relaxed text-slate-600 mx-auto lg:mx-0">
             Every great journey starts at the right gate. We help you find the school that fits your child and your family.
           </p>
 
-          <ul className="mt-6 space-y-3.5">
+          <ul className="hidden sm:block mt-5 sm:mt-6 space-y-2.5 sm:space-y-3.5 text-left max-w-fit mx-auto lg:mx-0">
             {points.map((p) => (
-              <li key={p} className="flex items-center gap-3 text-[0.92rem] sm:text-[0.97rem] text-slate-700 font-medium">
+              <li
+                key={p}
+                className="flex items-center gap-3 text-[0.88rem] sm:text-[0.97rem] text-slate-700 font-medium"
+              >
                 <Check />
                 <span>{p}</span>
               </li>
@@ -187,7 +201,7 @@ export default function AuthShell({
 
         {/* Right Form Card */}
         <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[580px]' : 'max-w-[450px]'}`}>
-          <div className="rounded-[28px] border border-white/90 bg-white/95 p-6 sm:p-8 lg:p-[32px] shadow-[0_24px_60px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md transition-all">
+          <div className="rounded-2xl sm:rounded-[28px] border border-white/90 bg-white/95 p-5 sm:p-8 lg:p-[32px] shadow-[0_20px_50px_-15px_rgba(14,31,77,0.20)] backdrop-blur-md transition-all">
             {children}
           </div>
         </section>
