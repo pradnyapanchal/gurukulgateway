@@ -7,7 +7,7 @@ import { api, ApiFail } from '@/lib/admin-api'
 import { INDIAN_STATES } from '@/lib/india'
 import { normalizeIndianPhone } from '@/lib/validation'
 import Captcha from './Captcha'
-import { fieldInput, fieldInputWithIcon, fieldLabel, smallBtn } from './styles'
+import { fieldInput, fieldInputWithIcon, fieldLabel } from './styles'
 
 type Errors = Record<string, string[]>
 
@@ -580,49 +580,47 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       )}
 
       {/* Row 5: Email OTP Verification Bar (Immediately following Mobile Number) */}
-      <div className="rounded-lg sm:rounded-xl border border-blue-200/80 bg-blue-50/50 p-1.5 sm:p-2">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <span className={`flex size-4.5 shrink-0 items-center justify-center rounded-full text-[0.62rem] font-bold text-white ${otpVerified ? 'bg-emerald-600' : 'bg-blue-600'}`}>
+      <div className="rounded-lg sm:rounded-xl border border-blue-200/90 bg-blue-50/60 p-2 sm:p-2.5">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${otpVerified ? 'bg-emerald-600' : 'bg-blue-600'}`}>
               {otpVerified ? '✓' : '✉'}
             </span>
-            <div className="text-[0.68rem] sm:text-[0.72rem] text-slate-700 leading-tight">
-              <span className="font-semibold text-[#0e1f4d]">Email OTP code:</span>{' '}
-              {otpVerified ? (
-                <span className="text-emerald-700 font-semibold">Official email verified successfully</span>
-              ) : otpSent ? (
-                <span className="text-blue-800 font-medium">Code sent to {f.email.trim() || 'email'}. Enter 6-digit OTP:</span>
-              ) : null}
-            </div>
+            <span className="text-xs sm:text-[0.82rem] font-bold text-[#0e1f4d]">
+              Email OTP:
+            </span>
           </div>
 
           {!otpVerified ? (
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex flex-1 items-center gap-2">
               <input
                 value={otpCode}
                 onChange={(e) => updateOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric"
                 maxLength={6}
-                placeholder="6-digit OTP"
-                className="h-8 w-28 sm:w-32 rounded-lg border border-slate-300 bg-white px-2 text-center font-mono text-xs sm:text-sm font-bold tracking-[0.2em] shadow-2xs focus:border-[#2563eb] focus:outline-none focus:ring-1 focus:ring-[#2563eb]"
+                placeholder="Enter 6-digit OTP code"
+                className="h-8.5 sm:h-9 flex-1 min-w-0 rounded-lg sm:rounded-xl border border-slate-300 bg-white px-3 text-center font-mono text-sm sm:text-base font-bold tracking-[0.25em] text-[#0e1f4d] shadow-2xs outline-none transition focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400"
               />
               <button
                 type="button"
                 disabled={otpCode.length !== 6}
                 onClick={() => { void handleVerifyOtp() }}
-                className={smallBtn}
+                className="inline-flex h-8.5 sm:h-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#2563eb] px-3.5 sm:px-4 text-xs sm:text-[0.82rem] font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
               >
-                Verify
+                Verify Code
               </button>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 shrink-0">
-              <span>✓ Email Verified</span>
+            <div className="flex-1 flex items-center justify-between pl-1">
+              <span className="text-xs text-emerald-800 font-semibold truncate">Official email verified</span>
+              <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 shrink-0">
+                <span>✓ Verified</span>
+              </div>
             </div>
           )}
         </div>
         {otpMsg && (
-          <p className={`mt-1 text-[0.66rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+          <p className={`mt-1.5 text-[0.68rem] font-medium leading-tight ${otpMsg.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
             {otpMsg.text}
             {otpSent && !otpVerified && otpWait > 0 && (
               <span className="text-slate-400 ml-1">({otpWait}s to resend)</span>
