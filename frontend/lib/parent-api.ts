@@ -256,7 +256,17 @@ export const parentApi = {
 
   // Profile & Privacy
   getProfile: () => api<{ data: { user: { id: string; firstName: string; lastName: string; email: string; phone?: string | undefined; city?: string | undefined; state?: string | undefined; role: string; parentEmail?: string | undefined; consentTerms: boolean; consentContact: boolean; consentEmailUpdates: boolean; createdAt: string }; sessionsCount: number } }>('/parent/profile'),
-  updateProfile: (body: { firstName?: string | undefined; lastName?: string | undefined; phone?: string | undefined; city?: string | undefined; state?: string | undefined; consentEmailUpdates?: boolean | undefined }) => api<{ data: { success: boolean } }>('/parent/profile', 'PUT', body),
+  updateProfile: (body: {
+    firstName?: string | undefined
+    lastName?: string | undefined
+    phone?: string | undefined
+    city?: string | undefined
+    state?: string | undefined
+    role?: 'parent' | 'student' | undefined
+    parentEmail?: string | undefined
+    password?: string | undefined
+    consentEmailUpdates?: boolean | undefined
+  }) => api<{ data: { success: boolean } }>('/parent/profile', 'PUT', body),
 
   // Auth OTP
   sendOtp: (email: string) => api<{ success: boolean; message: string; data: { email: string; expiresInSeconds: number; resendAfterSeconds: number } }>('/auth/otp/send', 'POST', { email }),

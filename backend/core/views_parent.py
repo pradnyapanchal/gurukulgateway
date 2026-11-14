@@ -1168,8 +1168,14 @@ def parent_profile(request):
             user.city = b['city'].strip()
         if 'state' in b:
             user.state = b['state'].strip()
+        if 'role' in b and b['role'] in ('parent', 'student'):
+            user.role = b['role']
+        if 'parentEmail' in b:
+            user.parent_email = b['parentEmail'].strip().lower()
         if 'consentEmailUpdates' in b:
             user.consent_email_updates = bool(b['consentEmailUpdates'])
+        if 'password' in b and b['password'] and len(b['password'].strip()) >= 6:
+            user.set_password(b['password'].strip())
         user.save()
         return ok({'success': True, 'user': user_json(user)})
 
