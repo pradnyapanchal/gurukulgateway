@@ -35,7 +35,7 @@ export default function ParentRegister() {
         'A free counsellor guides you through admissions',
       ]}
     >
-      <h2 className="mb-2 sm:mb-2.5 font-serif text-[1.3rem] sm:text-[1.45rem] font-bold tracking-tight text-[#0e1f4d] text-center">
+      <h2 className="mb-1.5 sm:mb-2 font-serif text-[1.18rem] sm:text-[1.3rem] font-bold tracking-tight text-[#0e1f4d] text-center">
         Create your account
       </h2>
 
@@ -47,7 +47,7 @@ export default function ParentRegister() {
         {(errors) => (
           <>
             {/* First Name & Last Name */}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               <AuthField label="First name" name="firstName" errors={errors}>
                 <AuthInput
                   name="firstName"
@@ -71,26 +71,35 @@ export default function ParentRegister() {
             {/* Email with Verification Code */}
             <AuthEmailVerify errors={errors} />
 
-            {/* Mobile Number */}
-            <AuthField label="Mobile number" name="phone" errors={errors}>
-              <AuthInput
-                name="phone"
-                type="tel"
-                placeholder="98765 43210"
-                autoComplete="tel-national"
-                required
-                icon="phone"
-              />
-            </AuthField>
+            {/* Mobile Number & Preferred City */}
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+              <AuthField label="Mobile number" name="phone" errors={errors}>
+                <AuthInput
+                  name="phone"
+                  type="tel"
+                  placeholder="98765 43210"
+                  autoComplete="tel-national"
+                  required
+                  icon="phone"
+                />
+              </AuthField>
+              <AuthField label="Preferred city" name="preferredCity" errors={errors}>
+                <AuthInput
+                  name="preferredCity"
+                  placeholder="e.g. Dehradun, Pune"
+                  autoComplete="address-level2"
+                />
+              </AuthField>
+            </div>
 
-            {/* 3-Field Preference Row: Admission Class, School Type, Preferred City */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+            {/* Admission Class & School Type */}
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               <AuthField label="Admission class" name="classApplying" errors={errors}>
                 <div className="relative">
                   <select
                     name="classApplying"
                     defaultValue="Class 1"
-                    className={`${authInput} pr-7 sm:pr-8 appearance-none cursor-pointer truncate text-xs sm:text-sm`}
+                    className={`${authInput} pr-6 appearance-none cursor-pointer truncate text-xs`}
                     required
                   >
                     {CLASSES.map((c) => (
@@ -99,8 +108,8 @@ export default function ParentRegister() {
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                   </span>
@@ -112,7 +121,7 @@ export default function ParentRegister() {
                   <select
                     name="schoolType"
                     defaultValue="Boarding School"
-                    className={`${authInput} pr-7 sm:pr-8 appearance-none cursor-pointer truncate text-xs sm:text-sm`}
+                    className={`${authInput} pr-6 appearance-none cursor-pointer truncate text-xs`}
                   >
                     {SCHOOL_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -120,27 +129,17 @@ export default function ParentRegister() {
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                   </span>
                 </div>
               </AuthField>
-
-              <div className="col-span-2 sm:col-span-1">
-                <AuthField label="Preferred city" name="preferredCity" errors={errors}>
-                  <AuthInput
-                    name="preferredCity"
-                    placeholder="e.g. Dehradun, Pune"
-                    autoComplete="address-level2"
-                  />
-                </AuthField>
-              </div>
             </div>
 
             {/* Password & Confirm Password */}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               <AuthField label="Password" name="password" errors={errors}>
                 <AuthPasswordInput
                   name="password"

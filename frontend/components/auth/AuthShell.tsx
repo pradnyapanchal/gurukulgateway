@@ -144,38 +144,38 @@ export default function AuthShell({
       <Building />
 
       {/* Top Header */}
-      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-3 sm:pt-4 pb-1 sm:pb-2 md:px-8">
+      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-2 sm:pt-2.5 pb-0.5 sm:pb-1 md:px-8">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway — Your Path to Education"
-            width={140}
-            height={42}
+            width={130}
+            height={38}
             priority
-            className="h-auto w-[115px] sm:w-[135px] object-contain transition group-hover:opacity-90"
+            className="h-auto w-[110px] sm:w-[130px] object-contain transition group-hover:opacity-90"
           />
         </Link>
         <Link
           href="/home"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3 py-1 sm:px-3.5 sm:py-1.5 text-xs sm:text-sm font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-2.5 py-1 sm:px-3 sm:py-1 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
         >
-          <span aria-hidden className="text-sm">←</span>
+          <span aria-hidden className="text-xs">←</span>
           <span>Back to home</span>
         </Link>
       </header>
 
       {/* Main Content Grid: Side-by-side from md (768px+) so tablets and laptops never stack! */}
-      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-2 sm:py-3 md:px-8">
-        <div className="w-full grid items-center gap-6 md:gap-8 lg:gap-10 md:grid-cols-2">
+      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 md:px-8">
+        <div className="w-full grid items-center gap-4 md:gap-8 lg:gap-10 md:grid-cols-2">
           {/* Left Hero Section: Centered when stacked, left-aligned on desktop */}
           <section className="max-w-[520px] text-center md:text-left mx-auto md:mx-0">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.7rem] sm:text-xs font-semibold text-[#8a5a05] shadow-2xs">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a] bg-[#fdf1d2] px-2 py-0.5 sm:px-2.5 sm:py-0.5 text-[0.66rem] sm:text-xs font-semibold text-[#8a5a05] shadow-2xs">
               <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b] animate-pulse" />
               {badgeText}
             </div>
 
             <h1
-              className="mt-2 sm:mt-2.5 font-serif text-[1.65rem] sm:text-[2.2rem] md:text-[2.5rem] lg:text-[3rem] font-bold leading-[1.12]"
+              className="mt-1 sm:mt-1.5 font-serif text-[1.25rem] sm:text-[1.55rem] md:text-[2.2rem] lg:text-[2.7rem] font-bold leading-[1.12]"
               style={{ color: NAVY }}
             >
               <span>{lead}</span>
@@ -183,15 +183,15 @@ export default function AuthShell({
             </h1>
 
             {/* Small description: visible on all screen sizes, centered when stacked, left on desktop */}
-            <p className="mt-2 sm:mt-2.5 max-w-[460px] text-[0.84rem] sm:text-[0.9rem] md:text-[0.95rem] leading-relaxed text-slate-600 mx-auto md:mx-0">
+            <p className="mt-1 sm:mt-1.5 max-w-[420px] text-[0.74rem] sm:text-[0.8rem] md:text-[0.88rem] leading-snug text-slate-600 mx-auto md:mx-0">
               Every great journey starts at the right gate. We help you find the school that fits your child and your family.
             </p>
 
-            <ul className="hidden md:block mt-3.5 sm:mt-4 space-y-2 text-left">
+            <ul className="hidden md:block mt-3 space-y-1.5 text-left">
               {points.map((p) => (
                 <li
                   key={p}
-                  className="flex items-center gap-2.5 text-[0.84rem] sm:text-[0.9rem] text-slate-700 font-medium"
+                  className="flex items-center gap-2 text-[0.8rem] sm:text-[0.85rem] text-slate-700 font-medium"
                 >
                   <Check />
                   <span>{p}</span>
@@ -201,8 +201,8 @@ export default function AuthShell({
           </section>
 
           {/* Right Form Card */}
-          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[540px]' : 'max-w-[420px]'}`}>
-            <div className="rounded-xl sm:rounded-2xl border border-white/90 bg-white/95 p-3.5 sm:p-5 lg:p-5.5 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] backdrop-blur-md transition-all">
+          <section className={`w-full justify-self-center md:justify-self-end ${wide ? 'max-w-[500px]' : 'max-w-[390px]'}`}>
+            <div className="rounded-xl sm:rounded-2xl border border-white/90 bg-white/95 p-3 sm:p-4 lg:p-4.5 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] backdrop-blur-md transition-all">
               {children}
             </div>
           </section>
