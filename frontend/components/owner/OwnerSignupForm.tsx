@@ -579,43 +579,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </p>
       )}
 
-      {/* Row 5: Security Code (CAPTCHA) & Send Code Button */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
-        {/* Left: 100% Full-Width Edge-to-Edge CAPTCHA Image (Enhanced Anti-Bot Difficulty) */}
-        <div>
-          <Captcha
-            nonce={captchaNonce}
-            onId={setCaptchaId}
-            error={errors['captchaText']?.[0]}
-          />
-        </div>
-
-        {/* Right: Enter Security Code + Small 'Send Code' Button */}
-        <div>
-          <label className={fieldLabel}>
-            Security code text <span className="text-rose-600" aria-hidden="true">*</span>
-          </label>
-          <div className="flex items-center gap-1.5">
-            <input
-              value={captchaText}
-              onChange={(e) => updateCaptchaText(e.target.value)}
-              maxLength={12}
-              placeholder="Type characters"
-              className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
-            />
-            <button
-              type="button"
-              disabled={otpSending || !captchaText.trim() || !f.email.trim() || (otpSent && otpWait > 0)}
-              onClick={() => { void handleSendOtp() }}
-              className="inline-flex h-8 sm:h-8.5 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
-            >
-              {otpSending ? 'Sending…' : otpSent && otpWait > 0 ? `${otpWait}s` : 'Send Code'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Row 6: Email OTP Verification Bar (Immediate follow-up after Email & Send Code) */}
+      {/* Row 5: Email OTP Verification Bar (Immediately following Mobile Number) */}
       <div className="rounded-lg sm:rounded-xl border border-blue-200/80 bg-blue-50/50 p-1.5 sm:p-2">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
           <div className="flex items-center gap-1.5">
@@ -628,9 +592,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 <span className="text-emerald-700 font-semibold">Official email verified successfully</span>
               ) : otpSent ? (
                 <span className="text-blue-800 font-medium">Code sent to {f.email.trim() || 'email'}. Enter 6-digit OTP:</span>
-              ) : (
-                <span className="text-slate-500">Enter security characters above & click Send Code</span>
-              )}
+              ) : null}
             </div>
           </div>
 
@@ -667,6 +629,42 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
             )}
           </p>
         )}
+      </div>
+
+      {/* Row 6: Security Code & Security Code Text (Follows Email OTP) */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
+        {/* Left: 100% Full-Width Edge-to-Edge CAPTCHA Image (Enhanced Anti-Bot Difficulty) */}
+        <div>
+          <Captcha
+            nonce={captchaNonce}
+            onId={setCaptchaId}
+            error={errors['captchaText']?.[0]}
+          />
+        </div>
+
+        {/* Right: Enter Security Code + Small 'Send Code' Button */}
+        <div>
+          <label className={fieldLabel}>
+            Security code text <span className="text-rose-600" aria-hidden="true">*</span>
+          </label>
+          <div className="flex items-center gap-1.5">
+            <input
+              value={captchaText}
+              onChange={(e) => updateCaptchaText(e.target.value)}
+              maxLength={12}
+              placeholder="Type characters"
+              className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
+            />
+            <button
+              type="button"
+              disabled={otpSending || !captchaText.trim() || !f.email.trim() || (otpSent && otpWait > 0)}
+              onClick={() => { void handleSendOtp() }}
+              className="inline-flex h-8 sm:h-8.5 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
+            >
+              {otpSending ? 'Sending…' : otpSent && otpWait > 0 ? `${otpWait}s` : 'Send Code'}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Row 7: Other Input Fields - Create Password & Confirm Password Side by Side */}
