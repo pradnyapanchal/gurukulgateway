@@ -14,7 +14,7 @@
 // export const SERVER_API_URL = (
 //   typeof window === "undefined" && process.env.BACKEND_URL ?
 //     `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api`
-//   : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api")).replace(
+//   : (process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-0scx.onrender.com/api" : "http://localhost:8000/api"))).replace(
 //   /\/+$/,
 //   "",
 // );

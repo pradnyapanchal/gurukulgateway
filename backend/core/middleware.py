@@ -45,7 +45,7 @@
 
 # #     def __call__(self, request):
 # #         origin = request.META.get('HTTP_ORIGIN')
-# #         allowed = bool(origin) and origin in settings.CORS_ORIGINS
+# #         allowed = bool(origin) and (origin in settings.CORS_ORIGINS or origin.endswith('.vercel.app'))
 # #         if request.method == 'OPTIONS' and request.META.get('HTTP_ACCESS_CONTROL_REQUEST_METHOD'):
 # #             response = HttpResponse(status=204)
 # #             if allowed:

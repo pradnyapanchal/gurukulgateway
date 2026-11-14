@@ -36,6 +36,7 @@ DEFAULT_CORS_ORIGINS = {
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'https://gurukulgateway.vercel.app',
+    'https://gurukulgateway-bay.vercel.app',
     'https://gurukulgateway-git-main-pradnya18.vercel.app',
 }
 CORS_ORIGINS = list({o.strip() for o in env('CORS_ORIGINS', '').split(',') if o.strip()} | DEFAULT_CORS_ORIGINS)
