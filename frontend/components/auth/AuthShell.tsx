@@ -206,7 +206,7 @@ export default function AuthShell({
           {/* Right Form Card: Generous readable width on tablet and desktop */}
           <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[460px] lg:max-w-[470px]'}`}>
             <div className={`rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/90 bg-white/95 shadow-[0_16px_40px_-15px_rgba(14,31,77,0.18)] md:shadow-[0_24px_55px_-18px_rgba(14,31,77,0.22)] backdrop-blur-md transition-all ${
-              wide ? 'p-3 sm:p-4 md:p-5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+              wide ? 'p-2.5 sm:p-3.5 md:p-4 lg:p-4' : 'p-4 sm:p-6 md:p-8 lg:p-9'
             }`}>
               {children}
             </div>

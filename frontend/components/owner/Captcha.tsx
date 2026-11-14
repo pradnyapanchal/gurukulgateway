@@ -29,7 +29,20 @@ export default function Captcha({
     api<CaptchaPayload>('/owner-signup/captcha')
       .then((r) => {
         if (!live) return
-        setImage(r.data.image)
+        let img = r.data.image
+        // Ensure SVG stretches 100% full-width without any left/right whitespace
+        if (img && img.startsWith('data:image/svg+xml;base64,')) {
+          try {
+            const raw = atob(img.replace('data:image/svg+xml;base64,', ''))
+            const patched = raw.includes('preserveAspectRatio')
+              ? raw.replace(/preserveAspectRatio="[^"]*"/, 'preserveAspectRatio="none"')
+              : raw.replace('<svg ', '<svg preserveAspectRatio="none" ')
+            img = 'data:image/svg+xml;base64,' + btoa(patched)
+          } catch {
+            // fallback to original
+          }
+        }
+        setImage(img)
         onId(r.data.id)
         timer = setTimeout(() => {
           setReload((n) => n + 1)
