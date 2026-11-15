@@ -32,8 +32,8 @@ export default function BlogsIndexPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-20">
       {/* Hero Banner */}
-      <section className="bg-linear-to-b from-[#0e1f4d] to-[#122456] py-16 text-white md:py-20">
-        <div className="container-x max-w-6xl">
+      <section className="bg-linear-to-b from-[#0e1f4d] to-[#122456] py-16 text-white md:py-20 w-full">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-300">
             <span>✍️</span>
             The Gurukul Gateway Blog
@@ -41,14 +41,14 @@ export default function BlogsIndexPage() {
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
             Parenting Insights &amp; School Selection Guides
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-slate-300 sm:text-lg leading-relaxed">
+          <p className="mt-3 max-w-3xl text-base text-slate-300 sm:text-lg leading-relaxed">
             Unbiased articles, curriculum deep-dives, and financial advice written by seasoned educational counsellors to help you choose with confidence.
           </p>
         </div>
       </section>
 
       {/* Main Content */}
-      <main className="container-x max-w-6xl mt-10">
+      <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-10">
         {/* Filters and Search Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-200 pb-5">
           <div className="flex flex-wrap items-center gap-2">

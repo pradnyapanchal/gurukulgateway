@@ -112,8 +112,8 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       />
 
       {/* Header Banner */}
-      <section className="bg-linear-to-b from-[#0e1f4d] via-[#10275c] to-[#0a1638] py-12 text-white md:py-16">
-        <div className="container-x max-w-6xl">
+      <section className="bg-linear-to-b from-[#0e1f4d] via-[#10275c] to-[#0a1638] py-12 text-white md:py-16 w-full">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-300">
             <Link href="/home" className="hover:text-white transition-colors">
@@ -178,7 +178,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       </section>
 
       {/* Main Container */}
-      <main className="container-x max-w-6xl mt-8">
+      <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-8">
         {/* Quick Top 20 Table Overview */}
         <section className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -375,11 +375,11 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
 
                         {/* Rating block */}
                         <div className="text-right">
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-2 py-1 text-xs font-extrabold text-white">
-                            ★ {s.rating}
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700 uppercase tracking-wide">
+                            New
                           </span>
                           <p className="mt-1 text-[0.68rem] text-slate-400">
-                            {s.reviews || 24} parent ratings
+                            Parent Rating
                           </p>
                         </div>
                       </div>

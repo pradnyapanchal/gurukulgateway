@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { boardLabel, feeHeadline } from "@/components/profile/extras";
 import { profileHref } from "./profile";
-import Stars from "./Stars";
 import type { ListedSchool } from "./types";
 import EnquiryModal from "@/components/common/EnquiryModal";
 
@@ -76,18 +75,9 @@ export default function ListingCard({
             )}
           </h3>
           <span className="flex shrink-0 items-center gap-2">
-            {school.rating > 0 ? (
-              <>
-                <Stars rating={school.rating} />
-                <b className="text-[0.874rem] text-[#0e1f4d]">
-                  {school.rating.toFixed(1)}
-                </b>
-              </>
-            ) : (
-              <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[0.72rem] font-bold text-emerald-700 uppercase tracking-wide">
-                New
-              </span>
-            )}
+            <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[0.72rem] font-bold text-emerald-700 uppercase tracking-wide">
+              New
+            </span>
           </span>
         </div>
         <p className="mt-2 flex items-center gap-2 text-[0.828rem] text-slate-500">

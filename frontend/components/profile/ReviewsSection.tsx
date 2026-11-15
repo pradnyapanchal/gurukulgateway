@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from 'react'
 import Reveal from '@/components/home/Reveal'
 import { addReview, type ApiReview, type ReviewSummary } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
-import { categoryScores, parameterScores, RATING_PARAMS, ratingWord, reviewFromDb, SAMPLE_REVIEWS, sentimentOf, type Review, type Sentiment } from './data'
+import { categoryScores, parameterScores, RATING_PARAMS, ratingWord, reviewFromDb, sentimentOf, type Review, type Sentiment } from './data'
 import { IconPlus, IconStar, IconStarOutline } from './ProfileIcons'
 import { useToast } from './Toast'
 import { PANEL, PanelHeading, SECTION, SUBTITLE_TOP } from './ui'
@@ -108,22 +108,21 @@ function WriteReview({ onSubmit }: Readonly<{ onSubmit: (rating: number, text: s
 
 export default function Reviews({ school, reviews: saved, summary }: Readonly<{ school: ListedSchool; reviews?: readonly ApiReview[] | undefined; summary?: ReviewSummary | undefined }>) {
   const say = useToast()
-  // Reviews saved in the database win; schools without any show clearly-labelled samples.
+  // Reviews saved in the database win. When no genuine reviews exist, mark as 'New' with zero fake reviews.
   const real = (saved ?? []).map(reviewFromDb)
-  const [reviews, setReviews] = useState<readonly Review[]>(real.length > 0 ? real : SAMPLE_REVIEWS)
+  const [reviews, setReviews] = useState<readonly Review[]>(real)
   const [filter, setFilter] = useState<Filter>('all')
-  const hasReal = real.length > 0
-  // Headline score: average of the saved reviews, else the listing rating.
-  const headline = hasReal && summary && summary.count > 0 ? summary.average : school.rating
+  const hasReal = reviews.length > 0
+  // Headline score: average of the saved reviews, or 'New' if 0 reviews
+  const headline = hasReal && summary && summary.count > 0 ? summary.average : hasReal ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length) : 0
   const fromParams = parameterScores({ ...(school.ratingParameters ?? {}), ...(summary?.parameters ?? {}) })
-  const scores = fromParams.length > 0 ? fromParams : categoryScores(headline)
+  const scores = fromParams.length > 0 ? fromParams : hasReal ? categoryScores(headline) : []
   const count = (f: Filter) => (f === 'all' ? reviews.length : reviews.filter((r) => sentimentOf(r.rating) === f).length)
   const shown = filter === 'all' ? reviews : reviews.filter((r) => sentimentOf(r.rating) === filter)
-  const hasSamples = reviews.some((r) => r.sample)
 
   const add = (rating: number, text: string, name: string, ratings: Ratings) => {
     // Shown straight away; also saved to the database so it is there on the next visit.
-    setReviews((prev) => [{ id: `u${prev.length}`, who: name || 'You', rating, when: 'Just now', text, sample: false, color: AVATAR_COLORS[prev.length % AVATAR_COLORS.length] ?? '#2f7f9a' }, ...prev.filter((r) => !(r.sample && hasSamples))])
+    setReviews((prev) => [{ id: `u${prev.length}`, who: name || 'You', rating, when: 'Just now', text, sample: false, color: AVATAR_COLORS[prev.length % AVATAR_COLORS.length] ?? '#2f7f9a' }, ...prev])
     setFilter('all')
     addReview(school.slug ?? school.id, { author: name || 'Anonymous parent', rating, text, role: 'Parent', ...(Object.keys(ratings).length > 0 ? { ratings } : {}) })
       .then(() => say('Thanks! Your review has been saved.'))
@@ -137,75 +136,118 @@ export default function Reviews({ school, reviews: saved, summary }: Readonly<{ 
       <Reveal>
         <div className={PANEL}>
           <PanelHeading icon={<IconStarOutline className="h-5 w-5" />} title="Parent Ratings & Reviews" tint="#fdf1d2" color="#d98a0b" />
-          <p className={SUBTITLE_TOP}>What parents say, with the overall score and how it breaks down.</p>
+          <p className={SUBTITLE_TOP}>Verified parent experiences and ratings.</p>
 
           <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(17rem,23.5rem)_1fr]">
             <Reveal variant="left">
-              <div className="rounded-xl border border-[#f3e3b4] bg-[#fffdf6] px-6 py-5">
+              <div className="rounded-xl border border-slate-200 bg-[#fffdf6] px-6 py-5">
                 <div className="flex items-center gap-5">
-                  <p className="text-[2.848rem] font-bold leading-none text-[#0e1f4d]">{headline.toFixed(1)}</p>
-                  <div>
-                    <span className="flex gap-0.5 text-[#f59e0b]" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <span key={i} className={i < Math.round(headline) ? '' : 'text-slate-300'}><IconStar className="h-[1.05rem] w-[1.05rem]" /></span>)}</span>
-                    <p className="mt-1.5 text-[0.807rem] text-slate-500">{hasReal ? `${real.length} parent review${real.length > 1 ? 's' : ''}` : 'Public listing rating'}</p>
-                    <span className="mt-2 inline-block rounded-full border border-[#a5dfc6] bg-[#e1f6ec] px-3 py-0.5 text-[0.83rem] font-semibold text-[#17775a]">{ratingWord(headline)}</span>
-                  </div>
+                  {hasReal ? (
+                    <>
+                      <p className="text-[2.848rem] font-bold leading-none text-[#0e1f4d]">{headline.toFixed(1)}</p>
+                      <div>
+                        <span className="flex gap-0.5 text-[#f59e0b]" aria-hidden="true">
+                          {Array.from({ length: 5 }, (_, i) => (
+                            <span key={i} className={i < Math.round(headline) ? '' : 'text-slate-300'}>
+                              <IconStar className="h-[1.05rem] w-[1.05rem]" />
+                            </span>
+                          ))}
+                        </span>
+                        <p className="mt-1.5 text-[0.807rem] text-slate-500">
+                          {reviews.length} parent review{reviews.length > 1 ? 's' : ''}
+                        </p>
+                        <span className="mt-2 inline-block rounded-full border border-[#a5dfc6] bg-[#e1f6ec] px-3 py-0.5 text-[0.83rem] font-semibold text-[#17775a]">
+                          {ratingWord(headline)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <div>
+                      <span className="inline-block rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-sm font-extrabold text-emerald-700 uppercase tracking-wider">
+                        New Listing
+                      </span>
+                      <p className="mt-2 text-sm font-semibold text-[#0e1f4d]">
+                        No parent reviews yet
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+                        Be the first verified parent to submit a review for {school.name}.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
-              <ul className="mt-5 space-y-3">
-                {scores.map(([label, score]) => (
-                  <li key={label} className="flex items-center gap-4 text-[0.87rem]">
-                    <span className="w-[8.2rem] shrink-0 font-medium text-[#0e1f4d]">{label}</span>
-                    <span className="h-[0.4rem] flex-1 overflow-hidden rounded-full bg-slate-200">
-                      <span className="grow-x block h-full rounded-full bg-linear-to-r from-[#2563eb] to-[#14b8a6]" style={{ width: `${(score / 5) * 100}%` }} />
-                    </span>
-                    <span className="w-8 shrink-0 text-right font-bold text-[#0e1f4d]">{score.toFixed(1)}</span>
-                  </li>
-                ))}
-              </ul>
+
+              {scores.length > 0 && (
+                <ul className="mt-5 space-y-3">
+                  {scores.map(([label, score]) => (
+                    <li key={label} className="flex items-center gap-4 text-[0.87rem]">
+                      <span className="w-[8.2rem] shrink-0 font-medium text-[#0e1f4d]">{label}</span>
+                      <span className="h-[0.4rem] flex-1 overflow-hidden rounded-full bg-slate-200">
+                        <span className="grow-x block h-full rounded-full bg-linear-to-r from-[#2563eb] to-[#14b8a6]" style={{ width: `${(score / 5) * 100}%` }} />
+                      </span>
+                      <span className="w-8 shrink-0 text-right font-bold text-[#0e1f4d]">{score.toFixed(1)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Reveal>
 
             <Reveal variant="right" delay={100}>
-              <div role="tablist" aria-label="Filter reviews" className="flex flex-wrap gap-2.5">
-                {filters.map(([f, label]) => (
-                  <button
-                    key={f}
-                    type="button"
-                    role="tab"
-                    aria-selected={filter === f}
-                    onClick={() => setFilter(f)}
-                    className={`rounded-full border px-4 py-1.5 text-[0.839rem] font-semibold transition duration-200 active:scale-95 ${filter === f ? 'border-[#2747e0] bg-[#2747e0] text-white shadow-md shadow-blue-600/25' : 'border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-[#2747e0] hover:text-[#2747e0]'}`}
-                  >
-                    {label} ({count(f)})
-                  </button>
-                ))}
-              </div>
-              {hasSamples && <p className="mt-3 text-[0.83rem] text-slate-500">Sample public reviews are shown until parents post real ones.</p>}
+              {hasReal ? (
+                <>
+                  <div role="tablist" aria-label="Filter reviews" className="flex flex-wrap gap-2.5">
+                    {filters.map(([f, label]) => (
+                      <button
+                        key={f}
+                        type="button"
+                        role="tab"
+                        aria-selected={filter === f}
+                        onClick={() => setFilter(f)}
+                        className={`rounded-full border px-4 py-1.5 text-[0.839rem] font-semibold transition duration-200 active:scale-95 ${
+                          filter === f
+                            ? 'border-[#2747e0] bg-[#2747e0] text-white shadow-md shadow-blue-600/25'
+                            : 'border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-[#2747e0] hover:text-[#2747e0]'
+                        }`}
+                      >
+                        {label} ({count(f)})
+                      </button>
+                    ))}
+                  </div>
 
-              <ul key={filter} className="mt-2 max-h-[23.5rem] overflow-y-auto pr-2 [scrollbar-width:thin]">
-                {shown.map((r, i) => {
-                  const sent = SENTIMENT[sentimentOf(r.rating)]
-                  return (
-                    <li key={r.id} className="anim-row border-t border-slate-200 py-4 first:border-t-0" style={{ '--row-delay': `${i * 70}ms` } as CSSProperties}>
-                      <div className="flex items-start gap-4">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[0.91rem] font-bold text-white" style={{ background: r.color }}>{r.who.charAt(0)}</span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="flex flex-wrap items-center gap-2.5 text-[0.934rem] font-bold text-[#0e1f4d]">
-                              {r.who}
-                              {r.topic && <span className="rounded-full bg-[#e8f0ff] px-2.5 py-0.5 text-[0.7rem] font-semibold text-[#2f45d6]">{r.topic}</span>}
-                              {r.sample && <span className="rounded-full bg-[#eef0f6] px-2.5 py-0.5 text-[0.74rem] font-semibold text-slate-500">Sample</span>}
-                            </p>
-                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[0.804rem] font-semibold ${sent.pill}`}>{sent.emoji} {sent.label}</span>
+                  <ul key={filter} className="mt-3 max-h-[23.5rem] overflow-y-auto pr-2 [scrollbar-width:thin]">
+                    {shown.map((r, i) => {
+                      const sent = SENTIMENT[sentimentOf(r.rating)]
+                      return (
+                        <li key={r.id} className="anim-row border-t border-slate-200 py-4 first:border-t-0" style={{ '--row-delay': `${i * 70}ms` } as CSSProperties}>
+                          <div className="flex items-start gap-4">
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[0.91rem] font-bold text-white" style={{ background: r.color }}>{r.who.charAt(0)}</span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="flex flex-wrap items-center gap-2.5 text-[0.934rem] font-bold text-[#0e1f4d]">
+                                  {r.who}
+                                  {r.topic && <span className="rounded-full bg-[#e8f0ff] px-2.5 py-0.5 text-[0.7rem] font-semibold text-[#2f45d6]">{r.topic}</span>}
+                                </p>
+                                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[0.804rem] font-semibold ${sent.pill}`}>{sent.emoji} {sent.label}</span>
+                              </div>
+                              <p className="mt-0.5 flex items-center gap-2 text-[0.83rem] text-slate-500"><MiniStars rating={r.rating} />{r.rating.toFixed(1)} · {r.when}</p>
+                              {r.text && <p className="mt-2 text-[0.886rem] leading-relaxed text-slate-700">{r.text}</p>}
+                            </div>
                           </div>
-                          <p className="mt-0.5 flex items-center gap-2 text-[0.83rem] text-slate-500"><MiniStars rating={r.rating} />{r.rating.toFixed(1)} · {r.when}</p>
-                          {r.text && <p className="mt-2 text-[0.886rem] leading-relaxed text-slate-700">{r.text}</p>}
-                        </div>
-                      </div>
-                    </li>
-                  )
-                })}
-                {shown.length === 0 && <li className="py-6 text-[0.839rem] text-slate-500">No reviews in this group yet.</li>}
-              </ul>
+                        </li>
+                      )
+                    })}
+                    {shown.length === 0 && <li className="py-6 text-[0.839rem] text-slate-500">No reviews in this group yet.</li>}
+                  </ul>
+                </>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center">
+                  <span className="text-3xl">📝</span>
+                  <h4 className="mt-2 text-sm font-bold text-[#0e1f4d]">Are you a parent with a child at this school?</h4>
+                  <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
+                    Help other parents by sharing honest insights about academics, facilities, teachers, and student care.
+                  </p>
+                </div>
+              )}
 
               <div className="mt-4"><WriteReview onSubmit={add} /></div>
             </Reveal>

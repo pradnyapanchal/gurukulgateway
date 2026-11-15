@@ -43,8 +43,8 @@ export default function RefundPolicyPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-20">
       {/* Hero Header */}
-      <section className="bg-linear-to-b from-[#0e1f4d] to-[#14285e] py-16 text-white md:py-20">
-        <div className="container-x max-w-5xl">
+      <section className="bg-linear-to-b from-[#0e1f4d] to-[#14285e] py-16 text-white md:py-20 w-full">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             100% Transparent Financial Terms
@@ -52,7 +52,7 @@ export default function RefundPolicyPage() {
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
             Refund & Cancellation Policy
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-slate-300 sm:text-lg leading-relaxed">
+          <p className="mt-3 max-w-3xl text-base text-slate-300 sm:text-lg leading-relaxed">
             Clear, honest terms for institutional plans, subscription renewals, and parent application transparency.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-6 text-xs text-slate-400 border-t border-white/10 pt-4">
@@ -66,7 +66,7 @@ export default function RefundPolicyPage() {
       </section>
 
       {/* Main Content */}
-      <main className="container-x max-w-5xl mt-10 space-y-8">
+      <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-10 space-y-8">
         {/* Step Cards */}
         <div className="grid gap-6 md:grid-cols-3">
           {TIERS.map((tier, idx) => (

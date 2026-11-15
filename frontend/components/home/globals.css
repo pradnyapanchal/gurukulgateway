@@ -104,8 +104,8 @@
 @utility container-x {
   margin-inline: auto;
   width: 100%;
-  max-width: calc(1600px + 2 * clamp(1.25rem, 8vw, 9.5rem));
-  padding-inline: clamp(1rem, 4.5vw, 9.5rem);
+  max-width: 100%;
+  padding-inline: clamp(1rem, 2.5vw, 2.5rem);
 }
 
 @layer base {

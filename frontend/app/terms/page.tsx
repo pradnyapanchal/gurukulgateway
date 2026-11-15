@@ -55,8 +55,8 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-20">
       {/* Hero Header */}
-      <section className="bg-linear-to-b from-[#0e1f4d] to-[#14285e] py-16 text-white md:py-20">
-        <div className="container-x max-w-5xl">
+      <section className="bg-linear-to-b from-[#0e1f4d] to-[#14285e] py-16 text-white md:py-20 w-full">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-300">
             <span>⚖️</span>
             Institutional & Parent Terms of Service
@@ -64,7 +64,7 @@ export default function TermsPage() {
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
             Terms &amp; Conditions
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-slate-300 sm:text-lg leading-relaxed">
+          <p className="mt-3 max-w-3xl text-base text-slate-300 sm:text-lg leading-relaxed">
             Please read these terms carefully before exploring schools, submitting enquiries, or managing an institutional profile.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-6 text-xs text-slate-400 border-t border-white/10 pt-4">
@@ -76,8 +76,8 @@ export default function TermsPage() {
       </section>
 
       {/* Main Content */}
-      <main className="container-x max-w-5xl mt-10">
-        <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+      <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-10">
+        <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
           {/* Sticky Table of Contents */}
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">

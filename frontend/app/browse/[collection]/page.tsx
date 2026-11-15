@@ -64,9 +64,33 @@ export default async function BrowseRoute({
   const s = first(sp["state"]); if (s) lockedScope.state = s;
   const c = first(sp["city"]); if (c) lockedScope.city = c;
   const b = first(sp["board"]); if (b) lockedScope.board = b;
-  const g = first(sp["gender"]); if (g) lockedScope.gender = g;
+  const rawGender = first(sp["gender"]);
+  if (rawGender) {
+    lockedScope.gender = rawGender === "Only Boys" ? "Boys" : rawGender === "Only Girls" ? "Girls" : rawGender;
+  }
 
-  const hasLocked = Object.keys(lockedScope).length > 0;
+  // Handle budget fee bands passed from homepage
+  let feeFrom = f.feeFrom;
+  let feeTo = f.feeTo;
+  const rawFee = first(sp["fee"]);
+  if (rawFee) {
+    if (rawFee === "Below ₹1 Lakh") { feeFrom = "0"; feeTo = "100000"; }
+    else if (rawFee === "₹1 – 3 Lakhs" || rawFee === "1 – 3 Lakhs") { feeFrom = "100000"; feeTo = "300000"; }
+    else if (rawFee === "₹3 – 5 Lakhs" || rawFee === "3 – 5 Lakhs") { feeFrom = "300000"; feeTo = "500000"; }
+    else if (rawFee === "₹5 – 8 Lakhs" || rawFee === "5 – 8 Lakhs") { feeFrom = "500000"; feeTo = "800000"; }
+    else if (rawFee === "Above ₹8 Lakhs") { feeFrom = "800000"; feeTo = ""; }
+  }
+
+  // Handle category passed from homepage
+  let international = f.international;
+  const rawCategory = first(sp["category"]);
+  if (rawCategory) {
+    if (rawCategory === "International curriculum") international = true;
+    else if (rawCategory === "Budget friendly" && !feeTo) feeTo = "300000";
+    else if (rawCategory === "Premium" && !feeFrom) feeFrom = "500000";
+  }
+
+  const hasLocked = Object.keys(lockedScope).length > 0 || Boolean(rawFee) || Boolean(rawCategory);
 
   // Ensure locked parameters are also included in the initial filter state
   if (lockedScope.type && !groups["type"]) groups["type"] = [lockedScope.type];
@@ -79,6 +103,9 @@ export default async function BrowseRoute({
     ...f,
     groups,
     admissionsOpen,
+    international,
+    feeFrom,
+    feeTo,
     sort,
   };
 

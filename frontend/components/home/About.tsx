@@ -40,11 +40,11 @@ export default function About() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] pb-20">
+    <div className="min-h-screen bg-[#f8fafc] pb-20 w-full">
       {/* Hero Header */}
-      <section className="relative overflow-hidden bg-linear-to-b from-[#0e1f4d] via-[#10275c] to-[#0a1638] py-20 text-white md:py-28">
+      <section className="relative overflow-hidden bg-linear-to-b from-[#0e1f4d] via-[#10275c] to-[#0a1638] py-20 text-white md:py-28 w-full">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#3441d6_1px,transparent_1px)] [background-size:16px_16px]" />
-        <div className="container-x max-w-5xl relative z-10">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 relative z-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold text-blue-300">
             <span>🎓</span>
             Empowering Families Nationwide
@@ -55,15 +55,15 @@ export default function About() {
               Right School Education
             </span>
           </h1>
-          <p className="mt-6 max-w-3xl text-lg sm:text-xl text-slate-200 leading-relaxed">
+          <p className="mt-6 max-w-4xl text-lg sm:text-xl text-slate-200 leading-relaxed">
             GurukulGateway was founded with one clear mission: to replace confusing school marketing with verified facts, honest fee structures, and transparent rankings for boarding, day, and play schools across India.
           </p>
         </div>
       </section>
 
-      {/* Stats Counter Bar */}
-      <section className="container-x max-w-5xl -mt-10 relative z-20">
-        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl sm:grid-cols-4 md:p-8">
+      {/* Stats Counter Bar - Full Width Edge-to-Edge Without Side Gaps */}
+      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 -mt-10 relative z-20">
+        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl sm:grid-cols-4 md:p-8 w-full">
           {STATS.map((s) => (
             <div key={s.label} className="border-r border-slate-100 last:border-0 pr-4">
               <p className="text-2xl sm:text-3xl font-extrabold text-[#0e1f4d]">{s.value}</p>
@@ -74,8 +74,8 @@ export default function About() {
         </div>
       </section>
 
-      {/* Core Narrative */}
-      <section className="container-x max-w-5xl mt-16 space-y-12">
+      {/* Core Narrative - Full Width */}
+      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16 space-y-12">
         <div className="grid gap-8 lg:grid-cols-2 items-center">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#3441d6]">Our Story</span>

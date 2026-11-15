@@ -14,8 +14,6 @@ const SHADE = 'linear-gradient(to top, rgba(6,14,36,.96) 0%, rgba(6,14,36,.85) 3
 export default function SchoolCard({ school }: Readonly<{ school: School }>) {
   const schools = useSchools()
   const href = profileHrefByName(schools, school.name)
-  const rating = Number.parseFloat(school.rating)
-  const hasRating = Number.isFinite(rating) && rating > 0
   const cleanImage = school.image ? school.image.replace('gurukul-backend.onrender.com', 'gurukul-backend-0scx.onrender.com') : undefined
   const photo = cleanImage ? `url(${cleanImage}) center / cover, ${FALLBACK}` : FALLBACK
 
@@ -40,7 +38,9 @@ export default function SchoolCard({ school }: Readonly<{ school: School }>) {
             <div className="min-w-0 pr-2">
               <dt className="text-white/70 text-[0.66rem] sm:text-[0.7rem] uppercase tracking-wider font-medium">Rating</dt>
               <dd className="mt-0.5 truncate text-[0.84rem] sm:text-[0.88rem] font-bold text-white">
-                {hasRating ? <><span className="text-[#fbbf24]">★</span> {rating.toFixed(1)}</> : 'New'}
+                <span className="rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-xs font-bold text-emerald-300 uppercase tracking-wide">
+                  New
+                </span>
               </dd>
             </div>
             <div className="min-w-0 px-2 sm:px-3 text-center sm:text-left">

@@ -1,17 +1,20 @@
+'use client'
+
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { ListedSchool } from '@/components/schools/types'
 import type { SchoolProfile } from './data'
-import { IconBook, IconCap, IconClock, IconHome, IconPin, IconShield, IconStar, IconUser } from './ProfileIcons'
+import { IconBook, IconCap, IconClock, IconHome, IconPin, IconShield, IconUser } from './ProfileIcons'
 import ProfileActions from './ProfileActions'
 import CoverImage from './CoverImage'
-import { addressOf, feeHeadline, parentRating } from './extras'
+import { addressOf, feeHeadline } from './extras'
 import { WRAP } from './ui'
+import { useDynamicSchoolViews } from '@/lib/view-tracker'
 
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   const fee = feeHeadline(school)
-  const pr = parentRating(school)
   const addr = addressOf(school)
+  const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, profile.views)
   const photosCount = (school.gallery?.length ?? 0) + (school.image ? 1 : 0) || 12
   const crumbs: readonly [label: string, href: string][] = [
     ['Home', '/home'],
@@ -74,8 +77,8 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                     <span>{text}</span>
                   </li>
                 ))}
-                <li className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/90">
-                  {profile.views} views
+                <li className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/90 font-medium">
+                  👁 {dynamicViews}
                 </li>
               </ul>
 
@@ -136,11 +139,9 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             <div className="sm:border-l sm:border-slate-200 sm:px-8">
               <dt className="text-[0.78rem] font-semibold text-slate-500">Parent Rating</dt>
               <dd className="mt-0.5 flex items-center gap-1.5 text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">
-                <IconStar className="h-5 w-5 text-[#f59e0b]" />
-                <span>{pr > 0 ? pr.toFixed(1) : 'New'}</span>
-                {(school.reviews ?? 0) > 0 && (
-                  <span className="text-[0.78rem] font-medium text-slate-500">({school.reviews} reviews)</span>
-                )}
+                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700 uppercase tracking-wide">
+                  New
+                </span>
               </dd>
             </div>
           </dl>

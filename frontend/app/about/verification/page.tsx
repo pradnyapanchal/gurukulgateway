@@ -27,8 +27,8 @@ export default function VerificationPage() {
   ]
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] py-12 md:py-16">
-      <div className="container-x max-w-4xl">
+    <main className="min-h-screen bg-[#f8fafc] py-12 md:py-16 w-full">
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
           <Link href="/home" className="font-semibold text-brand hover:underline">
             ← Home

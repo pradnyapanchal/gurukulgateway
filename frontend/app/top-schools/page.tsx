@@ -11,8 +11,8 @@ export default function TopSchoolsIndexPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-24">
       {/* Hero Banner */}
-      <section className="bg-linear-to-b from-[#0e1f4d] via-[#10275c] to-[#0a1638] py-16 text-white md:py-24">
-        <div className="container-x max-w-6xl">
+      <section className="bg-linear-to-b from-[#0e1f4d] via-[#10275c] to-[#0a1638] py-16 text-white md:py-24 w-full">
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold text-blue-300">
             <span>🏆</span>
             Official GurukulGateway Rankings 2027-28
@@ -36,7 +36,7 @@ export default function TopSchoolsIndexPage() {
       </section>
 
       {/* Main Grid of Top Lists */}
-      <main className="container-x max-w-6xl mt-12">
+      <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-12">
         <div className="flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
             <h2 className="text-xl font-bold text-[#0e1f4d]">Curated Rankings &amp; Top Lists</h2>
