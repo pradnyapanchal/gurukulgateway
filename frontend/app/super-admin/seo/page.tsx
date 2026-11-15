@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import DefaultTemplateCard from "@/components/admin/seo/DefaultTemplateCard";
 import SchoolsPanel from "@/components/admin/seo/SchoolsPanel";
+import TopListsPanel from "@/components/admin/seo/TopListsPanel";
 import { PageHeader, State } from "@/components/admin/ui";
 import {
   errMessage,
@@ -12,6 +13,7 @@ import {
 
 /** SEO management: default title/description templates, per-school custom values, bulk edits. Data comes from /api/admin/seo/*. */
 export default function SeoAdminPage() {
+  const [activeTab, setActiveTab] = useState<'schools' | 'top-lists'>('schools');
   const [meta, setMeta] = useState<SeoMeta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -38,9 +40,36 @@ export default function SeoAdminPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="SEO titles and descriptions"
-        subtitle="Templates fill each school's page title and meta description. Save, and the public page is refreshed straight away; no reload needed."
+        title="SEO titles, descriptions & rankings"
+        subtitle="Manage per-school metadata templates and curated Top 20 / Top 10 editorial ranking lists for maximum search visibility."
       />
+
+      {/* Tabs */}
+      <div className="flex border-b border-slate-200">
+        <button
+          type="button"
+          onClick={() => setActiveTab('schools')}
+          className={`px-4 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+            activeTab === 'schools'
+              ? 'border-[#3441d6] text-[#3441d6]'
+              : 'border-transparent text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          School Metadata &amp; Templates
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('top-lists')}
+          className={`px-4 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+            activeTab === 'top-lists'
+              ? 'border-[#3441d6] text-[#3441d6]'
+              : 'border-transparent text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          Top 20 / Top 10 Ranking Lists
+        </button>
+      </div>
+
       {toast && (
         <p
           role="status"
@@ -52,25 +81,29 @@ export default function SeoAdminPage() {
             " The live site could not be told to refresh; it will pick the change up within a minute."}
         </p>
       )}
-      <State loading={!meta && !error} error={error}>
-        {meta && (
-          <>
-            <DefaultTemplateCard
-              meta={meta}
-              reloadMeta={loadMeta}
-              onSaved={() => {
-                setRefreshKey((k) => k + 1);
-                loadMeta();
-              }}
-            />
-            <SchoolsPanel
-              meta={meta}
-              refreshKey={refreshKey}
-              onToast={(text, rv) => setToast({ text, rv })}
-            />
-          </>
-        )}
-      </State>
+      {activeTab === 'top-lists' ? (
+        <TopListsPanel />
+      ) : (
+        <State loading={!meta && !error} error={error}>
+          {meta && (
+            <>
+              <DefaultTemplateCard
+                meta={meta}
+                reloadMeta={loadMeta}
+                onSaved={() => {
+                  setRefreshKey((k) => k + 1);
+                  loadMeta();
+                }}
+              />
+              <SchoolsPanel
+                meta={meta}
+                refreshKey={refreshKey}
+                onToast={(text, rv) => setToast({ text, rv })}
+              />
+            </>
+          )}
+        </State>
+      )}
     </div>
   );
 }

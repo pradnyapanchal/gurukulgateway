@@ -26,6 +26,7 @@ export const NAV: readonly NavItemData[] = [
       { label: 'Our Story', href: '/about', description: 'Who we are and our mission' },
       { label: 'How We Verify', href: '/about/verification', description: '5-step institutional audit' },
       { label: 'How Rankings Work', href: '/about/rankings', description: 'Transparent rubric' },
+      { label: 'Top 20 Rankings', href: '/top-schools', description: 'Curated school lists' },
     ],
   },
   { label: 'Compare Schools', href: '/compare' },
@@ -35,7 +36,7 @@ export const NAV: readonly NavItemData[] = [
     menu: [
       { label: 'Process', href: '/admissions/process', description: 'Step-by-step roadmap' },
       { label: 'Documents', href: '/admissions/documents', description: 'Required checklist' },
-      { label: 'Dates & Deadlines', href: '/admissions/dates', description: 'Session 2026-27' },
+      { label: 'Dates & Deadlines', href: '/admissions/dates', description: 'Session 2027-28' },
       { label: 'Scholarships', href: '/admissions/scholarships', description: 'Grants & fee relief' },
     ],
   },
@@ -43,8 +44,9 @@ export const NAV: readonly NavItemData[] = [
     label: 'Resources',
     href: '/news',
     menu: [
-      { label: 'Blogs & News', href: '/blogs', description: 'Latest education desk updates' },
-      { label: 'Campus Videos', href: '/videos', description: 'Walkthroughs & drone tours' },
+      { label: 'Education News', href: '/news', description: 'Latest news & updates' },
+      { label: 'Parenting Blogs', href: '/blogs', description: 'Guides & insights' },
+      { label: 'Campus Videos', href: '/videos', description: 'Walkthroughs & tours' },
       { label: 'Parent Stories', href: '/stories', description: 'Verified experiences' },
       { label: 'Press Coverage', href: '/press', description: 'Media reports & features' },
       { label: 'FAQs', href: '/faq', description: 'Quick answers' },
@@ -159,11 +161,11 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
   {
     title: 'Explore schools',
     links: [
-      { label: 'Day schools', href: '/explore-schools' },
-      { label: 'Boarding schools', href: '/explore-schools' },
-      { label: 'Online schools', href: '/explore-schools' },
+      { label: 'Top 20 Rankings', href: '/top-schools' },
+      { label: 'Day schools', href: '/schools-in/india/day' },
+      { label: 'Boarding schools', href: '/schools-in/india/boarding' },
       { label: 'Compare schools', href: '/compare' },
-      { label: 'School Rankings', href: '/rankings' },
+      { label: 'How Rankings Work', href: '/about/rankings' },
     ],
   },
   {

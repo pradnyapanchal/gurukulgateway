@@ -40,6 +40,7 @@
 
 import type { MetadataRoute } from 'next'
 import { SERVER_API_URL, SITE_URL } from '@/lib/seo'
+import { TOP_LISTS } from '@/lib/top-schools-data'
 
 // Built fresh on every request, so new or edited schools show up without a rebuild.
 // (The backend keeps its school list cached for 5 minutes.)
@@ -47,13 +48,27 @@ export const dynamic = 'force-dynamic'
 
 type SitemapSchool = { slug: string; updatedAt?: string }
 
-/** /sitemap.xml: public pages + every published, indexable school. */
+/** /sitemap.xml: public pages + top-schools rankings + every published, indexable school. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/home`, changeFrequency: 'daily', priority: 1 },
-    { url: `${SITE_URL}/explore-schools`, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${SITE_URL}/admissions`, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${SITE_URL}/explore-schools`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}/top-schools`, changeFrequency: 'daily', priority: 0.9 },
+    ...TOP_LISTS.map((tl) => ({
+      url: `${SITE_URL}/top-schools/${tl.slug}`,
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
+    })),
+    { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/about/verification`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/about/rankings`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/about/team`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/counselling`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}/compare`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/news`, changeFrequency: 'daily', priority: 0.7 },
+    { url: `${SITE_URL}/blogs`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/privacy`, changeFrequency: 'monthly', priority: 0.3 },
+    { url: `${SITE_URL}/refund`, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${SITE_URL}/terms`, changeFrequency: 'yearly', priority: 0.2 },
   ]
 

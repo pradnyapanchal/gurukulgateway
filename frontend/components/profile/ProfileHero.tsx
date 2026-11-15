@@ -12,6 +12,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
   const fee = feeHeadline(school)
   const pr = parentRating(school)
   const addr = addressOf(school)
+  const photosCount = (school.gallery?.length ?? 0) + (school.image ? 1 : 0) || 12
   const crumbs: readonly [label: string, href: string][] = [
     ['Home', '/home'],
     ['Schools', '/explore-schools'],
@@ -66,7 +67,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                 <IconPin className="h-4.5 w-4.5 shrink-0 text-[#f59e0b]" />
                 <span className="line-clamp-1">{addr.full}</span>
               </p>
-              <ul className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/85">
+              <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/85">
                 {meta.map(([icon, text], idx) => (
                   <li key={`${text}-${idx}`} className="flex items-center gap-1.5">
                     <span className="text-[#9db3ff]">{icon}</span>
@@ -77,23 +78,42 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                   {profile.views} views
                 </li>
               </ul>
+
+              {/* Status Chips Row from Reference */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-0.5 text-[0.76rem] font-semibold text-emerald-300 shadow-xs">
+                  ✓ Verified profile
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-0.5 text-[0.76rem] font-medium text-white/90">
+                  Replies in about 1 day
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-0.5 text-[0.76rem] font-medium text-white/90">
+                  Updated 12 Nov
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Crisp School Photo Card (Desktop/Tablet) - Naturally Aligned Beside Details */}
+          {/* Crisp School Photo Card (Desktop/Tablet) with Photo Count */}
           {school.image && (
-            <div className="hidden lg:block shrink-0 w-[280px] xl:w-[340px]">
-              <div className="group relative aspect-[16/10] overflow-hidden rounded-2xl border-2 border-white/20 shadow-2xl bg-black/40">
+            <div className="hidden lg:block shrink-0 w-[290px] xl:w-[350px]">
+              <a
+                href="#photos"
+                className="group relative block aspect-[16/10] overflow-hidden rounded-2xl border-2 border-white/20 shadow-2xl bg-black/40 cursor-pointer"
+              >
                 <img
                   src={school.image}
                   alt={school.name}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
                 />
-                <span className="absolute bottom-2.5 left-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[0.68rem] font-bold text-white backdrop-blur-xs">
-                  Campus Photo
+                <span className="absolute bottom-2.5 left-2.5 rounded-md bg-black/75 px-2.5 py-0.5 text-[0.7rem] font-bold text-white backdrop-blur-xs">
+                  Campus photo
                 </span>
-              </div>
+                <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/75 px-2.5 py-0.5 text-[0.7rem] font-bold text-white backdrop-blur-xs">
+                  {photosCount} photos
+                </span>
+              </a>
             </div>
           )}
         </div>

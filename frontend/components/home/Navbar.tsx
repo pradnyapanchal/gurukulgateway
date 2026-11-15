@@ -21,36 +21,69 @@ function isActive(href: string, pathname: string): boolean {
 
 function NavItem({ item, active }: Readonly<{ item: NavItemData; active: boolean }>) {
   const [open, setOpen] = useState(false)
+  const itemRef = useRef<HTMLLIElement>(null)
   const { menu } = item
+
+  // Close when clicking anywhere outside
+  useEffect(() => {
+    if (!open) return undefined
+    const handleClickOutside = (e: MouseEvent) => {
+      if (itemRef.current && !itemRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open])
+
   return (
     <li
+      ref={itemRef}
       className="relative"
-      onMouseEnter={() => menu && setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => menu && setOpen(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      onMouseEnter={() => {
+        if (menu) setOpen(true)
       }}
-      onClickCapture={() => {
-        // Close right after a click and drop focus, so the focus handler cannot re-open it.
-        setOpen(false)
-        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      onMouseLeave={() => {
+        if (menu) setOpen(false)
       }}
     >
-      <Link
-        href={item.href}
-        aria-current={active ? 'page' : undefined}
-        data-open={open}
-        className={`nav-link flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[0.84rem] active:scale-95 ${active ? 'font-semibold text-brand' : 'font-medium'}`}
-      >
-        {item.label}
-        {menu && <Chevron className={`h-3 w-3 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />}
-      </Link>
+      <div className="flex items-center">
+        <Link
+          href={item.href}
+          aria-current={active ? 'page' : undefined}
+          data-open={open}
+          className={`nav-link flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.84rem] transition-colors ${
+            active ? 'font-semibold text-brand' : 'font-medium text-slate-700 hover:text-brand'
+          }`}
+        >
+          {item.label}
+        </Link>
+        {menu && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${item.label} dropdown`}
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              setOpen((o) => !o)
+            }}
+            className="grid h-7 w-6 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-brand cursor-pointer transition-colors"
+          >
+            <Chevron className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180 text-brand' : ''}`} />
+          </button>
+        )}
+      </div>
+
       {menu && open && (
         <ul className="absolute left-0 top-full z-50 mt-1 grid w-[26rem] animate-dropdown grid-cols-2 gap-1 rounded-2xl bg-white p-3 shadow-[0_22px_50px_rgba(14,34,80,.18)] ring-1 ring-black/5">
           {menu.map((m) => (
             <li key={m.label}>
-              <Link href={m.href} className="group/item relative block rounded-xl px-3.5 py-3 transition-colors duration-150 hover:bg-blue-50 active:scale-[0.98]">
+              <Link
+                href={m.href}
+                onClick={() => setOpen(false)}
+                className="group/item relative block rounded-xl px-3.5 py-3 transition-colors duration-150 hover:bg-blue-50 active:scale-[0.98]"
+              >
                 <span className="absolute inset-y-3 left-0 w-[3px] origin-center scale-y-0 rounded-full bg-brand transition-transform duration-200 group-hover/item:scale-y-100" />
                 <span className="block text-[0.9rem] font-semibold text-[#0e1f4d] transition-colors group-hover/item:text-brand">{m.label}</span>
                 {m.description && <span className="mt-0.5 block text-[0.78rem] text-slate-500">{m.description}</span>}
