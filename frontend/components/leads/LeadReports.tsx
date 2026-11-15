@@ -110,7 +110,7 @@ export default function LeadReports({ apiPrefix, isAdmin = false }: Readonly<Lea
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Leads by Channel / Source</h4>
           <div className="space-y-2">
-            {Object.entries(data.bySource).map(([src, cnt]) => (
+            {Object.entries(data?.bySource || {}).map(([src, cnt]) => (
               <div key={src} className="flex items-center justify-between text-xs py-1 border-b border-slate-100">
                 <span className="capitalize text-slate-700 font-medium">{src}</span>
                 <span className="font-bold text-slate-900">{cnt}</span>
@@ -123,7 +123,7 @@ export default function LeadReports({ apiPrefix, isAdmin = false }: Readonly<Lea
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Top Inquiring Cities</h4>
           <div className="space-y-2">
-            {Object.entries(data.byCity).slice(0, 8).map(([city, cnt]) => (
+            {Object.entries(data?.byCity || {}).slice(0, 8).map(([city, cnt]) => (
               <div key={city} className="flex items-center justify-between text-xs py-1 border-b border-slate-100">
                 <span className="text-slate-700 font-medium">{city || 'Unknown'}</span>
                 <span className="font-bold text-slate-900">{cnt}</span>

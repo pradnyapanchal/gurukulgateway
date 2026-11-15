@@ -103,7 +103,7 @@ export default function SchoolsPanel({
         <input className={input} placeholder="Search name, branch, city or slug" aria-label="Search schools" value={f.q} onChange={(e) => change({ q: e.target.value })} />
         <select className={input} aria-label="Filter by state" value={f.state} onChange={(e) => change({ state: e.target.value })}>
           <option value="">All states</option>
-          {meta.states.map((s) => <option key={s} value={s}>{s}</option>)}
+          {(meta?.states ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <select className={input} aria-label="Filter by custom text" value={f.override} onChange={(e) => change({ override: e.target.value })}>
           <option value="">Template or custom</option>
@@ -137,7 +137,7 @@ export default function SchoolsPanel({
         )}
         <State loading={loading && rows.length === 0} error={error} empty={!loading && rows.length === 0}>
           <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={loading}>
-            <Table head={["", "School", "City / State", "Type", "Slug", "SEO title and description", "Source", ""]}>
+            <Table head={["Select", "School", "City / State", "Type", "Slug", "SEO title and description", "Source", "Action"]}>
               <tr>
                 <td colSpan={8} className="!py-2">
                   <label className="flex items-center gap-2 text-xs font-semibold text-(--ad-muted)">

@@ -31,7 +31,7 @@ export default function LeadDrawer({
   onClose,
   onUpdated,
   apiPrefix,
-  templates,
+  templates = [],
   isAdmin = false,
   isFreePlan = false,
 }: Readonly<LeadDrawerProps>) {
@@ -102,7 +102,7 @@ export default function LeadDrawer({
   // Replace placeholders in template
   const handleSelectTemplate = (tmplId: string) => {
     setSelectedTemplateId(tmplId)
-    const tmpl = templates.find((t) => t.id === tmplId)
+    const tmpl = (templates ?? []).find((t) => t.id === tmplId)
     if (!tmpl || !lead) return
 
     let text = tmpl.body
@@ -560,7 +560,7 @@ export default function LeadDrawer({
                   className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 outline-none"
                 >
                   <option value="">Select a template...</option>
-                  {templates.map((t) => (
+                  {(templates ?? []).map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name} ({t.channel})
                     </option>

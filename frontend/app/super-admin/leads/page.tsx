@@ -32,15 +32,21 @@ export default function SuperAdminLeadsPage() {
   const [showStagesModal, setShowStagesModal] = useState(false)
 
   const loadTemplates = useCallback(() => {
-    api<{ data: { templates: LeadTemplateItem[] } }>('/super-admin/leads/templates')
-      .then((res) => setTemplates(res.data.templates))
-      .catch(() => null)
+    api<any>('/super-admin/leads/templates')
+      .then((res) => {
+        const raw = res?.data?.templates || res?.templates || res?.data || []
+        setTemplates(Array.isArray(raw) ? raw : [])
+      })
+      .catch(() => setTemplates([]))
   }, [])
 
   const loadSchools = useCallback(() => {
-    api<{ data: Array<{ id: number; name: string }> }>('/super-admin/schools')
-      .then((res) => setSchools(res.data))
-      .catch(() => null)
+    api<any>('/super-admin/schools')
+      .then((res) => {
+        const raw = res?.data?.schools || res?.data || res?.schools || res || []
+        setSchools(Array.isArray(raw) ? raw : [])
+      })
+      .catch(() => setSchools([]))
   }, [])
 
   const loadLeads = useCallback(() => {

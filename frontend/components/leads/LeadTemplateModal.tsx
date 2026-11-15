@@ -15,7 +15,7 @@ interface LeadTemplateModalProps {
 export default function LeadTemplateModal({
   isOpen,
   onClose,
-  templates,
+  templates = [],
   onTemplatesChanged,
   apiPrefix,
 }: Readonly<LeadTemplateModalProps>) {
@@ -78,7 +78,7 @@ export default function LeadTemplateModal({
         <div className="space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Available Templates</h4>
           <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
-            {templates.map((t) => (
+            {(templates ?? []).map((t) => (
               <div
                 key={t.id}
                 className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-1"

@@ -359,8 +359,8 @@ export function Table({
       <table className="w-full min-w-[40rem] text-left text-[0.8125rem] [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:px-4">
         <thead>
           <tr className="border-b border-(--ad-line) bg-(--ad-bg) text-[0.6875rem] uppercase tracking-wider text-(--ad-muted)">
-            {head.map((h) => (
-              <th key={h} className="whitespace-nowrap py-2.5 font-semibold text-(--ad-muted)">
+            {head.map((h, i) => (
+              <th key={`${h || "col"}-${i}`} className="whitespace-nowrap py-2.5 font-semibold text-(--ad-muted)">
                 {h}
               </th>
             ))}
