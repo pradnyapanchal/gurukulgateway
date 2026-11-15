@@ -19,15 +19,24 @@ export default function VideosPage() {
   const filtered = videos.filter((v) => activeType === 'All' || v.schoolType === activeType)
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] py-12 md:py-16">
-      <div className="container-x max-w-6xl">
+    <main className="min-h-screen bg-[#f8fafc] py-8 sm:py-12">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Navigation Breadcrumb */}
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/home" className="font-semibold text-brand hover:underline">
-            ← Home
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <Link href="/home" className="font-semibold text-brand hover:underline">
+              ← Home
+            </Link>
+            <span>/</span>
+            <span className="font-medium text-slate-800">Campus Tour Videos</span>
+          </div>
+
+          <Link
+            href="/explore-schools"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0e1f4d] shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
+          >
+            ← Back to Schools
           </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-800">Campus Tour Videos</span>
         </div>
 
         {/* Page Header */}

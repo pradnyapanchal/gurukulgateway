@@ -39,12 +39,21 @@ export default function NewsIndexPage() {
     <main className="min-h-screen bg-[#f8fafc] py-12 md:py-16 w-full">
       <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         {/* Breadcrumb */}
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/home" className="font-semibold text-brand hover:underline">
-            ← Home
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <Link href="/home" className="font-semibold text-brand hover:underline">
+              ← Home
+            </Link>
+            <span>/</span>
+            <span className="font-medium text-slate-800">Education Desk & Articles</span>
+          </div>
+
+          <Link
+            href="/explore-schools"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0e1f4d] shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
+          >
+            ← Back to Schools
           </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-800">Education Desk & Articles</span>
         </div>
 
         {/* Page Header */}

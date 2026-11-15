@@ -44,17 +44,27 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
       <div className={`${WRAP} relative pb-8 pt-5`}>
         {/* Top Breadcrumb & Status */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-2 text-[0.839rem] text-white/85">
-              {crumbs.map(([label, href]) => (
-                <li key={label} className="flex items-center gap-2">
-                  <Link href={href} className="transition hover:text-white">{label}</Link>
-                  <span className="text-white/45" aria-hidden="true">/</span>
-                </li>
-              ))}
-              <li aria-current="page" className="font-bold text-white">{school.name}</li>
-            </ol>
-          </nav>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-2.5 py-1 text-[0.78rem] font-bold text-white hover:bg-white/20 transition cursor-pointer backdrop-blur-xs"
+              aria-label="Go back to previous page"
+            >
+              <span>← Back</span>
+            </button>
+            <nav aria-label="Breadcrumb">
+              <ol className="flex flex-wrap items-center gap-2 text-[0.839rem] text-white/85">
+                {crumbs.map(([label, href]) => (
+                  <li key={label} className="flex items-center gap-2">
+                    <Link href={href} className="transition hover:text-white">{label}</Link>
+                    <span className="text-white/45" aria-hidden="true">/</span>
+                  </li>
+                ))}
+                <li aria-current="page" className="font-bold text-white">{school.name}</li>
+              </ol>
+            </nav>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {allPhotos.length > 0 && (
               <button

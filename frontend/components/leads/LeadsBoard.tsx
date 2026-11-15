@@ -27,13 +27,13 @@ export default function LeadsBoard({
   const safeLeads = Array.isArray(leads) ? leads : []
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 overflow-x-auto pb-4">
+    <div className="flex gap-4 overflow-x-auto pb-4 pt-1 w-full [scrollbar-width:thin] select-none">
       {COLUMNS.map((col) => {
         const colLeads = safeLeads.filter((l) => l.stage === col.key)
         return (
           <div
             key={col.key}
-            className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/70 p-3 min-w-[240px] max-h-[calc(100vh-14rem)] overflow-hidden"
+            className="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-50/80 p-3.5 w-[280px] shrink-0 min-h-[500px] max-h-[calc(100vh-14rem)] overflow-hidden shadow-2xs"
           >
             {/* Column Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 mb-3">

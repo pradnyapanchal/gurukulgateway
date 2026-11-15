@@ -32,8 +32,22 @@ export default function BlogsIndexPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-20">
       {/* Hero Banner */}
-      <section className="bg-linear-to-b from-[#0e1f4d] to-[#122456] py-16 text-white md:py-20 w-full">
+      <section className="bg-linear-to-b from-[#0e1f4d] to-[#122456] py-12 text-white md:py-16 w-full">
         <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <Link
+              href="/home"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/20 transition backdrop-blur-xs"
+            >
+              ← Back to Home
+            </Link>
+            <Link
+              href="/explore-schools"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/20 transition backdrop-blur-xs"
+            >
+              Explore Schools →
+            </Link>
+          </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-300">
             <span>✍️</span>
             The Gurukul Gateway Blog

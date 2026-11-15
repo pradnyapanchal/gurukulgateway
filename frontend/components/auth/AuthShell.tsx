@@ -222,7 +222,7 @@ export default function AuthShell({
       <Building />
 
       {/* Top Header */}
-      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-1.5 sm:pt-2 pb-0.5 md:px-8">
+      <header className={`relative z-10 mx-auto w-full ${wide ? 'max-w-[1600px]' : 'max-w-[1240px]'} flex items-center justify-between px-4 sm:px-6 pt-1.5 sm:pt-2 pb-0.5 md:px-8`}>
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
           <Image
             src="/gurukullogo.png"
@@ -243,10 +243,10 @@ export default function AuthShell({
       </header>
 
       {/* Main Content Grid: Side-by-side on desktop (lg+ 1024px+), centered and compact with zero page scroll */}
-      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 pb-2 sm:pb-4 md:px-8">
+      <div className={`relative z-10 mx-auto w-full ${wide ? 'max-w-[1600px]' : 'max-w-[1240px]'} flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 pb-2 sm:pb-4 md:px-8`}>
         <div className="w-full grid items-center gap-4 md:gap-6 lg:gap-10 lg:grid-cols-2">
           {/* Left Hero Section: Centered when stacked on mobile/tablet, left-aligned on desktop */}
-          <section className="relative max-w-[540px] md:max-w-[580px] lg:max-w-[520px] text-center lg:text-left mx-auto lg:mx-0">
+          <section className={`relative ${wide ? 'max-w-[640px]' : 'max-w-[540px] md:max-w-[580px] lg:max-w-[520px]'} text-center lg:text-left mx-auto lg:mx-0`}>
             {/* Eye-catching subtle sparkle in badge at the start */}
             <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a]/90 bg-gradient-to-r from-[#fef8ea] via-[#fdf1d2] to-[#fef8ea] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.66rem] sm:text-xs font-semibold text-[#8a5a05] shadow-xs relative">
               <span className="relative flex h-2 w-2">

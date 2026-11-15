@@ -1,7 +1,7 @@
 import { similarSchools } from '@/components/schools/profile'
 import type { ApiFacility, ApiReview } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
-import { highlightsOf } from './extras'
+import { highlightsOf, sanitizeHighlights } from './extras'
 
 export type Tone = 'blue' | 'green' | 'amber' | 'purple'
 
@@ -107,14 +107,14 @@ export function buildProfile(s: ListedSchool): SchoolProfile {
     year: 1200,
   }
 
-  const highlights = [
+  const highlights = sanitizeHighlights([
     ...highlightsOf(s),
     ...(s.boards.length > 0 ? [`${s.boards.join(', ')} affiliated`] : []),
     s.gender,
     s.classes,
     ...(founded ? [`${THIS_YEAR - founded} years of teaching (since ${founded})`] : []),
     ...(s.international ? ['International curriculum'] : []),
-  ]
+  ])
 
   const names = s.languages && s.languages.length > 0 ? [...s.languages] : s.type === 'Play School' ? ['English', 'Hindi'] : ['English', 'Hindi', 'Sanskrit']
   const boardText = s.boards[0] ?? s.type

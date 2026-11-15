@@ -252,7 +252,19 @@ export default function SuperAdminDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/super-admin/plans"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-xs transition hover:bg-amber-100"
+          >
+            <span>💎 Plans & Subscriptions</span>
+          </Link>
+          <Link
+            href="/super-admin/results"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) shadow-xs transition hover:border-(--ad-primary) hover:text-(--ad-primary)"
+          >
+            <span>📊 Board Results</span>
+          </Link>
           <Link
             href="/super-admin/schools"
             className="inline-flex items-center gap-1.5 rounded-lg bg-(--ad-primary) px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-110 active:scale-[0.98]"

@@ -6,7 +6,6 @@ import type { ListedSchool } from '@/components/schools/types'
 import { levelTone, TONE, type SchoolProfile, type Tone } from './data'
 import { IconCalendar, IconCap, IconCheck, IconClock, IconList, IconTrend, IconUser } from './ProfileIcons'
 import { AnimatedNumber } from './motion'
-import { highlightsOf } from './extras'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
 import PhotoLightboxModal from './PhotoLightboxModal'
 
@@ -176,9 +175,9 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
 
       <h3 className="mt-7 text-[1.092rem] font-bold text-[#0e1f4d]">Highlights</h3>
       {/* Two columns, filled top to bottom like the design. */}
-      <ul className="mt-4 grid gap-x-10 gap-y-3 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--rows),auto)]" style={{ '--rows': Math.ceil([...new Set([...profile.highlights, ...highlightsOf(school)])].length / 2) } as CSSProperties}>
-        {[...new Set([...profile.highlights, ...highlightsOf(school)])].map((h, i) => (
-          <Reveal as="li" key={h} delay={i * 70} className="flex items-center gap-3 text-[0.949rem] text-slate-700">
+      <ul className="mt-4 grid gap-x-10 gap-y-3 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--rows),auto)]" style={{ '--rows': Math.max(1, Math.ceil(profile.highlights.length / 2)) } as CSSProperties}>
+        {profile.highlights.map((h, i) => (
+          <Reveal as="li" key={`${h}-${i}`} delay={i * 70} className="flex items-center gap-3 text-[0.949rem] text-slate-700">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#d9f3e8] text-[#1a9a6c]"><IconCheck className="h-4 w-4" /></span>{h}
           </Reveal>
         ))}
@@ -247,6 +246,58 @@ function HowToApply() {
   )
 }
 
+function SchoolAtAGlanceCard({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
+  const items = [
+    { label: 'Academic Board', value: profile.metaBoard },
+    { label: 'School Category', value: profile.typeLabel },
+    { label: 'Student Gender', value: school.gender || 'Co-educational' },
+    { label: 'Classes Offered', value: school.classes ? `${school.classes} Class` : 'All classes' },
+    { label: 'Academic Session', value: school.session || '2027-28' },
+    { label: 'Hostel / Boarding', value: school.hostel ? 'Available with Mess' : 'Day Scholar Only' },
+    { label: 'Indicative Fee', value: profile.annualFee },
+    ...(profile.founded ? [{ label: 'Established', value: `Year ${profile.founded}` }] : []),
+  ]
+
+  return (
+    <Reveal variant="right" delay={60} as="div" className={PANEL}>
+      <PanelHeading icon={<IconCap className="h-5 w-5" />} title="School At A Glance" tint="#eef2ff" color="#3441d6" />
+      <div className="mt-4 divide-y divide-slate-100 text-xs sm:text-[0.84rem]">
+        {items.map((it) => (
+          <div key={it.label} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
+            <span className="font-medium text-slate-500">{it.label}</span>
+            <span className="font-bold text-[#0e1f4d] text-right">{it.value}</span>
+          </div>
+        ))}
+      </div>
+    </Reveal>
+  )
+}
+
+function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
+  return (
+    <Reveal variant="right" delay={140} as="div" className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-[#f0fdf4] to-[#e6fcf5] p-5 shadow-xs">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-600 text-sm text-white shadow-xs">
+          💬
+        </span>
+        <div>
+          <h4 className="text-[0.91rem] font-bold text-emerald-950">Free Admission Guidance</h4>
+          <p className="text-[0.74rem] text-emerald-700">Dedicated counselor for {school.name}</p>
+        </div>
+      </div>
+      <p className="mt-2.5 text-[0.804rem] leading-relaxed text-emerald-900/80">
+        Get independent guidance on seat vacancy, fee concessions, scholarship eligibility, and entrance interview preparation.
+      </p>
+      <a
+        href="/#counselling"
+        className="mt-3.5 block w-full rounded-xl bg-emerald-600 py-2.5 text-center text-[0.831rem] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+      >
+        Talk to our admissions expert →
+      </a>
+    </Reveal>
+  )
+}
+
 function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
   const claimUrl = `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
   return (
@@ -279,8 +330,10 @@ export function Overview({ school, profile }: Readonly<{ school: ListedSchool; p
       <Reveal variant="zoom"><Gallery school={school} /></Reveal>
       <div className="grid items-start gap-[1.4rem] lg:grid-cols-[2.03fr_1fr]">
         <About school={school} profile={profile} />
-        <div>
+        <div className="space-y-4">
+          <SchoolAtAGlanceCard school={school} profile={profile} />
           <HowToApply />
+          <AdmissionsCounselCard school={school} />
           <ClaimSchoolCard school={school} />
         </div>
       </div>

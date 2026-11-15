@@ -51,6 +51,7 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
 
   { title: 'Website Content', items: [
     { href: '/super-admin/pages', label: 'Pages & Legal', Icon: IconFileText },
+    { href: '/super-admin/results', label: 'School Board Results', Icon: IconStar },
     { href: '/super-admin/faqs', label: 'FAQs Manager', Icon: IconClipboard },
     { href: '/super-admin/why-us', label: 'Why Us & Stories', Icon: IconPhoto },
     { href: '/super-admin/news-desk', label: 'News & Blogs (Desk)', Icon: IconFileText },
@@ -76,7 +77,7 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
   ] },
 
   { title: 'Plans & Billing', items: [
-    { href: '/super-admin/plans', label: 'Plans & Pricing', Icon: IconStar },
+    { href: '/super-admin/plans', label: 'Plans & Subscriptions Customizer', Icon: IconStar },
     { href: '/super-admin/subscriptions', label: 'Subscriptions', Icon: IconStar },
     { href: '/super-admin/payments', label: 'Payments', Icon: IconClipboard },
     { href: '/super-admin/invoices', label: 'Invoices', Icon: IconFileText },

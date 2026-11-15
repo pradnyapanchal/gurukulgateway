@@ -25,7 +25,8 @@ export default function SchoolProfilePage({
   const { achievers } = alumniOf(school);
   const results = resultsOf(school);
   const hasAlumni = achievers.length > 0;
-  const hasResults = results.length > 0;
+  // School results only show when explicitly enabled by school owner or super admin
+  const hasResults = Boolean((school as any).showResults || (extras as any)?.showResults) && results.length > 0;
 
   return (
     <ToastProvider>

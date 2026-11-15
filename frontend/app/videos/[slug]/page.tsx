@@ -57,19 +57,28 @@ export default function VideoDetailPage() {
   const keyPoints = video.keyPoints || defaultKeyPoints
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] py-10 md:py-14">
-      <div className="container-x max-w-5xl">
+    <main className="min-h-screen bg-[#f8fafc] py-8 sm:py-12">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Breadcrumb Navigation */}
-        <div className="mb-6 flex items-center gap-2 text-xs sm:text-sm text-slate-500">
-          <Link href="/home" className="hover:text-brand font-semibold">
-            Home
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500">
+            <Link href="/home" className="hover:text-brand font-semibold">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href="/videos" className="hover:text-brand">
+              Campus Videos
+            </Link>
+            <span>/</span>
+            <span className="text-slate-800 line-clamp-1">{video.name}</span>
+          </div>
+
+          <Link
+            href="/videos"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0e1f4d] shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
+          >
+            ← Back to All Videos
           </Link>
-          <span>/</span>
-          <Link href="/videos" className="hover:text-brand">
-            Campus Videos
-          </Link>
-          <span>/</span>
-          <span className="text-slate-800 line-clamp-1">{video.name}</span>
         </div>
 
         {/* Video Player Card */}

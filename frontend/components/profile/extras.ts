@@ -445,14 +445,62 @@ export function resultsOf(s: ListedSchool): ResultRow[] {
   return [];
 }
 
-export const highlightsOf = (s: ListedSchool): string[] => [
-  ...(s.highlights ?? []),
-  ...(s.hostel || s.type === "Boarding School" ?
-    ["Residential campus with hostel & mess"]
-  : []),
-  ...(s.facilities.includes("Sports") ? ["Sports ground & coaching"] : []),
-  ...(s.facilities.includes("Labs") ? ["Science & computer labs"] : []),
-  ...(s.type === "Day School" && s.classes.startsWith("11") ?
-    ["Junior college: Science, Commerce & Arts streams"]
-  : []),
-];
+export function sanitizeHighlights(items: unknown[]): string[] {
+  const result: string[] = [];
+
+  const processItem = (val: unknown) => {
+    if (!val) return;
+    if (Array.isArray(val)) {
+      val.forEach(processItem);
+      return;
+    }
+    if (typeof val !== 'string') return;
+    let s = val.trim();
+    if (!s) return;
+
+    // Check if it's stringified JSON array/object or contains quotes/brackets like '["[\'\\\'\']"]'
+    if (s.startsWith('[') || s.startsWith('{') || s.startsWith('"') || s.startsWith("'")) {
+      try {
+        const parsed = JSON.parse(s.replace(/'/g, '"'));
+        if (Array.isArray(parsed)) {
+          parsed.forEach(processItem);
+          return;
+        }
+        if (typeof parsed === 'string') s = parsed.trim();
+      } catch {
+        // Strip brackets, quotes, escapes
+        s = s.replace(/[\[\]"'\\]/g, '').trim();
+      }
+    }
+
+    // Strip any lingering brackets, escaped backslashes, single/double quotes
+    const alphanumeric = s.replace(/[\[\]"'\\]/g, '').trim();
+    // Discard if empty or shorter than 3 letters or contains purely punctuation
+    if (!alphanumeric || alphanumeric.length < 3 || /^[^a-zA-Z0-9]+$/.test(alphanumeric)) {
+      return;
+    }
+
+    const cleaned = alphanumeric.charAt(0).toUpperCase() + alphanumeric.slice(1);
+    if (!result.includes(cleaned)) {
+      result.push(cleaned);
+    }
+  };
+
+  items.forEach(processItem);
+  return result;
+}
+
+export const highlightsOf = (s: ListedSchool): string[] => {
+  const raw: unknown[] = [
+    ...(s.highlights ?? []),
+    ...(s.hostel || s.type === "Boarding School" ?
+      ["Residential campus with hostel & mess"]
+    : []),
+    ...(s.facilities?.includes("Sports") ? ["Sports ground & coaching"] : []),
+    ...(s.facilities?.includes("Labs") ? ["Science & computer labs"] : []),
+    ...(s.type === "Day School" && s.classes?.startsWith("11") ?
+      ["Junior college: Science, Commerce & Arts streams"]
+    : []),
+  ];
+  return sanitizeHighlights(raw);
+};

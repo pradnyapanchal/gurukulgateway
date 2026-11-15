@@ -35,18 +35,27 @@ export default function ScholarshipsPage() {
   ]
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] py-12 md:py-16">
-      <div className="container-x max-w-4xl">
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/home" className="font-semibold text-brand hover:underline">
-            ← Home
+    <main className="min-h-screen bg-[#f8fafc] py-8 sm:py-12">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <Link href="/home" className="font-semibold text-brand hover:underline">
+              ← Home
+            </Link>
+            <span>/</span>
+            <Link href="/admissions" className="hover:underline">
+              Admissions
+            </Link>
+            <span>/</span>
+            <span className="font-medium text-slate-800">Scholarships & Financial Aid</span>
+          </div>
+
+          <Link
+            href="/explore-schools"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0e1f4d] shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
+          >
+            ← Back to Schools
           </Link>
-          <span>/</span>
-          <Link href="/admissions" className="hover:underline">
-            Admissions
-          </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-800">Scholarships & Financial Aid</span>
         </div>
 
         <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-10 shadow-[0_4px_24px_rgba(14,34,80,.04)]">
@@ -56,15 +65,15 @@ export default function ScholarshipsPage() {
           <h1 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0e1f4d]">
             Scholarships & Fee Concessions
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600">
-            Explore institutional scholarships, sports quotas, and special fee concession schemes offered by premier Indian institutions.
+          <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-3xl">
+            Explore institutional scholarships, sports quotas, and special fee concession schemes offered by premier Indian boarding and day institutions.
           </p>
 
-          <div className="mt-10 space-y-6">
+          <div className="mt-10 grid gap-6 sm:grid-cols-2">
             {schemes.map((s) => (
               <div
                 key={s.title}
-                className="rounded-2xl border border-slate-200/80 p-6 bg-slate-50/50 transition hover:border-slate-300"
+                className="rounded-2xl border border-slate-200/80 p-6 bg-slate-50/50 hover:bg-white hover:border-blue-200 hover:shadow-md transition"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <h3 className="text-base font-bold text-[#0e1f4d]">{s.title}</h3>
@@ -72,7 +81,7 @@ export default function ScholarshipsPage() {
                     {s.badge}
                   </span>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.desc}</p>
+                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-600">{s.desc}</p>
                 <div className="mt-4 pt-3 border-t border-slate-200/60 text-xs text-slate-500">
                   <span className="font-semibold text-slate-700">Eligibility & Proof:</span> {s.criteria}
                 </div>
