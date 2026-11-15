@@ -198,7 +198,7 @@ export default function AuthShell({
   children: ReactNode
 }>) {
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between">
+    <main className="relative min-h-screen lg:h-screen lg:max-h-screen overflow-x-hidden overflow-y-auto lg:overflow-y-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between">
       <style>{`
         @keyframes sparkleTwinkle {
           0%, 100% { opacity: 0.22; transform: scale(0.7) rotate(0deg); }
@@ -220,20 +220,20 @@ export default function AuthShell({
       <Building />
 
       {/* Top Header */}
-      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-1.5 sm:pt-2 pb-0.5 sm:pb-1 md:px-8">
+      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-1 sm:pt-1.5 pb-0.5 md:px-8">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway — Your Path to Education"
-            width={240}
-            height={63}
+            width={180}
+            height={48}
             priority
-            className="!h-9.5 sm:!h-10.5 md:!h-11 lg:!h-11.5 !w-auto object-contain transition group-hover:opacity-95 drop-shadow-xs"
+            className="h-8 sm:h-8.5 md:h-9 lg:h-9 w-auto object-contain transition group-hover:opacity-95"
           />
         </Link>
         <Link
           href="/home"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-2.5 py-1 sm:px-3 sm:py-1 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
         >
           <span aria-hidden className="text-xs">←</span>
           <span>Back to home</span>
@@ -241,7 +241,7 @@ export default function AuthShell({
       </header>
 
       {/* Main Content Grid: Side-by-side on desktop (lg+ 1024px+), centered and generous on tablets/pad (md 768px-1023px) */}
-      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 md:px-8">
+      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-0.5 sm:py-1 md:px-8">
         <div className="w-full grid items-center gap-4 md:gap-6 lg:gap-10 lg:grid-cols-2">
           {/* Left Hero Section: Centered when stacked on mobile/tablet, left-aligned on desktop */}
           <section className="relative max-w-[540px] md:max-w-[580px] lg:max-w-[520px] text-center lg:text-left mx-auto lg:mx-0">
@@ -294,7 +294,7 @@ export default function AuthShell({
 
               {/* Form Card Body */}
               <div className={`relative rounded-2xl md:rounded-[26px] border border-white/95 bg-white/[0.98] ring-1 ring-slate-900/[0.045] shadow-[0_24px_64px_-16px_rgba(14,31,77,0.13),0_8px_24px_-8px_rgba(14,31,77,0.06),0_1px_2px_rgba(0,0,0,0.03)] backdrop-blur-xl transition-all ${
-                wide ? 'p-2.5 sm:p-3 md:p-4 lg:p-4' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+                wide ? 'p-2.5 sm:p-3 md:p-3.5 lg:p-3.5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
               }`}>
                 {/* Sleek top edge ambient sheen */}
                 <div className="pointer-events-none absolute inset-x-12 top-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent rounded-t-full" />
