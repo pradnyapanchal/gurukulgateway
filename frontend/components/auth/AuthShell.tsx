@@ -125,7 +125,7 @@ export function Building() {
 /** Luxury satin/silk draped folds overlay */
 function SilkBackground() {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden>
       {/* Silky wave curves SVG */}
       <svg className="absolute inset-0 h-full w-full object-cover opacity-60" viewBox="0 0 1920 1080" fill="none" preserveAspectRatio="none">
         <defs>
@@ -198,7 +198,7 @@ export default function AuthShell({
   children: ReactNode
 }>) {
   return (
-    <main className="relative min-h-screen lg:h-screen lg:max-h-screen overflow-x-hidden overflow-y-auto lg:overflow-y-hidden bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between">
+    <main className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto bg-[linear-gradient(135deg,#fcfdff_0%,#f0f5ff_50%,#e1ecfb_100%)] font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between">
       <style>{`
         @keyframes sparkleTwinkle {
           0%, 100% { opacity: 0.22; transform: scale(0.7) rotate(0deg); }
@@ -206,6 +206,7 @@ export default function AuthShell({
         }
         .animate-sparkle-twinkle {
           animation: sparkleTwinkle 4.2s ease-in-out infinite;
+          will-change: transform, opacity;
         }
         @keyframes circlePulse {
           0%, 100% { opacity: 0.25; transform: scale(0.8) translateY(0); }
@@ -213,6 +214,7 @@ export default function AuthShell({
         }
         .animate-circle-pulse {
           animation: circlePulse 4.8s ease-in-out infinite;
+          will-change: transform, opacity;
         }
       `}</style>
 
@@ -220,15 +222,15 @@ export default function AuthShell({
       <Building />
 
       {/* Top Header */}
-      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-1 sm:pt-1.5 pb-0.5 md:px-8">
+      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-1.5 sm:pt-2 pb-0.5 md:px-8">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway — Your Path to Education"
-            width={180}
-            height={48}
+            width={200}
+            height={52}
             priority
-            className="h-8 sm:h-8.5 md:h-9 lg:h-9 w-auto object-contain transition group-hover:opacity-95"
+            className="h-8.5 sm:h-9 md:h-9.5 lg:h-10 w-auto object-contain transition group-hover:opacity-95"
           />
         </Link>
         <Link
@@ -241,7 +243,7 @@ export default function AuthShell({
       </header>
 
       {/* Main Content Grid: Side-by-side on desktop (lg+ 1024px+), centered and generous on tablets/pad (md 768px-1023px) */}
-      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-0.5 sm:py-1 md:px-8">
+      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-2 sm:py-3 pb-8 sm:pb-12 md:px-8">
         <div className="w-full grid items-center gap-4 md:gap-6 lg:gap-10 lg:grid-cols-2">
           {/* Left Hero Section: Centered when stacked on mobile/tablet, left-aligned on desktop */}
           <section className="relative max-w-[540px] md:max-w-[580px] lg:max-w-[520px] text-center lg:text-left mx-auto lg:mx-0">
