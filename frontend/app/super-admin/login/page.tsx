@@ -47,7 +47,20 @@ function Form() {
     api<{ data: Captcha }>(url)
       .then((r) => {
         if (r.data && r.data.image) {
-          setCap(r.data)
+          let img = r.data.image
+          // Ensure SVG fills container edge-to-edge with no character clipping
+          if (img && img.startsWith('data:image/svg+xml;base64,')) {
+            try {
+              let raw = atob(img.replace('data:image/svg+xml;base64,', ''))
+              if (!raw.includes('preserveAspectRatio')) {
+                raw = raw.replace('<svg ', '<svg preserveAspectRatio="none" ')
+              }
+              img = 'data:image/svg+xml;base64,' + btoa(raw)
+            } catch {
+              // fallback
+            }
+          }
+          setCap({ id: r.data.id, image: img })
           setCapError(null)
           retryCountRef.current = 0
         } else {
@@ -152,24 +165,24 @@ function Form() {
         'Real-time management for schools, admissions & leads',
       ]}
     >
-      <form onSubmit={submit} className="space-y-4" autoComplete="off">
+      <form onSubmit={submit} className="space-y-2.5 sm:space-y-3" autoComplete="off">
         <div>
-          <h2 className="font-serif text-[1.75rem] sm:text-[1.85rem] font-bold tracking-tight text-[#0e1f4d]">
+          <h2 className="font-serif text-[1.4rem] sm:text-[1.55rem] font-bold tracking-tight text-[#0e1f4d]">
             Super admin sign in
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+          <p className="mt-0.5 text-[0.72rem] sm:text-xs text-slate-500">
             {step ? `Enter the 6-digit code e-mailed to ${step.hint}` : 'GurukulGateway central management console.'}
           </p>
         </div>
 
         {notice && (
-          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800" role="status">
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-2 sm:p-2.5 text-xs font-medium text-amber-800" role="status">
             {notice}
           </p>
         )}
 
         {step ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <input
               name="code"
               inputMode="numeric"
@@ -192,9 +205,9 @@ function Form() {
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-2.5">
             <div>
-              <label className="block text-[0.82rem] font-medium text-slate-700 mb-1">Admin Email</label>
+              <label className="block text-[0.76rem] font-medium text-slate-700 mb-0.5">Admin Email</label>
               <div className="relative">
                 <MailIcon />
                 <input
@@ -209,7 +222,7 @@ function Form() {
             </div>
 
             <div>
-              <label className="block text-[0.82rem] font-medium text-slate-700 mb-1">Master Password</label>
+              <label className="block text-[0.76rem] font-medium text-slate-700 mb-0.5">Master Password</label>
               <div className="relative">
                 <LockIcon />
                 <input
@@ -224,44 +237,56 @@ function Form() {
             </div>
 
             {captchaOn && (
-              <div className="space-y-2 pt-1">
-                <label className="block text-[0.82rem] font-medium text-slate-700">Security verification</label>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex h-[68px] w-full max-w-[210px] items-center justify-center overflow-hidden rounded-xl border border-slate-300 bg-slate-50">
-                    {cap ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={cap.image} alt="Security verification code" width={210} height={68} className="h-full w-full object-cover" />
-                    ) : capLoading ? (
-                      <div className="flex flex-col items-center justify-center gap-1.5 p-2 text-center">
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#2563eb] border-t-transparent" />
-                        <span className="text-[0.68rem] font-medium text-slate-500">Loading code...</span>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center gap-1 p-2 text-center">
-                        <span className="text-[0.68rem] text-rose-600 font-medium">{capError ?? 'Server waking up...'}</span>
-                        <button
-                          type="button"
-                          onClick={() => loadCaptcha(true)}
-                          className="text-[0.72rem] font-bold text-[#2563eb] hover:underline cursor-pointer"
-                        >
-                          ↻ Tap to reload
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
+              <div className="pt-0.5">
+                {/* Header with Label and Refresh action inline - no gap */}
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[0.76rem] font-medium text-slate-700">
+                    Security verification <span className="text-rose-600" aria-hidden="true">*</span>
+                  </label>
                   <button
                     type="button"
                     onClick={() => loadCaptcha(true)}
                     disabled={capLoading}
                     aria-label="Generate new security code"
                     title="Reload security code"
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-300 bg-white text-base font-bold text-slate-600 shadow-2xs transition hover:border-[#2563eb] hover:text-[#2563eb] active:scale-95 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[0.7rem] font-semibold text-[#2563eb] hover:text-[#1d4ed8] hover:underline cursor-pointer disabled:opacity-50 transition"
                   >
                     <span className={capLoading ? 'animate-spin inline-block' : ''}>↻</span>
+                    <span>Refresh code</span>
                   </button>
                 </div>
 
+                {/* 100% Full-Width Edge-to-Edge CAPTCHA Image Container (NO character cutting off) */}
+                <div className="relative h-11 sm:h-12 w-full overflow-hidden rounded-lg sm:rounded-xl border border-slate-300/90 bg-white shadow-2xs block p-0 m-0">
+                  {cap ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={cap.image}
+                      alt="Security verification code"
+                      draggable={false}
+                      style={{ width: '100%', height: '100%', minWidth: '100%', maxWidth: '100%', objectFit: 'fill', display: 'block' }}
+                      className="h-full w-full object-fill block m-0 p-0 border-0"
+                    />
+                  ) : capLoading ? (
+                    <div className="flex h-full w-full items-center justify-center gap-2 text-center bg-slate-50">
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#2563eb] border-t-transparent" />
+                      <span className="text-[0.7rem] font-medium text-slate-500">Generating code...</span>
+                    </div>
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-between px-3 text-center bg-rose-50/50">
+                      <span className="text-[0.7rem] text-rose-600 font-medium">{capError ?? 'Server waking up...'}</span>
+                      <button
+                        type="button"
+                        onClick={() => loadCaptcha(true)}
+                        className="text-[0.7rem] font-bold text-[#2563eb] hover:underline cursor-pointer"
+                      >
+                        ↻ Reload
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Captcha Input field right underneath - no excessive margin */}
                 <input
                   name="captcha"
                   required
@@ -270,7 +295,7 @@ function Form() {
                   spellCheck={false}
                   maxLength={8}
                   placeholder="TYPE LETTERS SHOWN ABOVE"
-                  className={`${authInput} uppercase tracking-widest font-mono text-center text-sm`}
+                  className={`${authInput} mt-1.5 uppercase tracking-widest font-mono text-center text-xs sm:text-sm font-bold`}
                 />
               </div>
             )}
@@ -278,14 +303,14 @@ function Form() {
         )}
 
         {error && (
-          <p className="rounded-xl bg-rose-50 p-2.5 text-xs font-semibold text-rose-700 border border-rose-200" role="alert">
+          <p className="rounded-xl bg-rose-50 p-2 text-xs font-semibold text-rose-700 border border-rose-200" role="alert">
             {error}
           </p>
         )}
 
         <button
           type="submit"
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] text-sm sm:text-base font-semibold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+          className="inline-flex h-9.5 sm:h-10.5 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] text-xs sm:text-sm font-semibold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           disabled={busy || (captchaOn && !cap && capLoading)}
           aria-busy={busy}
         >

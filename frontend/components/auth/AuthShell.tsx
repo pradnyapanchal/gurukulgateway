@@ -288,15 +288,15 @@ export default function AuthShell({
             </ul>
           </section>
 
-          {/* Right Form Card: Enhanced sleek design in manner way with ambient depth */}
-          <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[460px] lg:max-w-[470px]'}`}>
+          {/* Right Form Card: Enhanced sleek design in manner way with ambient depth and zero excess gaps */}
+          <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[380px] sm:max-w-[410px] md:max-w-[430px] lg:max-w-[430px]'}`}>
             <div className="relative group">
               {/* Subtle ambient card glow behind */}
-              <div className="pointer-events-none absolute -inset-2 rounded-[30px] bg-gradient-to-tr from-blue-400/14 via-indigo-300/10 to-amber-200/14 blur-2xl opacity-80" />
+              <div className="pointer-events-none absolute -inset-2 rounded-[26px] bg-gradient-to-tr from-blue-400/14 via-indigo-300/10 to-amber-200/14 blur-2xl opacity-80" />
 
               {/* Form Card Body */}
-              <div className={`relative rounded-2xl md:rounded-[26px] border border-white/95 bg-white/[0.98] ring-1 ring-slate-900/[0.045] shadow-[0_24px_64px_-16px_rgba(14,31,77,0.13),0_8px_24px_-8px_rgba(14,31,77,0.06),0_1px_2px_rgba(0,0,0,0.03)] backdrop-blur-xl transition-all ${
-                wide ? 'p-2.5 sm:p-3 md:p-3.5 lg:p-3.5' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+              <div className={`relative rounded-2xl md:rounded-[22px] border border-white/95 bg-white/[0.98] ring-1 ring-slate-900/[0.045] shadow-[0_20px_50px_-16px_rgba(14,31,77,0.12),0_6px_20px_-8px_rgba(14,31,77,0.05),0_1px_2px_rgba(0,0,0,0.03)] backdrop-blur-xl transition-all ${
+                wide ? 'p-2.5 sm:p-3 md:p-3.5 lg:p-3.5' : 'p-3.5 sm:p-4.5 md:p-5 lg:p-5.5'
               }`}>
                 {/* Sleek top edge ambient sheen */}
                 <div className="pointer-events-none absolute inset-x-12 top-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent rounded-t-full" />
