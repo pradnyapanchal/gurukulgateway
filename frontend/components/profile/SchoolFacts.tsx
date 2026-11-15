@@ -83,7 +83,7 @@
 // }
 
 import type { ListedSchool } from "@/components/schools/types";
-import { PANEL, PanelHeading, SECTION } from "./ui";
+import { PANEL, PanelHeading } from "./ui";
 
 const SOCIAL: readonly [key: string, label: string][] = [
   ["facebook", "Facebook"],
@@ -130,50 +130,48 @@ export default function SchoolFacts({
   const extra = has(school.about) && school.about !== school.description;
   if (!shown.length && !links.length && !extra) return null;
   return (
-    <section id="at-a-glance" className={SECTION}>
-      <div className={PANEL}>
-        <PanelHeading
-          icon={<span aria-hidden="true">i</span>}
-          title="School at a glance"
-        />
-        {shown.length > 0 && (
-          <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map(([k, v]) => (
-              <div key={k} className="min-w-0 border-b border-slate-100 pb-3">
-                <dt className="text-[0.78rem] text-slate-500">{k}</dt>
-                <dd className="mt-0.5 text-[0.93rem] font-semibold leading-snug text-[#0e1f4d]">
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {extra && (
-          <div className="mt-5">
-            <h3 className="text-[0.95rem] font-bold text-[#0e1f4d]">
-              About {school.name}
-            </h3>
-            <p className="mt-2 whitespace-pre-line text-[0.9rem] leading-7 text-slate-600">
-              {school.about}
-            </p>
-          </div>
-        )}
-        {links.length > 0 && (
-          <div className="mt-5 flex flex-wrap gap-2">
-            {links.map(([k, label]) => (
-              <a
-                key={k}
-                href={school.social?.[k]}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-[0.82rem] font-semibold text-[#3441d6] transition hover:border-[#3441d6] hover:bg-[#f3f5ff]"
-              >
-                {label} ↗
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+    <div id="at-a-glance" className={PANEL}>
+      <PanelHeading
+        icon={<span aria-hidden="true" className="font-bold text-sm">ℹ</span>}
+        title="School at a glance"
+      />
+      {shown.length > 0 && (
+        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3.5 sm:grid-cols-2">
+          {shown.map(([k, v]) => (
+            <div key={k} className="min-w-0 border-b border-slate-100 pb-2.5">
+              <dt className="text-[0.78rem] text-slate-500">{k}</dt>
+              <dd className="mt-0.5 text-[0.93rem] font-semibold leading-snug text-[#0e1f4d]">
+                {v}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {extra && (
+        <div className="mt-5">
+          <h3 className="text-[0.95rem] font-bold text-[#0e1f4d]">
+            About {school.name}
+          </h3>
+          <p className="mt-2 whitespace-pre-line text-[0.9rem] leading-7 text-slate-600">
+            {school.about}
+          </p>
+        </div>
+      )}
+      {links.length > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          {links.map(([k, label]) => (
+            <a
+              key={k}
+              href={school.social?.[k]}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-[0.82rem] font-semibold text-[#3441d6] transition hover:border-[#3441d6] hover:bg-[#f3f5ff]"
+            >
+              {label} ↗
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

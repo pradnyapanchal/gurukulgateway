@@ -8,6 +8,7 @@ import { IconCalendar, IconCap, IconCheck, IconClock, IconList, IconTrend, IconU
 import { AnimatedNumber } from './motion'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
 import PhotoLightboxModal from './PhotoLightboxModal'
+import SchoolFacts from './SchoolFacts'
 
 const SCROLL = 'scroll-mt-[3.9rem]'
 
@@ -246,33 +247,6 @@ function HowToApply() {
   )
 }
 
-function SchoolAtAGlanceCard({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
-  const items = [
-    { label: 'Academic Board', value: profile.metaBoard },
-    { label: 'School Category', value: profile.typeLabel },
-    { label: 'Student Gender', value: school.gender || 'Co-educational' },
-    { label: 'Classes Offered', value: school.classes ? `${school.classes} Class` : 'All classes' },
-    { label: 'Academic Session', value: school.session || '2027-28' },
-    { label: 'Hostel / Boarding', value: school.hostel ? 'Available with Mess' : 'Day Scholar Only' },
-    { label: 'Indicative Fee', value: profile.annualFee },
-    ...(profile.founded ? [{ label: 'Established', value: `Year ${profile.founded}` }] : []),
-  ]
-
-  return (
-    <Reveal variant="right" delay={60} as="div" className={PANEL}>
-      <PanelHeading icon={<IconCap className="h-5 w-5" />} title="School At A Glance" tint="#eef2ff" color="#3441d6" />
-      <div className="mt-4 divide-y divide-slate-100 text-xs sm:text-[0.84rem]">
-        {items.map((it) => (
-          <div key={it.label} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
-            <span className="font-medium text-slate-500">{it.label}</span>
-            <span className="font-bold text-[#0e1f4d] text-right">{it.value}</span>
-          </div>
-        ))}
-      </div>
-    </Reveal>
-  )
-}
-
 function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
   return (
     <Reveal variant="right" delay={140} as="div" className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-[#f0fdf4] to-[#e6fcf5] p-5 shadow-xs">
@@ -301,7 +275,7 @@ function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
 function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
   const claimUrl = `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
   return (
-    <Reveal variant="right" delay={180} as="div" className="mt-4 rounded-[1.4rem] border border-blue-200/80 bg-linear-to-br from-[#eff4fe] to-[#e4edff] p-5 shadow-xs">
+    <Reveal variant="right" delay={180} as="div" className="rounded-[1.4rem] border border-blue-200/80 bg-linear-to-br from-[#eff4fe] to-[#e4edff] p-5 shadow-xs">
       <div className="flex items-center gap-2.5">
         <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-sm text-white shadow-xs">
           🏫
@@ -328,10 +302,12 @@ export function Overview({ school, profile }: Readonly<{ school: ListedSchool; p
   return (
     <section id="overview" className={`${WRAP} ${SCROLL} space-y-[1.4rem] pt-[1.4rem]`}>
       <Reveal variant="zoom"><Gallery school={school} /></Reveal>
-      <div className="grid items-start gap-[1.4rem] lg:grid-cols-[2.03fr_1fr]">
-        <About school={school} profile={profile} />
+      <div className="grid items-start gap-[1.4rem] lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-[1.4rem]">
+          <About school={school} profile={profile} />
+          <SchoolFacts school={school} />
+        </div>
         <div className="space-y-4">
-          <SchoolAtAGlanceCard school={school} profile={profile} />
           <HowToApply />
           <AdmissionsCounselCard school={school} />
           <ClaimSchoolCard school={school} />

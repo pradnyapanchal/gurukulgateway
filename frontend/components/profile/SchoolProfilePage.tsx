@@ -9,7 +9,6 @@ import { Overview } from "./OverviewSections";
 import Photos from "./PhotosSection";
 import ProfileFaqs from "./ProfileFaqs";
 import ProfileHero from "./ProfileHero";
-import SchoolFacts from "./SchoolFacts";
 import ProfileTabs from "./ProfileTabs";
 import Results from "./RelatedSections";
 import Reviews from "./ReviewsSection";
@@ -34,7 +33,6 @@ export default function SchoolProfilePage({
         <ProfileHero school={school} profile={profile} />
         <ProfileTabs hasAlumni={hasAlumni} hasResults={hasResults} />
         <Overview school={school} profile={profile} />
-        <SchoolFacts school={school} />
         <AdmissionForm
           school={school}
           applicationFee={profile.applicationFee}
