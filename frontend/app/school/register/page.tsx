@@ -13,7 +13,7 @@ export default function SchoolRegister() {
       <AuthShell
         lead="Registration submitted."
         accent="Under admin review."
-        badgeText="School Partner Portal"
+        badgeText="School Portal"
         points={[
           'Our verification team reviews your school credentials',
           'Approval confirmation sent to your official email',
@@ -48,7 +48,7 @@ export default function SchoolRegister() {
       wide
       lead="Grow your school."
       accent="Admissions simplified."
-      badgeText="School Partner Portal"
+      badgeText="School Portal"
       description="Join India's premier school discovery portal. Showcase your institution to thousands of verified parents searching for top schools."
       points={[
         'Verified admission leads delivered directly to your panel',
@@ -58,11 +58,7 @@ export default function SchoolRegister() {
       ]}
     >
       <div className="mb-2 text-center">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50/90 px-2.5 py-0.5 border border-blue-200/70 mb-1 text-[0.62rem] sm:text-[0.65rem] font-semibold tracking-wider text-blue-700 uppercase shadow-2xs">
-          <span className="size-1.5 rounded-full bg-blue-600 animate-pulse" />
-          <span>Institution Partner Portal</span>
-        </div>
-        <h2 className="font-serif text-[1.25rem] sm:text-[1.35rem] font-bold tracking-tight text-[#0e1f4d]">
+        <h2 className="font-serif text-[1.25rem] sm:text-[1.38rem] font-bold tracking-tight text-[#0e1f4d]">
           Register your school
         </h2>
         <p className="text-[0.68rem] sm:text-[0.72rem] text-slate-500 font-medium">

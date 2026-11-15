@@ -12,7 +12,7 @@ export default function OwnerLogin() {
     <AuthShell
       lead="Empower your school."
       accent="Admissions simplified."
-      badgeText="School Partner Portal"
+      badgeText="School Portal"
       points={[
         'Verified admission leads directly in your panel',
         'Real-time enquiry inbox with 48-hour alerts',
@@ -23,7 +23,7 @@ export default function OwnerLogin() {
         School owner sign in
       </h2>
       <p className="mb-4 sm:mb-5 text-xs sm:text-sm leading-relaxed text-slate-500 text-center max-w-sm mx-auto">
-        Sign in with your official school email and password to access your partner dashboard.
+        Sign in with your official school email and password to access your dashboard.
       </p>
 
       <AuthForm
