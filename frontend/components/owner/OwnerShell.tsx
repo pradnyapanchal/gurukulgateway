@@ -363,29 +363,6 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
               <IconMenu className="h-5 w-5" />
             </button>
 
-            {/* Universal Back Button */}
-            {pathname !== '/owner/dashboard' && (
-              <button
-                type="button"
-                onClick={() => router.back()}
-                title="Go back"
-                aria-label="Go back"
-                className="grid size-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy transition shadow-2xs active:scale-95 cursor-pointer shrink-0"
-              >
-                <span className="text-sm font-bold">←</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={toggleCollapsed}
-              className="hidden md:grid size-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy transition shadow-2xs active:scale-95 cursor-pointer"
-            >
-              {collapsed ? <IconChevronsRight className="h-4 w-4" /> : <IconChevronsLeft className="h-4 w-4" />}
-            </button>
-
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold text-navy leading-tight truncate">
                 {titleFor(pathname)}
