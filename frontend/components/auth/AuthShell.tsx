@@ -220,20 +220,20 @@ export default function AuthShell({
       <Building />
 
       {/* Top Header */}
-      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-2.5 sm:pt-3.5 pb-1 md:px-8">
+      <header className="relative z-10 mx-auto w-full max-w-[1240px] flex items-center justify-between px-4 sm:px-6 pt-1.5 sm:pt-2 pb-0.5 sm:pb-1 md:px-8">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway — Your Path to Education"
-            width={280}
-            height={74}
+            width={240}
+            height={63}
             priority
-            className="!h-13 sm:!h-15 md:!h-16 lg:!h-17 !w-auto object-contain transition group-hover:opacity-95 drop-shadow-xs"
+            className="!h-9.5 sm:!h-10.5 md:!h-11 lg:!h-11.5 !w-auto object-contain transition group-hover:opacity-95 drop-shadow-xs"
           />
         </Link>
         <Link
           href="/home"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-2.5 py-1 sm:px-3 sm:py-1 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
         >
           <span aria-hidden className="text-xs">←</span>
           <span>Back to home</span>
