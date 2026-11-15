@@ -468,7 +468,7 @@ export default function OwnerProfilePage() {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    WhatsApp Alert Phone
+                    Admissions Helpline / Contact Phone
                   </label>
                   <input
                     type="tel"

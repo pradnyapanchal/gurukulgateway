@@ -90,22 +90,22 @@ html[data-admin-theme='executive-light'] {
   --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
-/* 2. Peach Coral & Porcelain (Clean light slate with coral highlights) */
+/* 2. Peach Coral & Porcelain (Visible Peach-Coral Tint with Rose/Coral Highlights) */
 [data-admin-theme='navy-coral'],
 [data-admin-theme='executive-navy'],
 html[data-admin-theme='navy-coral'],
 html[data-admin-theme='executive-navy'] {
-  --ad-bg: #f8fafc;
+  --ad-bg: #fff1f2;
   --ad-card: #ffffff;
   --ad-ink: #0f172a;
-  --ad-muted: #64748b;
-  --ad-line: #e2e8f0;
+  --ad-muted: #e11d48;
+  --ad-line: #fecdd3;
   --ad-primary: #f43f5e;
   --ad-primary-dark: #e11d48;
-  --ad-primary-soft: #fff1f2;
-  --ad-side: #0f172a;
-  --ad-side-2: #1e293b;
-  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --ad-primary-soft: #ffe4e6;
+  --ad-side: #1f1118;
+  --ad-side-2: #2e1823;
+  --ad-shadow: 0 1px 3px rgba(244, 63, 94, 0.07), 0 1px 2px rgba(244, 63, 94, 0.04);
 }
 
 /* 3. Soft Plum Amethyst (Clean lavender-white light corporate palette) */
@@ -196,15 +196,39 @@ html[data-admin-theme='emerald-twilight'] {
   --ad-shadow: 0 1px 3px rgba(6, 78, 59, 0.05), 0 1px 2px rgba(6, 78, 59, 0.03);
 }
 
+/* 8. Tuscan Brown & Sandalwood (Rich earthy amber-brown with warm cream background) */
+[data-admin-theme='tuscan-brown'],
+[data-admin-theme='warm-brown'],
+html[data-admin-theme='tuscan-brown'],
+html[data-admin-theme='warm-brown'] {
+  --ad-bg: #fdf8f6;
+  --ad-card: #ffffff;
+  --ad-ink: #382314;
+  --ad-muted: #854d0e;
+  --ad-line: #fed7aa;
+  --ad-primary: #854d0e;
+  --ad-primary-dark: #713f12;
+  --ad-primary-soft: #fffbeb;
+  --ad-side: #2e1a0d;
+  --ad-side-2: #3d2312;
+  --ad-shadow: 0 1px 3px rgba(56, 35, 20, 0.06), 0 1px 2px rgba(56, 35, 20, 0.04);
+}
+
 
 /* ==========================================================================
    Choice Accent Colors (Selectable Brand Accents)
    ========================================================================== */
 
 [data-admin-accent='coral'] {
-  --ad-primary: #ff6584;
-  --ad-primary-dark: #f43f5e;
-  --ad-primary-soft: rgba(255, 101, 132, 0.15);
+  --ad-primary: #f43f5e;
+  --ad-primary-dark: #e11d48;
+  --ad-primary-soft: rgba(244, 63, 94, 0.16);
+}
+
+[data-admin-accent='brown'] {
+  --ad-primary: #854d0e;
+  --ad-primary-dark: #713f12;
+  --ad-primary-soft: rgba(133, 77, 14, 0.16);
 }
 
 [data-admin-accent='cyan'] {

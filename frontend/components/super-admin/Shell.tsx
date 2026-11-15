@@ -141,35 +141,37 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
 
   useEffect(() => {
-
-    try {
-
-      const savedTheme = localStorage.getItem('gurukul_admin_theme')
-
-      if (savedTheme) setTheme(savedTheme)
-
-      const savedAccent = localStorage.getItem('gurukul_admin_accent')
-
-      if (savedAccent) setAccent(savedAccent)
-
-    } catch {}
-
-
-
-    const syncTheme = () => {
-
+    const applySavedCustomVars = () => {
       try {
-
         const savedTheme = localStorage.getItem('gurukul_admin_theme')
-
         if (savedTheme) setTheme(savedTheme)
-
         const savedAccent = localStorage.getItem('gurukul_admin_accent')
-
         if (savedAccent) setAccent(savedAccent)
 
+        const root = document.documentElement
+        const customFont = localStorage.getItem('gurukul_admin_font')
+        if (customFont) root.style.fontFamily = customFont
+        const customBg = localStorage.getItem('gurukul_admin_custom_bg')
+        if (customBg) root.style.setProperty('--ad-bg', customBg)
+        const customCard = localStorage.getItem('gurukul_admin_custom_card')
+        if (customCard) root.style.setProperty('--ad-card', customCard)
+        const customInk = localStorage.getItem('gurukul_admin_custom_ink')
+        if (customInk) root.style.setProperty('--ad-ink', customInk)
+        const customLine = localStorage.getItem('gurukul_admin_custom_line')
+        if (customLine) root.style.setProperty('--ad-line', customLine)
+        const customPrimary = localStorage.getItem('gurukul_admin_custom_primary')
+        if (customPrimary) {
+          root.style.setProperty('--ad-primary', customPrimary)
+          root.style.setProperty('--ad-primary-dark', customPrimary)
+          root.style.setProperty('--ad-primary-soft', `${customPrimary}22`)
+        }
       } catch {}
+    }
 
+    applySavedCustomVars()
+
+    const syncTheme = () => {
+      applySavedCustomVars()
     }
 
 
