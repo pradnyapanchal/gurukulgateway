@@ -239,7 +239,7 @@ from django.shortcuts import redirect
 #         ctx = {**self.admin_site.each_context(request), 'opts': self.model._meta, 'title': 'Import schools from file',
 #                'post_url': request.path, 'list_url': reverse('admin:core_school_changelist'), 'add_url': reverse('admin:core_school_add')}
 #         fe_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')
-        return redirect(f"{fe_url}/super-admin/import")
+#         return redirect(f"{fe_url}/super-admin/import")
 
 #     def _import_post(self, request):
 #         # Everything is inside one try so any failure comes back as a readable JSON message

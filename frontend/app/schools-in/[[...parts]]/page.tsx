@@ -41,5 +41,5 @@ export default async function ScopedPathPage({ params, searchParams }: Readonly<
   const canonical = scopePath(info.scope)
   if (canonical && `${CLEAN_BASE}/${parts.join('/')}` !== canonical) permanentRedirect(buildScopedUrl(info.scope, { page, sort }))
 
-  return <ScopedListing scope={info.scope} page={page} sort={sort} info={info} />
+  return <ScopedListing scope={info.scope} page={page} sort={sort} info={info} searchParams={sp} />
 }
