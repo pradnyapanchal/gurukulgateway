@@ -110,10 +110,10 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
 
           {/* Crisp School Photo Card (Desktop/Tablet) with Photo Count matching Reference */}
           {school.image && (
-            <div className="hidden lg:block shrink-0 w-[320px] xl:w-[380px] self-start mt-1">
+            <div className="hidden lg:block shrink-0 w-[300px] xl:w-[360px] h-[190px] xl:h-[225px] self-start">
               <a
                 href="#photos"
-                className="group relative block aspect-[16/10] overflow-hidden rounded-3xl border-2 border-white/35 shadow-2xl bg-black/40 cursor-pointer"
+                className="group relative block w-full h-full overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-white/35 shadow-2xl bg-black/40 cursor-pointer"
               >
                 <img
                   src={school.image}
@@ -132,8 +132,8 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
           )}
         </div>
 
-        {/* Summary Bar - Guaranteed Safe Spacing Underneath */}
-        <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-white p-4.5 text-[#0e1f4d] shadow-[0_12px_36px_rgba(2,10,40,.22)] lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5">
+        {/* Summary Bar - Guaranteed Safe Spacing Underneath - Never Overlaps Photo Card */}
+        <div className="mt-8 relative z-10 w-full flex flex-col gap-4 rounded-2xl bg-white p-4.5 text-[#0e1f4d] shadow-[0_12px_36px_rgba(2,10,40,.22)] lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5">
           <dl className="grid flex-1 gap-4 sm:grid-cols-3 sm:gap-0">
             <div className="sm:pr-6">
               <dt className="text-[0.78rem] font-semibold text-slate-500">{fee.label}</dt>
