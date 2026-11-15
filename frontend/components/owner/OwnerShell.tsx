@@ -20,6 +20,7 @@ import {
   IconUsers,
   IconChevronsLeft,
   IconChevronsRight,
+  IconPalette,
 } from '@/components/admin/icons'
 
 type NavItem = {
@@ -48,8 +49,9 @@ const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem>
   {
     title: 'School Profile & Content',
     items: [
-      { href: '/owner/dashboard#schools', label: 'Profile Editor & Photos', Icon: IconPhoto },
-      { href: '/owner/announcements', label: 'Announcements & Events', Icon: IconSchool },
+      { href: '/owner/profile', label: 'Profile, DP & Enquiry', Icon: IconPhoto },
+      { href: '/owner/dashboard#schools', label: 'Campus Details & Verification', Icon: IconSchool },
+      { href: '/owner/announcements', label: 'Announcements & Events', Icon: IconBell },
       { href: '/owner/reviews', label: 'Parent Reviews', Icon: IconStar },
     ],
   },
@@ -60,8 +62,9 @@ const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem>
     ],
   },
   {
-    title: 'Account & Subscriptions',
+    title: 'Account & Customization',
     items: [
+      { href: '/owner/appearance', label: 'Appearance & Themes', Icon: IconPalette },
       { href: '/owner/subscription', label: 'Plans & Usage Limits', Icon: IconStar },
       { href: '/owner/billing', label: 'Billing & GST Invoices', Icon: IconUsers },
       { href: '/owner/support', label: 'Help & Support Desk', Icon: IconClipboard },
@@ -86,11 +89,47 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
   const [hoveredNav, setHoveredNav] = useState<{ label: string; badge?: string | undefined; top: number } | null>(null)
 
+  // Live Owner Theme State (syncs with Appearance Studio & localStorage)
+  const [themeConfig, setThemeConfig] = useState<{
+    accentColor: string
+    backgroundColor: string
+    cardColor: string
+    fontColor: string
+    inputBg: string
+    inputBorder: string
+    fontFamily: string
+  }>({
+    accentColor: '#2563eb',
+    backgroundColor: '#f8fafc',
+    cardColor: '#ffffff',
+    fontColor: '#0e1f4d',
+    inputBg: '#f8fafc',
+    inputBorder: '#cbd5e1',
+    fontFamily: 'Inter, sans-serif',
+  })
+
   useEffect(() => {
     try {
       const savedCollapsed = localStorage.getItem('gurukul_owner_sidebar_collapsed')
       if (savedCollapsed === 'true') setCollapsed(true)
     } catch {}
+
+    const syncTheme = () => {
+      try {
+        const saved = localStorage.getItem('gurukul_owner_theme_config')
+        if (saved) {
+          const parsed = JSON.parse(saved)
+          setThemeConfig(parsed)
+        }
+      } catch {}
+    }
+    syncTheme()
+    window.addEventListener('owner-theme-changed', syncTheme)
+    window.addEventListener('storage', syncTheme)
+    return () => {
+      window.removeEventListener('owner-theme-changed', syncTheme)
+      window.removeEventListener('storage', syncTheme)
+    }
   }, [])
 
   const toggleCollapsed = () => {
@@ -126,7 +165,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
   const schoolPublicUrl = primarySchool?.slug ? `/schools/${primarySchool.slug}` : null
 
   return (
-    <div className="admin-surface min-h-screen md:flex bg-slate-50 text-slate-900">
+    <div
+      className="admin-surface min-h-screen md:flex bg-slate-50 text-slate-900 transition-colors duration-200"
+      style={{
+        backgroundColor: themeConfig.backgroundColor,
+        color: themeConfig.fontColor,
+        fontFamily: themeConfig.fontFamily,
+      }}
+    >
       <ImpersonationBanner />
 
       {/* Mobile backdrop */}
@@ -253,11 +299,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                           }
                         }}
                         onMouseLeave={() => setHoveredNav(null)}
+                        style={{
+                          backgroundColor: active ? themeConfig.accentColor : undefined,
+                        }}
                         className={`flex items-center rounded-xl font-medium transition ${
                           collapsed ? 'h-11 w-11 justify-center' : 'gap-3 px-3.5 py-2.5 w-full'
                         } ${
                           active
-                            ? 'bg-blue-600 font-bold text-white shadow-xs'
+                            ? 'font-bold text-white shadow-xs'
                             : 'text-slate-300 hover:bg-white/10 hover:text-white'
                         }`}
                       >
@@ -355,15 +404,22 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
 
             <NotificationBell />
 
-            {/* User pill */}
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-3 shadow-2xs">
-              <span className="grid size-7 place-items-center rounded-full bg-navy text-xs font-bold text-white">
+            {/* User pill linking to profile */}
+            <Link
+              href="/owner/profile"
+              title="View and edit profile"
+              className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-3 shadow-2xs hover:bg-slate-100 transition"
+            >
+              <span
+                className="grid size-7 place-items-center rounded-full text-xs font-bold text-white shadow-xs"
+                style={{ backgroundColor: themeConfig.accentColor }}
+              >
                 {(owner.firstName?.[0] || owner.email[0] || 'O').toUpperCase()}
               </span>
               <span className="hidden sm:inline text-xs font-semibold text-navy max-w-[140px] truncate">
                 {[owner.firstName, owner.lastName].filter(Boolean).join(' ') || owner.email}
               </span>
-            </div>
+            </Link>
           </div>
         </header>
 
