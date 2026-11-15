@@ -139,6 +139,12 @@ export async function generateMetadata({
   params,
 }: Readonly<{ params: Params }>): Promise<Metadata> {
   const { slug } = await params;
+  const school = findSchoolBySlug(await loadSchools(), slug);
+  const boardStr = school ? (school.boards?.join(', ') || 'CBSE / ICSE') : '';
+  const fallbackDesc = school
+    ? `${school.name} in ${school.city}, ${school.state} - Admissions open for ${school.session || '2027-28'}, classes ${school.classes || 'Nursery - 12'}, ${boardStr} board. Compare school facilities, fee structures, parent ratings and verified reviews on GurukulGateway.`
+    : "Explore top verified boarding, day, and play schools across India with transparent fees and admissions on GurukulGateway.";
+
   // Title, description, canonical, robots and social image come from Admin > SEO Management > Dynamic Metadata.
   const seo = await loadSchoolSeo(slug);
   if (seo?.title && seo.description && seo.canonical) {
@@ -167,13 +173,24 @@ export async function generateMetadata({
       },
     };
   }
-  // Backend unreachable (or an old slug that is about to redirect): keep the old behaviour.
-  const school = findSchoolBySlug(await loadSchools(), slug);
+  // Backend unreachable (or an old slug that is about to redirect): serve rich default metadata.
   return {
     title:
       school ?
         `${school.name} | GurukulGateway`
       : "School not found | GurukulGateway",
+    description: fallbackDesc,
+    alternates: school ? { canonical: `https://gurukulgateway.com/schools/${encodeURIComponent(slug)}` } : undefined,
+    openGraph: {
+      title: school ? `${school.name} | GurukulGateway` : "GurukulGateway",
+      description: fallbackDesc,
+      siteName: "GurukulGateway",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: school ? `${school.name} | GurukulGateway` : "GurukulGateway",
+      description: fallbackDesc,
+    },
     ...(school ? {} : { robots: { index: false, follow: false } }),
   };
 }
