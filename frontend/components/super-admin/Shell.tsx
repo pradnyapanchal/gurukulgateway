@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Reac
 import PageLoader from '@/components/ui/Loading'
 
 import { api, type Stats } from '@/lib/admin-api'
+import { getThemeById, applyThemeToDom } from '@/lib/admin-theme'
 
 import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
 
@@ -151,28 +152,29 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   useEffect(() => {
     const applySavedCustomVars = () => {
       try {
-        const savedTheme = localStorage.getItem('gurukul_admin_theme')
-        if (savedTheme) setTheme(savedTheme)
-        const savedAccent = localStorage.getItem('gurukul_admin_accent')
-        if (savedAccent) setAccent(savedAccent)
+        const savedThemeId = localStorage.getItem('gurukul_admin_theme') || 'executive-light'
+        setTheme(savedThemeId)
+        const savedAccent = localStorage.getItem('gurukul_admin_accent') || 'blue'
+        setAccent(savedAccent)
 
         const root = document.documentElement
         const customFont = localStorage.getItem('gurukul_admin_font')
         if (customFont) root.style.fontFamily = customFont
-        const customBg = localStorage.getItem('gurukul_admin_custom_bg')
-        if (customBg) root.style.setProperty('--ad-bg', customBg)
-        const customCard = localStorage.getItem('gurukul_admin_custom_card')
-        if (customCard) root.style.setProperty('--ad-card', customCard)
-        const customInk = localStorage.getItem('gurukul_admin_custom_ink')
-        if (customInk) root.style.setProperty('--ad-ink', customInk)
-        const customLine = localStorage.getItem('gurukul_admin_custom_line')
-        if (customLine) root.style.setProperty('--ad-line', customLine)
-        const customPrimary = localStorage.getItem('gurukul_admin_custom_primary')
-        if (customPrimary) {
-          root.style.setProperty('--ad-primary', customPrimary)
-          root.style.setProperty('--ad-primary-dark', customPrimary)
-          root.style.setProperty('--ad-primary-soft', `${customPrimary}22`)
-        }
+
+        const customBg = localStorage.getItem('gurukul_admin_custom_bg') || undefined
+        const customCard = localStorage.getItem('gurukul_admin_custom_card') || undefined
+        const customInk = localStorage.getItem('gurukul_admin_custom_ink') || undefined
+        const customLine = localStorage.getItem('gurukul_admin_custom_line') || undefined
+        const customPrimary = localStorage.getItem('gurukul_admin_custom_primary') || undefined
+
+        const themeObj = getThemeById(savedThemeId)
+        applyThemeToDom(themeObj, {
+          bg: customBg,
+          card: customCard,
+          ink: customInk,
+          line: customLine,
+          primary: customPrimary,
+        })
       } catch {}
     }
 

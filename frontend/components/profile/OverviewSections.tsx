@@ -200,14 +200,42 @@ function HowToApply() {
   )
 }
 
+function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
+  const claimUrl = `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
+  return (
+    <Reveal variant="right" delay={180} as="div" className="mt-4 rounded-[1.4rem] border border-blue-200/80 bg-linear-to-br from-[#eff4fe] to-[#e4edff] p-5 shadow-xs">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-sm text-white shadow-xs">
+          🏫
+        </span>
+        <div>
+          <h4 className="text-[0.91rem] font-bold text-[#0e1f4d]">School Administrator?</h4>
+          <p className="text-[0.74rem] text-slate-500">Official representative of {school.name}</p>
+        </div>
+      </div>
+      <p className="mt-2.5 text-[0.804rem] leading-relaxed text-slate-600">
+        Claim your verified profile to update fee structures, publish admission notifications, and receive student enquiry leads directly.
+      </p>
+      <a
+        href={claimUrl}
+        className="mt-3.5 block w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 text-center text-[0.831rem] font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98]"
+      >
+        Claim this school profile →
+      </a>
+    </Reveal>
+  )
+}
+
 export function Overview({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   return (
     <section id="overview" className={`${WRAP} ${SCROLL} space-y-[1.4rem] pt-[1.4rem]`}>
       <Reveal variant="zoom"><Gallery school={school} /></Reveal>
-      <Reveal><ApplyingStrip profile={profile} /></Reveal>
       <div className="grid items-start gap-[1.4rem] lg:grid-cols-[2.03fr_1fr]">
         <About school={school} profile={profile} />
-        <HowToApply />
+        <div>
+          <HowToApply />
+          <ClaimSchoolCard school={school} />
+        </div>
       </div>
     </section>
   )

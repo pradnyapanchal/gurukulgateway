@@ -250,19 +250,16 @@
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .reveal.reveal-pending {
     opacity: 0;
-    transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+    transition: opacity 0.22s ease-out var(--reveal-delay, 0ms);
     will-change: opacity;
+    transform: none !important;
   }
   .reveal.reveal-pending[data-v="up"],
-  .reveal.reveal-pending[data-v="fade"] { transform: none; }
-  .reveal.reveal-pending[data-v="left"] { transform: none; }
-  .reveal.reveal-pending[data-v="right"] { transform: none; }
-  .reveal.reveal-pending[data-v="zoom"] { transform: none; }
-  /* Clean fade-in without vertical jumping or horizontal screen pushing */
-  @media (max-width: 767px) {
-    .reveal.reveal-pending[data-v="left"], .reveal.reveal-pending[data-v="right"] { transform: none; }
-  }
-  .reveal.reveal-pending.is-shown { opacity: 1; transform: none; }
+  .reveal.reveal-pending[data-v="fade"],
+  .reveal.reveal-pending[data-v="left"],
+  .reveal.reveal-pending[data-v="right"],
+  .reveal.reveal-pending[data-v="zoom"] { transform: none !important; }
+  .reveal.reveal-pending.is-shown { opacity: 1; transform: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

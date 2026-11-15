@@ -116,7 +116,7 @@ export default function VideosPage() {
 
                   {/* Views counter */}
                   <span className="absolute bottom-3 right-3 rounded-md bg-black/80 px-2 py-0.5 text-[0.68rem] font-semibold text-white/90 backdrop-blur-xs">
-                    {(v.views || 10000).toLocaleString('en-IN')} views
+                    {(v.views || 0).toLocaleString('en-IN')} views
                   </span>
                 </div>
 

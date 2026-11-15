@@ -1,6 +1,12 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import {
+  DEFAULT_ABOUT_BESIDE_FAQ,
+  getAboutBesideFaqContent,
+  getStoredFaqs,
+  type AboutBesideFaqContent,
+} from '@/lib/site-settings-store'
 import { FAQS } from './data'
 import Reveal from './Reveal'
 import SectionHeading from './SectionHeading'
@@ -8,29 +14,39 @@ import SectionHeading from './SectionHeading'
 export default function AboutFaq() {
   const uid = useId()
   const [open, setOpen] = useState<number | null>(null)
+  const [about, setAbout] = useState<AboutBesideFaqContent>(DEFAULT_ABOUT_BESIDE_FAQ)
+  const [faqList, setFaqList] = useState<Array<{ question: string; answer: string }>>(() => [...FAQS])
+
+  useEffect(() => {
+    setAbout(getAboutBesideFaqContent())
+    const stored = getStoredFaqs()
+    if (stored && stored.length > 0) {
+      setFaqList(stored.map((f) => ({ question: f.question, answer: f.answer })))
+    }
+  }, [])
 
   return (
     <section id="faq" className="bg-white py-14 md:py-20">
       <div className="container-x grid gap-x-16 gap-y-12 md:grid-cols-2 xl:gap-x-24">
         <div id="about">
-          <SectionHeading eyebrow="About" title="Simplifying school admissions in India" tight />
+          <SectionHeading eyebrow={about.eyebrow} title={about.title} tight />
           <Reveal delay={120}>
-          <div className="mt-6 space-y-4 text-[0.9375rem] leading-[1.7] text-slate-500">
-            <p>GuruKulGateway brings school discovery, comparison and admissions guidance together. [Platform description and verified figures.]</p>
-            <p>Explore by city, board, school type, gender and fees, compare options side by side, and send enquiries from one place. [Add detail.]</p>
-            <p>Counselling support helps families understand age criteria, deadlines, documents and fee structures. [CONFIRM.]</p>
-          </div>
+            <div className="mt-6 space-y-4 text-[0.9375rem] leading-[1.7] text-slate-500">
+              <p>{about.p1}</p>
+              <p>{about.p2}</p>
+              <p>{about.p3}</p>
+            </div>
           </Reveal>
         </div>
 
         <div>
           <SectionHeading eyebrow="FAQ" title="Frequently asked questions" tight />
           <ul className="mt-5">
-            {FAQS.map((item, i) => {
+            {faqList.map((item, i) => {
               const isOpen = open === i
               const panelId = `${uid}-panel-${i}`
               return (
-                <li key={item.question} className="border-b border-slate-200 transition-colors duration-300 hover:border-brand/40">
+                <li key={`${item.question}-${i}`} className="border-b border-slate-200 transition-colors duration-300 hover:border-brand/40">
                   <button
                     type="button"
                     aria-expanded={isOpen}

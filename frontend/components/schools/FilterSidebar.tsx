@@ -87,12 +87,17 @@ function CheckGroup({
   const base = facets?.groups[group.id] ?? [];
 
   // A ticked option stays visible (with 0) even if the other filters now leave no school for it.
-  const options: [string, number][] = [
+  const rawOptions: [string, number][] = [
     ...base,
     ...chosen
       .filter((c) => !base.some(([v]) => v === c))
       .map((c): [string, number] => [c, 0]),
   ];
+
+  // Remove "Application partner" from filter options per requirement
+  const options: [string, number][] = rawOptions.filter(
+    ([name]) => !name.toLowerCase().includes('application partner')
+  );
 
   // If this group is locked, ensure the locked option is present in the list and placed right at the top
   if (isGroupLocked && lockedValue) {

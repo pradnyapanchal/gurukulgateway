@@ -54,6 +54,8 @@ export default function WatermarkControls({
     const txt = value.text || "GurukulGateway";
     const szFactor = (value.size ?? 70) / 100;
 
+    const dropShadowFilter = `drop-shadow(1px 1px 1px rgba(0,0,0,${Math.min(0.8, op * 0.9)}))`;
+
     return (
       <svg
         viewBox="0 0 200 80"
@@ -72,9 +74,6 @@ export default function WatermarkControls({
             <stop offset="50%" stopColor="#4338ca" />
             <stop offset="100%" stopColor="#9333ea" />
           </linearGradient>
-          <filter id={`shadow-${style}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="1" dy="1" stdDeviation="1" floodColor="#000000" floodOpacity={op * 0.7} />
-          </filter>
         </defs>
         <rect width="200" height="80" fill={`url(#bg-${style})`} />
 
@@ -88,7 +87,7 @@ export default function WatermarkControls({
             fontWeight="bold"
             textAnchor="middle"
             transform="rotate(-18 100 44)"
-            filter={`url(#shadow-${style})`}
+            style={{ filter: dropShadowFilter }}
             fontFamily="system-ui, -apple-system, sans-serif"
           >
             {txt}
@@ -104,7 +103,7 @@ export default function WatermarkControls({
             fontSize={Math.max(10, 16 * szFactor)}
             fontWeight="bold"
             textAnchor="middle"
-            filter={`url(#shadow-${style})`}
+            style={{ filter: dropShadowFilter }}
             fontFamily="system-ui, -apple-system, sans-serif"
           >
             {txt}
@@ -120,7 +119,7 @@ export default function WatermarkControls({
             fontSize={Math.max(7, 10 * szFactor)}
             fontWeight="bold"
             textAnchor="end"
-            filter={`url(#shadow-${style})`}
+            style={{ filter: dropShadowFilter }}
             fontFamily="system-ui, -apple-system, sans-serif"
           >
             {txt}
@@ -128,7 +127,7 @@ export default function WatermarkControls({
         )}
 
         {style === "tiled" && (
-          <g filter={`url(#shadow-${style})`}>
+          <g style={{ filter: dropShadowFilter }}>
             {[-30, 20, 70].map((y, rowIdx) =>
               [-20, 60, 140, 220].map((x, colIdx) => (
                 <text

@@ -2,7 +2,6 @@
 import { keyOf } from "./keys";
 import Link from "next/link";
 import { useState } from "react";
-import Reveal from "./Reveal";
 import SchoolCard from "./SchoolCard";
 import SectionHeading from "./SectionHeading";
 import TypeFilterBar from "./TypeFilterBar";
@@ -45,8 +44,8 @@ export default function SchoolShowcase({
   const seeAll = `${actionHref}?type=${encodeURIComponent(type)}`;
 
   return (
-    <section id={id} className={`${surface} py-14 md:py-20`}>
-      <div className="container-x">
+    <section id={id} className={`${surface} py-14 md:py-20 w-full`}>
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
         <SectionHeading eyebrow={eyebrow} title={title} />
 
         <div className="mt-5 flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
@@ -68,19 +67,17 @@ export default function SchoolShowcase({
           onChange={setType}
         />
 
-        {visible.length > 0 ?
+        {visible.length > 0 ? (
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:gap-5">
-            {/* {visible.map((s, i) => <Reveal key={s.id} delay={i * 110}><SchoolCard school={s} /></Reveal>)} */}
             {visible.map((s, i) => (
-              <Reveal key={keyOf(s, i)} delay={i * 110}>
-                <SchoolCard school={s} />
-              </Reveal>
+              <SchoolCard key={keyOf(s, i)} school={s} />
             ))}
           </div>
-        : <p className="mt-6 rounded-2xl bg-white p-8 text-[0.84rem] text-slate-500">
+        ) : (
+          <p className="mt-6 rounded-2xl bg-white p-8 text-[0.84rem] text-slate-500">
             No schools match this filter yet. Try another school type.
           </p>
-        }
+        )}
 
         {showFooter && (
           <div className="mt-8 flex flex-col items-center gap-4">

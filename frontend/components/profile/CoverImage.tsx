@@ -8,10 +8,11 @@ interface CoverImageProps {
 }
 
 /**
- * High-fidelity cover banner backdrop handler.
- * If the cover image is smaller than the screen or viewport, it blends a dual-layer
- * ambient blur backdrop with edge-to-edge cover framing, ensuring zero letterbox gaps
- * and pristine readability under all resolutions.
+ * High-fidelity cover banner backdrop handler matching Mount Carmel School reference.
+ * If the cover image is smaller than the screen or viewport, it blends an edge-to-edge
+ * ambient blur backdrop with warm natural lighting and balanced scrims.
+ * Preserves the actual photo colors (campus greenery, architecture, sunlight) without
+ * artificial navy/black tints or letterboxing under any resolution.
  */
 export default function CoverImage({ src }: CoverImageProps) {
   const [loaded, setLoaded] = useState(false)
@@ -27,30 +28,40 @@ export default function CoverImage({ src }: CoverImageProps) {
     return (
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-br from-slate-950 via-[#0e1f4d] to-slate-900"
+        className="absolute inset-0 -z-10 bg-slate-900"
       />
     )
   }
 
   return (
-    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden select-none pointer-events-none">
-      {/* Layer 1: Ambient Blurred Backdrop to eliminate any letterbox or small image borders */}
+    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden select-none pointer-events-none bg-slate-900">
+      {/* Ambient Blurred Backdrop - Real campus photo blurred naturally with vivid colors */}
       <div
-        className="absolute -inset-4 bg-cover bg-center filter blur-2xl scale-110 opacity-60 transition-opacity duration-700"
+        className="absolute -inset-8 bg-cover bg-center filter blur-xl scale-125 opacity-90 transition-opacity duration-700"
         style={{ backgroundImage: `url(${src})` }}
       />
 
-      {/* Layer 2: Sharp Edge-to-Edge Campus Cover Photo */}
+      {/* Natural sharp photo texture layer */}
       <div
         className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ${
-          loaded ? 'opacity-45' : 'opacity-25'
+          loaded ? 'opacity-40' : 'opacity-25'
         }`}
         style={{ backgroundImage: `url(${src})` }}
       />
 
-      {/* Layer 3: Deep Vignette & Contrast Overlays for maximum text clarity */}
-      <div className="absolute inset-0 bg-linear-to-t from-[#0e1f4d] via-[#091538]/85 to-[#050b1f]/90" />
-      <div className="absolute inset-0 bg-linear-to-r from-[#050b1f]/95 via-transparent to-[#050b1f]/85" />
+      {/* Balanced neutral scrims for contrast without turning dark black */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: 'linear-gradient(to top, rgba(15, 23, 42, 0.62) 0%, rgba(15, 23, 42, 0.28) 50%, rgba(15, 23, 42, 0.15) 100%)',
+        }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background: 'linear-gradient(to right, rgba(15, 23, 42, 0.68) 0%, rgba(15, 23, 42, 0.32) 55%, transparent 100%)',
+        }}
+      />
     </div>
   )
 }

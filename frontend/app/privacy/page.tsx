@@ -1,10 +1,7 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
+'use client'
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy | GurukulGateway',
-  description: 'How GurukulGateway collects, safeguards, and respects school owner credentials, documents, and parent user data.',
-}
+import { useState } from 'react'
+import Link from 'next/link'
 
 const SECTIONS = [
   {
@@ -52,50 +49,79 @@ const SECTIONS = [
 ]
 
 export default function PrivacyPolicyPage() {
+  const [activeSection, setActiveSection] = useState<string>('collection')
+  const [search, setSearch] = useState('')
+
+  const filtered = SECTIONS.filter(
+    (s) =>
+      !search ||
+      s.title.toLowerCase().includes(search.toLowerCase()) ||
+      s.desc.toLowerCase().includes(search.toLowerCase()) ||
+      s.highlights.some((h) => h.toLowerCase().includes(search.toLowerCase()))
+  )
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] pb-20">
-      {/* Hero Header */}
-      <section className="bg-linear-to-b from-[#0e1f4d] to-[#14285e] py-16 text-white md:py-20 w-full">
-        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-300">
+    <div className="min-h-screen bg-[#f8fafc] pb-24 w-full">
+      {/* Hero Header - Deep Sapphire with Ambient Lighting */}
+      <section className="relative overflow-hidden bg-linear-to-b from-[#0b1f4d] via-[#102a6b] to-[#0a183d] py-18 text-white md:py-24 w-full">
+        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#60a5fa_1px,transparent_1px)] [background-size:20px_20px]" />
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-3.5 py-1 text-xs font-semibold text-blue-200">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            Institutional Privacy & Trust
+            Institutional Privacy, DPDP Act &amp; Trust Standard
           </div>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl text-white">
             Privacy Policy
           </h1>
-          <p className="mt-3 max-w-3xl text-base text-slate-300 sm:text-lg leading-relaxed">
-            GurukulGateway is committed to transparent, enterprise-grade data protection for students, parents, and school administrators.
+          <p className="mt-3 max-w-3xl text-base sm:text-lg text-slate-200 leading-relaxed">
+            GurukulGateway is committed to transparent, enterprise-grade data protection for students, parents, and school administrators across India.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-6 text-xs text-slate-400 border-t border-white/10 pt-4">
+          <div className="mt-6 flex flex-wrap items-center gap-6 text-xs text-slate-300 border-t border-white/10 pt-4">
             <span>Effective: November 2026</span>
             <span>•</span>
             <span>Version 2.4</span>
             <span>•</span>
-            <span>Applicable across All India</span>
+            <span>Applicable across All Indian Jurisdictions</span>
           </div>
         </div>
       </section>
 
-      {/* Main Content Layout */}
-      <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-10">
-        <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-          {/* Sticky Table of Contents */}
-          <aside className="hidden lg:block">
-            <div className="sticky top-24 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Navigation</p>
-              <nav className="mt-3 space-y-1">
+      {/* Main Content Layout - Full Width Without Side Traps */}
+      <main className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 mt-10">
+        <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
+          {/* Sticky Table of Contents & Quick Search */}
+          <aside className="space-y-4">
+            <div className="sticky top-24 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Search Clauses</p>
+              <div className="mt-2.5">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter privacy terms..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#3441d6] focus:outline-none"
+                />
+              </div>
+
+              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-slate-400">Table of Contents</p>
+              <nav className="mt-2.5 space-y-1">
                 {SECTIONS.map((s) => (
                   <a
                     key={s.id}
                     href={`#${s.id}`}
-                    className="block rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-[#3441d6] transition-colors"
+                    onClick={() => setActiveSection(s.id)}
+                    className={`block rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      activeSection === s.id
+                        ? 'bg-blue-50 text-[#3441d6] font-bold'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-[#3441d6]'
+                    }`}
                   >
                     <span className="font-semibold text-slate-400 mr-1.5">{s.num}</span> {s.title}
                   </a>
                 ))}
               </nav>
-              <div className="mt-6 border-t border-slate-100 pt-4">
+
+              <div className="mt-6 border-t border-slate-100 pt-4 space-y-2">
                 <Link
                   href="/terms"
                   className="block text-xs font-semibold text-[#3441d6] hover:underline"
@@ -104,9 +130,9 @@ export default function PrivacyPolicyPage() {
                 </Link>
                 <Link
                   href="/refund"
-                  className="mt-2 block text-xs font-semibold text-[#3441d6] hover:underline"
+                  className="block text-xs font-semibold text-[#3441d6] hover:underline"
                 >
-                  View Refund Policy →
+                  View Refund &amp; Cancellation Policy →
                 </Link>
               </div>
             </div>
@@ -114,11 +140,11 @@ export default function PrivacyPolicyPage() {
 
           {/* Policy Sections */}
           <div className="space-y-6">
-            {SECTIONS.map((s) => (
+            {filtered.map((s) => (
               <section
                 key={s.id}
                 id={s.id}
-                className="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs transition-all hover:border-slate-300"
+                className="scroll-mt-24 rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs transition-all hover:border-slate-300"
               >
                 <div className="flex items-center gap-3">
                   <span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-50 text-xs font-bold text-[#3441d6]">
@@ -128,7 +154,7 @@ export default function PrivacyPolicyPage() {
                     {s.title}
                   </h2>
                 </div>
-                <p className="mt-4 text-[0.92rem] leading-7 text-slate-600">
+                <p className="mt-4 text-[0.93rem] leading-7 text-slate-600 font-normal">
                   {s.desc}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2 pt-4 border-t border-slate-100">
@@ -145,16 +171,16 @@ export default function PrivacyPolicyPage() {
             ))}
 
             {/* Privacy Desk Contact Card */}
-            <div className="rounded-2xl border border-indigo-100 bg-linear-to-br from-indigo-50/50 to-blue-50/30 p-6 sm:p-8">
+            <div className="rounded-2xl border border-indigo-100 bg-linear-to-br from-indigo-50/60 to-blue-50/40 p-6 sm:p-8">
               <h3 className="text-base font-bold text-[#0e1f4d]">
                 Have a privacy inquiry or data erasure request?
               </h3>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+              <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Contact our Data Protection Officer (DPO) at{' '}
                 <a href="mailto:privacy@gurukulgateway.com" className="font-semibold text-[#3441d6] underline">
                   privacy@gurukulgateway.com
                 </a>{' '}
-                or reach our grievance team at GurukulGateway Legal Operations, Cyber City, India. We fulfill verified requests within 30 calendar days.
+                or reach our grievance team at GurukulGateway Legal Operations, India. We fulfill verified identity requests within 30 calendar days under the Digital Personal Data Protection Act.
               </p>
             </div>
           </div>

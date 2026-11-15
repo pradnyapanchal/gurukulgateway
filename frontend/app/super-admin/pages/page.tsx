@@ -63,7 +63,7 @@ export default function SuperAdminLegalPages() {
             href={`/${activeTab}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+            className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-4 py-2 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 transition shadow-xs cursor-pointer"
           >
             Preview Live /{activeTab} ↗
           </a>
@@ -71,20 +71,22 @@ export default function SuperAdminLegalPages() {
       </div>
 
       {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 shadow-2xs">
+        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-bold text-emerald-800 dark:text-emerald-200 shadow-2xs">
           ✓ {msg}
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 text-xs font-bold gap-2">
+      <div className="flex border-b border-(--ad-line) text-xs font-bold gap-2">
         {(['privacy', 'terms', 'refund'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-            className={`pb-2.5 px-4 border-b-2 transition capitalize ${
-              activeTab === tab ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
+            className={`pb-2.5 px-4 border-b-2 transition capitalize cursor-pointer ${
+              activeTab === tab
+                ? 'border-(--ad-primary) text-(--ad-primary)'
+                : 'border-transparent text-(--ad-muted) hover:text-(--ad-ink)'
             }`}
           >
             {tab === 'privacy' ? 'Privacy Policy (/privacy)' : tab === 'terms' ? 'Terms of Service (/terms)' : 'Refund Policy (/refund)'}
@@ -95,20 +97,20 @@ export default function SuperAdminLegalPages() {
       {editingContent && (
         <form onSubmit={handleSave} className="space-y-4 text-xs">
           <Card>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-(--ad-line)">
               <div className="space-y-1">
-                <label className="block font-bold text-slate-700">Document Title</label>
+                <label className="block font-bold text-(--ad-ink)">Document Title</label>
                 <input
                   type="text"
                   value={editingContent.title}
                   onChange={(e) => setEditingContent({ ...editingContent, title: e.target.value })}
-                  className="rounded-xl border border-slate-300 p-2 text-sm font-bold text-slate-900 w-80 outline-none"
+                  className="rounded-xl border border-(--ad-line) bg-(--ad-bg) p-2 text-sm font-bold text-(--ad-ink) w-80 outline-none focus:border-(--ad-primary)"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleAddSection}
-                className="rounded-xl bg-slate-100 px-3.5 py-2 font-bold text-slate-700 hover:bg-slate-200 transition"
+                className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-4 py-2 font-bold text-(--ad-ink) hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 transition cursor-pointer shadow-xs"
               >
                 + Add Clause / Section
               </button>
@@ -116,45 +118,45 @@ export default function SuperAdminLegalPages() {
 
             <div className="space-y-4 pt-4">
               {editingContent.sections.map((sec, idx) => (
-                <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2">
+                <div key={idx} className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-4 space-y-2.5 shadow-2xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-500 text-[11px] uppercase tracking-wider">
+                    <span className="font-bold text-(--ad-muted) text-[11px] uppercase tracking-wider">
                       Clause {idx + 1}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleRemoveSection(idx)}
-                      className="text-rose-600 hover:underline font-semibold"
+                      className="text-rose-500 hover:text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
                     >
                       Delete Section
                     </button>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Clause Title</label>
+                    <label className="block font-semibold text-(--ad-ink) mb-1">Clause Title</label>
                     <input
                       type="text"
                       value={sec.title}
                       onChange={(e) => handleUpdateSection(idx, 'title', e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 p-2 outline-none font-bold text-slate-900 bg-white"
+                      className="w-full rounded-xl border border-(--ad-line) bg-(--ad-bg) p-2 outline-none font-bold text-(--ad-ink) focus:border-(--ad-primary)"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Clause Text / Policy Terms</label>
+                    <label className="block font-semibold text-(--ad-ink) mb-1">Clause Text / Policy Terms</label>
                     <textarea
                       rows={3}
                       value={sec.content}
                       onChange={(e) => handleUpdateSection(idx, 'content', e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 p-2.5 outline-none leading-relaxed text-slate-700 bg-white"
+                      className="w-full rounded-xl border border-(--ad-line) bg-(--ad-bg) p-2.5 outline-none leading-relaxed text-(--ad-ink) focus:border-(--ad-primary)"
                     />
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="flex justify-end pt-4 border-t border-slate-100 mt-4">
+            <div className="flex justify-end pt-4 border-t border-(--ad-line) mt-4">
               <button
                 type="submit"
-                className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 shadow-xs"
+                className="rounded-xl bg-(--ad-primary) px-6 py-2.5 text-xs font-semibold text-white hover:brightness-110 shadow-xs cursor-pointer transition"
               >
                 Save {editingContent.title} Changes
               </button>

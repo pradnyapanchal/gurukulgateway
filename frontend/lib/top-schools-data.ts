@@ -11,12 +11,12 @@ export interface TopListConfig {
   metaDescription: string
   intro: string
   readMoreIntro: string
-  filterType?: 'Boarding School' | 'Day School' | 'Play School'
-  filterState?: string
-  filterCity?: string
-  filterBoard?: string
-  filterGender?: string
-  filterMaxFee?: number
+  filterType?: ('Boarding School' | 'Day School' | 'Play School') | undefined
+  filterState?: string | undefined
+  filterCity?: string | undefined
+  filterBoard?: string | undefined
+  filterGender?: string | undefined
+  filterMaxFee?: number | undefined
   faqs: Array<{ question: string; answer: string }>
   relatedSlugs: string[]
 }
@@ -179,8 +179,36 @@ export const TOP_LISTS: TopListConfig[] = [
   },
 ]
 
+import { DEFAULT_RANKING_PAGES } from './ranking-system'
+
 export function getTopList(slug: string): TopListConfig | undefined {
-  return TOP_LISTS.find((l) => l.slug === slug)
+  const existing = TOP_LISTS.find((l) => l.slug === slug)
+  if (existing) return existing
+
+  const page = DEFAULT_RANKING_PAGES.find((p) => p.slug === slug)
+  if (page) {
+    return {
+      slug: page.slug,
+      title: page.title,
+      shortTitle: page.shortTitle,
+      session: page.session,
+      eyebrow: page.eyebrow,
+      metaTitle: page.seo.metaTitle,
+      metaDescription: page.seo.metaDescription,
+      intro: page.introText,
+      readMoreIntro: page.readMoreIntro,
+      filterType: page.schoolType as 'Boarding School' | 'Day School' | 'Play School',
+      filterCity: page.placeType === 'city' ? page.place : undefined,
+      filterState: page.placeType === 'state' ? page.place : undefined,
+      filterBoard: page.filters.board,
+      filterGender: page.filters.gender,
+      filterMaxFee: page.filters.feeMax,
+      faqs: page.faqs,
+      relatedSlugs: ['boarding-schools-in-india', 'boarding-schools-in-dehradun', 'day-schools-in-mumbai'],
+    }
+  }
+
+  return undefined
 }
 
 /** Rank and filter matching schools for a specific top list */

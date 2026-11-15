@@ -14,7 +14,7 @@ import { useDynamicSchoolViews } from '@/lib/view-tracker'
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   const fee = feeHeadline(school)
   const addr = addressOf(school)
-  const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, profile.views)
+  const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, 0)
   const photosCount = (school.gallery?.length ?? 0) + (school.image ? 1 : 0) || 12
   const crumbs: readonly [label: string, href: string][] = [
     ['Home', '/home'],
@@ -30,7 +30,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
   ]
 
   return (
-    <section aria-label="School summary" className="relative isolate overflow-hidden bg-[#0e1f4d] text-white">
+    <section aria-label="School summary" className="relative isolate overflow-hidden bg-[#0f172a] text-white">
       <CoverImage src={school.image || ''} alt={school.name} />
 
       <div className={`${WRAP} relative pb-8 pt-5`}>
@@ -47,16 +47,24 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
               <li aria-current="page" className="font-bold text-white">{school.name}</li>
             </ol>
           </nav>
-          {Boolean(school.verified || school.ownerId) && (
-            <span className="inline-flex items-center gap-2 rounded-lg border border-[#2f8f84] bg-[#0f4a52]/80 px-3.5 py-1 text-[0.78rem] font-bold text-[#b8f1e2] shadow-xs">
-              <IconShield className="h-[1.05rem] w-[1.05rem]" />Verified Profile
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {Boolean(school.verified || school.ownerId) && (
+              <span className="inline-flex items-center gap-2 rounded-lg border border-[#2f8f84] bg-[#0f4a52]/80 px-3.5 py-1 text-[0.78rem] font-bold text-[#b8f1e2] shadow-xs">
+                <IconShield className="h-[1.05rem] w-[1.05rem]" />Verified Profile
+              </span>
+            )}
+            <Link
+              href={`/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] || '')}&phone=${encodeURIComponent(school.phone || '')}&type=${encodeURIComponent(school.type || '')}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-[0.78rem] font-bold text-amber-200 hover:bg-amber-500/30 transition shadow-xs backdrop-blur-xs"
+            >
+              <span>🏫 Claim Your School →</span>
+            </Link>
+          </div>
         </div>
 
-        {/* Main Details & Photo (Natural Flow, Never Overlapping) */}
-        <div className="mt-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 flex-1 min-w-0">
+        {/* Main Details & Photo (Clean Side-by-Side Flow, Zero Overlapping) */}
+        <div className="mt-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 xl:gap-8">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 flex-1 min-w-0 pr-0 lg:pr-2">
             <span
               className={`grid h-[clamp(4.2rem,6.5vw,5.2rem)] w-[clamp(4.2rem,6.5vw,5.2rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-xl ${profile.logoGradient}`}
             >
@@ -77,7 +85,10 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                     <span>{text}</span>
                   </li>
                 ))}
-                <li className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/90 font-medium">
+                <li
+                  className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/90 font-medium"
+                  suppressHydrationWarning
+                >
                   👁 {dynamicViews}
                 </li>
               </ul>
@@ -97,12 +108,12 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             </div>
           </div>
 
-          {/* Crisp School Photo Card (Desktop/Tablet) with Photo Count */}
+          {/* Crisp School Photo Card (Desktop/Tablet) with Photo Count matching Reference */}
           {school.image && (
-            <div className="hidden lg:block shrink-0 w-[290px] xl:w-[350px]">
+            <div className="hidden lg:block shrink-0 w-[320px] xl:w-[380px] self-start mt-1">
               <a
                 href="#photos"
-                className="group relative block aspect-[16/10] overflow-hidden rounded-2xl border-2 border-white/20 shadow-2xl bg-black/40 cursor-pointer"
+                className="group relative block aspect-[16/10] overflow-hidden rounded-3xl border-2 border-white/35 shadow-2xl bg-black/40 cursor-pointer"
               >
                 <img
                   src={school.image}
@@ -110,10 +121,10 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
                 />
-                <span className="absolute bottom-2.5 left-2.5 rounded-md bg-black/75 px-2.5 py-0.5 text-[0.7rem] font-bold text-white backdrop-blur-xs">
+                <span className="absolute bottom-3 left-3 rounded-lg bg-black/80 px-2.5 py-1 text-[0.72rem] font-bold text-white backdrop-blur-xs">
                   Campus photo
                 </span>
-                <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/75 px-2.5 py-0.5 text-[0.7rem] font-bold text-white backdrop-blur-xs">
+                <span className="absolute bottom-3 right-3 rounded-lg bg-black/80 px-2.5 py-1 text-[0.72rem] font-bold text-white backdrop-blur-xs">
                   {photosCount} photos
                 </span>
               </a>
@@ -145,7 +156,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
               </dd>
             </div>
           </dl>
-          <ProfileActions name={school.name} />
+          <ProfileActions name={school.name} school={school} />
         </div>
       </div>
 

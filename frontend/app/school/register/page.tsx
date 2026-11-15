@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import AuthShell from '@/components/auth/AuthShell'
 import OwnerSignupForm from '@/components/owner/OwnerSignupForm'
 
@@ -67,12 +67,14 @@ export default function SchoolRegister() {
         <div className="mx-auto mt-1.5 h-px w-20 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
       </div>
 
-      <OwnerSignupForm
-        onDone={() => {
-          setDone(true)
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        }}
-      />
+      <Suspense fallback={<div className="py-8 text-center text-xs text-slate-400">Loading form...</div>}>
+        <OwnerSignupForm
+          onDone={() => {
+            setDone(true)
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
+      </Suspense>
     </AuthShell>
   )
 }

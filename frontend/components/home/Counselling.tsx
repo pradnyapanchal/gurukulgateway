@@ -1,7 +1,11 @@
 'use client'
 
-import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Spinner } from '@/components/ui/Loading'
+import {
+  DEFAULT_HOMEPAGE_IMAGES,
+  getHomepageImagesConfig,
+} from '@/lib/site-settings-store'
 import { validateCounselling, type CounsellingErrors, type CounsellingValues } from '@/lib/validation'
 import { useCity } from './CityContext'
 import { CLASS_OPTIONS } from './data'
@@ -29,6 +33,14 @@ export default function Counselling() {
   const [errors, setErrors] = useState<CounsellingErrors>({})
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [counsellingImg, setCounsellingImg] = useState<string>(DEFAULT_HOMEPAGE_IMAGES.counsellingImageUrl)
+
+  useEffect(() => {
+    const cfg = getHomepageImagesConfig()
+    if (cfg.counsellingImageUrl) {
+      setCounsellingImg(cfg.counsellingImageUrl)
+    }
+  }, [])
 
   const set = (key: keyof CounsellingValues) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setValues((v) => ({ ...v, [key]: e.target.value }))
@@ -68,11 +80,17 @@ export default function Counselling() {
       <div className="container-x grid items-center gap-10 lg:grid-cols-2 lg:gap-16 xl:gap-24">
         <Reveal variant="left">
         <div
-          className="mx-auto grid h-[295px] w-full max-w-[490px] place-items-center rounded-t-full bg-linear-to-br from-[#b3c1f2] via-[#7088dd] to-[#2f56c8] shadow-[0_30px_60px_rgba(47,86,200,.25)] sm:h-[380px] lg:h-[430px] lg:max-w-[500px]"
+          className="relative mx-auto h-[295px] w-full max-w-[490px] overflow-hidden rounded-t-full shadow-[0_30px_60px_rgba(47,86,200,.25)] sm:h-[380px] lg:h-[430px] lg:max-w-[500px]"
           role="img"
-          aria-label="Photo placeholder: students in a classroom"
+          aria-label="Students in a classroom"
         >
-          <span className="text-[0.72rem] font-bold text-white">[PHOTO · students in a classroom]</span>
+          <img
+            src={counsellingImg}
+            alt="Students in a classroom"
+            className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-linear-to-t from-[#0e1f4d]/50 via-transparent to-transparent pointer-events-none" />
         </div>
         </Reveal>
 

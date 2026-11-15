@@ -47,33 +47,31 @@ function NavItem({ item, active }: Readonly<{ item: NavItemData; active: boolean
         if (menu) setOpen(false)
       }}
     >
-      <div className="flex items-center">
+      {menu ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="true"
+          aria-label={`${item.label} menu`}
+          onClick={() => setOpen((o) => !o)}
+          className={`nav-link group flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.84rem] transition-colors cursor-pointer select-none ${
+            active || open ? 'font-semibold text-brand bg-blue-50/70' : 'font-medium text-slate-700 hover:text-brand hover:bg-slate-50'
+          }`}
+        >
+          <span>{item.label}</span>
+          <Chevron className={`h-3.5 w-3.5 transition-transform duration-200 text-slate-400 group-hover:text-brand ${open ? 'rotate-180 text-brand' : ''}`} />
+        </button>
+      ) : (
         <Link
           href={item.href}
           aria-current={active ? 'page' : undefined}
-          data-open={open}
           className={`nav-link flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.84rem] transition-colors ${
             active ? 'font-semibold text-brand' : 'font-medium text-slate-700 hover:text-brand'
           }`}
         >
           {item.label}
         </Link>
-        {menu && (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={`${item.label} dropdown`}
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              setOpen((o) => !o)
-            }}
-            className="grid h-7 w-6 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-brand cursor-pointer transition-colors"
-          >
-            <Chevron className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180 text-brand' : ''}`} />
-          </button>
-        )}
-      </div>
+      )}
 
       {menu && open && (
         <ul className="absolute left-0 top-full z-50 mt-1 grid w-[26rem] animate-dropdown grid-cols-2 gap-1 rounded-2xl bg-white p-3 shadow-[0_22px_50px_rgba(14,34,80,.18)] ring-1 ring-black/5">
@@ -102,24 +100,27 @@ function MobileItem({ item, active, onNavigate }: Readonly<{ item: NavItemData; 
   return (
     <li className="border-b border-slate-100 last:border-0">
       <div className="flex items-center justify-between">
-        <Link
-          href={item.href}
-          onClick={onNavigate}
-          aria-current={active ? 'page' : undefined}
-          className={`flex-1 py-3 text-[0.9375rem] ${active ? 'font-semibold text-brand' : 'font-medium'}`}
-        >
-          {item.label}
-        </Link>
-        {menu && (
+        {menu ? (
           <button
             type="button"
             aria-expanded={open}
-            aria-label={`${item.label} submenu`}
             onClick={() => setOpen((o) => !o)}
-            className="grid h-9 w-9 place-items-center rounded-full transition active:scale-90"
+            className={`flex w-full items-center justify-between py-3 text-left text-[0.9375rem] cursor-pointer ${
+              active ? 'font-semibold text-brand' : 'font-medium text-slate-800'
+            }`}
           >
-            <Chevron className={`h-4 w-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+            <span>{item.label}</span>
+            <Chevron className={`h-4 w-4 transition-transform duration-200 text-slate-400 ${open ? 'rotate-180 text-brand' : ''}`} />
           </button>
+        ) : (
+          <Link
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? 'page' : undefined}
+            className={`flex-1 py-3 text-[0.9375rem] ${active ? 'font-semibold text-brand' : 'font-medium'}`}
+          >
+            {item.label}
+          </Link>
         )}
       </div>
       {menu && (

@@ -21,15 +21,15 @@ export const TABS = [
   ["faqs", "FAQs"],
 ] as const;
 
-/** Sections in the order they appear on the page (the tab order differs: Alumni sits before Photos). */
+/** Sections in the exact order they appear on the page. */
 const IDS: readonly string[] = [
   "overview",
   "admissions",
   "fee-structure",
   "facilities",
-  "alumni",
   "photos",
   "reviews",
+  "alumni",
   "results",
   "faqs",
 ];
@@ -68,17 +68,10 @@ export default function ProfileTabs() {
     const top = targetTop(id, bar.current);
     if (top === null) return false;
     window.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
-    // Images and animated blocks above the target keep changing the layout; re-measure and correct once the scroll has settled.
     window.clearTimeout(settle.current);
-    settle.current = window.setTimeout(
-      () => {
-        const fixed = targetTop(id, bar.current);
-        if (fixed !== null && Math.abs(fixed - window.scrollY) > 4)
-          window.scrollTo({ top: fixed, behavior: "auto" });
-        setClicked(null);
-      },
-      smooth ? 750 : 150,
-    );
+    settle.current = window.setTimeout(() => {
+      setClicked(null);
+    }, smooth ? 800 : 100);
     return true;
   }, []);
 

@@ -4,9 +4,8 @@ import { keyOf } from "./keys";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSchools } from "@/components/schools/SchoolsContext";
-import { categoryCounts, feeBandCounts, genderCounts } from "./live";
+import { boardCounts, categoryCounts, feeBandCounts, genderCounts } from "./live";
 import { useHomeSchools } from "./useHomeSchools";
-import Reveal from "./Reveal";
 import SchoolCard from "./SchoolCard";
 import SectionHeading from "./SectionHeading";
 import TypeFilterBar from "./TypeFilterBar";
@@ -34,8 +33,8 @@ function CompactChipGroup<T extends string>({
   onChange,
 }: Readonly<CompactChipGroupProps<T>>) {
   return (
-    <div className="flex flex-col rounded-xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-[0_2px_12px_rgba(14,34,80,.03)] transition-all duration-200 hover:border-slate-300 hover:shadow-[0_6px_20px_rgba(14,34,80,.06)]">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+    <div className="flex flex-col h-full rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_2px_12px_rgba(14,34,80,.03)] transition-all duration-200 hover:border-slate-300 hover:shadow-[0_6px_20px_rgba(14,34,80,.06)]">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <div className="flex items-center gap-1.5">
           {icon && <span className="text-sm" aria-hidden="true">{icon}</span>}
           <h3 className="text-[0.88rem] font-bold tracking-tight text-[#0e1f4d]">
@@ -58,7 +57,7 @@ function CompactChipGroup<T extends string>({
       </div>
 
       <div
-        className="mt-2.5 flex flex-wrap gap-1.5"
+        className="mt-3 flex flex-wrap gap-1.5 content-start flex-1"
         role="group"
         aria-label={title}
       >
@@ -73,7 +72,7 @@ function CompactChipGroup<T extends string>({
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.76rem] font-medium transition-all duration-150 cursor-pointer active:scale-95 ${
                 selected ?
                   "border-[#3441d6] bg-[#eef0ff] font-semibold text-[#3441d6] shadow-xs"
-                : "border-slate-200/90 bg-slate-50/50 text-[#0e1f4d] hover:border-slate-300 hover:bg-white"
+                : "border-slate-200/90 bg-slate-50/60 text-[#0e1f4d] hover:border-slate-300 hover:bg-white"
               }`}
             >
               <span>{o.label}</span>
@@ -99,10 +98,19 @@ export default function BudgetSearch() {
   const SCHOOLS = useHomeSchools();
   const TOTAL_SCHOOLS = listed.length;
   const FEE_BANDS = useMemo(() => feeBandCounts(listed), [listed]);
+  const BOARDS: readonly CountOption<string>[] = useMemo(() => {
+    return boardCounts(listed).map((b) => ({ label: b.name, count: b.count }));
+  }, [listed]);
   const GENDERS = useMemo(() => genderCounts(listed), [listed]);
-  const CATEGORIES = useMemo(() => categoryCounts(listed), [listed]);
+  const CATEGORIES = useMemo(() => {
+    return categoryCounts(listed).filter(
+      (c) => !c.label.toLowerCase().includes("application partner")
+    );
+  }, [listed]);
+
   const [type, setType] = useState<SchoolTypeFilter>("Boarding School");
   const [fee, setFee] = useState<FeeBand | null>(null);
+  const [board, setBoard] = useState<string | null>(null);
   const [gender, setGender] = useState<Gender | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
 
@@ -111,32 +119,43 @@ export default function BudgetSearch() {
       s.type === type &&
       (fee === null || s.fee === fee) &&
       (gender === null || s.gender === gender) &&
+      (board === null || s.board.toLowerCase().includes(board.toLowerCase())) &&
       (category === null || (s.categories?.includes(category) ?? false)),
   );
   const shown = matches.slice(0, 3);
   const params = new URLSearchParams();
   params.set("type", type);
   if (fee) params.set("fee", fee);
+  if (board) params.set("board", board);
   if (gender) params.set("gender", gender);
   if (category) params.set("category", category);
   const qs = params.toString();
-  const isFiltered = fee !== null || gender !== null || category !== null;
+  const isFiltered = fee !== null || board !== null || gender !== null || category !== null;
 
   return (
-    <section id="budget" className="bg-[#fafbff] py-10 md:py-14 border-t border-slate-100">
-      <div className="container-x">
+    <section id="budget" className="bg-[#fafbff] py-10 md:py-14 border-t border-slate-100 w-full">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <SectionHeading
             eyebrow="Refine by Attributes"
             title="Search by Budget, Gender and Category"
           />
-          <Link
-            href={`/browse/budget${qs ? `?${qs}` : ""}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200/70 px-3.5 py-1.5 text-[0.8rem] font-semibold text-[#3441d6] hover:bg-indigo-100/70 transition w-fit"
-          >
-            <span>Open in Scoped Listing & Filters</span>
-            <span aria-hidden="true">→</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/top-schools"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200/80 px-3.5 py-1.5 text-[0.8rem] font-semibold text-amber-900 hover:bg-amber-100/70 transition w-fit"
+            >
+              <span>Transparent Rankings</span>
+              <span aria-hidden="true">★</span>
+            </Link>
+            <Link
+              href={`/browse/budget${qs ? `?${qs}` : ""}`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200/70 px-3.5 py-1.5 text-[0.8rem] font-semibold text-[#3441d6] hover:bg-indigo-100/70 transition w-fit"
+            >
+              <span>Open in Scoped Listing & Filters</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
 
         {/* School Type Selector */}
@@ -147,35 +166,36 @@ export default function BudgetSearch() {
           onChange={setType}
         />
 
-        {/* Compact, Space-Optimized Filter Cards */}
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          <Reveal>
-            <CompactChipGroup
-              title="By yearly fees"
-              icon="₹"
-              options={FEE_BANDS}
-              value={fee}
-              onChange={setFee}
-            />
-          </Reveal>
-          <Reveal delay={60}>
-            <CompactChipGroup
-              title="By gender"
-              icon="👥"
-              options={GENDERS}
-              value={gender}
-              onChange={setGender}
-            />
-          </Reveal>
-          <Reveal delay={120}>
-            <CompactChipGroup
-              title="By category"
-              icon="🏷️"
-              options={CATEGORIES}
-              value={category}
-              onChange={setCategory}
-            />
-          </Reveal>
+        {/* Balanced 4-Column Grid Filling Full Width Without Awkward Right Gaps */}
+        <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <CompactChipGroup
+            title="By yearly fees"
+            icon="₹"
+            options={FEE_BANDS}
+            value={fee}
+            onChange={setFee}
+          />
+          <CompactChipGroup
+            title="By board & curriculum"
+            icon="📚"
+            options={BOARDS}
+            value={board}
+            onChange={setBoard}
+          />
+          <CompactChipGroup
+            title="By gender"
+            icon="👥"
+            options={GENDERS}
+            value={gender}
+            onChange={setGender}
+          />
+          <CompactChipGroup
+            title="By category"
+            icon="🏷️"
+            options={CATEGORIES}
+            value={category}
+            onChange={setCategory}
+          />
         </div>
 
         <p className="mt-2.5 text-[0.72rem] text-slate-400">
@@ -200,9 +220,7 @@ export default function BudgetSearch() {
         {shown.length > 0 ? (
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:gap-5">
             {shown.map((s, i) => (
-              <Reveal key={keyOf(s, i)} delay={(i % 3) * 60}>
-                <SchoolCard school={s} />
-              </Reveal>
+              <SchoolCard key={keyOf(s, i)} school={s} />
             ))}
           </div>
         ) : (

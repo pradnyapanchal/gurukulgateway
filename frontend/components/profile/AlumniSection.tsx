@@ -13,7 +13,7 @@ const initials = (name: string): string => name.split(/\s+/).filter(Boolean).sli
 /** Top achievers with photo, rank and where they went next, plus a "where alumni go" breakdown. */
 export default function Alumni({ school }: Readonly<{ school: ListedSchool }>) {
   const say = useToast()
-  const { achievers, destinations, sample } = alumniOf(school)
+  const { achievers, sample } = alumniOf(school)
   return (
     <section id="alumni" className={SECTION}>
       <Reveal>
@@ -41,16 +41,6 @@ export default function Alumni({ school }: Readonly<{ school: ListedSchool }>) {
                   </div>
                 </div>
               </Reveal>
-            ))}
-          </ul>
-
-          <h3 className="mt-8 text-[1.092rem] font-bold text-[#0e1f4d]">Where students go after school</h3>
-          <ul className="mt-4 grid gap-3 md:grid-cols-2">
-            {destinations.map((d) => (
-              <li key={d.label}>
-                <div className="flex items-center justify-between text-[0.831rem] text-[#0e1f4d]"><span>{d.label}</span><b>{d.percent}%</b></div>
-                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-linear-to-r from-[#5b3fc4] to-[#3441d6]" style={{ width: `${d.percent}%` }} /></div>
-              </li>
             ))}
           </ul>
 

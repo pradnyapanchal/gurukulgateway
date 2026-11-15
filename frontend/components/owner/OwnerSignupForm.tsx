@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { citySuggestions } from '@/components/owner/cities'
 import { Spinner } from '@/components/ui/Loading'
@@ -124,19 +125,27 @@ function Field({
 }
 
 export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => void }>) {
+  const searchParams = useSearchParams()
+  const claimParam = searchParams.get('claim')
+  const initialName = searchParams.get('name') || ''
+  const initialCity = searchParams.get('city') || ''
+  const initialPhone = searchParams.get('phone') || ''
+  const initialState = searchParams.get('state') || ''
+  const initialSchoolId = searchParams.get('schoolId')
+
   const [f, setF] = useState({
     fullName: '',
     designation: 'Principal',
     designationOther: '',
-    institutionName: '',
+    institutionName: initialName,
     affiliationRef: '',
-    schoolName: '',
+    schoolName: initialName,
     schoolType: 'Boarding School',
     schoolTypeOther: '',
-    state: '',
-    city: '',
+    state: initialState,
+    city: initialCity,
     email: '',
-    phone: '',
+    phone: initialPhone,
     password: '',
     confirmPassword: '',
   })
@@ -184,7 +193,12 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
   // School suggestions / claim search
   const [schoolSuggestions, setSchoolSuggestions] = useState<Array<{ id: number; name: string; city: string; state: string }>>([])
-  const [selectedClaim, setSelectedClaim] = useState<{ id: number; name: string } | null>(null)
+  const [selectedClaim, setSelectedClaim] = useState<{ id: number; name: string } | null>(() => {
+    if (initialName && (claimParam || initialSchoolId)) {
+      return { id: Number(initialSchoolId) || 1, name: initialName }
+    }
+    return null
+  })
 
   // CAPTCHA state (Required before sending OTP)
   const [captchaId, setCaptchaId] = useState('')
@@ -369,6 +383,29 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
   return (
     <form onSubmit={(e) => { void submit(e) }} className="space-y-1.5 sm:space-y-2" noValidate>
+      {selectedClaim && (
+        <div className="flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50/90 p-3 text-xs text-blue-900 shadow-xs">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-sm">
+            🏫
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-blue-950 truncate">
+              Claiming Profile: {selectedClaim.name}
+            </p>
+            <p className="text-[0.68rem] text-blue-700">
+              Verified institution claim. Complete verification to manage this profile and leads.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedClaim(null)}
+            className="text-[0.68rem] font-semibold text-blue-600 hover:text-blue-800 underline shrink-0 cursor-pointer"
+          >
+            Change
+          </button>
+        </div>
+      )}
+
       {/* Row 1: Owner Name & Designation */}
       <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <Field label="Owner full name" name="fullName" errors={errors}>

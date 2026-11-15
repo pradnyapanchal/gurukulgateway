@@ -47,6 +47,32 @@ export interface ContentLimitsConfig {
   homepageStoriesLimit: number
 }
 
+export interface AboutBesideFaqContent {
+  eyebrow: string
+  title: string
+  p1: string
+  p2: string
+  p3: string
+}
+
+export interface HomepageImagesConfig {
+  counsellingImageUrl: string
+  aboutImageUrl?: string
+}
+
+export const DEFAULT_ABOUT_BESIDE_FAQ: AboutBesideFaqContent = {
+  eyebrow: 'About',
+  title: 'Simplifying school admissions in India',
+  p1: 'GuruKulGateway brings school discovery, comparison and admissions guidance together across 1,440+ verified institutions in India.',
+  p2: 'Explore by city, board, school type, gender and fees, compare options side by side, and send enquiries from one place.',
+  p3: 'Counselling support helps families understand age criteria, deadlines, documents and fee structures with verified clarity.',
+}
+
+export const DEFAULT_HOMEPAGE_IMAGES: HomepageImagesConfig = {
+  counsellingImageUrl: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=1000&q=80',
+  aboutImageUrl: '',
+}
+
 // Default initial states
 export const DEFAULT_FOOTER_CONTACT: FooterContact = {
   phone: '+91 8828912891',
@@ -185,6 +211,8 @@ const STORAGE_KEYS = {
   FAQS: 'gurukul_faqs_list',
   PROMPT: 'gurukul_register_prompt',
   LIMITS: 'gurukul_content_limits',
+  ABOUT_FAQ: 'gurukul_about_faq_content',
+  HOME_IMAGES: 'gurukul_home_images_config',
 }
 
 // Helpers
@@ -258,4 +286,32 @@ export function getContentLimits(): ContentLimitsConfig {
 export function saveContentLimits(limits: ContentLimitsConfig) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.LIMITS, JSON.stringify(limits))
+}
+
+export function getAboutBesideFaqContent(): AboutBesideFaqContent {
+  if (typeof window === 'undefined') return DEFAULT_ABOUT_BESIDE_FAQ
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ABOUT_FAQ)
+    if (raw) return { ...DEFAULT_ABOUT_BESIDE_FAQ, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_ABOUT_BESIDE_FAQ
+}
+
+export function saveAboutBesideFaqContent(content: AboutBesideFaqContent) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.ABOUT_FAQ, JSON.stringify(content))
+}
+
+export function getHomepageImagesConfig(): HomepageImagesConfig {
+  if (typeof window === 'undefined') return DEFAULT_HOMEPAGE_IMAGES
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.HOME_IMAGES)
+    if (raw) return { ...DEFAULT_HOMEPAGE_IMAGES, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_HOMEPAGE_IMAGES
+}
+
+export function saveHomepageImagesConfig(cfg: HomepageImagesConfig) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.HOME_IMAGES, JSON.stringify(cfg))
 }

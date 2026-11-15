@@ -257,8 +257,6 @@ function seeded(id: number, salt: number): number {
 }
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
-const compact = (n: number): string =>
-  n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n);
 
 /** Boarding schools quote fees per year; day and play schools per month. */
 export function feeHeadline(s: ListedSchool): {
@@ -293,8 +291,9 @@ export const boardLabel = (s: ListedSchool): string =>
   : s.type === "Play School" ? "Play-based"
   : "Not disclosed";
 
-export const profileViews = (s: ListedSchool): string =>
-  compact(s.views ?? Math.round(2000 + seeded(s.id, 1) * 38000));
+export const profileViews = (_s: ListedSchool): string => {
+  return '0';
+};
 export const parentRating = (s: ListedSchool): number =>
   Math.round(
     clamp(s.parentRating ?? (s.rating > 0 ? s.rating - 0.1 : 0), 0, 5) * 10,

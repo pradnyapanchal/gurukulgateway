@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /** Page width used by every block on the profile page: wide full-width layout without huge empty side gutters. */
-export const WRAP = 'w-full max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8'
+export const WRAP = 'w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10'
 
 /** White panel used by each section. */
 export const PANEL = 'rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.9rem,1.5vw,1.25rem)] shadow-[0_4px_20px_rgba(14,34,80,.04)]'

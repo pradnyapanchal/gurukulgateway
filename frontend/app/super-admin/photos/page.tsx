@@ -122,16 +122,21 @@ export default function PhotoQueue() {
   async function bulkWatermark(opts: WatermarkOptions) {
     const ids = photos.map((p) => p.id);
     if (ids.length === 0) return;
-    const res = await api<{ count: number }>("/admin/photos/bulk-watermark", "POST", {
-      photoIds: ids,
-      style: opts.style,
-      text: opts.text,
-      opacity: opts.opacity,
-      size: opts.size,
-      color: opts.color,
-    });
-    setMsg(`Successfully watermarked ${res.count} photo(s).`);
-    reload();
+    setMsg(`Applying watermark to ${ids.length} photo(s)...`);
+    try {
+      const res = await api<{ count: number }>("/admin/photos/bulk-watermark", "POST", {
+        photoIds: ids,
+        style: opts.style,
+        text: opts.text,
+        opacity: opts.opacity,
+        size: opts.size,
+        color: opts.color,
+      });
+      setMsg(`✓ Successfully watermarked ${res.count} photo(s).`);
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to apply bulk watermark");
+    }
   }
 
   // Keyboard navigation: A to approve, R to reject, N to advance
@@ -183,9 +188,10 @@ export default function PhotoQueue() {
             <button
               type="button"
               onClick={() => setShowBulkModal(true)}
-              className={`${btn} bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition cursor-pointer"
             >
-              Bulk watermark ({photos.length})
+              <span>💧</span>
+              <span>Bulk Watermark ({photos.length})</span>
             </button>
           )}
 

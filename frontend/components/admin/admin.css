@@ -74,14 +74,14 @@
    Super Admin Themes (All Clean, Professional Light Palettes - High Contrast)
    ========================================================================== */
 
-/* 1. Executive Light (Clean corporate white & slate, standard enterprise default) */
+/* 1. Executive Light (Clean corporate slate-50, standard enterprise default) */
 [data-admin-theme='executive-light'],
 html[data-admin-theme='executive-light'] {
-  --ad-bg: #f8fafc;
+  --ad-bg: #f4f6fa;
   --ad-card: #ffffff;
   --ad-ink: #0f172a;
   --ad-muted: #64748b;
-  --ad-line: #e2e8f0;
+  --ad-line: #cbd5e1;
   --ad-primary: #2563eb;
   --ad-primary-dark: #1d4ed8;
   --ad-primary-soft: #eff6ff;
@@ -90,128 +90,140 @@ html[data-admin-theme='executive-light'] {
   --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
-/* 2. Peach Coral & Porcelain (Visible Peach-Coral Tint with Rose/Coral Highlights) */
+/* 2. Cool Sky Slate (Distinct cool sky blue atmosphere) */
+[data-admin-theme='cool-sky-slate'],
+[data-admin-theme='slate-charcoal'],
+[data-admin-theme='slate-obsidian'],
+html[data-admin-theme='cool-sky-slate'],
+html[data-admin-theme='slate-charcoal'],
+html[data-admin-theme='slate-obsidian'] {
+  --ad-bg: #e6eff8;
+  --ad-card: #ffffff;
+  --ad-ink: #082f49;
+  --ad-muted: #0369a1;
+  --ad-line: #bae6fd;
+  --ad-primary: #0284c7;
+  --ad-primary-dark: #0369a1;
+  --ad-primary-soft: #e0f2fe;
+  --ad-side: #0c223d;
+  --ad-side-2: #143763;
+  --ad-shadow: 0 1px 3px rgba(2, 132, 199, 0.06), 0 1px 2px rgba(2, 132, 199, 0.04);
+}
+
+/* 3. Warm Heritage Ivory (Visibly warm parchment cream & amber gold) */
+[data-admin-theme='warm-ivory'],
+[data-admin-theme='warm-indigo'],
+[data-admin-theme='royal-navy'],
+html[data-admin-theme='warm-ivory'],
+html[data-admin-theme='warm-indigo'],
+html[data-admin-theme='royal-navy'] {
+  --ad-bg: #fef7e8;
+  --ad-card: #ffffff;
+  --ad-ink: #451a03;
+  --ad-muted: #b45309;
+  --ad-line: #fde68a;
+  --ad-primary: #d97706;
+  --ad-primary-dark: #b45309;
+  --ad-primary-soft: #fef3c7;
+  --ad-side: #271708;
+  --ad-side-2: #3d250d;
+  --ad-shadow: 0 1px 3px rgba(217, 119, 6, 0.06), 0 1px 2px rgba(217, 119, 6, 0.04);
+}
+
+/* 4. Royal Lavender & Lilac (Noticeable soft lavender pearl wash) */
+[data-admin-theme='royal-lavender'],
+[data-admin-theme='plum-amethyst'],
+html[data-admin-theme='royal-lavender'],
+html[data-admin-theme='plum-amethyst'] {
+  --ad-bg: #f5eeff;
+  --ad-card: #ffffff;
+  --ad-ink: #2e1065;
+  --ad-muted: #7c3aed;
+  --ad-line: #e9d5ff;
+  --ad-primary: #7c3aed;
+  --ad-primary-dark: #6d28d9;
+  --ad-primary-soft: #f3e8ff;
+  --ad-side: #1e0d36;
+  --ad-side-2: #32155c;
+  --ad-shadow: 0 1px 3px rgba(124, 58, 237, 0.06), 0 1px 2px rgba(124, 58, 237, 0.04);
+}
+
+/* 5. Fresh Sage & Mint (Clean, light botanical mint & emerald) */
+[data-admin-theme='sage-mint'],
+[data-admin-theme='forest-slate'],
+[data-admin-theme='emerald-twilight'],
+html[data-admin-theme='sage-mint'],
+html[data-admin-theme='forest-slate'],
+html[data-admin-theme='emerald-twilight'] {
+  --ad-bg: #eaf7ef;
+  --ad-card: #ffffff;
+  --ad-ink: #022c22;
+  --ad-muted: #047857;
+  --ad-line: #a7f3d0;
+  --ad-primary: #059669;
+  --ad-primary-dark: #047857;
+  --ad-primary-soft: #ecfdf5;
+  --ad-side: #09261c;
+  --ad-side-2: #133e2f;
+  --ad-shadow: 0 1px 3px rgba(5, 150, 105, 0.06), 0 1px 2px rgba(5, 150, 105, 0.04);
+}
+
+/* 6. Peach Coral & Rose (Warm rose-coral porcelain) */
+[data-admin-theme='peach-coral'],
 [data-admin-theme='navy-coral'],
 [data-admin-theme='executive-navy'],
+html[data-admin-theme='peach-coral'],
 html[data-admin-theme='navy-coral'],
 html[data-admin-theme='executive-navy'] {
   --ad-bg: #fff1f2;
   --ad-card: #ffffff;
-  --ad-ink: #0f172a;
+  --ad-ink: #4c0519;
   --ad-muted: #e11d48;
   --ad-line: #fecdd3;
   --ad-primary: #f43f5e;
   --ad-primary-dark: #e11d48;
   --ad-primary-soft: #ffe4e6;
-  --ad-side: #1f1118;
-  --ad-side-2: #2e1823;
+  --ad-side: #2d0711;
+  --ad-side-2: #4a0e1e;
   --ad-shadow: 0 1px 3px rgba(244, 63, 94, 0.07), 0 1px 2px rgba(244, 63, 94, 0.04);
 }
 
-/* 3. Soft Plum Amethyst (Clean lavender-white light corporate palette) */
-[data-admin-theme='plum-amethyst'],
-html[data-admin-theme='plum-amethyst'] {
-  --ad-bg: #faf5ff;
-  --ad-card: #ffffff;
-  --ad-ink: #2e1065;
-  --ad-muted: #6b21a8;
-  --ad-line: #f3e8ff;
-  --ad-primary: #9333ea;
-  --ad-primary-dark: #7e22ce;
-  --ad-primary-soft: #f5f3ff;
-  --ad-side: #1e113a;
-  --ad-side-2: #2d1b4e;
-  --ad-shadow: 0 1px 3px rgba(46, 16, 101, 0.05), 0 1px 2px rgba(46, 16, 101, 0.03);
-}
-
-/* 4. Cyber Horizon (Clean light teal & cyan executive palette) */
-[data-admin-theme='cyber-horizon'],
-[data-admin-theme='midnight-cyber'],
-html[data-admin-theme='cyber-horizon'],
-html[data-admin-theme='midnight-cyber'] {
-  --ad-bg: #f0fdfa;
-  --ad-card: #ffffff;
-  --ad-ink: #134e4a;
-  --ad-muted: #0f766e;
-  --ad-line: #ccfbf1;
-  --ad-primary: #0d9488;
-  --ad-primary-dark: #0f766e;
-  --ad-primary-soft: #f0fdfa;
-  --ad-side: #0f2924;
-  --ad-side-2: #133a33;
-  --ad-shadow: 0 1px 3px rgba(19, 78, 74, 0.05), 0 1px 2px rgba(19, 78, 74, 0.03);
-}
-
-/* 5. Slate Sky Light (Neutral cool slate with sky blue highlights) */
-[data-admin-theme='slate-charcoal'],
-[data-admin-theme='slate-obsidian'],
-html[data-admin-theme='slate-charcoal'],
-html[data-admin-theme='slate-obsidian'] {
-  --ad-bg: #f1f5f9;
-  --ad-card: #ffffff;
-  --ad-ink: #0f172a;
-  --ad-muted: #475569;
-  --ad-line: #e2e8f0;
-  --ad-primary: #0284c7;
-  --ad-primary-dark: #0369a1;
-  --ad-primary-soft: #e0f2fe;
-  --ad-side: #0f172a;
-  --ad-side-2: #1e293b;
-  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-}
-
-/* 6. Warm Indigo & Sand (Corporate Enterprise Ivory) */
-[data-admin-theme='warm-indigo'],
-[data-admin-theme='royal-navy'],
-html[data-admin-theme='warm-indigo'],
-html[data-admin-theme='royal-navy'] {
-  --ad-bg: #f9fafb;
-  --ad-card: #ffffff;
-  --ad-ink: #111827;
-  --ad-muted: #6b7280;
-  --ad-line: #e5e7eb;
-  --ad-primary: #4f46e5;
-  --ad-primary-dark: #4338ca;
-  --ad-primary-soft: #eef2ff;
-  --ad-side: #18181b;
-  --ad-side-2: #27272a;
-  --ad-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.02);
-}
-
-/* 7. Forest Slate (Clean, Light Sage & Emerald - Bright & Legible) */
-[data-admin-theme='forest-slate'],
-[data-admin-theme='emerald-twilight'],
-html[data-admin-theme='forest-slate'],
-html[data-admin-theme='emerald-twilight'] {
-  --ad-bg: #f0fdf4;
-  --ad-card: #ffffff;
-  --ad-ink: #064e3b;
-  --ad-muted: #047857;
-  --ad-line: #dcfce7;
-  --ad-primary: #059669;
-  --ad-primary-dark: #047857;
-  --ad-primary-soft: #ecfdf5;
-  --ad-side: #0b2e23;
-  --ad-side-2: #124233;
-  --ad-shadow: 0 1px 3px rgba(6, 78, 59, 0.05), 0 1px 2px rgba(6, 78, 59, 0.03);
-}
-
-/* 8. Tuscan Brown & Sandalwood (Rich earthy amber-brown with warm cream background) */
+/* 7. Tuscan Sandalwood & Earth (Rich earthy sandalwood and terracotta) */
+[data-admin-theme='tuscan-sandalwood'],
 [data-admin-theme='tuscan-brown'],
 [data-admin-theme='warm-brown'],
+html[data-admin-theme='tuscan-sandalwood'],
 html[data-admin-theme='tuscan-brown'],
 html[data-admin-theme='warm-brown'] {
-  --ad-bg: #fdf8f6;
+  --ad-bg: #faf0ea;
   --ad-card: #ffffff;
-  --ad-ink: #382314;
-  --ad-muted: #854d0e;
+  --ad-ink: #431407;
+  --ad-muted: #9a3412;
   --ad-line: #fed7aa;
-  --ad-primary: #854d0e;
-  --ad-primary-dark: #713f12;
-  --ad-primary-soft: #fffbeb;
-  --ad-side: #2e1a0d;
-  --ad-side-2: #3d2312;
-  --ad-shadow: 0 1px 3px rgba(56, 35, 20, 0.06), 0 1px 2px rgba(56, 35, 20, 0.04);
+  --ad-primary: #c2410c;
+  --ad-primary-dark: #9a3412;
+  --ad-primary-soft: #ffedd5;
+  --ad-side: #2b0e06;
+  --ad-side-2: #46190c;
+  --ad-shadow: 0 1px 3px rgba(194, 65, 12, 0.06), 0 1px 2px rgba(194, 65, 12, 0.04);
+}
+
+/* 8. Midnight Navy Studio (Dark Executive Console) */
+[data-admin-theme='midnight-navy'],
+[data-admin-theme='executive-dark'],
+html[data-admin-theme='midnight-navy'],
+html[data-admin-theme='executive-dark'] {
+  --ad-bg: #080f21;
+  --ad-card: #101c38;
+  --ad-ink: #f8fafc;
+  --ad-muted: #94a3b8;
+  --ad-line: #1e3056;
+  --ad-primary: #38bdf8;
+  --ad-primary-dark: #0ea5e9;
+  --ad-primary-soft: #0f2942;
+  --ad-side: #050a16;
+  --ad-side-2: #0b1429;
+  --ad-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 
@@ -385,11 +397,6 @@ aside nav::-webkit-scrollbar-thumb:hover,
    Ensures text remains 100% visible across all color themes
    ========================================================================== */
 
-.admin-surface button,
-.admin-surface a {
-  color: inherit;
-}
-
 /* Table rows hover and active contrast */
 .admin-surface table tbody tr {
   color: var(--ad-ink);
@@ -408,18 +415,29 @@ aside nav::-webkit-scrollbar-thumb:hover,
   color: var(--ad-ink) !important;
 }
 
-/* Form inputs hover and focus font visibility */
+/* Form inputs & labels high contrast visibility across all modes */
+.admin-surface label {
+  color: var(--ad-ink);
+}
+
 .admin-surface input,
 .admin-surface textarea,
 .admin-surface select {
   color: var(--ad-ink) !important;
-  background-color: var(--ad-card);
+  background-color: var(--ad-card) !important;
+  border-color: var(--ad-line);
+}
+.admin-surface input::placeholder,
+.admin-surface textarea::placeholder {
+  color: var(--ad-muted) !important;
+  opacity: 0.85;
 }
 .admin-surface input:focus,
 .admin-surface textarea:focus,
 .admin-surface select:focus {
   color: var(--ad-ink) !important;
   border-color: var(--ad-primary) !important;
+  outline: none;
 }
 
 /* Interactive card and button hover/click feedback */

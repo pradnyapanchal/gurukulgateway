@@ -1,12 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
+import type { ListedSchool } from '@/components/schools/types'
 import { useToast } from './Toast'
 
 const OUTLINE = 'rounded-lg border border-slate-200 bg-white px-4 py-3 text-[0.791rem] font-medium text-[#2a3fc4] transition duration-200 hover:border-[#3441d6] hover:bg-[#f3f5ff] active:scale-95'
 
-/** Apply now, Compare, Save and Share in the hero summary bar. */
-export default function ProfileActions({ name }: Readonly<{ name: string }>) {
+/** Apply now, Compare, Save, Share and Claim School in the hero summary bar. */
+export default function ProfileActions({ name, school }: Readonly<{ name: string; school?: ListedSchool }>) {
   const say = useToast()
   const [saved, setSaved] = useState(false)
   const [compared, setCompared] = useState(false)
@@ -24,14 +26,26 @@ export default function ProfileActions({ name }: Readonly<{ name: string }>) {
     }
   }
 
+  const claimHref = school
+    ? `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] || '')}&phone=${encodeURIComponent(school.phone || '')}&type=${encodeURIComponent(school.type || '')}`
+    : '/school/register'
+
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
       <a
         href="#admissions"
-        className="btn-shine rounded-xl bg-linear-to-b from-[#f59e0b] to-[#e8800a] px-9 py-3.5 text-[0.87rem] font-semibold text-white shadow-[0_8px_20px_rgba(232,128,10,.35)] transition duration-200 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:scale-95"
+        className="btn-shine rounded-xl bg-linear-to-b from-[#f59e0b] to-[#e8800a] px-8 py-3.5 text-[0.87rem] font-semibold text-white shadow-[0_8px_20px_rgba(232,128,10,.35)] transition duration-200 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:scale-95"
       >
         Apply now
       </a>
+      <Link
+        href={claimHref}
+        className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-3 text-[0.791rem] font-bold text-amber-900 transition duration-200 hover:bg-amber-100 hover:border-amber-400 active:scale-95 flex items-center gap-1.5 shadow-xs"
+        title="Official institution representative? Claim this profile"
+      >
+        <span>🏫</span>
+        <span>Claim Your School</span>
+      </Link>
       <button type="button" aria-pressed={compared} onClick={() => { setCompared((c) => !c); say(compared ? 'Removed from compare' : `${name} added to compare`) }} className={OUTLINE}>
         {compared ? 'Comparing' : 'Compare'}
       </button>

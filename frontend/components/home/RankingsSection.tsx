@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { rankSchools } from "@/lib/ranking";
 import { useHomeSchools } from "./useHomeSchools";
 import { useCity } from "./CityContext";
-import Reveal from "./Reveal";
 import SchoolCard from "./SchoolCard";
 import SectionHeading from "./SectionHeading";
 import TypeFilterBar from "./TypeFilterBar";
@@ -55,8 +54,8 @@ export default function RankingsSection() {
   };
 
   return (
-    <section id="rankings" className="bg-[#10275c] py-14 text-white md:py-20">
-      <div className="container-x">
+    <section id="rankings" className="bg-[#10275c] py-14 text-white md:py-20 w-full">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
         <SectionHeading
           eyebrow={city ? `Rankings in ${city}` : "Rankings"}
           title={title}
@@ -66,29 +65,37 @@ export default function RankingsSection() {
 
         <div className="mt-6 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <p className="max-w-[760px] text-lead text-white/85">
-            Compare schools using useful information about academics,
-            affordability, facilities, admissions, and location.
+            Compare schools using verified data on academics, pastoral care,
+            affordability, facilities, admissions, and verified parent feedback.
           </p>
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/top-schools"
+              className="btn-shine rounded-xl bg-amber-400 px-5 py-2.5 text-[0.8rem] font-bold text-[#0e1f4d] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
+            >
+              ★ Top 20 Curated Lists →
+            </Link>
             <Link
               href={viewAllHref}
-              className="btn-shine btn-shine-light rounded-xl border-2 border-white px-5 py-2.5 text-[0.8rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
+              className="btn-shine btn-shine-light rounded-xl border-2 border-white/80 px-5 py-2.5 text-[0.8rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
             >
-              View All Rankings →
+              Listing &amp; Scoped Filters →
             </Link>
-            {([-1, 1] as const).map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                aria-label={dir === -1 ? "Previous ranks" : "Next ranks"}
-                onClick={() =>
-                  setStart(Math.min(maxStart, Math.max(0, first + dir)))
-                }
-                className="grid h-11 w-11 place-items-center rounded-full border-2 border-white text-h4 text-white transition duration-200 hover:bg-white hover:text-[#0e1f4d] active:scale-90"
-              >
-                {dir === -1 ? "←" : "→"}
-              </button>
-            ))}
+            <div className="flex items-center gap-1.5 ml-1">
+              {([-1, 1] as const).map((dir) => (
+                <button
+                  key={dir}
+                  type="button"
+                  aria-label={dir === -1 ? "Previous ranks" : "Next ranks"}
+                  onClick={() =>
+                    setStart(Math.min(maxStart, Math.max(0, first + dir)))
+                  }
+                  className="grid h-10 w-10 place-items-center rounded-full border-2 border-white/80 text-h4 text-white transition duration-200 hover:bg-white hover:text-[#0e1f4d] active:scale-90"
+                >
+                  {dir === -1 ? "←" : "→"}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -100,18 +107,17 @@ export default function RankingsSection() {
           onChange={changeType}
         />
 
-        {visible.length > 0 ?
+        {visible.length > 0 ? (
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:gap-5">
             {visible.map((s, i) => (
-              <Reveal key={s.id} delay={i * 110}>
-                <SchoolCard school={{ ...s, badge: `#${first + i + 1}` }} />
-              </Reveal>
+              <SchoolCard key={s.id} school={{ ...s, badge: `#${first + i + 1}` }} />
             ))}
           </div>
-        : <p className="mt-6 rounded-2xl bg-white/10 p-8 text-[0.84rem] text-white/80">
+        ) : (
+          <p className="mt-6 rounded-2xl bg-white/10 p-8 text-[0.84rem] text-white/80">
             No ranked schools for this school type yet.
           </p>
-        }
+        )}
 
         <div className="mt-10 flex flex-col items-center gap-4">
           <p className="text-[0.78rem] text-white/80" aria-live="polite">
@@ -119,17 +125,24 @@ export default function RankingsSection() {
             <b className="text-white">{ranked.length}</b> verified school
             profiles
           </p>
-          <Link
-            href={viewAllHref}
-            className="btn-shine btn-shine-light rounded-xl border-2 border-white px-6 py-3 text-[0.84rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
-          >
-            View all {total} profiles in listing & filters →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/top-schools"
+              className="btn-shine rounded-xl bg-amber-400 px-6 py-3 text-[0.84rem] font-bold text-[#0e1f4d] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
+            >
+              Explore Top 10 &amp; Top 20 Rankings →
+            </Link>
+            <Link
+              href={viewAllHref}
+              className="btn-shine btn-shine-light rounded-xl border-2 border-white px-6 py-3 text-[0.84rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
+            >
+              View all {total} profiles in listing &amp; filters →
+            </Link>
+          </div>
         </div>
 
-        <p className="mt-6 text-[0.78rem] text-white/80">
-          Ranked by profile completeness score, then rating and popularity,
-          within the selection.
+        <p className="mt-6 text-[0.78rem] text-white/80 text-center">
+          Ranked transparently by profile completeness score, verified rating, pass percentage, and popularity.
         </p>
       </div>
     </section>

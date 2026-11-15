@@ -122,7 +122,7 @@ export default function ArticleDetailPage() {
       />
 
       <article className="pt-8 sm:pt-12">
-        <div className="container-x max-w-4xl">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
           {/* Breadcrumb Navigation */}
           <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 mb-6">
             <Link href="/home" className="hover:text-brand font-semibold">
@@ -261,8 +261,8 @@ export default function ArticleDetailPage() {
             </div>
           </div>
 
-          {/* Article Main Body & Table of Contents */}
-          <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_260px]">
+          {/* Article Main Body & Table of Contents - Balanced Full Width */}
+          <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px]">
             {/* Main Text Content */}
             <div
               className={`space-y-8 text-slate-700 leading-relaxed font-sans ${

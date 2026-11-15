@@ -1,14 +1,20 @@
 'use client'
 
+import Link from 'next/link'
 import { useId, useState } from 'react'
 import Reveal from '@/components/home/Reveal'
+import type { ListedSchool } from '@/components/schools/types'
 import type { SchoolProfile } from './data'
 import { IconPlus, IconQuestion } from './ProfileIcons'
 import { PANEL, PanelHeading, WRAP, SUBTITLE_TOP } from './ui'
 
-export default function ProfileFaqs({ faqs }: Readonly<{ faqs: SchoolProfile['faqs'] }>) {
+export default function ProfileFaqs({ faqs, school }: Readonly<{ faqs: SchoolProfile['faqs']; school?: ListedSchool }>) {
   const uid = useId()
   const [open, setOpen] = useState<number | null>(null)
+  const claimUrl = school
+    ? `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
+    : '/school/register?claim=1'
+
   return (
     <section id="faqs" className={`${WRAP} scroll-mt-[3.9rem] pb-16 pt-[1.4rem]`}>
       <Reveal>
@@ -40,6 +46,28 @@ export default function ProfileFaqs({ faqs }: Readonly<{ faqs: SchoolProfile['fa
               )
             })}
           </ul>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-[#f8faff] p-5">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-lg text-white">
+                🏫
+              </span>
+              <div>
+                <p className="text-[0.91rem] font-bold text-[#0e1f4d]">
+                  Official representative of {school ? school.name : 'this school'}?
+                </p>
+                <p className="text-[0.79rem] text-slate-500">
+                  Claim your school profile to update fees, deadlines, and receive admission enquiries.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={claimUrl}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-[0.84rem] font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
+            >
+              Claim this school profile →
+            </Link>
+          </div>
         </div>
       </Reveal>
     </section>

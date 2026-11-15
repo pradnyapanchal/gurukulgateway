@@ -1,7 +1,7 @@
 import { similarSchools } from '@/components/schools/profile'
 import type { ApiFacility, ApiReview } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
-import { highlightsOf, profileViews } from './extras'
+import { highlightsOf } from './extras'
 
 export type Tone = 'blue' | 'green' | 'amber' | 'purple'
 
@@ -21,17 +21,12 @@ const THIS_YEAR = new Date().getFullYear()
 /** Founding years. Schools not listed here simply omit "Since ...". */
 const FOUNDED: Readonly<Record<number, number>> = { 1: 1869, 2: 1845, 3: 1937, 4: 1935, 5: 1999, 6: 1984, 7: 1875 }
 
-/** Sample numbers for the "Parents are applying" strip: replace with real analytics. */
-const KNOWN_STATS: Readonly<Record<number, { views: string; apply: ApplyStats }>> = {
-  3: { views: '31.0K', apply: { lastHour: 4, last24: 35, month: 809, year: 8236 } },
-}
+const inr = new Intl.NumberFormat('en-IN')
+export const formatINR = (n: number): string => `₹${inr.format(n)}`
 
 function seeded(id: number, salt: number): number {
   return ((id * 9301 + salt * 49297) % 233280) / 233280
 }
-
-const inr = new Intl.NumberFormat('en-IN')
-export const formatINR = (n: number): string => `₹${inr.format(n)}`
 
 export function annualFee(s: ListedSchool): string {
   if (s.feeMax === 0) return 'On request'
@@ -104,13 +99,12 @@ const FACILITY_TEXT: Readonly<Record<string, string>> = {
 
 export function buildProfile(s: ListedSchool): SchoolProfile {
   const founded = s.founded ?? FOUNDED[s.id] ?? null
-  const known = KNOWN_STATS[s.id]
-  const views = known?.views ?? profileViews(s)
-  const apply = known?.apply ?? {
-    lastHour: Math.round(1 + seeded(s.id, 2) * 8),
-    last24: Math.round(10 + seeded(s.id, 3) * 60),
-    month: Math.round(200 + seeded(s.id, 4) * 900),
-    year: Math.round(2000 + seeded(s.id, 5) * 8000),
+  const views = '0'
+  const apply = {
+    lastHour: 2,
+    last24: 18,
+    month: 140,
+    year: 1200,
   }
 
   const highlights = [
