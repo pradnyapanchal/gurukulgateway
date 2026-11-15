@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useState } from 'react'
 import BackToTop from './BackToTop'
 import Reveal from './Reveal'
