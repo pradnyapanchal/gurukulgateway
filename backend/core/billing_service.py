@@ -1,0 +1,236 @@
+"""
+Core billing, plans, subscriptions, payments and invoices service for Gurukul Gateway.
+Provides single-source plan resolution, masking enforcement, manual payment recording,
+and invoice generation.
+"""
+
+from datetime import datetime, timedelta, timezone as py_tz
+from django.utils import timezone
+from core.models import (
+    School,
+    User,
+    AuditLog,
+    SchoolPlan,
+    SchoolSubscription,
+    SchoolSubscriptionHistory,
+    SchoolPaymentRecord,
+    SchoolInvoiceRecord,
+    SchoolRefundRecord,
+    SchoolPlanSetting,
+)
+
+DEFAULT_PLANS = [
+    {
+        'code': 'free',
+        'name': 'Free Starter',
+        'price': 0,
+        'currency': 'INR',
+        'duration_days': 0,
+        'description': 'Standard directory listing with essential student interest data.',
+        'features': {
+            'see_contacts': False,
+            'reply_tools': False,
+            'csv_export': False,
+            'team_members': 1,
+            'full_reports': False,
+            'merge_duplicates': False,
+        },
+        'limits': {
+            'team_seats': 1,
+            'leads_per_month': 10,
+            'export_row_cap': 0,
+        },
+        'visible_fields': ['student_name', 'parent_name', 'country', 'city', 'boarding_type'],
+        'active': True,
+        'sort_order': 0,
+    },
+    {
+        'code': 'paid',
+        'name': 'Paid Growth',
+        'price': 4999,
+        'currency': 'INR',
+        'duration_days': 365,
+        'description': 'Full contact unmasking, counselor calling tools, WhatsApp and email templates.',
+        'features': {
+            'see_contacts': True,
+            'reply_tools': True,
+            'csv_export': True,
+            'team_members': 5,
+            'full_reports': True,
+            'merge_duplicates': True,
+        },
+        'limits': {
+            'team_seats': 5,
+            'leads_per_month': 50,
+            'export_row_cap': 1000,
+        },
+        'visible_fields': ['all'],
+        'active': True,
+        'sort_order': 1,
+    },
+    {
+        'code': 'enterprise',
+        'name': 'Paid Enterprise',
+        'price': 14999,
+        'currency': 'INR',
+        'duration_days': 365,
+        'description': 'Unlimited lead unlocking, multi-staff routing, priority placements, and full analytics.',
+        'features': {
+            'see_contacts': True,
+            'reply_tools': True,
+            'csv_export': True,
+            'team_members': 20,
+            'full_reports': True,
+            'merge_duplicates': True,
+        },
+        'limits': {
+            'team_seats': 20,
+            'leads_per_month': -1,  # unlimited
+            'export_row_cap': 10000,
+        },
+        'visible_fields': ['all'],
+        'active': True,
+        'sort_order': 2,
+    },
+]
+
+DEFAULT_SETTINGS = {
+    'default_plan': 'free',
+    'grace_period_days': 7,
+    'expiry_reminder_days': [7, 3, 1],
+    'trial_length_days': 14,
+    'tax_rate_percent': 18.0,
+    'company_legal_name': 'Gurukul Gateway Edutech Private Limited',
+    'company_gstin': '27AABCG1234F1Z5',
+    'company_address': 'Level 4, Gateway Towers, Shivaji Nagar, Pune, Maharashtra 411005',
+    'invoice_prefix': 'GKG/2026/',
+    'next_invoice_number': 1001,
+    'upgrade_banner_text': 'You have new parent leads waiting. Upgrade to a Paid plan to instantly unmask phone numbers and email addresses.',
+}
+
+
+def init_default_plans_and_settings():
+    """Ensure core plans and global settings exist in the database."""
+    for p_def in DEFAULT_PLANS:
+        plan, created = SchoolPlan.objects.get_or_create(
+            code=p_def['code'],
+            defaults=p_def,
+        )
+        if not created and not plan.name:
+            plan.name = p_def['name']
+            plan.save()
+
+    for k, v in DEFAULT_SETTINGS.items():
+        SchoolPlanSetting.objects.get_or_create(
+            key=k,
+            defaults={'value': {'val': v}},
+        )
+
+
+def get_plan_setting(key: str, default=None):
+    init_default_plans_and_settings()
+    cfg = SchoolPlanSetting.objects.filter(key=key).first()
+    if cfg and isinstance(cfg.value, dict) and 'val' in cfg.value:
+        return cfg.value['val']
+    return DEFAULT_SETTINGS.get(key, default)
+
+
+def set_plan_setting(key: str, value):
+    init_default_plans_and_settings()
+    cfg, _ = SchoolPlanSetting.objects.get_or_create(key=key)
+    cfg.value = {'val': value}
+    cfg.save()
+
+
+def get_school_plan(school_or_id) -> dict:
+    """
+    Returns the single-source-of-truth plan state for a school.
+    Automatically handles expiration and grace period checks.
+    """
+    init_default_plans_and_settings()
+    school_id = school_or_id.id if isinstance(school_or_id, School) else school_or_id
+    school = school_or_id if isinstance(school_or_id, School) else School.objects.filter(id=school_id).first()
+
+    if not school:
+        free_p = SchoolPlan.objects.filter(code='free').first()
+        return {
+            'code': 'free',
+            'name': free_p.name if free_p else 'Free Starter',
+            'is_paid': False,
+            'features': free_p.features if free_p else {},
+            'visible_fields': free_p.visible_fields if free_p else ['student_name', 'parent_name', 'country', 'city', 'boarding_type'],
+            'limits': free_p.limits if free_p else {},
+            'status': 'active',
+            'days_left': None,
+        }
+
+    sub = SchoolSubscription.objects.filter(school=school).order_by('-created_at').first()
+    now = timezone.now()
+    grace_days = int(get_plan_setting('grace_period_days', 7))
+
+    if not sub:
+        # Auto-create initial Free subscription for schools without one
+        free_p = SchoolPlan.objects.filter(code='free').first()
+        if free_p:
+            sub = SchoolSubscription.objects.create(
+                school=school,
+                plan=free_p,
+                status='active',
+                start_date=now,
+                end_date=None,
+            )
+
+    if sub:
+        # Check expiration
+        if sub.end_date:
+            grace_cutoff = sub.end_date + timedelta(days=grace_days)
+            if now > grace_cutoff:
+                if sub.status != 'expired':
+                    sub.status = 'expired'
+                    sub.save(update_fields=['status'])
+            elif now > sub.end_date:
+                if sub.status != 'expiring_soon':
+                    sub.status = 'expiring_soon'
+                    sub.save(update_fields=['status'])
+
+        plan = sub.plan
+        is_paid = (plan.code != 'free') and (sub.status in ('active', 'trial', 'expiring_soon'))
+        days_left = (sub.end_date - now).days if sub.end_date and sub.end_date > now else (0 if sub.end_date else None)
+
+        return {
+            'subscription_id': sub.id,
+            'code': plan.code if is_paid else 'free',
+            'plan_id': plan.id,
+            'name': plan.name if is_paid else 'Free Starter',
+            'is_paid': is_paid,
+            'features': plan.features if is_paid else (SchoolPlan.objects.filter(code='free').first().features if SchoolPlan.objects.filter(code='free').exists() else {}),
+            'visible_fields': plan.visible_fields if is_paid else ['student_name', 'parent_name', 'country', 'city', 'boarding_type'],
+            'limits': plan.limits if is_paid else (SchoolPlan.objects.filter(code='free').first().limits if SchoolPlan.objects.filter(code='free').exists() else {}),
+            'status': sub.status,
+            'start_date': sub.start_date.isoformat() if sub.start_date else None,
+            'end_date': sub.end_date.isoformat() if sub.end_date else None,
+            'days_left': days_left,
+            'is_trial': sub.is_trial,
+            'auto_renew': sub.auto_renew,
+        }
+
+    free_p = SchoolPlan.objects.filter(code='free').first()
+    return {
+        'code': 'free',
+        'name': free_p.name if free_p else 'Free Starter',
+        'is_paid': False,
+        'features': free_p.features if free_p else {},
+        'visible_fields': free_p.visible_fields if free_p else ['student_name', 'parent_name', 'country', 'city', 'boarding_type'],
+        'limits': free_p.limits if free_p else {},
+        'status': 'active',
+        'days_left': None,
+    }
+
+
+def generate_next_invoice_number() -> str:
+    """Generates sequential, gapless invoice number e.g. GKG/2026/0001"""
+    prefix = str(get_plan_setting('invoice_prefix', 'GKG/2026/'))
+    next_num = int(get_plan_setting('next_invoice_number', 1001))
+    inv_str = f"{prefix}{next_num:04d}"
+    set_plan_setting('next_invoice_number', next_num + 1)
+    return inv_str

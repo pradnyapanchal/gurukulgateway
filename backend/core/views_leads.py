@@ -63,10 +63,11 @@ def _check_is_free_owner(request, is_superadmin: bool) -> bool:
         return False
     u = getattr(request, 'me', None)
     if u and u.role == 'school_owner':
-        # Verified Partner schools get full access; standard schools are on the 5-field Free Plan
-        partner_school = School.objects.filter(owner=u, partner=True).exists()
-        if partner_school:
-            return False
+        from core.billing_service import get_school_plan
+        school = School.objects.filter(owner=u).first()
+        if school:
+            p_info = get_school_plan(school)
+            return not p_info.get('is_paid', False)
         return True
     return False
 

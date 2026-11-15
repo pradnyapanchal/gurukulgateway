@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -20,6 +20,26 @@ OPT = r'/?$'  # Express accepts an optional trailing slash
 
 urlpatterns = [
 
+
+    # ---- super-admin billing, plans & subscriptions ----
+    re_path(r'^api/super-admin/plans/(?P<id_or_code>[^/]+)' + OPT, vb.sa_plan_detail),
+    re_path(r'^api/super-admin/plans' + OPT, vb.sa_plans),
+    re_path(r'^api/super-admin/subscriptions/(?P<school_id>[0-9]+)/change-plan' + OPT, vb.sa_subscription_change_plan),
+    re_path(r'^api/super-admin/subscriptions/(?P<school_id>[0-9]+)/extend' + OPT, vb.sa_subscription_extend),
+    re_path(r'^api/super-admin/subscriptions/(?P<school_id>[0-9]+)/trial' + OPT, vb.sa_subscription_trial),
+    re_path(r'^api/super-admin/subscriptions/(?P<school_id>[0-9]+)/cancel' + OPT, vb.sa_subscription_cancel),
+    re_path(r'^api/super-admin/subscriptions/(?P<school_id>[0-9]+)' + OPT, vb.sa_subscription_detail),
+    re_path(r'^api/super-admin/subscriptions' + OPT, vb.sa_subscriptions),
+    re_path(r'^api/super-admin/payments/(?P<id>[a-f0-9]{24})/refund' + OPT, vb.sa_payment_refund),
+    re_path(r'^api/super-admin/payments' + OPT, vb.sa_payments),
+    re_path(r'^api/super-admin/invoices/(?P<id>[^/]+)' + OPT, vb.sa_invoice_detail),
+    re_path(r'^api/super-admin/invoices' + OPT, vb.sa_invoices),
+    re_path(r'^api/super-admin/plan-settings' + OPT, vb.sa_plan_settings),
+
+    # ---- owner billing & subscriptions ----
+    re_path(r'^api/owner/billing/invoices' + OPT, vb.owner_invoices),
+    re_path(r'^api/owner/billing/payments' + OPT, vb.owner_payments),
+    re_path(r'^api/owner/billing' + OPT, vb.owner_billing),
 
     # ---- super-admin (Next.js panel at /super-admin) ----
     re_path(r'^api/super-admin/leads/reports' + OPT, vl.sa_leads_reports),

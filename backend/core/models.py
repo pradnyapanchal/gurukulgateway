@@ -1061,3 +1061,137 @@ class LeadStageConfig(TimestampedModel):
         db_table = 'lead_stage_configs'
         ordering = ['order']
 
+
+class SchoolPlan(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    code = models.CharField(max_length=40, unique=True, db_index=True)
+    name = models.CharField(max_length=120)
+    price = models.IntegerField(default=0)
+    currency = models.CharField(max_length=10, default='INR')
+    duration_days = models.IntegerField(default=365)
+    description = models.TextField(blank=True, default='')
+    features = models.JSONField(default=dict, blank=True)
+    limits = models.JSONField(default=dict, blank=True)
+    visible_fields = models.JSONField(default=list, blank=True)
+    active = models.BooleanField(default=True)
+    sort_order = models.IntegerField(default=0)
+
+    class Meta:
+        db_table = 'school_plans'
+        ordering = ['sort_order', 'price']
+
+    def __str__(self) -> str:
+        return f'{self.name} ({self.code}) - ₹{self.price}'
+
+
+class SchoolSubscription(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='subscriptions', db_column='school_id')
+    plan = models.ForeignKey(SchoolPlan, on_delete=models.PROTECT, related_name='subscriptions', db_column='plan_id')
+    status = models.CharField(max_length=20, default='active', db_index=True)  # active, trial, expiring_soon, expired, cancelled, paused
+    start_date = models.DateTimeField(default=timezone.now)
+    end_date = models.DateTimeField(null=True, blank=True)
+    auto_renew = models.BooleanField(default=False)
+    is_trial = models.BooleanField(default=False)
+    leads_used = models.IntegerField(default=0)
+    notes = models.TextField(blank=True, default='')
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='created_by_id')
+
+    class Meta:
+        db_table = 'school_subscriptions'
+        ordering = ['-created_at']
+
+    def __str__(self) -> str:
+        return f'{self.school.name} - {self.plan.name} ({self.status})'
+
+
+class SchoolSubscriptionHistory(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='subscription_histories', db_column='school_id')
+    subscription = models.ForeignKey(SchoolSubscription, null=True, blank=True, on_delete=models.SET_NULL, db_column='subscription_id')
+    old_plan_name = models.CharField(max_length=120, blank=True, default='')
+    new_plan_name = models.CharField(max_length=120)
+    old_end = models.DateTimeField(null=True, blank=True)
+    new_end = models.DateTimeField(null=True, blank=True)
+    reason = models.TextField(blank=True, default='')
+    action = models.CharField(max_length=40, default='change_plan')
+    changed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='changed_by_id')
+
+    class Meta:
+        db_table = 'school_subscription_histories'
+        ordering = ['-created_at']
+
+
+class SchoolPaymentRecord(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='payment_records', db_column='school_id')
+    subscription = models.ForeignKey(SchoolSubscription, null=True, blank=True, on_delete=models.SET_NULL, related_name='payments', db_column='subscription_id')
+    plan = models.ForeignKey(SchoolPlan, null=True, blank=True, on_delete=models.SET_NULL, db_column='plan_id')
+    amount = models.IntegerField()
+    currency = models.CharField(max_length=10, default='INR')
+    method = models.CharField(max_length=40, default='bank_transfer')
+    reference = models.CharField(max_length=100, unique=True, db_index=True)
+    proof_file = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=20, default='success', db_index=True)
+    paid_at = models.DateTimeField(default=timezone.now)
+    recorded_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='recorded_by_id')
+    notes = models.TextField(blank=True, default='')
+
+    class Meta:
+        db_table = 'school_payment_records'
+        ordering = ['-paid_at']
+
+    def __str__(self) -> str:
+        return f'{self.school.name} - ₹{self.amount} ({self.reference})'
+
+
+class SchoolInvoiceRecord(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    invoice_number = models.CharField(max_length=50, unique=True, db_index=True)
+    payment = models.ForeignKey(SchoolPaymentRecord, null=True, blank=True, on_delete=models.SET_NULL, related_name='invoices', db_column='payment_id')
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='invoices', db_column='school_id')
+    billing_name = models.CharField(max_length=200)
+    billing_address = models.TextField()
+    gstin = models.CharField(max_length=30, blank=True, default='')
+    billing_email = models.CharField(max_length=150, blank=True, default='')
+    contact_person = models.CharField(max_length=150, blank=True, default='')
+    plan_name = models.CharField(max_length=120)
+    period = models.CharField(max_length=100, blank=True, default='')
+    subtotal = models.IntegerField()
+    tax_rate = models.FloatField(default=18.0)
+    tax_amount = models.IntegerField(default=0)
+    total_amount = models.IntegerField()
+    tax_split = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=20, default='paid')
+    issued_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'school_invoice_records'
+        ordering = ['-issued_at']
+
+    def __str__(self) -> str:
+        return f'{self.invoice_number}: {self.billing_name} (₹{self.total_amount})'
+
+
+class SchoolRefundRecord(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    payment = models.ForeignKey(SchoolPaymentRecord, on_delete=models.CASCADE, related_name='refunds', db_column='payment_id')
+    amount = models.IntegerField()
+    reason = models.TextField()
+    status = models.CharField(max_length=20, default='processed')
+    processed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='processed_by_id')
+    processed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'school_refund_records'
+        ordering = ['-processed_at']
+
+
+class SchoolPlanSetting(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    key = models.CharField(max_length=100, unique=True, db_index=True)
+    value = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = 'school_plan_settings'
+

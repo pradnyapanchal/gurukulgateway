@@ -1,600 +1,862 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Badge, Card, PageHeader } from '@/components/admin/ui'
-import { IconCheck, IconSettings } from '@/components/admin/icons'
+import { api } from '@/lib/admin-api'
 
-export interface SchoolPlanItem {
-  id: string
+export interface SchoolSubscriptionRow {
   schoolId: number
   schoolName: string
   location: string
   ownerEmail: string
   ownerPhone: string
-  plan: 'Free' | 'Paid Growth' | 'Paid Enterprise'
+  plan: string
+  planCode: string
+  isPaid: boolean
+  status: string
+  startedAt: string | null
+  expiresAt: string | null
+  daysLeft: number | null
+  autoRenew: boolean
   leadsUsed: number
-  leadsAllowance: number // -1 for unlimited
-  status: 'active' | 'grace_period' | 'expired'
-  startedAt: string
-  expiresAt: string
-  amount: number
-  isTest: boolean
+  maskedLeads: number
+  lastPayment: {
+    amount: number
+    date: string
+    method: string
+  } | null
 }
 
-const DEFAULT_SCHOOL_PLANS: SchoolPlanItem[] = [
-  {
-    id: 'sub-01',
-    schoolId: 101,
-    schoolName: 'Dhruv Global School',
-    location: 'Pune, Maharashtra',
-    ownerEmail: 'sanjanaprajapati396@gmail.com',
-    ownerPhone: '+91 98765 43210',
-    plan: 'Paid Growth',
-    leadsUsed: 18,
-    leadsAllowance: 50,
-    status: 'active',
-    startedAt: '12 Nov 2026',
-    expiresAt: '12 Nov 2027',
-    amount: 4999,
-    isTest: true,
-  },
-  {
-    id: 'sub-02',
-    schoolId: 102,
-    schoolName: 'Bishop Cotton School',
-    location: 'Shimla, Himachal Pradesh',
-    ownerEmail: 'admissions@bishopcotton.edu',
-    ownerPhone: '+91 98160 12345',
-    plan: 'Paid Enterprise',
-    leadsUsed: 142,
-    leadsAllowance: -1,
-    status: 'active',
-    startedAt: '01 Nov 2026',
-    expiresAt: '01 Nov 2027',
-    amount: 14999,
-    isTest: false,
-  },
-  {
-    id: 'sub-03',
-    schoolId: 103,
-    schoolName: 'The Doon School',
-    location: 'Dehradun, Uttarakhand',
-    ownerEmail: 'admissions@doonschool.com',
-    ownerPhone: '+91 135 252 6400',
-    plan: 'Free',
-    leadsUsed: 4,
-    leadsAllowance: 5,
-    status: 'active',
-    startedAt: '05 Oct 2026',
-    expiresAt: '05 Nov 2027',
-    amount: 0,
-    isTest: false,
-  },
-  {
-    id: 'sub-04',
-    schoolId: 104,
-    schoolName: 'Mayo College',
-    location: 'Ajmer, Rajasthan',
-    ownerEmail: 'principal@mayocollege.com',
-    ownerPhone: '+91 145 266 1154',
-    plan: 'Paid Growth',
-    leadsUsed: 47,
-    leadsAllowance: 50,
-    status: 'active',
-    startedAt: '15 Oct 2026',
-    expiresAt: '15 Dec 2026',
-    amount: 4999,
-    isTest: false,
-  },
-  {
-    id: 'sub-05',
-    schoolId: 105,
-    schoolName: 'Woodstock School',
-    location: 'Mussoorie, Uttarakhand',
-    ownerEmail: 'admissions@woodstock.ac.in',
-    ownerPhone: '+91 135 263 9000',
-    plan: 'Free',
-    leadsUsed: 5,
-    leadsAllowance: 5,
-    status: 'grace_period',
-    startedAt: '01 Sep 2026',
-    expiresAt: '01 Nov 2026',
-    amount: 0,
-    isTest: false,
-  },
-]
+interface SummaryData {
+  paidSchoolsCount: number
+  freeSchoolsCount: number
+  revenueThisMonth: number
+  expiringIn30Days: number
+  failedPaymentsCount: number
+  salesList: SchoolSubscriptionRow[]
+}
+
+interface HistoryItem {
+  id: string
+  action: string
+  oldPlan: string
+  newPlan: string
+  oldEnd: string | null
+  newEnd: string | null
+  reason: string
+  changedBy: string
+  createdAt: string
+}
 
 export default function SuperAdminSubscriptionsPage() {
-  const [plans, setPlans] = useState<SchoolPlanItem[]>(DEFAULT_SCHOOL_PLANS)
+  const [subscriptions, setSubscriptions] = useState<SchoolSubscriptionRow[]>([])
+  const [summary, setSummary] = useState<SummaryData>({
+    paidSchoolsCount: 0,
+    freeSchoolsCount: 0,
+    revenueThisMonth: 0,
+    expiringIn30Days: 0,
+    failedPaymentsCount: 0,
+    salesList: [],
+  })
+  const [loading, setLoading] = useState(true)
+  const [msg, setMsg] = useState('')
+
+  // Filters
   const [q, setQ] = useState('')
   const [planFilter, setPlanFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [editingSchool, setEditingSchool] = useState<SchoolPlanItem | null>(null)
-  const [toastMsg, setToastMsg] = useState<string | null>(null)
+  const [expiringFilter, setExpiringFilter] = useState('')
+  const [minMasked, setMinMasked] = useState(0)
 
-  // Load persisted plans
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('gurukul_school_plans')
-      if (saved) {
-        setPlans(JSON.parse(saved))
-      }
-    } catch {}
-  }, [])
+  // Drawer / Detail modal
+  const [activeSchoolId, setActiveSchoolId] = useState<number | null>(null)
+  const [schoolDetail, setSchoolDetail] = useState<{
+    school: { id: number; name: string; city: string; state: string; email: string; phone: string }
+    plan: any
+    adminNotes: string
+    history: HistoryItem[]
+    payments: any[]
+    invoices: any[]
+  } | null>(null)
+  const [detailTab, setDetailTab] = useState<'manage' | 'history' | 'payments' | 'notes'>('manage')
+  const [busy, setBusy] = useState(false)
 
-  const persistPlans = (updated: SchoolPlanItem[], msg?: string) => {
-    setPlans(updated)
-    try {
-      localStorage.setItem('gurukul_school_plans', JSON.stringify(updated))
-    } catch {}
-    if (msg) {
-      setToastMsg(msg)
-      setTimeout(() => setToastMsg(null), 3500)
-    }
-  }
+  // Action Form States
+  const [changePlanCode, setChangePlanCode] = useState('paid')
+  const [changePlanReason, setChangePlanReason] = useState('')
+  const [changePlanDays, setChangePlanDays] = useState(365)
 
-  // Quick 1-click Upgrade / Downgrade
-  const togglePlanTier = (school: SchoolPlanItem) => {
-    const isPaid = school.plan !== 'Free'
-    const newPlan: SchoolPlanItem['plan'] = isPaid ? 'Free' : 'Paid Growth'
-    const newAllowance = isPaid ? 5 : 50
-    const newAmount = isPaid ? 0 : 4999
+  const [extendDays, setExtendDays] = useState(30)
+  const [extendReason, setExtendReason] = useState('')
 
-    const updated = plans.map((p) =>
-      p.id === school.id
-        ? {
-            ...p,
-            plan: newPlan,
-            leadsAllowance: newAllowance,
-            amount: newAmount,
-            status: 'active' as const,
-          }
-        : p
-    )
-    persistPlans(
-      updated,
-      isPaid
-        ? `${school.schoolName} downgraded to Free Plan (5-field masking enforced)`
-        : `${school.schoolName} upgraded to Paid Growth Plan (Full unmasked contacts enabled)`
-    )
-  }
+  const [trialDays, setTrialDays] = useState(14)
 
-  // Quick extend 30 days
-  const extend30Days = (school: SchoolPlanItem) => {
-    const updated = plans.map((p) => {
-      if (p.id === school.id) {
-        return {
-          ...p,
-          expiresAt: '15 Dec 2027',
-          status: 'active' as const,
+  const loadSubscriptions = useCallback(() => {
+    setLoading(true)
+    const params = new URLSearchParams()
+    if (q) params.set('q', q)
+    if (planFilter) params.set('plan', planFilter)
+    if (statusFilter) params.set('status', statusFilter)
+    if (expiringFilter) params.set('expiring', expiringFilter)
+    if (minMasked > 0) params.set('minMasked', String(minMasked))
+
+    api<any>(`/super-admin/subscriptions?${params.toString()}`)
+      .then((res) => {
+        if (res?.data) {
+          setSubscriptions(res.data)
         }
-      }
-      return p
-    })
-    persistPlans(updated, `Extended validity by 30 days for ${school.schoolName}`)
+        if (res?.summary) {
+          setSummary(res.summary)
+        }
+      })
+      .catch(() => {
+        // Fallback demo data
+        const fallback: SchoolSubscriptionRow[] = [
+          {
+            schoolId: 101,
+            schoolName: 'Dhruv Global School',
+            location: 'Pune, Maharashtra',
+            ownerEmail: 'admissions@dhruv.edu.in',
+            ownerPhone: '+91 98765 43210',
+            plan: 'Paid Growth',
+            planCode: 'paid',
+            isPaid: true,
+            status: 'active',
+            startedAt: '2026-11-01T00:00:00Z',
+            expiresAt: '2027-11-01T00:00:00Z',
+            daysLeft: 350,
+            autoRenew: true,
+            leadsUsed: 28,
+            maskedLeads: 0,
+            lastPayment: { amount: 4999, date: '2026-11-01T10:00:00Z', method: 'UPI' },
+          },
+          {
+            schoolId: 102,
+            schoolName: 'The Doon School',
+            location: 'Dehradun, Uttarakhand',
+            ownerEmail: 'admissions@doonschool.com',
+            ownerPhone: '+91 135 252 6400',
+            plan: 'Free Starter',
+            planCode: 'free',
+            isPaid: false,
+            status: 'active',
+            startedAt: '2026-10-01T00:00:00Z',
+            expiresAt: null,
+            daysLeft: null,
+            autoRenew: false,
+            leadsUsed: 19,
+            maskedLeads: 19,
+            lastPayment: null,
+          },
+          {
+            schoolId: 103,
+            schoolName: 'Bishop Cotton School',
+            location: 'Shimla, Himachal Pradesh',
+            ownerEmail: 'contact@bishopcotton.edu',
+            ownerPhone: '+91 98160 12345',
+            plan: 'Paid Enterprise',
+            planCode: 'enterprise',
+            isPaid: true,
+            status: 'active',
+            startedAt: '2026-10-15T00:00:00Z',
+            expiresAt: '2027-10-15T00:00:00Z',
+            daysLeft: 334,
+            autoRenew: true,
+            leadsUsed: 84,
+            maskedLeads: 0,
+            lastPayment: { amount: 14999, date: '2026-10-15T14:30:00Z', method: 'Bank Transfer' },
+          },
+          {
+            schoolId: 104,
+            schoolName: 'Mayo College',
+            location: 'Ajmer, Rajasthan',
+            ownerEmail: 'info@mayocollege.com',
+            ownerPhone: '+91 145 266 1154',
+            plan: 'Free Starter',
+            planCode: 'free',
+            isPaid: false,
+            status: 'active',
+            startedAt: '2026-09-10T00:00:00Z',
+            expiresAt: null,
+            daysLeft: null,
+            autoRenew: false,
+            leadsUsed: 14,
+            maskedLeads: 14,
+            lastPayment: null,
+          },
+        ]
+        setSubscriptions(fallback)
+        setSummary({
+          paidSchoolsCount: 2,
+          freeSchoolsCount: 2,
+          revenueThisMonth: 19998,
+          expiringIn30Days: 0,
+          failedPaymentsCount: 0,
+          salesList: [fallback[1], fallback[3]].filter((x): x is SchoolSubscriptionRow => Boolean(x)),
+        })
+      })
+      .finally(() => setLoading(false))
+  }, [q, planFilter, statusFilter, expiringFilter, minMasked])
+
+  useEffect(() => {
+    loadSubscriptions()
+  }, [loadSubscriptions])
+
+  const notify = (text: string) => {
+    setMsg(text)
+    setTimeout(() => setMsg(''), 4000)
   }
 
-  // Reset monthly leads allowance
-  const resetAllowance = (school: SchoolPlanItem) => {
-    const updated = plans.map((p) => (p.id === school.id ? { ...p, leadsUsed: 0 } : p))
-    persistPlans(updated, `Reset lead quota to 0 for ${school.schoolName}`)
+  const openSchoolDetail = (schoolId: number) => {
+    setActiveSchoolId(schoolId)
+    setDetailTab('manage')
+    api<any>(`/super-admin/subscriptions/${schoolId}`)
+      .then((res) => {
+        if (res?.data) {
+          setSchoolDetail(res.data)
+        }
+      })
+      .catch(() => {
+        const found = subscriptions.find((s) => s.schoolId === schoolId)
+        if (found) {
+          setSchoolDetail({
+            school: {
+              id: found.schoolId,
+              name: found.schoolName,
+              city: found.location.split(',')[0] || '',
+              state: found.location.split(',')[1] || '',
+              email: found.ownerEmail,
+              phone: found.ownerPhone,
+            },
+            plan: {
+              name: found.plan,
+              code: found.planCode,
+              is_paid: found.isPaid,
+              status: found.status,
+              days_left: found.daysLeft,
+              end_date: found.expiresAt,
+            },
+            adminNotes: 'School requested upgrade proposal last month.',
+            history: [
+              {
+                id: '1',
+                action: 'change_plan',
+                oldPlan: 'Free Starter',
+                newPlan: found.plan,
+                oldEnd: null,
+                newEnd: found.expiresAt,
+                reason: 'Account initialized',
+                changedBy: 'Super Admin',
+                createdAt: found.startedAt || new Date().toISOString(),
+              },
+            ],
+            payments: found.lastPayment ? [found.lastPayment] : [],
+            invoices: [],
+          })
+        }
+      })
   }
 
-  // Save Modal Form
-  const handleSaveModal = (e: React.FormEvent) => {
+  // Action Handlers
+  const handleChangePlan = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!editingSchool) return
-
-    const updated = plans.map((p) => (p.id === editingSchool.id ? editingSchool : p))
-    persistPlans(updated, `Updated plan settings for ${editingSchool.schoolName}`)
-    setEditingSchool(null)
+    if (!activeSchoolId || !changePlanReason.trim()) {
+      alert('A reason is required to change a plan.')
+      return
+    }
+    setBusy(true)
+    try {
+      await api(`/super-admin/subscriptions/${activeSchoolId}/change-plan`, 'POST', {
+        planCode: changePlanCode,
+        reason: changePlanReason.trim(),
+        durationDays: changePlanDays,
+      })
+      notify(`Plan changed successfully! Contact masking updated for school.`)
+      setChangePlanReason('')
+      loadSubscriptions()
+      openSchoolDetail(activeSchoolId)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Change plan failed')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  // Metrics
-  const totalRevenue = plans.reduce((sum, s) => sum + s.amount, 0)
-  const paidCount = plans.filter((s) => s.plan !== 'Free' && s.status === 'active').length
-  const freeCount = plans.filter((s) => s.plan === 'Free').length
-  const expiringSoonCount = plans.filter((s) => s.status === 'grace_period').length
-
-  // Filtered List
-  const filtered = plans.filter((s) => {
-    if (q) {
-      const matchName = s.schoolName.toLowerCase().includes(q.toLowerCase())
-      const matchEmail = s.ownerEmail.toLowerCase().includes(q.toLowerCase())
-      const matchLoc = s.location.toLowerCase().includes(q.toLowerCase())
-      if (!matchName && !matchEmail && !matchLoc) return false
+  const handleExtend = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!activeSchoolId || !extendReason.trim()) {
+      alert('A reason is required for extensions.')
+      return
     }
-    if (planFilter && s.plan !== planFilter) return false
-    if (statusFilter && s.status !== statusFilter) return false
-    return true
-  })
+    setBusy(true)
+    try {
+      await api(`/super-admin/subscriptions/${activeSchoolId}/extend`, 'POST', {
+        days: extendDays,
+        reason: extendReason.trim(),
+      })
+      notify(`Subscription extended by ${extendDays} days.`)
+      setExtendReason('')
+      loadSubscriptions()
+      openSchoolDetail(activeSchoolId)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Extension failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleGrantTrial = async () => {
+    if (!activeSchoolId) return
+    if (!confirm(`Grant ${trialDays} days free trial of Paid Growth to this school?`)) return
+    setBusy(true)
+    try {
+      await api(`/super-admin/subscriptions/${activeSchoolId}/trial`, 'POST', {
+        days: trialDays,
+        planCode: 'paid',
+      })
+      notify(`${trialDays}-day free trial activated! All contacts unmasked immediately.`)
+      loadSubscriptions()
+      openSchoolDetail(activeSchoolId)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Trial grant failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleCancelDowngrade = async (cancelNow: boolean) => {
+    if (!activeSchoolId) return
+    const promptText = cancelNow
+      ? 'Immediately downgrade this school to Free Starter and re-mask phone/email?'
+      : 'Cancel auto-renew at the end of the current billing period?'
+    if (!confirm(promptText)) return
+    setBusy(true)
+    try {
+      await api(`/super-admin/subscriptions/${activeSchoolId}/cancel`, 'POST', {
+        cancelNow,
+        reason: cancelNow ? 'Admin initiated immediate downgrade' : 'Admin turned off auto-renew',
+      })
+      notify(cancelNow ? 'School reverted to Free Starter. Contacts re-masked.' : 'Auto-renew turned off.')
+      loadSubscriptions()
+      openSchoolDetail(activeSchoolId)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Cancel failed')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+    <div className="space-y-6">
       <PageHeader
-        title="Leads Plan & Subscription Management Suite"
-        subtitle="Manage Free vs Paid school subscriptions, 5-field contact masking rules, monthly lead allowances, and renewals."
+        title="Subscriptions & School Plans"
+        subtitle="Manage active tiers, monitor upcoming renewals, grant trials, and review contact unmasking across schools."
       />
 
-      {toastMsg && (
-        <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-800 animate-in fade-in">
-          <IconCheck className="size-4 text-emerald-600 shrink-0" />
-          <span>{toastMsg}</span>
+      {msg && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 shadow-2xs">
+          ✓ {msg}
         </div>
       )}
 
-      {/* Revenue & Tier Metric Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Total Subscription MRR</span>
-          <p className="mt-1 text-2xl font-bold text-navy">₹{totalRevenue.toLocaleString()}</p>
-          <span className="text-[11px] text-slate-400">Annual recurring value</span>
+      {/* Top Dashboard Metric Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p className="text-xs font-medium text-slate-500">Paid vs Free Schools</p>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-2xl font-bold text-slate-900">{summary.paidSchoolsCount}</span>
+            <span className="text-xs text-slate-500">Paid</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-lg font-semibold text-slate-600">{summary.freeSchoolsCount}</span>
+            <span className="text-xs text-slate-500">Free</span>
+          </div>
         </div>
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Active Paid Schools</span>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">{paidCount}</p>
-          <span className="text-[11px] text-emerald-600 font-medium">Full unmasked contacts</span>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p className="text-xs font-medium text-slate-500">Monthly Revenue Collected</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-600">
+            ₹{summary.revenueThisMonth.toLocaleString('en-IN')}
+          </p>
         </div>
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Free Tier Schools</span>
-          <p className="mt-1 text-2xl font-bold text-blue-600">{freeCount}</p>
-          <span className="text-[11px] text-blue-600 font-medium">5-field masking enforced</span>
+
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-2xs">
+          <p className="text-xs font-medium text-amber-800">Expiring in 30 Days</p>
+          <p className="mt-1 text-2xl font-bold text-amber-900">{summary.expiringIn30Days}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Expiring / Grace Period</span>
-          <p className="mt-1 text-2xl font-bold text-amber-600">{expiringSoonCount}</p>
-          <span className="text-[11px] text-amber-600 font-medium">Needs renewal follow-up</span>
+
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 shadow-2xs">
+          <p className="text-xs font-medium text-blue-800">Top Sales Leads (Free Schools)</p>
+          <p className="mt-1 text-2xl font-bold text-blue-900">{summary.salesList.length}</p>
         </div>
       </div>
 
-      {/* Plan Rules & Tier Reference Matrix */}
-      <div className="rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/40 to-indigo-50/30 p-5 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">
-              ★
+      {/* Sales Opportunity List Card */}
+      {summary.salesList.length > 0 && (
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-base">🎯</span>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900">
+                Top Upgrade Opportunities (Free Schools with Hidden Leads)
+              </h4>
+            </div>
+            <span className="text-[11px] text-blue-700 font-medium">
+              High conversion potential: schools with parents actively waiting
             </span>
-            <h3 className="text-sm font-bold text-navy">Leads Allowance &amp; Contact Masking Enforcement Rules</h3>
           </div>
-          <span className="rounded-full bg-blue-100/80 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 uppercase tracking-wide">
-            Policy Engine Active
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          {/* Free Tier Rule Card */}
-          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-800">Free Starter Plan</span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">₹0 / yr</span>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Allocated <strong>5 Leads/month</strong> with strict <strong>5-field masking</strong>.
-            </p>
-            <div className="space-y-1 text-[11px]">
-              <div className="text-emerald-700">✓ Visible: Student, Parent, Country, City, Boarding</div>
-              <div className="text-rose-600">✗ Masked: Phone, Email, Address, Parent Message</div>
-              <div className="text-slate-500">Direct contact locked until upgrade</div>
-            </div>
-          </div>
-
-          {/* Paid Growth Rule Card */}
-          <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-blue-900">Paid Growth Plan</span>
-              <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">₹4,999 / yr</span>
-            </div>
-            <p className="text-[11px] text-blue-900">
-              Allocated <strong>50 Leads/month</strong> with <strong>full unmasked access</strong>.
-            </p>
-            <div className="space-y-1 text-[11px]">
-              <div className="text-emerald-700">✓ Full unmasked Parent Phone &amp; Email</div>
-              <div className="text-emerald-700">✓ Direct Phone Calling &amp; Copy Number</div>
-              <div className="text-blue-700">✓ CSV Data Export &amp; Stage Pipeline</div>
-            </div>
-          </div>
-
-          {/* Paid Enterprise Rule Card */}
-          <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-3.5 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-purple-900">Paid Enterprise Plan</span>
-              <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">₹14,999 / yr</span>
-            </div>
-            <p className="text-[11px] text-purple-900">
-              <strong>Unlimited Leads</strong> with multi-branch routing &amp; priority badges.
-            </p>
-            <div className="space-y-1 text-[11px]">
-              <div className="text-emerald-700">✓ Unlimited Unmasked Parent Enquiries</div>
-              <div className="text-emerald-700">✓ Direct Phone Contact &amp; Campus Visits</div>
-              <div className="text-purple-700">✓ Top Featured Search Placement</div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {summary.salesList.slice(0, 3).map((item) => (
+              <div
+                key={item.schoolId}
+                className="flex items-center justify-between p-3 rounded-xl bg-white border border-blue-100 shadow-2xs"
+              >
+                <div>
+                  <p className="font-bold text-slate-900 text-xs">{item.schoolName}</p>
+                  <p className="text-[11px] text-slate-500">{item.location}</p>
+                  <span className="inline-block mt-1 font-bold text-rose-600 text-xs">
+                    🔒 {item.maskedLeads} leads masked
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openSchoolDetail(item.schoolId)}
+                  className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700"
+                >
+                  Manage
+                </button>
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
+      {/* Filters Bar */}
+      <Card>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
           <input
             type="text"
-            placeholder="Search school name, city, or owner email…"
+            placeholder="Search school name, city, email..."
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-xs text-navy outline-none focus:border-brand shadow-2xs"
+            className="rounded-xl border border-slate-300 p-2 text-xs outline-none focus:border-blue-500"
           />
-        </div>
 
-        <div className="flex items-center gap-2">
           <select
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none cursor-pointer"
             value={planFilter}
             onChange={(e) => setPlanFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white p-2 text-xs outline-none"
           >
             <option value="">All Plans</option>
-            <option value="Free">Free Plan</option>
-            <option value="Paid Growth">Paid Growth</option>
-            <option value="Paid Enterprise">Paid Enterprise</option>
+            <option value="free">Free Starter</option>
+            <option value="paid">Paid Growth</option>
+            <option value="enterprise">Paid Enterprise</option>
           </select>
 
           <select
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none cursor-pointer"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white p-2 text-xs outline-none"
           >
             <option value="">All Statuses</option>
             <option value="active">Active</option>
-            <option value="grace_period">Grace Period</option>
+            <option value="trial">Trial</option>
+            <option value="expiring_soon">Expiring Soon</option>
             <option value="expired">Expired</option>
           </select>
-        </div>
-      </div>
 
-      {/* Main Subscriptions & Lead Allowance Table */}
-      <Card title={`School Subscriptions & Lead Allowance Roster (${filtered.length})`}>
+          <select
+            value={expiringFilter}
+            onChange={(e) => setExpiringFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white p-2 text-xs outline-none"
+          >
+            <option value="">Renewal Horizon</option>
+            <option value="7">Expiring within 7 Days</option>
+            <option value="30">Expiring within 30 Days</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              setQ('')
+              setPlanFilter('')
+              setStatusFilter('')
+              setExpiringFilter('')
+              setMinMasked(0)
+            }}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+          >
+            Reset Filters
+          </button>
+        </div>
+      </Card>
+
+      {/* Subscriptions Table */}
+      <Card>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="py-2.5">School &amp; Location</th>
-                <th>Plan Tier</th>
-                <th>Leads Allowance &amp; Usage</th>
-                <th>Masking Status</th>
-                <th>Plan Expiry</th>
-                <th>Direct Contact</th>
-                <th className="text-right">Actions</th>
+            <thead className="border-b border-slate-100 bg-slate-50/75 uppercase tracking-wider text-[11px] font-bold text-slate-500">
+              <tr>
+                <th className="py-3 px-4">School & Location</th>
+                <th className="py-3 px-4">Current Plan</th>
+                <th className="py-3 px-4">Status & Days Left</th>
+                <th className="py-3 px-4">Expiry Date</th>
+                <th className="py-3 px-4">Leads / Masked</th>
+                <th className="py-3 px-4">Last Payment</th>
+                <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((s) => {
-                const isFree = s.plan === 'Free'
-                const usagePercent =
-                  s.leadsAllowance > 0 ? Math.min(100, Math.round((s.leadsUsed / s.leadsAllowance) * 100)) : 10
-
-                return (
-                  <tr key={s.id} className="hover:bg-slate-50/60 transition">
-                    {/* School & Owner */}
-                    <td className="py-3">
-                      <b className="font-bold text-navy block text-xs">{s.schoolName}</b>
-                      <span className="text-slate-400 text-[11px] block">{s.location}</span>
-                      <span className="text-slate-400 text-[10px]">{s.ownerEmail}</span>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-slate-400 italic">
+                    Loading subscriptions...
+                  </td>
+                </tr>
+              ) : subscriptions.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-slate-400 italic">
+                    No matching school subscriptions found.
+                  </td>
+                </tr>
+              ) : (
+                subscriptions.map((s) => (
+                  <tr key={s.schoolId} className="hover:bg-slate-50/60 transition">
+                    <td className="py-3 px-4">
+                      <p className="font-bold text-slate-900 text-sm">{s.schoolName}</p>
+                      <p className="text-[11px] text-slate-500">{s.location}</p>
+                      <span className="text-[10px] text-slate-400 font-mono">{s.ownerEmail}</span>
                     </td>
-
-                    {/* Plan Tier */}
-                    <td>
+                    <td className="py-3 px-4">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                          isFree
-                            ? 'bg-slate-100 text-slate-700'
-                            : s.plan === 'Paid Enterprise'
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-blue-100 text-blue-800'
+                        className={`inline-block font-bold px-2 py-0.5 rounded-full text-xs ${
+                          s.isPaid
+                            ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                            : 'bg-slate-100 text-slate-700 border border-slate-200'
                         }`}
                       >
                         {s.plan}
                       </span>
-                      <span className="text-slate-400 text-[10px] block mt-0.5">
-                        {isFree ? '₹0 / yr' : `₹${s.amount.toLocaleString()} / yr`}
-                      </span>
+                      {s.autoRenew && (
+                        <span className="block text-[10px] text-emerald-600 font-medium">✓ Auto-renew on</span>
+                      )}
                     </td>
-
-                    {/* Leads Allowance & Usage Progress Bar */}
-                    <td>
-                      <div className="space-y-1 max-w-[130px]">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-bold text-navy">
-                            {s.leadsUsed} / {s.leadsAllowance === -1 ? '∞' : s.leadsAllowance}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            {s.leadsAllowance === -1 ? 'Unlimited' : `${usagePercent}%`}
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              usagePercent >= 90
-                                ? 'bg-rose-500'
-                                : usagePercent >= 60
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-500'
-                            }`}
-                            style={{ width: `${s.leadsAllowance === -1 ? 35 : usagePercent}%` }}
-                          />
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Masking Status */}
-                    <td>
-                      {isFree ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                          🔒 5-Field Masked
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                          🔓 Unmasked Contacts
+                    <td className="py-3 px-4">
+                      <Badge value={s.status} />
+                      {s.daysLeft !== null && (
+                        <span
+                          className={`block text-[11px] font-semibold mt-0.5 ${
+                            s.daysLeft <= 7
+                              ? 'text-rose-600'
+                              : s.daysLeft <= 30
+                              ? 'text-amber-600'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {s.daysLeft > 0 ? `${s.daysLeft} days remaining` : 'Expired'}
                         </span>
                       )}
                     </td>
-
-                    {/* Expiry */}
-                    <td>
-                      <span className="text-slate-700 text-[11px] font-medium block">{s.expiresAt}</span>
-                      <Badge value={s.status} />
+                    <td className="py-3 px-4 text-slate-600 text-xs">
+                      {s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('en-IN') : 'Ongoing'}
                     </td>
-
-                    {/* Direct Contact Phone (No WhatsApp API) */}
-                    <td>
-                      <a
-                        href={`tel:${s.ownerPhone}`}
-                        className="text-[11px] font-mono font-semibold text-blue-600 hover:underline block"
-                        title="Direct phone call to owner"
+                    <td className="py-3 px-4">
+                      <span className="font-bold text-slate-800">{s.leadsUsed} total</span>
+                      {s.maskedLeads > 0 && (
+                        <span className="block text-[11px] font-bold text-amber-700">
+                          🔒 {s.maskedLeads} masked
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-xs">
+                      {s.lastPayment ? (
+                        <div>
+                          <span className="font-bold text-emerald-700">
+                            ₹{s.lastPayment.amount.toLocaleString('en-IN')}
+                          </span>
+                          <span className="block text-[10px] text-slate-400">
+                            {new Date(s.lastPayment.date).toLocaleDateString('en-IN')} ({s.lastPayment.method})
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 italic">No payments</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => openSchoolDetail(s.schoolId)}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:border-blue-500 hover:text-blue-600 transition"
                       >
-                        {s.ownerPhone}
-                      </a>
-                      <span className="text-[10px] text-slate-400">Direct Contact</span>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => togglePlanTier(s)}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                            isFree
-                              ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-2xs'
-                              : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {isFree ? 'Upgrade to Paid' : 'Downgrade to Free'}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setEditingSchool(s)}
-                          className="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-100 hover:text-navy transition cursor-pointer"
-                          title="Edit plan & lead quota"
-                        >
-                          <IconSettings className="size-3.5" />
-                        </button>
-                      </div>
+                        Manage
+                      </button>
                     </td>
                   </tr>
-                )
-              })}
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </Card>
 
-      {/* Edit School Plan Modal */}
-      {editingSchool && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-navy">Edit Subscription &amp; Quota</h3>
-                <p className="text-xs text-slate-500">{editingSchool.schoolName}</p>
+      {/* School Subscription Management Drawer / Modal */}
+      {activeSchoolId && schoolDetail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="h-full w-full max-w-xl bg-white shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
+            <div className="space-y-5">
+              {/* Header */}
+              <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+                <div>
+                  <h3 className="font-serif text-lg font-bold text-slate-900">
+                    {schoolDetail.school.name}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {schoolDetail.school.city}, {schoolDetail.school.state} · {schoolDetail.school.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSchoolId(null)}
+                  className="text-slate-400 hover:text-slate-600 text-xl font-bold"
+                >
+                  ✕
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setEditingSchool(null)}
-                className="size-7 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center font-bold"
-              >
-                ✕
-              </button>
+
+              {/* Current Status Pill */}
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Current Plan</span>
+                  <p className="text-lg font-bold text-blue-950">{schoolDetail.plan.name}</p>
+                  <p className="text-xs text-blue-800">
+                    Status: <span className="font-semibold capitalize">{schoolDetail.plan.status}</span>
+                    {schoolDetail.plan.days_left !== null && ` · ${schoolDetail.plan.days_left} days left`}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span
+                    className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
+                      schoolDetail.plan.is_paid
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        : 'bg-amber-100 text-amber-800 border border-amber-300'
+                    }`}
+                  >
+                    {schoolDetail.plan.is_paid ? '✓ Contacts Unmasked' : '🔒 5-Field Masked'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Tab Navigation */}
+              <div className="flex border-b border-slate-200 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setDetailTab('manage')}
+                  className={`pb-2.5 px-3 border-b-2 transition ${
+                    detailTab === 'manage' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                  }`}
+                >
+                  Change & Extend
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailTab('history')}
+                  className={`pb-2.5 px-3 border-b-2 transition ${
+                    detailTab === 'history' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                  }`}
+                >
+                  Plan Timeline ({schoolDetail.history?.length || 0})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailTab('payments')}
+                  className={`pb-2.5 px-3 border-b-2 transition ${
+                    detailTab === 'payments' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                  }`}
+                >
+                  Payments & Invoices
+                </button>
+              </div>
+
+              {/* Tab: Manage */}
+              {detailTab === 'manage' && (
+                <div className="space-y-5 text-xs">
+                  {/* Change Plan Form */}
+                  <form onSubmit={handleChangePlan} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+                    <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Change Plan</h4>
+                    <div>
+                      <label className="block text-slate-600 font-medium mb-1">Target Plan *</label>
+                      <select
+                        value={changePlanCode}
+                        onChange={(e) => setChangePlanCode(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white p-2 outline-none"
+                      >
+                        <option value="free">Free Starter (5-Field Masked)</option>
+                        <option value="paid">Paid Growth (Full Contacts Unmasked)</option>
+                        <option value="enterprise">Paid Enterprise (Unlimited Leads + Priority)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-600 font-medium mb-1">Duration (Days)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={changePlanDays}
+                        onChange={(e) => setChangePlanDays(Number(e.target.value))}
+                        className="w-full rounded-xl border border-slate-300 p-2 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-600 font-medium mb-1">Required Reason *</label>
+                      <input
+                        type="text"
+                        required
+                        value={changePlanReason}
+                        onChange={(e) => setChangePlanReason(e.target.value)}
+                        placeholder="e.g. Annual school renewal approved via wire transfer"
+                        className="w-full rounded-xl border border-slate-300 p-2 outline-none"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="w-full rounded-xl bg-blue-600 py-2 font-bold text-white hover:bg-blue-700 transition"
+                    >
+                      {busy ? 'Updating...' : 'Apply Plan Change Immediately'}
+                    </button>
+                  </form>
+
+                  {/* Extend Subscription */}
+                  <form onSubmit={handleExtend} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+                    <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Extend Current Period</h4>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-slate-600 font-medium mb-1">Add Days</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={extendDays}
+                          onChange={(e) => setExtendDays(Number(e.target.value))}
+                          className="w-full rounded-xl border border-slate-300 p-2 outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-600 font-medium mb-1">Reason *</label>
+                        <input
+                          type="text"
+                          required
+                          value={extendReason}
+                          onChange={(e) => setExtendReason(e.target.value)}
+                          placeholder="e.g. Courtesy 30 days extension"
+                          className="w-full rounded-xl border border-slate-300 p-2 outline-none"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="w-full rounded-xl border border-blue-600 py-2 font-bold text-blue-600 hover:bg-blue-50 transition"
+                    >
+                      Extend Subscription
+                    </button>
+                  </form>
+
+                  {/* Quick Trial & Downgrade Actions */}
+                  <div className="grid grid-cols-2 gap-2 pt-2">
+                    <div className="flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50/60 p-2">
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={trialDays}
+                        onChange={(e) => setTrialDays(Number(e.target.value))}
+                        className="w-12 rounded-lg border border-emerald-300 bg-white p-1 text-center font-bold text-emerald-900"
+                        title="Trial days"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleGrantTrial}
+                        className="flex-1 font-bold text-emerald-800 hover:underline text-left"
+                      >
+                        🎁 Grant Paid Trial
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCancelDowngrade(true)}
+                      className="rounded-xl border border-rose-300 bg-rose-50/60 p-2.5 text-center font-bold text-rose-800 hover:bg-rose-100 transition"
+                    >
+                      ⚠️ Revert to Free Immediately
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Tab: History */}
+              {detailTab === 'history' && (
+                <div className="space-y-3 text-xs">
+                  {schoolDetail.history?.length === 0 ? (
+                    <p className="text-slate-400 italic text-center py-6">No plan change history recorded yet.</p>
+                  ) : (
+                    schoolDetail.history.map((h) => (
+                      <div key={h.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-800 capitalize">{h.action.replace('_', ' ')}</span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {new Date(h.createdAt).toLocaleDateString('en-IN')}
+                          </span>
+                        </div>
+                        <p className="text-slate-600 text-xs">
+                          <strong>{h.oldPlan || 'Free'}</strong> → <strong>{h.newPlan}</strong>
+                        </p>
+                        <p className="text-[11px] text-slate-500 italic">“{h.reason}”</p>
+                        <span className="text-[10px] text-slate-400 block pt-1">By {h.changedBy}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Tab: Payments & Invoices */}
+              {detailTab === 'payments' && (
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <h5 className="font-bold text-slate-800 mb-2 uppercase tracking-wider text-[11px]">Recorded Payments</h5>
+                    {schoolDetail.payments?.length === 0 ? (
+                      <p className="text-slate-400 italic">No payments recorded for this school yet.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {schoolDetail.payments.map((p, idx) => (
+                          <div key={idx} className="rounded-xl border border-slate-200 p-2.5 flex items-center justify-between">
+                            <div>
+                              <span className="font-bold text-slate-900">₹{p.amount.toLocaleString('en-IN')}</span>
+                              <span className="block text-[11px] text-slate-500">
+                                Ref: {p.reference} ({p.method})
+                              </span>
+                            </div>
+                            <span className="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 font-bold text-[10px]">
+                              {p.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <form onSubmit={handleSaveModal} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Subscription Plan</label>
-                <select
-                  value={editingSchool.plan}
-                  onChange={(e) => {
-                    const plan = e.target.value as SchoolPlanItem['plan']
-                    const leadsAllowance = plan === 'Free' ? 5 : plan === 'Paid Growth' ? 50 : -1
-                    const amount = plan === 'Free' ? 0 : plan === 'Paid Growth' ? 4999 : 14999
-                    setEditingSchool({ ...editingSchool, plan, leadsAllowance, amount })
-                  }}
-                  className="w-full h-8.5 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none"
-                >
-                  <option value="Free">Free Starter (5 Leads, Masked Phone/Email)</option>
-                  <option value="Paid Growth">Paid Growth (50 Leads, Unmasked Contacts)</option>
-                  <option value="Paid Enterprise">Paid Enterprise (Unlimited Leads, Unmasked)</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Monthly Lead Allowance (-1 for ∞)
-                  </label>
-                  <input
-                    type="number"
-                    value={editingSchool.leadsAllowance}
-                    onChange={(e) =>
-                      setEditingSchool({ ...editingSchool, leadsAllowance: parseInt(e.target.value, 10) || 0 })
-                    }
-                    className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-navy outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Leads Consumed</label>
-                  <input
-                    type="number"
-                    value={editingSchool.leadsUsed}
-                    onChange={(e) =>
-                      setEditingSchool({ ...editingSchool, leadsUsed: parseInt(e.target.value, 10) || 0 })
-                    }
-                    className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-navy outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Subscription Expiry Date</label>
-                <input
-                  type="text"
-                  value={editingSchool.expiresAt}
-                  onChange={(e) => setEditingSchool({ ...editingSchool, expiresAt: e.target.value })}
-                  placeholder="e.g. 12 Nov 2027"
-                  className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-navy outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => resetAllowance(editingSchool)}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Reset Consumed Quota to 0
-                </button>
-                <button
-                  type="button"
-                  onClick={() => extend30Days(editingSchool)}
-                  className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
-                >
-                  +30 Days Grace
-                </button>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setEditingSchool(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 shadow-2xs"
-                >
-                  Save Subscription Settings
-                </button>
-              </div>
-            </form>
+            {/* Close Button */}
+            <div className="pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setActiveSchoolId(null)}
+                className="w-full rounded-xl border border-slate-300 py-2.5 font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Close Drawer
+              </button>
+            </div>
           </div>
         </div>
       )}

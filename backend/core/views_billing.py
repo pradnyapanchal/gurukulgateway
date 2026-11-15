@@ -1,0 +1,1175 @@
+"""
+API views for Plans, Subscriptions, Payments, Invoices, Refunds, and Billing.
+Supports Super Admin panel and School Owner panel.
+"""
+
+import json
+from datetime import datetime, timedelta
+from django.http import JsonResponse, HttpResponse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from core.models import (
+    School,
+    User,
+    AuditLog,
+    Lead,
+    SchoolPlan,
+    SchoolSubscription,
+    SchoolSubscriptionHistory,
+    SchoolPaymentRecord,
+    SchoolInvoiceRecord,
+    SchoolRefundRecord,
+    SchoolPlanSetting,
+)
+from core.billing_service import (
+    init_default_plans_and_settings,
+    get_school_plan,
+    get_plan_setting,
+    set_plan_setting,
+    generate_next_invoice_number,
+)
+
+
+def _require_admin(request):
+    u = getattr(request, 'me', None)
+    if not u or u.role != 'admin':
+        return JsonResponse({'error': 'Super admin access required'}, status=403)
+    return None
+
+
+def _require_owner(request):
+    u = getattr(request, 'me', None)
+    if not u or u.role not in ('school_owner', 'admin'):
+        return JsonResponse({'error': 'School owner access required'}, status=403)
+    return None
+
+
+def _json_body(request):
+    try:
+        return json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return {}
+
+
+# =============================================================================
+# 1. Super Admin: Plans CRUD
+# =============================================================================
+
+@csrf_exempt
+def sa_plans(request):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    init_default_plans_and_settings()
+
+    if request.method == 'GET':
+        plans = list(SchoolPlan.objects.all().order_by('sort_order', 'price'))
+        data = []
+        for p in plans:
+            # Count schools currently using this plan
+            schools_count = SchoolSubscription.objects.filter(
+                plan=p, status__in=['active', 'trial', 'expiring_soon']
+            ).count()
+            data.append({
+                'id': p.id,
+                'code': p.code,
+                'name': p.name,
+                'price': p.price,
+                'currency': p.currency,
+                'durationDays': p.duration_days,
+                'description': p.description,
+                'features': p.features,
+                'limits': p.limits,
+                'visibleFields': p.visible_fields,
+                'active': p.active,
+                'sortOrder': p.sort_order,
+                'schoolsCount': schools_count,
+            })
+        return JsonResponse({'success': True, 'data': data})
+
+    elif request.method == 'POST':
+        body = _json_body(request)
+        code = str(body.get('code', '')).strip().lower()
+        name = str(body.get('name', '')).strip()
+
+        if not code or not name:
+            return JsonResponse({'error': 'Plan code and name are required'}, status=400)
+
+        if SchoolPlan.objects.filter(code=code).exists():
+            return JsonResponse({'error': f'Plan with code "{code}" already exists'}, status=400)
+
+        plan = SchoolPlan.objects.create(
+            code=code,
+            name=name,
+            price=int(body.get('price', 0)),
+            currency=str(body.get('currency', 'INR')),
+            duration_days=int(body.get('durationDays', 365)),
+            description=str(body.get('description', '')),
+            features=body.get('features', {}),
+            limits=body.get('limits', {}),
+            visible_fields=body.get('visibleFields', ['student_name', 'parent_name', 'country', 'city', 'boarding_type']),
+            active=bool(body.get('active', True)),
+            sort_order=int(body.get('sortOrder', 0)),
+        )
+
+        AuditLog.objects.create(
+            actor=request.me,
+            action='plan_created',
+            target_type='school_plan',
+            target_id=plan.id,
+            meta={'code': plan.code, 'name': plan.name, 'price': plan.price},
+        )
+
+        return JsonResponse({'success': True, 'data': {'id': plan.id, 'code': plan.code, 'name': plan.name}})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+def sa_plan_detail(request, id_or_code: str):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    init_default_plans_and_settings()
+    plan = SchoolPlan.objects.filter(id=id_or_code).first() or SchoolPlan.objects.filter(code=id_or_code).first()
+    if not plan:
+        return JsonResponse({'error': 'Plan not found'}, status=404)
+
+    if request.method == 'GET':
+        schools_count = SchoolSubscription.objects.filter(
+            plan=plan, status__in=['active', 'trial', 'expiring_soon']
+        ).count()
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'id': plan.id,
+                'code': plan.code,
+                'name': plan.name,
+                'price': plan.price,
+                'currency': plan.currency,
+                'durationDays': plan.duration_days,
+                'description': plan.description,
+                'features': plan.features,
+                'limits': plan.limits,
+                'visibleFields': plan.visible_fields,
+                'active': plan.active,
+                'sortOrder': plan.sort_order,
+                'schoolsCount': schools_count,
+            },
+        })
+
+    elif request.method in ('PUT', 'PATCH'):
+        body = _json_body(request)
+        if 'name' in body and body['name']:
+            plan.name = str(body['name']).strip()
+        if 'price' in body and plan.code != 'free':
+            plan.price = int(body['price'])
+        if 'durationDays' in body:
+            plan.duration_days = int(body['durationDays'])
+        if 'description' in body:
+            plan.description = str(body['description'])
+        if 'features' in body and isinstance(body['features'], dict):
+            plan.features = body['features']
+        if 'limits' in body and isinstance(body['limits'], dict):
+            plan.limits = body['limits']
+        if 'visibleFields' in body and isinstance(body['visibleFields'], list):
+            plan.visible_fields = body['visibleFields']
+        if 'active' in body and plan.code != 'free':
+            plan.active = bool(body['active'])
+        if 'sortOrder' in body:
+            plan.sort_order = int(body['sortOrder'])
+
+        plan.save()
+
+        affected_schools = SchoolSubscription.objects.filter(
+            plan=plan, status__in=['active', 'trial', 'expiring_soon']
+        ).count()
+
+        AuditLog.objects.create(
+            actor=request.me,
+            action='plan_updated',
+            target_type='school_plan',
+            target_id=plan.id,
+            meta={'code': plan.code, 'name': plan.name, 'affected_schools': affected_schools},
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Plan updated successfully. Affects {affected_schools} active schools.',
+            'affectedSchools': affected_schools,
+        })
+
+    elif request.method == 'DELETE':
+        if plan.code == 'free':
+            return JsonResponse({'error': 'The Free plan cannot be deleted or disabled'}, status=400)
+
+        in_use = SchoolSubscription.objects.filter(
+            plan=plan, status__in=['active', 'trial', 'expiring_soon']
+        ).count()
+        if in_use > 0:
+            # Cannot hard delete in-use plan; mark inactive
+            plan.active = False
+            plan.save(update_fields=['active'])
+            return JsonResponse({
+                'success': True,
+                'message': f'Plan marked inactive (it is in use by {in_use} schools and cannot be deleted).',
+            })
+
+        plan.delete()
+        AuditLog.objects.create(
+            actor=request.me,
+            action='plan_deleted',
+            target_type='school_plan',
+            target_id=id_or_code,
+            meta={'code': plan.code},
+        )
+        return JsonResponse({'success': True, 'message': 'Plan deleted'})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+# =============================================================================
+# 2. Super Admin: Subscriptions Management & Detail
+# =============================================================================
+
+@csrf_exempt
+def sa_subscriptions(request):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    init_default_plans_and_settings()
+
+    q = request.GET.get('q', '').strip()
+    plan_filter = request.GET.get('plan', '').strip().lower()
+    status_filter = request.GET.get('status', '').strip().lower()
+    expiring_filter = request.GET.get('expiring', '').strip()  # '7' or '30'
+    min_masked = int(request.GET.get('minMasked', 0) or 0)
+
+    schools_qs = School.objects.all().order_by('name')
+    if q:
+        schools_qs = schools_qs.filter(name__icontains=q) | schools_qs.filter(city__icontains=q) | schools_qs.filter(email__icontains=q)
+
+    now = timezone.now()
+    all_schools = list(schools_qs[:300])
+
+    items = []
+    paid_count = 0
+    free_count = 0
+    expiring_30_count = 0
+    total_rev_month = 0
+
+    # Calculate month revenue
+    month_ago = now - timedelta(days=30)
+    month_payments = SchoolPaymentRecord.objects.filter(status='success', paid_at__gte=month_ago)
+    for p in month_payments:
+        total_rev_month += p.amount
+
+    for s in all_schools:
+        plan_info = get_school_plan(s)
+        is_paid = plan_info['is_paid']
+        if is_paid:
+            paid_count += 1
+        else:
+            free_count += 1
+
+        days_left = plan_info.get('days_left')
+        if days_left is not None and 0 <= days_left <= 30:
+            expiring_30_count += 1
+
+        # Count leads this month and masked leads
+        total_leads = Lead.objects.filter(school=s).count()
+        masked_leads = total_leads if not is_paid else 0
+
+        # Last payment
+        last_pay = SchoolPaymentRecord.objects.filter(school=s, status='success').order_by('-paid_at').first()
+
+        item = {
+            'schoolId': s.id,
+            'schoolName': s.name,
+            'location': f"{s.city}, {s.state}",
+            'ownerEmail': s.email or (s.owner.email if s.owner else 'Not registered'),
+            'ownerPhone': s.phone or '',
+            'plan': plan_info['name'],
+            'planCode': plan_info['code'],
+            'isPaid': is_paid,
+            'status': plan_info['status'],
+            'startedAt': plan_info.get('start_date'),
+            'expiresAt': plan_info.get('end_date'),
+            'daysLeft': days_left,
+            'autoRenew': plan_info.get('auto_renew', False),
+            'leadsUsed': total_leads,
+            'maskedLeads': masked_leads,
+            'lastPayment': {
+                'amount': last_pay.amount,
+                'date': last_pay.paid_at.isoformat(),
+                'method': last_pay.method,
+            } if last_pay else None,
+        }
+
+        # Apply in-memory filters
+        if plan_filter and plan_info['code'] != plan_filter:
+            continue
+        if status_filter and plan_info['status'] != status_filter:
+            continue
+        if expiring_filter == '7' and (days_left is None or days_left > 7 or days_left < 0):
+            continue
+        if expiring_filter == '30' and (days_left is None or days_left > 30 or days_left < 0):
+            continue
+        if min_masked > 0 and masked_leads < min_masked:
+            continue
+
+        items.append(item)
+
+    # Top sales list: free schools with highest masked leads
+    free_items = [it for it in items if not it['isPaid']]
+    sales_list = sorted(free_items, key=lambda x: x['maskedLeads'], reverse=True)[:5]
+
+    failed_payments_count = SchoolPaymentRecord.objects.filter(status='failed').count()
+
+    return JsonResponse({
+        'success': True,
+        'summary': {
+            'paidSchoolsCount': paid_count,
+            'freeSchoolsCount': free_count,
+            'revenueThisMonth': total_rev_month,
+            'expiringIn30Days': expiring_30_count,
+            'failedPaymentsCount': failed_payments_count,
+            'salesList': sales_list,
+        },
+        'data': items,
+    })
+
+
+@csrf_exempt
+def sa_subscription_detail(request, school_id: int):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    school = School.objects.filter(id=school_id).first()
+    if not school:
+        return JsonResponse({'error': 'School not found'}, status=404)
+
+    plan_info = get_school_plan(school)
+    sub = SchoolSubscription.objects.filter(school=school).order_by('-created_at').first()
+
+    # Timeline history
+    history = list(SchoolSubscriptionHistory.objects.filter(school=school).order_by('-created_at'))
+    history_data = [
+        {
+            'id': h.id,
+            'action': h.action,
+            'oldPlan': h.old_plan_name,
+            'newPlan': h.new_plan_name,
+            'oldEnd': h.old_end.isoformat() if h.old_end else None,
+            'newEnd': h.new_end.isoformat() if h.new_end else None,
+            'reason': h.reason,
+            'changedBy': h.changed_by.email if h.changed_by else 'Super Admin',
+            'createdAt': h.created_at.isoformat(),
+        }
+        for h in history
+    ]
+
+    # Payments
+    payments = list(SchoolPaymentRecord.objects.filter(school=school).order_by('-paid_at'))
+    payments_data = [
+        {
+            'id': p.id,
+            'amount': p.amount,
+            'currency': p.currency,
+            'method': p.method,
+            'reference': p.reference,
+            'status': p.status,
+            'paidAt': p.paid_at.isoformat(),
+            'notes': p.notes,
+        }
+        for p in payments
+    ]
+
+    # Invoices
+    invoices = list(SchoolInvoiceRecord.objects.filter(school=school).order_by('-issued_at'))
+    invoices_data = [
+        {
+            'id': inv.id,
+            'invoiceNumber': inv.invoice_number,
+            'planName': inv.plan_name,
+            'amount': inv.total_amount,
+            'status': inv.status,
+            'issuedAt': inv.issued_at.isoformat(),
+        }
+        for inv in invoices
+    ]
+
+    return JsonResponse({
+        'success': True,
+        'data': {
+            'school': {
+                'id': school.id,
+                'name': school.name,
+                'city': school.city,
+                'state': school.state,
+                'email': school.email or (school.owner.email if school.owner else ''),
+                'phone': school.phone or '',
+            },
+            'plan': plan_info,
+            'adminNotes': sub.notes if sub else '',
+            'history': history_data,
+            'payments': payments_data,
+            'invoices': invoices_data,
+        },
+    })
+
+
+@csrf_exempt
+def sa_subscription_change_plan(request, school_id: int):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    school = School.objects.filter(id=school_id).first()
+    if not school:
+        return JsonResponse({'error': 'School not found'}, status=404)
+
+    body = _json_body(request)
+    new_code = str(body.get('planCode', '')).strip().lower()
+    reason = str(body.get('reason', '')).strip()
+
+    if not reason:
+        return JsonResponse({'error': 'A reason is required for plan changes'}, status=400)
+
+    target_plan = SchoolPlan.objects.filter(code=new_code).first()
+    if not target_plan:
+        return JsonResponse({'error': f'Plan "{new_code}" does not exist'}, status=404)
+
+    sub = SchoolSubscription.objects.filter(school=school).order_by('-created_at').first()
+    old_plan_name = sub.plan.name if sub else 'Free'
+    old_end = sub.end_date if sub else None
+
+    now = timezone.now()
+    duration_days = int(body.get('durationDays') or target_plan.duration_days or 365)
+    new_end = now + timedelta(days=duration_days) if target_plan.code != 'free' else None
+
+    if sub:
+        sub.plan = target_plan
+        sub.status = 'active'
+        sub.start_date = now
+        sub.end_date = new_end
+        sub.save()
+    else:
+        sub = SchoolSubscription.objects.create(
+            school=school,
+            plan=target_plan,
+            status='active',
+            start_date=now,
+            end_date=new_end,
+            created_by=request.me,
+        )
+
+    # Log history
+    SchoolSubscriptionHistory.objects.create(
+        school=school,
+        subscription=sub,
+        old_plan_name=old_plan_name,
+        new_plan_name=target_plan.name,
+        old_end=old_end,
+        new_end=new_end,
+        reason=reason,
+        action='change_plan',
+        changed_by=request.me,
+    )
+
+    AuditLog.objects.create(
+        actor=request.me,
+        action='subscription_changed',
+        target_type='school_subscription',
+        target_id=sub.id,
+        meta={'school': school.name, 'oldPlan': old_plan_name, 'newPlan': target_plan.name, 'reason': reason},
+    )
+
+    return JsonResponse({
+        'success': True,
+        'message': f'Plan for {school.name} updated to {target_plan.name} immediately.',
+        'plan': get_school_plan(school),
+    })
+
+
+@csrf_exempt
+def sa_subscription_extend(request, school_id: int):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    school = School.objects.filter(id=school_id).first()
+    if not school:
+        return JsonResponse({'error': 'School not found'}, status=404)
+
+    body = _json_body(request)
+    days = int(body.get('days', 30))
+    reason = str(body.get('reason', '')).strip()
+
+    if not reason:
+        return JsonResponse({'error': 'A reason is required for extensions'}, status=400)
+
+    sub = SchoolSubscription.objects.filter(school=school).order_by('-created_at').first()
+    if not sub:
+        return JsonResponse({'error': 'School has no active subscription to extend'}, status=400)
+
+    old_end = sub.end_date or timezone.now()
+    new_end = old_end + timedelta(days=days)
+    sub.end_date = new_end
+    if sub.status == 'expired' and new_end > timezone.now():
+        sub.status = 'active'
+    sub.save()
+
+    SchoolSubscriptionHistory.objects.create(
+        school=school,
+        subscription=sub,
+        old_plan_name=sub.plan.name,
+        new_plan_name=sub.plan.name,
+        old_end=old_end,
+        new_end=new_end,
+        reason=f"Extended by {days} days: {reason}",
+        action='extend',
+        changed_by=request.me,
+    )
+
+    AuditLog.objects.create(
+        actor=request.me,
+        action='subscription_extended',
+        target_type='school_subscription',
+        target_id=sub.id,
+        meta={'school': school.name, 'days': days, 'reason': reason},
+    )
+
+    return JsonResponse({'success': True, 'message': f'Subscription extended by {days} days.'})
+
+
+@csrf_exempt
+def sa_subscription_trial(request, school_id: int):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    school = School.objects.filter(id=school_id).first()
+    if not school:
+        return JsonResponse({'error': 'School not found'}, status=404)
+
+    body = _json_body(request)
+    days = int(body.get('days') or get_plan_setting('trial_length_days', 14))
+    plan_code = str(body.get('planCode', 'paid')).strip().lower()
+
+    target_plan = SchoolPlan.objects.filter(code=plan_code).first() or SchoolPlan.objects.filter(code='paid').first()
+    if not target_plan:
+        return JsonResponse({'error': 'Paid plan not found'}, status=404)
+
+    sub = SchoolSubscription.objects.filter(school=school).order_by('-created_at').first()
+    now = timezone.now()
+    new_end = now + timedelta(days=days)
+
+    if sub:
+        old_plan_name = sub.plan.name
+        old_end = sub.end_date
+        sub.plan = target_plan
+        sub.status = 'trial'
+        sub.is_trial = True
+        sub.start_date = now
+        sub.end_date = new_end
+        sub.save()
+    else:
+        old_plan_name = 'Free'
+        old_end = None
+        sub = SchoolSubscription.objects.create(
+            school=school,
+            plan=target_plan,
+            status='trial',
+            is_trial=True,
+            start_date=now,
+            end_date=new_end,
+            created_by=request.me,
+        )
+
+    SchoolSubscriptionHistory.objects.create(
+        school=school,
+        subscription=sub,
+        old_plan_name=old_plan_name,
+        new_plan_name=f"{target_plan.name} (Trial)",
+        old_end=old_end,
+        new_end=new_end,
+        reason=f"Granted {days} days free trial",
+        action='trial',
+        changed_by=request.me,
+    )
+
+    return JsonResponse({'success': True, 'message': f'{days}-day trial activated for {school.name}.'})
+
+
+@csrf_exempt
+def sa_subscription_cancel(request, school_id: int):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    school = School.objects.filter(id=school_id).first()
+    if not school:
+        return JsonResponse({'error': 'School not found'}, status=404)
+
+    body = _json_body(request)
+    cancel_now = bool(body.get('cancelNow', True))
+    reason = str(body.get('reason', 'Cancelled by super admin')).strip()
+
+    sub = SchoolSubscription.objects.filter(school=school).order_by('-created_at').first()
+    if not sub:
+        return JsonResponse({'error': 'No subscription found'}, status=404)
+
+    free_plan = SchoolPlan.objects.filter(code='free').first()
+    old_plan_name = sub.plan.name
+    old_end = sub.end_date
+
+    if cancel_now:
+        sub.plan = free_plan
+        sub.status = 'active'
+        sub.end_date = None
+        sub.save()
+        msg = f"Subscription cancelled immediately. Reverted {school.name} to Free Starter."
+    else:
+        sub.auto_renew = False
+        sub.save()
+        msg = f"Auto-renew cancelled for {school.name}. Will revert to Free at period end."
+
+    SchoolSubscriptionHistory.objects.create(
+        school=school,
+        subscription=sub,
+        old_plan_name=old_plan_name,
+        new_plan_name=sub.plan.name,
+        old_end=old_end,
+        new_end=sub.end_date,
+        reason=reason,
+        action='cancel',
+        changed_by=request.me,
+    )
+
+    return JsonResponse({'success': True, 'message': msg})
+
+
+# =============================================================================
+# 3. Super Admin: Payments, Manual Recording & Refunds
+# =============================================================================
+
+@csrf_exempt
+def sa_payments(request):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    init_default_plans_and_settings()
+
+    if request.method == 'GET':
+        qs = SchoolPaymentRecord.objects.all().order_by('-paid_at')
+        q = request.GET.get('q', '').strip()
+        status_filter = request.GET.get('status', '').strip().lower()
+        method_filter = request.GET.get('method', '').strip().lower()
+
+        if q:
+            qs = qs.filter(school__name__icontains=q) | qs.filter(reference__icontains=q)
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        if method_filter:
+            qs = qs.filter(method=method_filter)
+
+        # Export to CSV if format=csv
+        if request.GET.get('format') == 'csv':
+            response = HttpResponse(content_type='text/csv')
+            response['Content-Disposition'] = 'attachment; filename="gurukul_payments.csv"'
+            response.write('Date,School,Amount,Method,Reference,Status,RecordedBy,Notes\n')
+            for p in qs[:500]:
+                actor_email = p.recorded_by.email if p.recorded_by else 'Admin'
+                response.write(f'"{p.paid_at.strftime("%Y-%m-%d %H:%M")}","{p.school.name}",{p.amount},"{p.method}","{p.reference}","{p.status}","{actor_email}","{p.notes}"\n')
+            return response
+
+        payments = list(qs[:150])
+        data = [
+            {
+                'id': p.id,
+                'schoolId': p.school.id,
+                'schoolName': p.school.name,
+                'amount': p.amount,
+                'currency': p.currency,
+                'method': p.method,
+                'reference': p.reference,
+                'proofFile': p.proof_file,
+                'status': p.status,
+                'paidAt': p.paid_at.isoformat(),
+                'recordedBy': p.recorded_by.email if p.recorded_by else 'Admin',
+                'notes': p.notes,
+            }
+            for p in payments
+        ]
+        return JsonResponse({'success': True, 'data': data})
+
+    elif request.method == 'POST':
+        body = _json_body(request)
+        school_id = int(body.get('schoolId') or 0)
+        amount = int(body.get('amount') or 0)
+        plan_code = str(body.get('planCode', 'paid')).strip().lower()
+        method = str(body.get('method', 'bank_transfer')).strip().lower()
+        reference = str(body.get('reference', '')).strip()
+        proof_file = str(body.get('proofFile', '')).strip()
+        notes = str(body.get('notes', '')).strip()
+
+        school = School.objects.filter(id=school_id).first()
+        if not school:
+            return JsonResponse({'error': 'School not found'}, status=404)
+
+        if not reference:
+            return JsonResponse({'error': 'Transaction / UTR reference number is required'}, status=400)
+
+        # Idempotency guard: reference must be unique
+        if SchoolPaymentRecord.objects.filter(reference=reference).exists():
+            return JsonResponse({'error': f'Payment with reference "{reference}" has already been recorded!'}, status=400)
+
+        plan = SchoolPlan.objects.filter(code=plan_code).first() or SchoolPlan.objects.filter(code='paid').first()
+
+        now = timezone.now()
+        sub = SchoolSubscription.objects.filter(school=school).order_by('-created_at').first()
+        duration_days = plan.duration_days or 365
+        new_end = now + timedelta(days=duration_days)
+
+        if sub:
+            old_plan_name = sub.plan.name
+            old_end = sub.end_date
+            sub.plan = plan
+            sub.status = 'active'
+            sub.is_trial = False
+            sub.start_date = now
+            sub.end_date = new_end
+            sub.save()
+        else:
+            old_plan_name = 'Free'
+            old_end = None
+            sub = SchoolSubscription.objects.create(
+                school=school,
+                plan=plan,
+                status='active',
+                start_date=now,
+                end_date=new_end,
+                created_by=request.me,
+            )
+
+        # 1. Create Payment
+        payment = SchoolPaymentRecord.objects.create(
+            school=school,
+            subscription=sub,
+            plan=plan,
+            amount=amount,
+            currency='INR',
+            method=method,
+            reference=reference,
+            proof_file=proof_file,
+            status='success',
+            paid_at=now,
+            recorded_by=request.me,
+            notes=notes,
+        )
+
+        # 2. Auto-generate Sequential Invoice
+        tax_rate = float(get_plan_setting('tax_rate_percent', 18.0))
+        # Treat amount as gross total or compute standard tax
+        subtotal = int(round(amount / (1 + (tax_rate / 100.0))))
+        tax_amount = amount - subtotal
+        inv_no = generate_next_invoice_number()
+
+        billing_name = school.name
+        billing_address = school.address or f"{school.city}, {school.state}"
+        billing_email = school.email or (school.owner.email if school.owner else '')
+
+        SchoolInvoiceRecord.objects.create(
+            invoice_number=inv_no,
+            payment=payment,
+            school=school,
+            billing_name=billing_name,
+            billing_address=billing_address,
+            gstin='',
+            billing_email=billing_email,
+            contact_person=school.owner.first_name if school.owner else 'Admissions Desk',
+            plan_name=plan.name,
+            period=f"{now.strftime('%d %b %Y')} to {new_end.strftime('%d %b %Y')}",
+            subtotal=subtotal,
+            tax_rate=tax_rate,
+            tax_amount=tax_amount,
+            total_amount=amount,
+            tax_split={
+                'cgst': round(tax_rate / 2.0, 1),
+                'sgst': round(tax_rate / 2.0, 1),
+                'cgst_amount': tax_amount // 2,
+                'sgst_amount': tax_amount // 2,
+            },
+            status='paid',
+            issued_at=now,
+        )
+
+        # 3. Log History & Audit
+        SchoolSubscriptionHistory.objects.create(
+            school=school,
+            subscription=sub,
+            old_plan_name=old_plan_name,
+            new_plan_name=plan.name,
+            old_end=old_end,
+            new_end=new_end,
+            reason=f"Manual payment recorded: Ref #{reference}, ₹{amount} ({method})",
+            action='manual_payment',
+            changed_by=request.me,
+        )
+
+        AuditLog.objects.create(
+            actor=request.me,
+            action='payment_recorded',
+            target_type='school_payment',
+            target_id=payment.id,
+            meta={'school': school.name, 'amount': amount, 'reference': reference, 'invoice': inv_no},
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Payment recorded successfully! Subscription activated and Invoice #{inv_no} issued.',
+            'data': {'paymentId': payment.id, 'invoiceNumber': inv_no},
+        })
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+def sa_payment_refund(request, id: str):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    payment = SchoolPaymentRecord.objects.filter(id=id).first()
+    if not payment:
+        return JsonResponse({'error': 'Payment not found'}, status=404)
+
+    body = _json_body(request)
+    amount = int(body.get('amount') or payment.amount)
+    reason = str(body.get('reason', '')).strip()
+
+    if not reason:
+        return JsonResponse({'error': 'Reason is required for processing a refund'}, status=400)
+
+    payment.status = 'refunded'
+    payment.save(update_fields=['status'])
+
+    # Create refund record
+    ref = SchoolRefundRecord.objects.create(
+        payment=payment,
+        amount=amount,
+        reason=reason,
+        status='processed',
+        processed_by=request.me,
+    )
+
+    # Mark corresponding invoice credited if exists
+    inv = SchoolInvoiceRecord.objects.filter(payment=payment).first()
+    if inv:
+        inv.status = 'credited'
+        inv.save(update_fields=['status'])
+
+    AuditLog.objects.create(
+        actor=request.me,
+        action='payment_refunded',
+        target_type='school_payment',
+        target_id=payment.id,
+        meta={'amount': amount, 'reason': reason, 'school': payment.school.name},
+    )
+
+    return JsonResponse({'success': True, 'message': f'Refund of ₹{amount} processed for {payment.school.name}.'})
+
+
+# =============================================================================
+# 4. Super Admin: Invoices Management & Printable View
+# =============================================================================
+
+@csrf_exempt
+def sa_invoices(request):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    init_default_plans_and_settings()
+    qs = SchoolInvoiceRecord.objects.all().order_by('-issued_at')
+    q = request.GET.get('q', '').strip()
+    if q:
+        qs = qs.filter(invoice_number__icontains=q) | qs.filter(billing_name__icontains=q) | qs.filter(school__name__icontains=q)
+
+    invoices = list(qs[:150])
+    data = [
+        {
+            'id': inv.id,
+            'invoiceNumber': inv.invoice_number,
+            'schoolId': inv.school.id,
+            'schoolName': inv.school.name,
+            'billingName': inv.billing_name,
+            'billingAddress': inv.billing_address,
+            'gstin': inv.gstin,
+            'billingEmail': inv.billing_email,
+            'planName': inv.plan_name,
+            'period': inv.period,
+            'subtotal': inv.subtotal,
+            'taxRate': inv.tax_rate,
+            'taxAmount': inv.tax_amount,
+            'totalAmount': inv.total_amount,
+            'taxSplit': inv.tax_split,
+            'status': inv.status,
+            'issuedAt': inv.issued_at.isoformat(),
+            'paymentReference': inv.payment.reference if inv.payment else 'MANUAL',
+        }
+        for inv in invoices
+    ]
+    return JsonResponse({'success': True, 'data': data})
+
+
+@csrf_exempt
+def sa_invoice_detail(request, id: str):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    inv = SchoolInvoiceRecord.objects.filter(id=id).first() or SchoolInvoiceRecord.objects.filter(invoice_number=id).first()
+    if not inv:
+        return JsonResponse({'error': 'Invoice not found'}, status=404)
+
+    company_name = get_plan_setting('company_legal_name', 'Gurukul Gateway Edutech Private Limited')
+    company_gstin = get_plan_setting('company_gstin', '27AABCG1234F1Z5')
+    company_address = get_plan_setting('company_address', 'Level 4, Gateway Towers, Shivaji Nagar, Pune, Maharashtra 411005')
+
+    return JsonResponse({
+        'success': True,
+        'data': {
+            'id': inv.id,
+            'invoiceNumber': inv.invoice_number,
+            'company': {
+                'name': company_name,
+                'gstin': company_gstin,
+                'address': company_address,
+            },
+            'customer': {
+                'name': inv.billing_name,
+                'schoolName': inv.school.name,
+                'address': inv.billing_address,
+                'gstin': inv.gstin,
+                'email': inv.billing_email,
+                'contactPerson': inv.contact_person,
+            },
+            'planName': inv.plan_name,
+            'period': inv.period,
+            'subtotal': inv.subtotal,
+            'taxRate': inv.tax_rate,
+            'taxAmount': inv.tax_amount,
+            'totalAmount': inv.total_amount,
+            'taxSplit': inv.tax_split,
+            'status': inv.status,
+            'issuedAt': inv.issued_at.isoformat(),
+            'payment': {
+                'reference': inv.payment.reference if inv.payment else 'MANUAL',
+                'method': inv.payment.method if inv.payment else 'Bank Transfer',
+                'date': inv.payment.paid_at.isoformat() if inv.payment else inv.issued_at.isoformat(),
+            },
+        },
+    })
+
+
+# =============================================================================
+# 5. Super Admin: Plan Settings (Global Rules)
+# =============================================================================
+
+@csrf_exempt
+def sa_plan_settings(request):
+    err = _require_admin(request)
+    if err:
+        return err
+
+    init_default_plans_and_settings()
+
+    if request.method == 'GET':
+        settings_dict = {
+            'defaultPlan': get_plan_setting('default_plan', 'free'),
+            'gracePeriodDays': int(get_plan_setting('grace_period_days', 7)),
+            'expiryReminderDays': get_plan_setting('expiry_reminder_days', [7, 3, 1]),
+            'trialLengthDays': int(get_plan_setting('trial_length_days', 14)),
+            'taxRatePercent': float(get_plan_setting('tax_rate_percent', 18.0)),
+            'companyLegalName': str(get_plan_setting('company_legal_name', 'Gurukul Gateway Edutech Private Limited')),
+            'companyGstin': str(get_plan_setting('company_gstin', '27AABCG1234F1Z5')),
+            'companyAddress': str(get_plan_setting('company_address', 'Level 4, Gateway Towers, Shivaji Nagar, Pune, Maharashtra 411005')),
+            'invoicePrefix': str(get_plan_setting('invoice_prefix', 'GKG/2026/')),
+            'nextInvoiceNumber': int(get_plan_setting('next_invoice_number', 1001)),
+            'upgradeBannerText': str(get_plan_setting('upgrade_banner_text', '')),
+        }
+        return JsonResponse({'success': True, 'data': settings_dict})
+
+    elif request.method in ('PUT', 'POST'):
+        body = _json_body(request)
+        if 'defaultPlan' in body:
+            set_plan_setting('default_plan', body['defaultPlan'])
+        if 'gracePeriodDays' in body:
+            set_plan_setting('grace_period_days', int(body['gracePeriodDays']))
+        if 'expiryReminderDays' in body:
+            set_plan_setting('expiry_reminder_days', body['expiryReminderDays'])
+        if 'trialLengthDays' in body:
+            set_plan_setting('trial_length_days', int(body['trialLengthDays']))
+        if 'taxRatePercent' in body:
+            set_plan_setting('tax_rate_percent', float(body['taxRatePercent']))
+        if 'companyLegalName' in body:
+            set_plan_setting('company_legal_name', str(body['companyLegalName']))
+        if 'companyGstin' in body:
+            set_plan_setting('company_gstin', str(body['companyGstin']))
+        if 'companyAddress' in body:
+            set_plan_setting('company_address', str(body['companyAddress']))
+        if 'invoicePrefix' in body:
+            set_plan_setting('invoice_prefix', str(body['invoicePrefix']))
+        if 'upgradeBannerText' in body:
+            set_plan_setting('upgrade_banner_text', str(body['upgradeBannerText']))
+
+        AuditLog.objects.create(
+            actor=request.me,
+            action='plan_settings_updated',
+            target_type='school_plan_settings',
+            target_id='global',
+            meta={'updated': list(body.keys())},
+        )
+        return JsonResponse({'success': True, 'message': 'Plan and billing settings updated successfully.'})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+# =============================================================================
+# 6. School Owner Panel: Billing, Invoices & Payments
+# =============================================================================
+
+@csrf_exempt
+def owner_billing(request):
+    err = _require_owner(request)
+    if err:
+        return err
+
+    init_default_plans_and_settings()
+    u = request.me
+    school = School.objects.filter(owner=u).first()
+    if not school:
+        # Fallback to any school or demo
+        school = School.objects.first()
+
+    if not school:
+        return JsonResponse({'error': 'No school found for owner'}, status=404)
+
+    if request.method == 'GET':
+        plan_info = get_school_plan(school)
+        total_leads = Lead.objects.filter(school=school).count()
+        leads_month = Lead.objects.filter(school=school, created_at__gte=timezone.now() - timedelta(days=30)).count()
+
+        limits = plan_info.get('limits', {})
+        team_seats = limits.get('team_seats', 1)
+        lead_cap = limits.get('leads_per_month', 10)
+
+        # Retrieve billing profile from school verification / mongo_extra or defaults
+        b_info = school.mongo_extra.get('billing_profile', {})
+        billing_profile = {
+            'legalName': b_info.get('legalName') or school.name,
+            'billingAddress': b_info.get('billingAddress') or school.address or f"{school.city}, {school.state}",
+            'gstin': b_info.get('gstin') or '',
+            'billingEmail': b_info.get('billingEmail') or school.email or u.email,
+            'contactPerson': b_info.get('contactPerson') or f"{u.first_name} {u.last_name}".strip(),
+        }
+
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'school': {
+                    'id': school.id,
+                    'name': school.name,
+                    'city': school.city,
+                },
+                'plan': plan_info,
+                'usage': {
+                    'leadsThisMonth': leads_month,
+                    'leadsTotal': total_leads,
+                    'leadsUnlocked': total_leads if plan_info['is_paid'] else 0,
+                    'leadsMasked': 0 if plan_info['is_paid'] else total_leads,
+                    'leadLimit': lead_cap,
+                    'teamSeatsUsed': 1,
+                    'teamSeatsLimit': team_seats,
+                },
+                'billingProfile': billing_profile,
+            },
+        })
+
+    elif request.method in ('PUT', 'POST'):
+        body = _json_body(request)
+        if not school.mongo_extra:
+            school.mongo_extra = {}
+        school.mongo_extra['billing_profile'] = {
+            'legalName': str(body.get('legalName', school.name)).strip(),
+            'billingAddress': str(body.get('billingAddress', '')).strip(),
+            'gstin': str(body.get('gstin', '')).strip().upper(),
+            'billingEmail': str(body.get('billingEmail', u.email)).strip(),
+            'contactPerson': str(body.get('contactPerson', '')).strip(),
+        }
+        school.save(update_fields=['mongo_extra'])
+        return JsonResponse({'success': True, 'message': 'Billing profile updated successfully.'})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+def owner_invoices(request):
+    err = _require_owner(request)
+    if err:
+        return err
+
+    u = request.me
+    school = School.objects.filter(owner=u).first() or School.objects.first()
+    if not school:
+        return JsonResponse({'success': True, 'data': []})
+
+    invoices = list(SchoolInvoiceRecord.objects.filter(school=school).order_by('-issued_at'))
+    data = [
+        {
+            'id': inv.id,
+            'invoiceNumber': inv.invoice_number,
+            'plan': inv.plan_name,
+            'period': inv.period,
+            'amount': inv.total_amount,
+            'status': inv.status,
+            'date': inv.issued_at.strftime('%d %b %Y'),
+            'reference': inv.payment.reference if inv.payment else 'PAID',
+        }
+        for inv in invoices
+    ]
+    return JsonResponse({'success': True, 'data': data})
+
+
+@csrf_exempt
+def owner_payments(request):
+    err = _require_owner(request)
+    if err:
+        return err
+
+    u = request.me
+    school = School.objects.filter(owner=u).first() or School.objects.first()
+    if not school:
+        return JsonResponse({'success': True, 'data': []})
+
+    payments = list(SchoolPaymentRecord.objects.filter(school=school).order_by('-paid_at'))
+    data = [
+        {
+            'id': p.id,
+            'amount': p.amount,
+            'plan': p.plan.name if p.plan else 'Paid Plan',
+            'method': p.method,
+            'reference': p.reference,
+            'status': p.status,
+            'date': p.paid_at.strftime('%d %b %Y'),
+        }
+        for p in payments
+    ]
+    return JsonResponse({'success': True, 'data': data})

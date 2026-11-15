@@ -74,9 +74,15 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
 
   ] },
 
-  { title: 'System', items: [
+  { title: 'Plans & Billing', items: [
+    { href: '/super-admin/plans', label: 'Plans & Pricing', Icon: IconStar },
+    { href: '/super-admin/subscriptions', label: 'Subscriptions', Icon: IconStar },
+    { href: '/super-admin/payments', label: 'Payments', Icon: IconClipboard },
+    { href: '/super-admin/invoices', label: 'Invoices', Icon: IconFileText },
+    { href: '/super-admin/plan-settings', label: 'Plan settings', Icon: IconSettings },
+  ] },
 
-    { href: '/super-admin/subscriptions', label: 'Subscriptions & revenue', Icon: IconStar },
+  { title: 'System', items: [
 
     { href: '/super-admin/broadcast', label: 'Broadcast notices', Icon: IconBell },
 
