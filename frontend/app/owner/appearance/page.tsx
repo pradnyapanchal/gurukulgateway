@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 export interface OwnerThemeConfig {
   presetId: string
@@ -62,6 +63,18 @@ export const THEME_PRESETS: Array<{
     tag: 'Warm Heritage',
   },
   {
+    id: 'tuscan-brown',
+    name: 'Tuscan Brown & Sandalwood',
+    desc: 'Rich earthy sandalwood cream background with golden amber-brown accents.',
+    accent: '#854d0e',
+    bg: '#fdf8f6',
+    card: '#ffffff',
+    fontColor: '#382314',
+    inputBg: '#fffbeb',
+    inputBorder: '#fed7aa',
+    tag: 'Tuscan Earth',
+  },
+  {
     id: 'emerald-ivy',
     name: 'Emerald Ivy League',
     desc: 'Prestigious academic green with clean white surface and refined slate typography.',
@@ -99,15 +112,15 @@ export const THEME_PRESETS: Array<{
   },
   {
     id: 'rose-wine',
-    name: 'Crimson Rose & Ruby',
-    desc: 'Sophisticated wine and blush tones for prominent school branding.',
-    accent: '#e11d48',
+    name: 'Peach Coral & Ruby',
+    desc: 'Noticeable peach coral porcelain background with coral and rose highlights.',
+    accent: '#f43f5e',
     bg: '#fff1f2',
     card: '#ffffff',
     fontColor: '#4c0519',
     inputBg: '#fff1f2',
     inputBorder: '#fecdd3',
-    tag: 'Rose Prestige',
+    tag: 'Peach Coral',
   },
   {
     id: 'executive-dark',
@@ -123,33 +136,55 @@ export const THEME_PRESETS: Array<{
   },
 ]
 
-export const SWATCH_COLORS = [
-  '#2563eb', // Royal Blue
-  '#1d4ed8', // Deep Sapphire
-  '#0284c7', // Sky Blue
-  '#0d9488', // Teal
-  '#059669', // Emerald Green
-  '#16a34a', // Fresh Green
-  '#d97706', // Gurukul Amber
-  '#ea580c', // Bright Orange
-  '#dc2626', // Crimson Red
-  '#e11d48', // Rose Ruby
-  '#7c3aed', // Purple Violet
-  '#4f46e5', // Deep Indigo
-  '#0e1f4d', // Gurukul Navy
-  '#334155', // Slate Grey
-  '#0f172a', // Midnight Black
+export const SWATCH_COLORS_24 = [
+  { hex: '#2563eb', label: 'Royal Sapphire' },
+  { hex: '#1d4ed8', label: 'Deep Blue' },
+  { hex: '#0e1f4d', label: 'Gurukul Navy' },
+  { hex: '#0284c7', label: 'Sky Blue' },
+  { hex: '#06b6d4', label: 'Electric Cyan' },
+  { hex: '#0d9488', label: 'Deep Teal' },
+  { hex: '#059669', label: 'Emerald Green' },
+  { hex: '#10b981', label: 'Fresh Mint' },
+  { hex: '#84cc16', label: 'Lime Sage' },
+  { hex: '#4d7c0f', label: 'Forest Olive' },
+  { hex: '#d97706', label: 'Gurukul Amber' },
+  { hex: '#f59e0b', label: 'Warm Sun' },
+  { hex: '#ea580c', label: 'Tangerine' },
+  { hex: '#f43f5e', label: 'Peach Coral' },
+  { hex: '#dc2626', label: 'Hot Crimson' },
+  { hex: '#e11d48', label: 'Rose Ruby' },
+  { hex: '#d946ef', label: 'Electric Fuchsia' },
+  { hex: '#ec4899', label: 'Blush Pink' },
+  { hex: '#7c3aed', label: 'Regal Violet' },
+  { hex: '#9333ea', label: 'Royal Purple' },
+  { hex: '#4f46e5', label: 'Deep Indigo' },
+  { hex: '#854d0e', label: 'Tuscan Brown' },
+  { hex: '#b45309', label: 'Warm Sandalwood' },
+  { hex: '#334155', label: 'Executive Slate' },
+]
+
+export const QUICK_BACKGROUND_SWATCHES = [
+  { hex: '#ffffff', label: 'Pure White', desc: 'Crisp & Clean' },
+  { hex: '#f8fafc', label: 'Soft Slate', desc: 'Default Slate-50' },
+  { hex: '#f1f5f9', label: 'Cool Porcelain', desc: 'Cool Sky Tint' },
+  { hex: '#fefce8', label: 'Warm Ivory', desc: 'Heritage Cream' },
+  { hex: '#fff1f2', label: 'Peach Coral', desc: 'Warm Rose-Coral' },
+  { hex: '#fdf8f6', label: 'Tuscan Sandalwood', desc: 'Earthy Sandalwood' },
+  { hex: '#faf5ff', label: 'Lavender Pearl', desc: 'Soft Amethyst' },
+  { hex: '#f0fdf4', label: 'Sage Mint', desc: 'Fresh Ivy League' },
+  { hex: '#0b1329', label: 'Midnight Dark', desc: 'Executive Dark Studio' },
 ]
 
 export const FONT_OPTIONS = [
   { id: 'Inter, sans-serif', name: 'Inter (Modern & Crisp)', family: 'Inter, sans-serif', sample: 'Modern, clean & highly legible' },
-  { id: 'var(--font-source-serif), Georgia, serif', name: 'Editorial Serif (Prestigious Heritage)', family: 'var(--font-source-serif), Georgia, serif', sample: 'Classic, authoritative & academic' },
   { id: 'Plus Jakarta Sans, sans-serif', name: 'Plus Jakarta Sans (Contemporary Geometric)', family: 'Plus Jakarta Sans, sans-serif', sample: 'Friendly, modern & elegant' },
+  { id: 'var(--font-source-serif), Georgia, serif', name: 'Editorial Serif (Prestigious Heritage)', family: 'var(--font-source-serif), Georgia, serif', sample: 'Classic, authoritative & academic' },
   { id: 'Georgia, serif', name: 'Classic Georgia (Traditional Book)', family: 'Georgia, serif', sample: 'Timeless institutional typography' },
   { id: 'system-ui, -apple-system, sans-serif', name: 'System Native (Ultra Fast)', family: 'system-ui, -apple-system, sans-serif', sample: 'Native OS font rendering' },
 ]
 
 export default function OwnerAppearancePage() {
+  const router = useRouter()
   const [config, setConfig] = useState<OwnerThemeConfig>(GURUKUL_DEFAULT_THEME)
   const [savedMsg, setSavedMsg] = useState<string | null>(null)
 
@@ -209,19 +244,28 @@ export default function OwnerAppearancePage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      {/* Top Banner with Gurukul Inspiration Vibe */}
+      {/* Top Banner with Gurukul Inspiration Vibe & Back Button */}
       <div className="relative overflow-hidden rounded-2xl md:rounded-3xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/50 to-indigo-50/40 p-5 sm:p-7 shadow-[0_20px_50px_-15px_rgba(14,31,77,0.08),0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-blue-400/10 blur-2xl" />
         <div className="pointer-events-none absolute right-1/4 bottom-0 h-32 w-32 rounded-full bg-amber-400/10 blur-xl" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3 py-1 text-xs font-bold text-[#2563eb] shadow-2xs">
-              <span className="size-2 rounded-full bg-[#2563eb] animate-pulse" />
-              <span>Gurukul Gateway Design Studio</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition cursor-pointer"
+              >
+                <span>← Back</span>
+              </button>
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3 py-1 text-xs font-bold text-[#2563eb] shadow-2xs">
+                <span className="size-2 rounded-full bg-[#2563eb] animate-pulse" />
+                <span>Gurukul Gateway Design Studio</span>
+              </div>
             </div>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-[#0e1f4d]">
-              Appearance & Theme Studio
+              Appearance &amp; Theme Studio
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
               Personalize your School Owner portal with custom colorbars, brand palettes, font typography, background surfaces, and input field styling.
@@ -253,18 +297,109 @@ export default function OwnerAppearancePage() {
         )}
       </div>
 
-      {/* Grid: Left Controls (Presets, Colorbar, Font, Inputs) + Right Live Preview */}
+      {/* Grid: Left Controls (Presets, Colorbar, Background, Font, Inputs) + Right Live Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: 7 Cols */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Section 1: Quick Theme Presets */}
+          {/* Section 1: Full-Spectrum Quick Colorbar (24 Swatches + Any Color Picker) */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3.5 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Full-Spectrum Colorbar</h2>
+                <p className="text-xs text-slate-500">Pick any favorite color from the 24-palette bar or choose custom hex</p>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-400">24 Curated Swatches</span>
+            </div>
+
+            {/* Horizontal Colorbar with 24 Swatches */}
+            <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/80">
+              {SWATCH_COLORS_24.map((item) => {
+                const isActive = config.accentColor.toLowerCase() === item.hex.toLowerCase()
+                return (
+                  <button
+                    key={item.hex}
+                    type="button"
+                    onClick={() => {
+                      applyConfig({ ...config, presetId: 'custom', accentColor: item.hex })
+                    }}
+                    style={{ backgroundColor: item.hex }}
+                    title={`${item.label} (${item.hex})`}
+                    className={`size-7 sm:size-8 rounded-lg shadow-2xs transition transform hover:scale-115 active:scale-95 cursor-pointer flex items-center justify-center border border-black/10 ${
+                      isActive ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : ''
+                    }`}
+                  >
+                    {isActive && <span className="text-white text-xs font-bold drop-shadow-md">✓</span>}
+                  </button>
+                )
+              })}
+
+              {/* Any Custom Color Rainbow Picker */}
+              <label
+                title="Pick Any Custom Hex Color"
+                className="size-7 sm:size-8 rounded-lg border-2 border-dashed border-slate-400 flex items-center justify-center cursor-pointer hover:border-slate-800 transition bg-white"
+              >
+                <input
+                  type="color"
+                  value={config.accentColor}
+                  onChange={(e) => applyConfig({ ...config, presetId: 'custom', accentColor: e.target.value })}
+                  className="sr-only"
+                />
+                <span className="text-xs font-bold text-slate-600">+</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Section 2: 1-Click Quick Background Changer */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3.5 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Quick Background Surface Changer</h2>
+                <p className="text-xs text-slate-500">Instantly switch between clean white, soft cream, peach coral, sandalwood or dark tone</p>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-400">9 Surfaces</span>
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-3 gap-2">
+              {QUICK_BACKGROUND_SWATCHES.map((b) => {
+                const isSelected = config.backgroundColor.toLowerCase() === b.hex.toLowerCase()
+                return (
+                  <button
+                    key={b.hex}
+                    type="button"
+                    onClick={() => {
+                      applyConfig({
+                        ...config,
+                        presetId: 'custom',
+                        backgroundColor: b.hex,
+                        fontColor: b.hex === '#0b1329' ? '#f8fafc' : '#0e1f4d',
+                        cardColor: b.hex === '#0b1329' ? '#111c38' : '#ffffff',
+                      })
+                    }}
+                    className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
+                      isSelected
+                        ? 'border-[#2563eb] ring-2 ring-[#2563eb]/20 bg-blue-50/50 shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <span className="size-5 rounded-md border border-slate-300 shadow-2xs shrink-0" style={{ backgroundColor: b.hex }} />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-[#0e1f4d] truncate">{b.label}</p>
+                      <p className="text-[9px] text-slate-400 truncate">{b.desc}</p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Section 3: Quick Theme Presets */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3.5 shadow-2xs">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Theme Color Modes</h2>
+                <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Curated Theme Color Modes</h2>
                 <p className="text-xs text-slate-500">Pick an enterprise preset crafted for school management</p>
               </div>
-              <span className="text-[11px] font-semibold text-slate-400">7 Modes</span>
+              <span className="text-[11px] font-semibold text-slate-400">8 Modes</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -308,42 +443,11 @@ export default function OwnerAppearancePage() {
             </div>
           </div>
 
-          {/* Section 2: Interactive Colorbar Swatches */}
+          {/* Section 4: Fine-Tuned Custom Color Pickers (Background, Font, Input Fields) */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Quick Colorbar Palettes</h2>
-              <p className="text-xs text-slate-500">Tap any color to instantly change the brand primary accent</p>
-            </div>
-
-            {/* Horizontal Colorbar */}
-            <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/80">
-              {SWATCH_COLORS.map((hex) => {
-                const isActive = config.accentColor.toLowerCase() === hex.toLowerCase()
-                return (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => {
-                      applyConfig({ ...config, presetId: 'custom', accentColor: hex })
-                    }}
-                    style={{ backgroundColor: hex }}
-                    title={hex}
-                    className={`size-7 sm:size-8 rounded-lg shadow-2xs transition transform hover:scale-110 cursor-pointer flex items-center justify-center ${
-                      isActive ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : ''
-                    }`}
-                  >
-                    {isActive && <span className="text-white text-xs font-bold drop-shadow-md">✓</span>}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Section 3: Fine-Tuned Custom Color Pickers (Background, Font, Input Fields) */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
-            <div>
-              <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Color Customizer for Surfaces & Inputs</h2>
-              <p className="text-xs text-slate-500">Customize the background, typography ink, and input field aesthetics</p>
+              <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Surface, Input Field &amp; Typography Customizer</h2>
+              <p className="text-xs text-slate-500">Fine-tune background, typography ink, and input field aesthetics</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -459,7 +563,7 @@ export default function OwnerAppearancePage() {
             </div>
           </div>
 
-          {/* Section 4: Font Family Selection */}
+          {/* Section 5: Font Family Selection */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3.5 shadow-2xs">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Typography Font Family</h2>
@@ -501,136 +605,104 @@ export default function OwnerAppearancePage() {
           </div>
         </div>
 
-        {/* Right Column: Live Interactive Preview */}
-        <div className="lg:col-span-5 sticky top-20 space-y-4">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Live Real-Time Preview
-            </span>
-            <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-semibold">
-              ● Synced Live
-            </span>
-          </div>
-
-          {/* Interactive Preview Surface applying the chosen variables */}
+        {/* Right Column: 5 Cols - Live Interactive Component Sandbox */}
+        <div className="lg:col-span-5 sticky top-20 space-y-5">
           <div
-            className="rounded-2xl md:rounded-3xl p-5 sm:p-6 border shadow-lg transition-all duration-200 relative overflow-hidden"
+            className="rounded-2xl border shadow-lg p-5 sm:p-6 space-y-5 transition-all duration-200"
             style={{
-              backgroundColor: config.backgroundColor,
+              backgroundColor: config.cardColor,
+              borderColor: config.inputBorder,
               color: config.fontColor,
               fontFamily: config.fontFamily,
-              borderColor: config.inputBorder,
             }}
           >
-            {/* Ambient preview glow */}
-            <div
-              className="pointer-events-none absolute -inset-2 rounded-3xl blur-2xl opacity-40"
-              style={{ background: `radial-gradient(circle, ${config.accentColor} 0%, transparent 70%)` }}
-            />
+            <div className="border-b pb-3" style={{ borderColor: config.inputBorder }}>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                style={{ backgroundColor: `${config.accentColor}18`, color: config.accentColor }}
+              >
+                <span className="size-1.5 rounded-full" style={{ backgroundColor: config.accentColor }} />
+                <span>Live Interactive Sandbox</span>
+              </span>
+              <h3 className="mt-1 text-base sm:text-lg font-bold" style={{ color: config.fontColor }}>
+                Workspace Live Rendering
+              </h3>
+              <p className="text-xs opacity-75">
+                Every control updates your live dashboard surfaces in real time with 0 ms lag.
+              </p>
+            </div>
 
-            {/* Inner Preview Card */}
+            {/* KPI Card Simulation */}
             <div
-              className="relative z-10 rounded-2xl p-4 sm:p-5 border shadow-sm space-y-4"
-              style={{
-                backgroundColor: config.cardColor,
-                borderColor: config.inputBorder,
-              }}
+              className="p-3.5 rounded-xl border shadow-2xs space-y-1"
+              style={{ backgroundColor: config.backgroundColor, borderColor: config.inputBorder }}
             >
-              {/* Header preview */}
-              <div className="flex items-center justify-between gap-2 border-b pb-3" style={{ borderColor: config.inputBorder }}>
-                <div>
-                  <span
-                    className="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full uppercase tracking-wider mb-1"
-                    style={{ backgroundColor: `${config.accentColor}18`, color: config.accentColor }}
-                  >
-                    Portal Preview
-                  </span>
-                  <h3 className="text-base sm:text-lg font-bold" style={{ color: config.fontColor }}>
-                    Oakridge International
-                  </h3>
-                </div>
-                <div
-                  className="size-8 rounded-xl flex items-center justify-center text-white text-xs font-bold shadow-xs"
-                  style={{ backgroundColor: config.accentColor }}
+              <span className="text-[11px] font-semibold opacity-70">Total Active Leads</span>
+              <div className="flex items-baseline justify-between">
+                <p className="text-2xl font-bold" style={{ color: config.fontColor }}>
+                  48 Leads
+                </p>
+                <span
+                  className="text-xs font-bold px-2 py-0.5 rounded-md"
+                  style={{ backgroundColor: `${config.accentColor}20`, color: config.accentColor }}
                 >
-                  GG
-                </div>
-              </div>
-
-              {/* Sample form fields */}
-              <div className="space-y-2.5">
-                <div>
-                  <label className="block text-[11px] font-semibold mb-1" style={{ color: config.fontColor }}>
-                    School Contact Email
-                  </label>
-                  <input
-                    type="email"
-                    readOnly
-                    value="principal@oakridge.edu.in"
-                    className="w-full h-8.5 rounded-xl px-3 text-xs outline-none transition"
-                    style={{
-                      backgroundColor: config.inputBg,
-                      borderColor: config.inputBorder,
-                      borderWidth: '1px',
-                      color: config.fontColor,
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold mb-1" style={{ color: config.fontColor }}>
-                    Annual Tuition Fee (₹)
-                  </label>
-                  <input
-                    type="text"
-                    readOnly
-                    value="₹ 1,80,000 / year"
-                    className="w-full h-8.5 rounded-xl px-3 text-xs outline-none transition"
-                    style={{
-                      backgroundColor: config.inputBg,
-                      borderColor: config.inputBorder,
-                      borderWidth: '1px',
-                      color: config.fontColor,
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Action buttons */}
-              <div className="pt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  className="flex-1 h-9 rounded-xl text-white text-xs font-bold shadow-xs transition hover:brightness-105 active:scale-95"
-                  style={{ backgroundColor: config.accentColor }}
-                >
-                  Save Profile Changes →
-                </button>
-                <button
-                  type="button"
-                  className="h-9 px-3.5 rounded-xl text-xs font-semibold border transition"
-                  style={{
-                    borderColor: config.inputBorder,
-                    color: config.fontColor,
-                    backgroundColor: config.inputBg,
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-
-              {/* Footer chip */}
-              <div className="flex items-center justify-between text-[11px] pt-1 border-t" style={{ borderColor: config.inputBorder }}>
-                <span className="opacity-70">Theme: {config.presetId}</span>
-                <span className="font-semibold" style={{ color: config.accentColor }}>Active Preview</span>
+                  +12 Today
+                </span>
               </div>
             </div>
-          </div>
 
-          <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-blue-900 space-y-1">
-            <p className="font-bold">💡 Live Workspace Sync</p>
-            <p className="text-[11px] text-blue-800 leading-relaxed">
-              Any changes made here are saved directly in your browser and automatically update the entire Owner Workspace, including the Dashboard, Leads inbox, and Profile.
-            </p>
+            {/* Simulated Input Field */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold" style={{ color: config.fontColor }}>
+                Admission Enquiries Filter
+              </label>
+              <input
+                type="text"
+                defaultValue="Parent: Vikram Sharma (Class 6)"
+                style={{
+                  backgroundColor: config.inputBg,
+                  borderColor: config.inputBorder,
+                  color: config.fontColor,
+                }}
+                className="w-full h-9 rounded-xl border px-3 text-xs outline-none shadow-2xs"
+              />
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2">
+              <button
+                type="button"
+                style={{ backgroundColor: config.accentColor }}
+                className="w-full h-9 rounded-xl text-white text-xs font-bold shadow-xs hover:brightness-110 active:brightness-95 transition cursor-pointer"
+              >
+                Primary Action Button
+              </button>
+
+              <button
+                type="button"
+                style={{
+                  backgroundColor: config.cardColor,
+                  borderColor: config.inputBorder,
+                  color: config.fontColor,
+                }}
+                className="w-full h-9 rounded-xl border text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+              >
+                Secondary Action Button
+              </button>
+            </div>
+
+            {/* Status Chips */}
+            <div className="pt-2 flex flex-wrap items-center gap-1.5 border-t" style={{ borderColor: config.inputBorder }}>
+              <span className="rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">
+                ✓ Admitted
+              </span>
+              <span className="rounded-md bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 text-[10px] font-bold">
+                ⏱ In Discussion
+              </span>
+              <span className="rounded-md bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-[10px] font-bold">
+                ✕ Closed
+              </span>
+            </div>
           </div>
         </div>
       </div>

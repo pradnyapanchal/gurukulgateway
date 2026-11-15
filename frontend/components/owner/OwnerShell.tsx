@@ -32,18 +32,14 @@ type NavItem = {
 
 const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = [
   {
-    title: 'Overview',
+    title: 'Admissions Core',
     items: [
       { href: '/owner/dashboard', label: 'Dashboard', Icon: IconDashboard },
-      { href: '/owner/analytics', label: 'Performance & Analytics', Icon: IconStar },
-    ],
-  },
-  {
-    title: 'Admissions & Inquiries',
-    items: [
-      { href: '/owner/leads', label: 'Unified Leads', Icon: IconUsers },
-      { href: '/owner/enquiries', label: 'Parent Enquiries', Icon: IconBell },
-      { href: '/owner/admissions', label: 'Admission Applications', Icon: IconClipboard },
+      { href: '/owner/leads', label: 'Leads', Icon: IconUsers, badge: 'New' },
+      { href: '/owner/admissions', label: 'Applications', Icon: IconClipboard },
+      { href: '/owner/selection', label: 'Offers & Seats', Icon: IconStar },
+      { href: '/owner/team', label: 'Team', Icon: IconUsers },
+      { href: '/owner/subscription', label: 'Plan & Usage', Icon: IconStar },
     ],
   },
   {
@@ -56,16 +52,10 @@ const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem>
     ],
   },
   {
-    title: 'Governance & Approvals',
-    items: [
-      { href: '/owner/approvals', label: 'Approval History & Diff', Icon: IconClipboard },
-    ],
-  },
-  {
-    title: 'Account & Customization',
+    title: 'Appearance & Governance',
     items: [
       { href: '/owner/appearance', label: 'Appearance & Themes', Icon: IconPalette },
-      { href: '/owner/subscription', label: 'Plans & Usage Limits', Icon: IconStar },
+      { href: '/owner/approvals', label: 'Approval History & Diff', Icon: IconClipboard },
       { href: '/owner/billing', label: 'Billing & GST Invoices', Icon: IconUsers },
       { href: '/owner/support', label: 'Help & Support Desk', Icon: IconClipboard },
     ],
@@ -361,7 +351,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 transition-all duration-200">
         {/* Executive Topbar */}
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 px-3 sm:px-4 md:px-5 backdrop-blur-xs">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               aria-label="Open menu"
@@ -370,6 +360,20 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             >
               <IconMenu className="h-5 w-5" />
             </button>
+
+            {/* Universal Back Button */}
+            {pathname !== '/owner/dashboard' && (
+              <button
+                type="button"
+                onClick={() => router.back()}
+                title="Go back"
+                aria-label="Go back"
+                className="grid size-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-navy transition shadow-2xs active:scale-95 cursor-pointer shrink-0"
+              >
+                <span className="text-sm font-bold">←</span>
+              </button>
+            )}
+
             <button
               type="button"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -390,7 +394,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {schoolPublicUrl && (
               <Link
                 href={schoolPublicUrl}
@@ -424,9 +428,69 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         </header>
 
         {/* Content body */}
-        <main className="flex-1 overflow-x-hidden p-2.5 sm:p-4 md:p-5 w-full max-w-none">
+        <main className="flex-1 overflow-x-hidden p-2.5 sm:p-4 md:p-5 w-full max-w-none pb-20 md:pb-6">
           <div className="w-full transition-all duration-200">{children}</div>
         </main>
+
+        {/* Mobile Bottom Navigation Bar (Visible only on mobile) */}
+        <nav className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-center justify-around border-t border-slate-200/90 bg-white/95 px-2 backdrop-blur-md md:hidden shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+          <Link
+            href="/owner/dashboard"
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl transition ${
+              pathname === '/owner/dashboard' ? 'text-[#2563eb] font-bold' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <IconDashboard className="size-4.5" />
+            <span className="text-[10px]">Dashboard</span>
+          </Link>
+          <Link
+            href="/owner/leads"
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl transition relative ${
+              pathname.startsWith('/owner/leads') ? 'text-[#2563eb] font-bold' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <div className="relative">
+              <IconUsers className="size-4.5" />
+              <span className="absolute -top-1 -right-1 size-2 rounded-full bg-blue-600" />
+            </div>
+            <span className="text-[10px]">Leads</span>
+          </Link>
+          <Link
+            href="/owner/admissions"
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl transition ${
+              pathname.startsWith('/owner/admissions') ? 'text-[#2563eb] font-bold' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <IconClipboard className="size-4.5" />
+            <span className="text-[10px]">Apps</span>
+          </Link>
+          <Link
+            href="/owner/profile"
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl transition ${
+              pathname.startsWith('/owner/profile') ? 'text-[#2563eb] font-bold' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <IconPhoto className="size-4.5" />
+            <span className="text-[10px]">Profile</span>
+          </Link>
+          <Link
+            href="/owner/appearance"
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl transition ${
+              pathname.startsWith('/owner/appearance') ? 'text-[#2563eb] font-bold' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <IconPalette className="size-4.5" />
+            <span className="text-[10px]">Themes</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl text-slate-500 hover:text-slate-900"
+          >
+            <IconMenu className="size-4.5" />
+            <span className="text-[10px]">Menu</span>
+          </button>
+        </nav>
       </div>
 
       {/* Floating Hover Name Tooltip (Only for Sidebar Buttons) */}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { IconCheck } from '@/components/admin/icons'
 import { api } from '@/lib/admin-api'
 
@@ -117,23 +118,43 @@ const ACCENT_OPTIONS: AccentOption[] = [
   { id: 'slate', name: 'Neutral Slate', hex: '#475569' },
 ]
 
-export const SWATCH_BAR_COLORS = [
+export const SWATCH_BAR_COLORS_24 = [
   { hex: '#2563eb', label: 'Royal Sapphire' },
   { hex: '#1d4ed8', label: 'Deep Blue' },
+  { hex: '#0e1f4d', label: 'Gurukul Navy' },
   { hex: '#0284c7', label: 'Sky Blue' },
   { hex: '#06b6d4', label: 'Cyan Ocean' },
   { hex: '#0d9488', label: 'Teal Forest' },
   { hex: '#059669', label: 'Emerald Sage' },
-  { hex: '#16a34a', label: 'Fresh Green' },
+  { hex: '#10b981', label: 'Fresh Mint' },
+  { hex: '#84cc16', label: 'Lime Sage' },
+  { hex: '#4d7c0f', label: 'Forest Olive' },
   { hex: '#d97706', label: 'Gurukul Amber' },
-  { hex: '#854d0e', label: 'Tuscan Brown' },
+  { hex: '#f59e0b', label: 'Warm Sun' },
   { hex: '#ea580c', label: 'Tangerine' },
   { hex: '#f43f5e', label: 'Peach Coral' },
+  { hex: '#dc2626', label: 'Hot Crimson' },
   { hex: '#e11d48', label: 'Rose Ruby' },
-  { hex: '#dc2626', label: 'Crimson Red' },
+  { hex: '#d946ef', label: 'Electric Fuchsia' },
+  { hex: '#ec4899', label: 'Blush Pink' },
   { hex: '#7c3aed', label: 'Regal Violet' },
+  { hex: '#9333ea', label: 'Royal Purple' },
   { hex: '#4f46e5', label: 'Deep Indigo' },
-  { hex: '#0e1f4d', label: 'Midnight Navy' },
+  { hex: '#854d0e', label: 'Tuscan Brown' },
+  { hex: '#b45309', label: 'Warm Sandalwood' },
+  { hex: '#334155', label: 'Executive Slate' },
+]
+
+export const QUICK_BACKGROUND_SWATCHES = [
+  { hex: '#ffffff', label: 'Pure White', desc: 'Crisp & Clean' },
+  { hex: '#f8fafc', label: 'Soft Slate', desc: 'Default Slate-50' },
+  { hex: '#f1f5f9', label: 'Cool Porcelain', desc: 'Cool Sky Tint' },
+  { hex: '#fefce8', label: 'Warm Ivory', desc: 'Heritage Cream' },
+  { hex: '#fff1f2', label: 'Peach Coral', desc: 'Warm Rose-Coral' },
+  { hex: '#fdf8f6', label: 'Tuscan Sandalwood', desc: 'Earthy Sandalwood' },
+  { hex: '#faf5ff', label: 'Lavender Pearl', desc: 'Soft Amethyst' },
+  { hex: '#f0fdf4', label: 'Sage Mint', desc: 'Fresh Ivy League' },
+  { hex: '#0b1329', label: 'Midnight Dark', desc: 'Executive Dark Studio' },
 ]
 
 export const FONT_OPTIONS = [
@@ -145,6 +166,7 @@ export const FONT_OPTIONS = [
 ]
 
 export default function AppearancePage() {
+  const router = useRouter()
   const [currentTheme, setCurrentTheme] = useState('executive-light')
   const [currentAccent, setCurrentAccent] = useState('blue')
   const [customBg, setCustomBg] = useState('#f8fafc')
@@ -309,16 +331,25 @@ export default function AppearancePage() {
 
   return (
     <div className="mx-auto w-full space-y-7 max-w-6xl pb-12">
-      {/* Top Banner with Gurukul Inspiration Vibe */}
+      {/* Top Banner with Gurukul Inspiration Vibe & Back Button */}
       <div className="relative overflow-hidden rounded-2xl md:rounded-3xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/50 to-indigo-50/40 p-5 sm:p-7 shadow-[0_20px_50px_-15px_rgba(14,31,77,0.08),0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-blue-400/10 blur-2xl" />
         <div className="pointer-events-none absolute right-1/4 bottom-0 h-32 w-32 rounded-full bg-amber-400/10 blur-xl" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3 py-1 text-xs font-bold text-[#2563eb] shadow-2xs">
-              <span className="size-2 rounded-full bg-[#2563eb] animate-pulse" />
-              <span>Gurukul Super Admin Theme Studio</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition cursor-pointer"
+              >
+                <span>← Back</span>
+              </button>
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3 py-1 text-xs font-bold text-[#2563eb] shadow-2xs">
+                <span className="size-2 rounded-full bg-[#2563eb] animate-pulse" />
+                <span>Gurukul Super Admin Theme Studio</span>
+              </div>
             </div>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-[#0e1f4d]">
               Appearance &amp; Theme Studio
@@ -353,19 +384,19 @@ export default function AppearancePage() {
         )}
       </div>
 
-      {/* Section 1: Compact Quick Colorbar Palettes */}
+      {/* Section 1: Full-Spectrum Quick Colorbar (24 Swatches + Any Color Picker) */}
       <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-4 sm:p-5 space-y-3.5 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">Quick Colorbar Palettes</h2>
-            <p className="text-xs text-(--ad-muted)">Click any color to immediately switch the primary action color</p>
+            <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">Full-Spectrum Colorbar</h2>
+            <p className="text-xs text-(--ad-muted)">Click any color to immediately switch the primary action color or pick custom hex</p>
           </div>
-          <span className="text-[11px] font-semibold text-(--ad-muted)">16 Instant Swatches</span>
+          <span className="text-[11px] font-semibold text-(--ad-muted)">24 Curated Swatches</span>
         </div>
 
         {/* Compact Swatch Colorbar */}
         <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-(--ad-line) bg-(--ad-bg)">
-          {SWATCH_BAR_COLORS.map((item) => (
+          {SWATCH_BAR_COLORS_24.map((item) => (
             <button
               key={item.hex}
               type="button"
@@ -375,10 +406,67 @@ export default function AppearancePage() {
               className="size-7 sm:size-8 rounded-lg shadow-2xs transition transform hover:scale-115 active:scale-95 cursor-pointer flex items-center justify-center border border-black/10"
             />
           ))}
+
+          {/* Any Custom Color Rainbow Picker */}
+          <label
+            title="Pick Any Custom Hex Color"
+            className="size-7 sm:size-8 rounded-lg border-2 border-dashed border-slate-400 flex items-center justify-center cursor-pointer hover:border-slate-800 transition bg-white"
+          >
+            <input
+              type="color"
+              onChange={(e) => applyQuickColorSwatch(e.target.value)}
+              className="sr-only"
+            />
+            <span className="text-xs font-bold text-slate-600">+</span>
+          </label>
         </div>
       </section>
 
-      {/* Section 2: Theme Color Presets */}
+      {/* Section 2: 1-Click Quick Background Changer */}
+      <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-4 sm:p-5 space-y-3.5 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <div>
+            <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">Quick Background Surface Changer</h2>
+            <p className="text-xs text-(--ad-muted)">Instantly switch background tone across clean white, soft ivory, coral, sandalwood or dark</p>
+          </div>
+          <span className="text-[11px] font-semibold text-(--ad-muted)">9 Surfaces</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          {QUICK_BACKGROUND_SWATCHES.map((b) => {
+            const isSelected = customBg.toLowerCase() === b.hex.toLowerCase()
+            return (
+              <button
+                key={b.hex}
+                type="button"
+                onClick={() => {
+                  applyCustomColor('bg', b.hex)
+                  if (b.hex === '#0b1329') {
+                    applyCustomColor('ink', '#f8fafc')
+                    applyCustomColor('card', '#111c38')
+                  } else {
+                    applyCustomColor('ink', '#0f172a')
+                    applyCustomColor('card', '#ffffff')
+                  }
+                }}
+                className={`p-2 rounded-xl border text-left transition cursor-pointer flex items-center gap-2 ${
+                  isSelected
+                    ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/25 bg-(--ad-primary-soft)/20 shadow-xs'
+                    : 'border-(--ad-line) hover:border-(--ad-primary) hover:bg-(--ad-bg)'
+                }`}
+              >
+                <span className="size-4.5 rounded-md border border-black/10 shadow-2xs shrink-0" style={{ backgroundColor: b.hex }} />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-(--ad-ink) truncate">{b.label}</p>
+                  <p className="text-[9px] text-(--ad-muted) truncate">{b.desc}</p>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Section 3: Theme Color Presets */}
       <section className="space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-(--ad-ink)">Theme Color Modes</h2>
@@ -435,7 +523,7 @@ export default function AppearancePage() {
         </div>
       </section>
 
-      {/* Section 3: Fine-Tuned Surface, Input Field & Font Pickers */}
+      {/* Section 4: Fine-Tuned Surface, Input Field & Font Pickers */}
       <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 space-y-4 shadow-2xs">
         <div>
           <h2 className="text-sm font-semibold text-(--ad-ink)">Surface, Input Field &amp; Typography Color Customizer</h2>
@@ -535,7 +623,7 @@ export default function AppearancePage() {
         </div>
       </section>
 
-      {/* Section 4: Typography Font Family Selection */}
+      {/* Section 5: Typography Font Family Selection */}
       <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 space-y-3.5 shadow-2xs">
         <div>
           <h2 className="text-sm font-semibold text-(--ad-ink)">Typography Font Family</h2>
@@ -575,7 +663,7 @@ export default function AppearancePage() {
         </div>
       </section>
 
-      {/* Section 5: Brand Accent Badges */}
+      {/* Section 6: Brand Accent Badges */}
       <section className="space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-(--ad-ink)">Preset Accent Highlights</h2>
@@ -607,7 +695,7 @@ export default function AppearancePage() {
         </div>
       </section>
 
-      {/* Section 6: Live Interactive Component Preview Sandbox */}
+      {/* Section 7: Live Interactive Component Preview Sandbox */}
       <section className="rounded-xl border border-(--ad-line) bg-(--ad-card) p-6 shadow-xs space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-(--ad-ink)">Live Interactive Component Preview</h2>
