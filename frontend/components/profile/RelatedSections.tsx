@@ -56,14 +56,13 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
 
   return (
     <section id="results" className={`${SECTION} space-y-[1.4rem]`}>
-      <div className="grid gap-[1.4rem] lg:grid-cols-2">
-        <Reveal variant="left" className="h-full">
-          <article className={`${PANEL} h-full`}>
-            <PanelHeading icon={<IconTrend className="h-5 w-5" />} title="School Results" tint="#e8f0ff" color="#3441d6" />
-            <p className={SUBTITLE_TOP}>How students have performed in board exams.</p>
-            {results.length > 0 ? (
+      {results.length > 0 ? (
+        <div className="grid gap-[1.4rem] lg:grid-cols-2">
+          <Reveal variant="left" className="h-full">
+            <article className={`${PANEL} h-full`}>
+              <PanelHeading icon={<IconTrend className="h-5 w-5" />} title="School Results" tint="#e8f0ff" color="#3441d6" />
+              <p className={SUBTITLE_TOP}>How students have performed in board exams.</p>
               <div className="mt-5">
-                {results[0]?.sample && <p className="mb-3 inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[0.74rem] font-semibold text-amber-800">Sample figures until the school&apos;s public disclosure is added</p>}
                 <ul className="space-y-4">
                   {results.map((r) => (
                     <li key={`${r.level}-${r.year}`} className="rounded-xl border border-slate-200 p-4">
@@ -74,16 +73,35 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
                   ))}
                 </ul>
               </div>
-            ) : (
-              <p className="mt-5 rounded-xl border border-dashed border-slate-300 bg-[#fafbff] px-6 py-10 text-center text-[0.839rem] text-slate-500">Play schools do not have board exams.</p>
-            )}
-          </article>
-        </Reveal>
-        <Reveal variant="right" delay={100} className="h-full">
-          <article className={`${PANEL} h-full`}>
+            </article>
+          </Reveal>
+          <Reveal variant="right" delay={100} className="h-full">
+            <article className={`${PANEL} h-full`}>
+              <PanelHeading icon={<IconDoc className="h-5 w-5" />} title="Academic Resources" tint="#e8f0ff" color="#3441d6" />
+              <p className={SUBTITLE_TOP}>Documents and downloads from the school.</p>
+              <div className="mt-5 grid gap-3 md:grid-cols-2">
+                <ResourceCard icon={<IconDoc className="h-5 w-5" />} title={resource.title} text="Official syllabus from the board" {...(resource.href ? { href: resource.href } : { onClick: () => say('Ask the school for its syllabus') })} />
+                {(school.resources ?? []).length > 0 ? (
+                  (school.resources ?? []).map((r) => (
+                    <ResourceCard key={r.title + r.url} icon={<IconDoc className="h-5 w-5" />} title={r.title} text={r.description || 'Document from the school'}
+                      {...(r.url ? { href: r.url } : { onClick: () => say(`Ask ${school.name} for ${r.title}`) })} />
+                  ))
+                ) : (
+                  <>
+                    <ResourceCard icon={<IconDoc className="h-5 w-5" />} title="Entrance paper & school syllabus" text="Request from the school" onClick={() => say(`We'll ask ${school.name} for the entrance paper`)} />
+                    <ResourceCard icon={<IconSchool className="h-5 w-5" />} title="Listing on GurukulGateway" text="Photos, more reviews" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+                  </>
+                )}
+              </div>
+            </article>
+          </Reveal>
+        </div>
+      ) : (
+        <Reveal>
+          <article className={PANEL}>
             <PanelHeading icon={<IconDoc className="h-5 w-5" />} title="Academic Resources" tint="#e8f0ff" color="#3441d6" />
             <p className={SUBTITLE_TOP}>Documents and downloads from the school.</p>
-            <div className="mt-5 grid gap-3 md:grid-cols-2">
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <ResourceCard icon={<IconDoc className="h-5 w-5" />} title={resource.title} text="Official syllabus from the board" {...(resource.href ? { href: resource.href } : { onClick: () => say('Ask the school for its syllabus') })} />
               {(school.resources ?? []).length > 0 ? (
                 (school.resources ?? []).map((r) => (
@@ -99,7 +117,7 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
             </div>
           </article>
         </Reveal>
-      </div>
+      )}
 
       <Reveal>
         <article className={PANEL}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { ListedSchool } from '@/components/schools/types'
@@ -7,15 +8,22 @@ import type { SchoolProfile } from './data'
 import { IconBook, IconCap, IconClock, IconHome, IconPin, IconShield, IconUser } from './ProfileIcons'
 import ProfileActions from './ProfileActions'
 import CoverImage from './CoverImage'
-import { addressOf, feeHeadline } from './extras'
+import { addressOf, feeHeadline, galleryOf } from './extras'
 import { WRAP } from './ui'
 import { useDynamicSchoolViews } from '@/lib/view-tracker'
+import PhotoLightboxModal from './PhotoLightboxModal'
 
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   const fee = feeHeadline(school)
   const addr = addressOf(school)
   const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, 0)
-  const photosCount = (school.gallery?.length ?? 0) + (school.image ? 1 : 0) || 12
+  const heroPhotos = [
+    ...(school.image ? [{ src: school.image, label: `${school.name} - Cover & Campus photo` }] : []),
+    ...((school.gallery ?? []).map((src, i) => ({ src, label: `${school.name} - Photo ${i + 1}` }))),
+  ]
+  const allPhotos = heroPhotos.length > 0 ? heroPhotos : galleryOf(school)
+  const photosCount = allPhotos.length || 12
   const crumbs: readonly [label: string, href: string][] = [
     ['Home', '/home'],
     ['Schools', '/explore-schools'],
@@ -48,6 +56,15 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             </ol>
           </nav>
           <div className="flex flex-wrap items-center gap-2">
+            {allPhotos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-[0.78rem] font-bold text-white hover:bg-white/20 transition shadow-xs backdrop-blur-xs cursor-pointer"
+              >
+                <span>📷 Photos ({allPhotos.length})</span>
+              </button>
+            )}
             {Boolean(school.verified || school.ownerId) && (
               <span className="inline-flex items-center gap-2 rounded-lg border border-[#2f8f84] bg-[#0f4a52]/80 px-3.5 py-1 text-[0.78rem] font-bold text-[#b8f1e2] shadow-xs">
                 <IconShield className="h-[1.05rem] w-[1.05rem]" />Verified Profile
@@ -111,9 +128,11 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
           {/* Crisp School Photo Card (Desktop/Tablet) with Photo Count matching Reference */}
           {school.image && (
             <div className="hidden lg:block shrink-0 w-[300px] xl:w-[360px] h-[190px] xl:h-[225px] self-start">
-              <a
-                href="#photos"
-                className="group relative block w-full h-full overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-white/35 shadow-2xl bg-black/40 cursor-pointer"
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                className="group relative block w-full h-full overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-white/35 shadow-2xl bg-black/40 cursor-pointer text-left"
+                aria-label="View campus photo in high resolution"
               >
                 <img
                   src={school.image}
@@ -125,9 +144,9 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                   Campus photo
                 </span>
                 <span className="absolute bottom-3 right-3 rounded-lg bg-black/80 px-2.5 py-1 text-[0.72rem] font-bold text-white backdrop-blur-xs">
-                  {photosCount} photos
+                  🔍 {photosCount} photos
                 </span>
-              </a>
+              </button>
             </div>
           )}
         </div>
@@ -161,6 +180,15 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
       </div>
 
       <div aria-hidden="true" className="h-[3px] bg-linear-to-r from-[#f59e0b] via-[#14b8a6] to-[#3441d6]" />
+
+      {/* Hero Photo Lightbox */}
+      <PhotoLightboxModal
+        photos={allPhotos}
+        currentIndex={0}
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        onIndexChange={() => {}}
+      />
     </section>
   )
 }

@@ -1,12 +1,19 @@
+'use client'
+
+import { useState } from 'react'
 import Reveal from '@/components/home/Reveal'
 import type { ApiPhoto } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
 import { galleryOf, videosOf } from './extras'
 import { IconCamera } from './ProfileIcons'
 import { PANEL, PanelHeading, SECTION, SUBTITLE_TOP } from './ui'
+import PhotoLightboxModal from './PhotoLightboxModal'
 
 /** Photos (real URLs from the school's `gallery`, illustrated scenes for the rest) and campus videos. */
 export default function Photos({ school, photos: saved }: Readonly<{ school: ListedSchool; photos?: readonly ApiPhoto[] | undefined }>) {
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0)
+
   // Photos saved in the database win; otherwise use the school's gallery / illustrated scenes.
   const fromDb = (saved ?? []).map((p, i) => ({ src: p.url, label: p.caption || p.category || `Photo ${i + 1}` }))
   // Every real photo (database + the school's own gallery/cover), without duplicates; illustrated scenes only when there are none.
@@ -15,20 +22,40 @@ export default function Photos({ school, photos: saved }: Readonly<{ school: Lis
   const photos = real.length > 0 ? real : galleryOf(school)
   const videos = videosOf(school)
   const hasReal = fromDb.length > 0 || (school.gallery?.length ?? 0) > 0 || Boolean(school.image)
+
+  const openPhoto = (index: number) => {
+    setActivePhotoIdx(index)
+    setLightboxOpen(true)
+  }
+
   return (
     <section id="photos" className={SECTION}>
       <Reveal>
         <div className={PANEL}>
           <PanelHeading icon={<IconCamera className="h-5 w-5" />} title="Photos & Videos" tint="#fde8ec" color="#e11d48" />
-          <p className={SUBTITLE_TOP}>A look around the campus, classrooms, labs and playgrounds.</p>
+          <p className={SUBTITLE_TOP}>A look around the campus, classrooms, labs and playgrounds. Click any photo to view in high resolution.</p>
 
-          <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
             {photos.map((p, i) => (
               <Reveal key={`${p.label}-${i}`} variant="zoom" delay={(i % 4) * 80}>
-                <figure className="zoom-frame relative aspect-[1.6] overflow-hidden rounded-xl bg-[#1b2a5c]">
-                  <div aria-hidden="true" className="zoom-img absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${p.src}")` }} />
-                  <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#050d26]/80 to-transparent px-3.5 pb-2.5 pt-8 text-[0.83rem] font-semibold text-white">{p.label}</figcaption>
-                </figure>
+                <button
+                  type="button"
+                  onClick={() => openPhoto(i)}
+                  className="group zoom-frame relative aspect-[1.6] w-full overflow-hidden rounded-xl bg-[#1b2a5c] text-left transition hover:ring-3 hover:ring-[#3441d6]/60 cursor-pointer shadow-sm hover:shadow-md"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="zoom-img absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+                    style={{ backgroundImage: `url("${p.src}")` }}
+                  />
+                  <span className="absolute inset-0 bg-linear-to-t from-[#050d26]/85 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity" />
+                  <span className="absolute bottom-2.5 left-3 text-[0.82rem] font-bold text-white drop-shadow-sm">
+                    {p.label}
+                  </span>
+                  <span className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
+                    🔍
+                  </span>
+                </button>
               </Reveal>
             ))}
           </div>
@@ -58,6 +85,15 @@ export default function Photos({ school, photos: saved }: Readonly<{ school: Lis
           </div>
         </div>
       </Reveal>
+
+      {/* Dynamic Lightbox Modal */}
+      <PhotoLightboxModal
+        photos={photos}
+        currentIndex={activePhotoIdx}
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        onIndexChange={setActivePhotoIdx}
+      />
     </section>
   )
 }

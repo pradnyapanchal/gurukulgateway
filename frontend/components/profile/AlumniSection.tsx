@@ -14,6 +14,7 @@ const initials = (name: string): string => name.split(/\s+/).filter(Boolean).sli
 export default function Alumni({ school }: Readonly<{ school: ListedSchool }>) {
   const say = useToast()
   const { achievers, sample } = alumniOf(school)
+  if (achievers.length === 0) return null
   return (
     <section id="alumni" className={SECTION}>
       <Reveal>

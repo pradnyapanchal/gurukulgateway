@@ -14,18 +14,24 @@ import ProfileTabs from "./ProfileTabs";
 import Results from "./RelatedSections";
 import Reviews from "./ReviewsSection";
 import { ToastProvider } from "./Toast";
+import { alumniOf, resultsOf } from "./extras";
 
-/** Full school profile: summary hero, sticky tabs, then one section per tab (same for every school). */
+/** Full school profile: summary hero, sticky tabs, then one section per tab. */
 export default function SchoolProfilePage({
   school,
   extras = null,
 }: Readonly<{ school: ListedSchool; extras?: SchoolExtrasData | null }>) {
   const profile = buildProfile(school);
+  const { achievers } = alumniOf(school);
+  const results = resultsOf(school);
+  const hasAlumni = achievers.length > 0;
+  const hasResults = results.length > 0;
+
   return (
     <ToastProvider>
       <div className="bg-[#f6f8fc]">
         <ProfileHero school={school} profile={profile} />
-        <ProfileTabs />
+        <ProfileTabs hasAlumni={hasAlumni} hasResults={hasResults} />
         <Overview school={school} profile={profile} />
         <SchoolFacts school={school} />
         <AdmissionForm
@@ -40,7 +46,7 @@ export default function SchoolProfilePage({
           reviews={extras?.reviews}
           summary={extras?.reviewSummary}
         />
-        <Alumni school={school} />
+        {hasAlumni && <Alumni school={school} />}
         <Results school={school} />
         <ProfileFaqs faqs={profile.faqs} school={school} />
       </div>

@@ -5,36 +5,16 @@ import {
   useEffect,
   useRef,
   useState,
-  type MouseEvent,
 } from "react";
 import { useActiveSection } from "@/hooks/useActiveSection";
 import { WRAP } from "./ui";
 
-export const TABS = [
-  ["overview", "Overview"],
-  ["admissions", "Admissions"],
-  ["fee-structure", "Fee Structure"],
-  ["facilities", "Facilities"],
-  ["photos", "Photos"],
-  ["reviews", "Reviews"],
-  ["alumni", "Alumni & Results"],
-  ["faqs", "FAQs"],
-] as const;
+interface ProfileTabsProps {
+  hasAlumni?: boolean;
+  hasResults?: boolean;
+}
 
-/** Sections in the exact order they appear on the page. */
-const IDS: readonly string[] = [
-  "overview",
-  "admissions",
-  "fee-structure",
-  "facilities",
-  "photos",
-  "reviews",
-  "alumni",
-  "results",
-  "faqs",
-];
-
-/** Real height of everything that sticks to the top: site header + this tab bar (they differ on phones and while the header re-measures). */
+/** Real height of everything that sticks to the top: site header + this tab bar. */
 function stickyOffset(bar: HTMLElement | null): number {
   const header =
     Number.parseFloat(
@@ -53,15 +33,51 @@ function targetTop(id: string, bar: HTMLElement | null): number | null {
     : null;
 }
 
-/** Sticks under the site header. The tab for the section on screen is highlighted. */
-export default function ProfileTabs() {
-  const seen = useActiveSection(IDS) ?? "overview";
-  const [clicked, setClicked] = useState<string | null>(null); // highlight at once; scroll-spy takes over when scrolling ends
+/** Sticks under the site header. Clean tabs with no # in URL and dynamic alumni/results. */
+export default function ProfileTabs({
+  hasAlumni = false,
+  hasResults = false,
+}: Readonly<ProfileTabsProps>) {
+  // Build active tab list based on available data
+  const tabs: [string, string][] = [
+    ["overview", "Overview"],
+    ["admissions", "Admissions"],
+    ["fee-structure", "Fee Structure"],
+    ["facilities", "Facilities"],
+    ["photos", "Photos"],
+    ["reviews", "Reviews"],
+  ];
+
+  if (hasAlumni && hasResults) {
+    tabs.push(["alumni", "Alumni & Results"]);
+  } else if (hasAlumni) {
+    tabs.push(["alumni", "Alumni"]);
+  } else if (hasResults) {
+    tabs.push(["results", "Results"]);
+  }
+
+  tabs.push(["faqs", "FAQs"]);
+
+  const spyIds: string[] = [
+    "overview",
+    "admissions",
+    "fee-structure",
+    "facilities",
+    "photos",
+    "reviews",
+    ...(hasAlumni ? ["alumni"] : []),
+    ...(hasResults ? ["results"] : []),
+    "faqs",
+  ];
+
+  const seen = useActiveSection(spyIds) ?? "overview";
+  const [clicked, setClicked] = useState<string | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
   const settle = useRef<number | undefined>(undefined);
-  // The results block (results, address, related schools) belongs to the Alumni & Results tab.
-  const spy = seen === "results" ? "alumni" : seen;
+
+  // If both exist, seeing "results" highlights "alumni" (Alumni & Results tab)
+  const spy = seen === "results" && hasAlumni ? "alumni" : seen;
   const active = clicked ?? spy;
 
   const scrollToSection = useCallback((id: string, smooth: boolean) => {
@@ -71,34 +87,35 @@ export default function ProfileTabs() {
     window.clearTimeout(settle.current);
     settle.current = window.setTimeout(() => {
       setClicked(null);
-    }, smooth ? 800 : 100);
+    }, smooth ? 700 : 100);
     return true;
   }, []);
 
-  const onClick = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
-      return; // let "open in new tab" work
-    if (!document.getElementById(id)) return; // no such section: fall back to the plain #hash behaviour
-    event.preventDefault();
+  const onTabClick = (id: string) => {
+    if (!document.getElementById(id)) return;
     setClicked(id);
     scrollToSection(
       id,
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
-    history.replaceState(null, "", `#${id}`);
+    // Never append '#' to the URL - keep the address bar clean without any # hashes
+    if (window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
   };
 
-  // Deep link (/schools/<slug>#photos): scroll once the page has laid out.
+  // If a user arrives with a hash like #photos or #alumni, scroll once and strip the '#' cleanly
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (!id) return undefined;
-    const t = window.setTimeout(() => scrollToSection(id, false), 250);
-    return () => window.clearTimeout(t);
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      scrollToSection(hash, false);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
   }, [scrollToSection]);
 
   useEffect(() => () => window.clearTimeout(settle.current), []);
 
-  // Keep the active tab visible inside the horizontally scrollable bar on phones (never moves the page vertically).
+  // Keep the active tab visible inside the horizontally scrollable bar on phones
   useEffect(() => {
     const strip = nav.current;
     const tab = strip?.querySelector<HTMLElement>('[aria-current="location"]');
@@ -120,22 +137,22 @@ export default function ProfileTabs() {
           aria-label="Profile sections"
           className="relative -mx-1 flex items-center gap-[clamp(1.25rem,2.4vw,2.5rem)] overflow-x-auto [scrollbar-width:none]"
         >
-          {TABS.map(([id, label]) => {
+          {tabs.map(([id, label]) => {
             const on = active === id;
             return (
-              <a
+              <button
                 key={id}
-                href={`#${id}`}
-                onClick={(e) => onClick(e, id)}
+                type="button"
+                onClick={() => onTabClick(id)}
                 aria-current={on ? "location" : undefined}
-                className={`relative shrink-0 px-1 py-[1.05rem] text-[0.949rem] transition-colors after:absolute after:inset-x-0 after:-bottom-[1px] after:h-[3px] after:rounded-full after:bg-[#3441d6] after:transition-transform after:duration-300 ${
+                className={`relative shrink-0 cursor-pointer px-1 py-[1.05rem] text-[0.949rem] transition-colors after:absolute after:inset-x-0 after:-bottom-[1px] after:h-[3px] after:rounded-full after:bg-[#3441d6] after:transition-transform after:duration-300 ${
                   on ?
                     "font-semibold text-[#3441d6] after:scale-x-100"
                   : "font-medium text-slate-500 after:scale-x-0 hover:text-[#3441d6] hover:after:scale-x-100"
                 }`}
               >
                 {label}
-              </a>
+              </button>
             );
           })}
         </nav>

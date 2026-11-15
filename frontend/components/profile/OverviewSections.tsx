@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react'
+'use client'
+
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import Reveal from '@/components/home/Reveal'
 import type { ListedSchool } from '@/components/schools/types'
 import { levelTone, TONE, type SchoolProfile, type Tone } from './data'
@@ -6,10 +8,14 @@ import { IconCalendar, IconCap, IconCheck, IconClock, IconList, IconTrend, IconU
 import { AnimatedNumber } from './motion'
 import { highlightsOf } from './extras'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
+import PhotoLightboxModal from './PhotoLightboxModal'
 
 const SCROLL = 'scroll-mt-[3.9rem]'
 
 export function Gallery({ school }: Readonly<{ school: ListedSchool }>) {
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0)
+
   // Part 5 rules:
   // - No photos: hide the gallery block entirely (no dummy fillers or "0 photos").
   // - Exactly 1 photo: show that one photo complete, natural proportions.
@@ -28,61 +34,102 @@ export function Gallery({ school }: Readonly<{ school: ListedSchool }>) {
     label: i === 0 ? 'Campus Overview' : `Campus Photo ${i + 1}`,
   }));
 
+  const openPhoto = (index: number) => {
+    setActivePhotoIdx(index)
+    setLightboxOpen(true)
+  }
+
   if (photos.length === 1) {
     const single = photos[0]!;
     return (
-      <div className="relative h-[clamp(16rem,28vw,26rem)] w-full overflow-hidden rounded-[1.8rem] border border-slate-200/80 shadow-md">
-        <div
-          aria-hidden="true"
-          className="anim-settle absolute inset-0 bg-cover bg-center transition-transform duration-500 hover:scale-105"
-          style={{ backgroundImage: `url("${single.src}")` }}
+      <>
+        <div className="relative h-[clamp(16rem,28vw,26rem)] w-full overflow-hidden rounded-[1.8rem] border border-slate-200/80 shadow-md">
+          <button
+            type="button"
+            onClick={() => openPhoto(0)}
+            className="group absolute inset-0 w-full h-full text-left cursor-pointer"
+            aria-label="View photo"
+          >
+            <div
+              aria-hidden="true"
+              className="anim-settle absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+              style={{ backgroundImage: `url("${single.src}")` }}
+            />
+            <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d] shadow-sm">
+              {single.label}
+            </span>
+            <span className="absolute bottom-4 right-4 rounded-full bg-black/70 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-xs">
+              🔍 Click to enlarge
+            </span>
+          </button>
+        </div>
+
+        <PhotoLightboxModal
+          photos={photos}
+          currentIndex={activePhotoIdx}
+          isOpen={lightboxOpen}
+          onClose={() => setLightboxOpen(false)}
+          onIndexChange={setActivePhotoIdx}
         />
-        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d] shadow-sm">
-          {single.label}
-        </span>
-      </div>
+      </>
     );
   }
 
   const [main, ...rest] = photos;
   const thumbs = rest.slice(0, 4);
   return (
-    <div className="grid h-[clamp(16rem,34vw,34rem)] gap-2.5 md:grid-cols-[2fr_1fr]">
-      <div className="relative overflow-hidden rounded-[1.8rem]">
-        <div
-          aria-hidden="true"
-          className="anim-settle absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url("${main?.src ?? ''}")` }}
-        />
-        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d]">
-          {main?.label}
-        </span>
-        <a
-          href="#photos"
-          className="btn-shine btn-shine-dark absolute bottom-5 right-5 rounded-full bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#0e1f4d] shadow-lg transition hover:-translate-y-0.5 active:scale-95"
-        >
-          View all {photos.length} photos
-        </a>
-      </div>
-      <div className="hidden grid-cols-2 grid-rows-2 gap-2.5 md:grid">
-        {thumbs.map((p) => (
-          <a
-            key={p.label}
-            href="#photos"
-            className="zoom-frame relative overflow-hidden rounded-2xl"
+    <>
+      <div className="grid h-[clamp(16rem,34vw,34rem)] gap-2.5 md:grid-cols-[2fr_1fr]">
+        <div className="relative overflow-hidden rounded-[1.8rem]">
+          <button
+            type="button"
+            onClick={() => openPhoto(0)}
+            className="group absolute inset-0 w-full h-full text-left cursor-pointer"
+            aria-label="View overview photo"
           >
-            <span
+            <div
               aria-hidden="true"
-              className="zoom-img absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: `url("${p.src}")` }}
+              className="anim-settle absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+              style={{ backgroundImage: `url("${main?.src ?? ''}")` }}
             />
-            <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#050d26]/75 to-transparent px-3 pb-2 pt-6 text-[0.762rem] font-semibold text-white">
-              {p.label}
+            <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d]">
+              {main?.label}
             </span>
-          </a>
-        ))}
+            <span className="btn-shine btn-shine-dark absolute bottom-5 right-5 rounded-full bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#0e1f4d] shadow-lg transition hover:-translate-y-0.5 active:scale-95">
+              View all {photos.length} photos
+            </span>
+          </button>
+        </div>
+        <div className="hidden grid-cols-2 grid-rows-2 gap-2.5 md:grid">
+          {thumbs.map((p, idx) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => openPhoto(idx + 1)}
+              className="zoom-frame group relative overflow-hidden rounded-2xl cursor-pointer text-left"
+              aria-label={`View ${p.label}`}
+            >
+              <span
+                aria-hidden="true"
+                className="zoom-img absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+                style={{ backgroundImage: `url("${p.src}")` }}
+              />
+              <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#050d26]/75 to-transparent px-3 pb-2 pt-6 text-[0.762rem] font-semibold text-white">
+                {p.label}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+
+      <PhotoLightboxModal
+        photos={photos}
+        currentIndex={activePhotoIdx}
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        onIndexChange={setActivePhotoIdx}
+      />
+    </>
   );
 }
 

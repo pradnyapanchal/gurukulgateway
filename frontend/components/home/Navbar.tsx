@@ -22,7 +22,23 @@ function isActive(href: string, pathname: string): boolean {
 function NavItem({ item, active }: Readonly<{ item: NavItemData; active: boolean }>) {
   const [open, setOpen] = useState(false)
   const itemRef = useRef<HTMLLIElement>(null)
+  const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { menu } = item
+
+  const handleMouseEnter = () => {
+    if (closeTimeout.current) {
+      clearTimeout(closeTimeout.current)
+      closeTimeout.current = null
+    }
+    if (menu) setOpen(true)
+  }
+
+  const handleMouseLeave = () => {
+    if (!menu) return
+    closeTimeout.current = setTimeout(() => {
+      setOpen(false)
+    }, 220)
+  }
 
   // Close when clicking anywhere outside
   useEffect(() => {
@@ -33,19 +49,18 @@ function NavItem({ item, active }: Readonly<{ item: NavItemData; active: boolean
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      if (closeTimeout.current) clearTimeout(closeTimeout.current)
+    }
   }, [open])
 
   return (
     <li
       ref={itemRef}
       className="relative"
-      onMouseEnter={() => {
-        if (menu) setOpen(true)
-      }}
-      onMouseLeave={() => {
-        if (menu) setOpen(false)
-      }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       {menu ? (
         <button
@@ -74,21 +89,27 @@ function NavItem({ item, active }: Readonly<{ item: NavItemData; active: boolean
       )}
 
       {menu && open && (
-        <ul className="absolute left-0 top-full z-50 mt-1 grid w-[26rem] animate-dropdown grid-cols-2 gap-1 rounded-2xl bg-white p-3 shadow-[0_22px_50px_rgba(14,34,80,.18)] ring-1 ring-black/5">
-          {menu.map((m) => (
-            <li key={m.label}>
-              <Link
-                href={m.href}
-                onClick={() => setOpen(false)}
-                className="group/item relative block rounded-xl px-3.5 py-3 transition-colors duration-150 hover:bg-blue-50 active:scale-[0.98]"
-              >
-                <span className="absolute inset-y-3 left-0 w-[3px] origin-center scale-y-0 rounded-full bg-brand transition-transform duration-200 group-hover/item:scale-y-100" />
-                <span className="block text-[0.9rem] font-semibold text-[#0e1f4d] transition-colors group-hover/item:text-brand">{m.label}</span>
-                {m.description && <span className="mt-0.5 block text-[0.78rem] text-slate-500">{m.description}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div
+          className="absolute left-0 top-full z-50 pt-2"
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+        >
+          <ul className="grid w-[26rem] animate-dropdown grid-cols-2 gap-1 rounded-2xl bg-white p-3 shadow-[0_22px_50px_rgba(14,34,80,.18)] ring-1 ring-black/5">
+            {menu.map((m) => (
+              <li key={m.label}>
+                <Link
+                  href={m.href}
+                  onClick={() => setOpen(false)}
+                  className="group/item relative block rounded-xl px-3.5 py-3 transition-colors duration-150 hover:bg-blue-50 active:scale-[0.98]"
+                >
+                  <span className="absolute inset-y-3 left-0 w-[3px] origin-center scale-y-0 rounded-full bg-brand transition-transform duration-200 group-hover/item:scale-y-100" />
+                  <span className="block text-[0.9rem] font-semibold text-[#0e1f4d] transition-colors group-hover/item:text-brand">{m.label}</span>
+                  {m.description && <span className="mt-0.5 block text-[0.78rem] text-slate-500">{m.description}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </li>
   )

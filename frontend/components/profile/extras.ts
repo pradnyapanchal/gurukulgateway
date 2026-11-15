@@ -409,26 +409,18 @@ export function alumniOf(s: ListedSchool): {
     ...(a.photo ? { photo: a.photo } : {}),
     sample: false,
   }));
-  const achievers =
-    real.length > 0 ?
-      real
-    : [0, 1, 2, 3].map((i) => ({
-        name: `Top achiever ${i + 1}`,
-        batch: `Batch ${2025 - i}`,
-        rank: `School rank ${i + 1}`,
-        wentTo:
-          DESTINATIONS[(s.id + i) % DESTINATIONS.length] ?? "Higher studies",
-        sample: true,
-      }));
   const raw = DESTINATIONS.map((_, i) => 8 + seeded(s.id, 10 + i) * 30);
   const total = raw.reduce((a, b) => a + b, 0);
   return {
-    achievers,
-    destinations: DESTINATIONS.map((label, i) => ({
-      label,
-      percent: Math.round(((raw[i] ?? 0) / total) * 100),
-    })),
-    sample: real.length === 0,
+    achievers: real,
+    destinations:
+      real.length > 0 ?
+        DESTINATIONS.map((label, i) => ({
+          label,
+          percent: Math.round(((raw[i] ?? 0) / total) * 100),
+        }))
+      : [],
+    sample: false,
   };
 }
 
@@ -450,25 +442,7 @@ export function resultsOf(s: ListedSchool): ResultRow[] {
       topScore: r.topScore ?? "-",
       sample: false,
     }));
-  const board = s.boards[0] ?? "Board";
-  const base = clamp(88 + (s.rating || 4) * 2 + seeded(s.id, 20) * 2, 85, 99.5);
-  const levels =
-    s.classes.includes("12") ? ["Class 12", "Class 10"]
-    : s.classes.includes("11") ? ["Class 12"]
-    : ["Class 10"];
-  return levels.flatMap((level, li) =>
-    [2025, 2024].map((year, yi) => ({
-      year,
-      board,
-      level,
-      passPercent: Math.round(clamp(base - yi * 0.8 - li, 80, 100) * 10) / 10,
-      distinction: Math.round(
-        clamp(55 + seeded(s.id, 30 + yi + li) * 25, 40, 90),
-      ),
-      topScore: `${Math.round(94 + seeded(s.id, 40 + yi + li) * 5)}%`,
-      sample: true,
-    })),
-  );
+  return [];
 }
 
 export const highlightsOf = (s: ListedSchool): string[] => [
