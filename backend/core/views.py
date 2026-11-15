@@ -2833,6 +2833,12 @@ def _login_throttled(ip: str, record: bool = False) -> bool:
 def auth_register(request):
     def post(r):
         raw = json_body(r)
+        cid = raw.get('captchaId')
+        c_ans = raw.get('captcha') or raw.get('captchaText') or raw.get('captchaAnswer')
+        if cid:
+            from .captcha import consume_captcha
+            if not consume_captcha(cid, str(c_ans or '')):
+                raise ApiError(400, 'Security code incorrect. Please try the new code.', {'captcha': ['Invalid security code']})
         b = register_body(raw)
         if User.objects.filter(email=b['email']).exists():
             raise ApiError(409, 'An account with this email already exists')
@@ -2854,7 +2860,14 @@ def auth_login(request):
         ip = client_ip(r)
         if _login_throttled(ip):
             return fail(429, 'Too many failed sign-in attempts. Please wait 15 minutes and try again.')
-        b = login_body(json_body(r))
+        raw = json_body(r)
+        cid = raw.get('captchaId')
+        c_ans = raw.get('captcha') or raw.get('captchaText') or raw.get('captchaAnswer')
+        if cid:
+            from .captcha import consume_captcha
+            if not consume_captcha(cid, str(c_ans or '')):
+                raise ApiError(400, 'Security code incorrect. Please try the new code.', {'captcha': ['Invalid security code']})
+        b = login_body(raw)
         user = User.objects.filter(email=b['email']).first()
         good = bool(user and user.password_hash and verify_password(user.password_hash, b['password']))
         if not good:  # same message for unknown email and wrong password

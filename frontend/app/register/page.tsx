@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import AuthShell from '@/components/auth/AuthShell'
+import AuthCaptcha from '@/components/auth/AuthCaptcha'
 import AuthEmailVerify from '@/components/auth/AuthEmailVerify'
 import { AuthField, AuthForm, AuthInput, AuthPasswordInput, authInput } from '@/components/auth/AuthForm'
 
@@ -23,6 +25,7 @@ const SCHOOL_TYPES = [
 
 export default function ParentRegister() {
   const router = useRouter()
+  const [captchaId, setCaptchaId] = useState('')
 
   return (
     <AuthShell
@@ -35,9 +38,12 @@ export default function ParentRegister() {
         'A free counsellor guides you through admissions',
       ]}
     >
-      <h2 className="mb-1.5 sm:mb-2 font-serif text-[1.18rem] sm:text-[1.3rem] font-bold tracking-tight text-[#0e1f4d] text-center">
-        Create your account
-      </h2>
+      <div className="text-center mb-1 sm:mb-1.5">
+        <h2 className="font-serif text-[1.15rem] sm:text-[1.25rem] font-bold tracking-tight text-[#0e1f4d]">
+          Create your account
+        </h2>
+        <p className="text-[0.68rem] text-slate-500">Official parent admissions & enquiry registration</p>
+      </div>
 
       <AuthForm
         path="/auth/register"
@@ -46,6 +52,8 @@ export default function ParentRegister() {
       >
         {(errors) => (
           <>
+            <input type="hidden" name="captchaId" value={captchaId} />
+
             {/* First Name & Last Name */}
             <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               <AuthField label="First name" name="firstName" errors={errors}>
@@ -138,6 +146,28 @@ export default function ParentRegister() {
               </AuthField>
             </div>
 
+            {/* Anti-Bot Security CAPTCHA & Security Code Input */}
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
+              <div>
+                <AuthCaptcha onId={setCaptchaId} error={errors?.['captcha']?.[0]} />
+              </div>
+              <div>
+                <label className="block text-[0.74rem] sm:text-[0.76rem] font-medium text-slate-700 mb-0.5">
+                  Security code text <span className="text-rose-600" aria-hidden="true">*</span>
+                </label>
+                <input
+                  name="captcha"
+                  required
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={8}
+                  placeholder="TYPE CHARACTERS"
+                  className={`${authInput} uppercase tracking-widest font-mono text-center text-xs sm:text-sm font-bold`}
+                />
+              </div>
+            </div>
+
             {/* Password & Confirm Password */}
             <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               <AuthField label="Password" name="password" errors={errors}>
@@ -187,7 +217,7 @@ export default function ParentRegister() {
         )}
       </AuthForm>
 
-      <p className="mt-2 text-center text-xs text-slate-600">
+      <p className="mt-1.5 sm:mt-2 text-center text-xs text-slate-600">
         Already have an account?{' '}
         <Link href="/login" className="font-semibold text-[#2563eb] hover:underline">
           Sign in

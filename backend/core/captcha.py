@@ -36,10 +36,10 @@ def _between(a: int, b: int) -> int:
 
 def draw_svg(text: str) -> str:
     """Generates an enhanced anti-bot CAPTCHA:
-    - Sinusoidal undulating baseline to defeat linear OCR bounding boxes.
-    - Intersecting foreground strike-through lines that slice through characters to prevent contour segmentation.
-    - Varying font families, weights, and rotation angles (-18deg to +18deg).
-    - Multi-hue gradient and color noise speckles to disrupt automated binarization/thresholding.
+    - Multi-frequency sinusoidal undulating baseline to defeat linear OCR bounding boxes.
+    - 3 Intersecting foreground strike-through bezier curves slicing through character strokes to defeat contour segmentation.
+    - Varying typography font families, weights (700/800/900), and rotation angles (-20deg to +20deg).
+    - Multi-hue gradient, color interference, and dual-layer security speckles to disrupt automated binarization.
     - Native 260x44 aspect ratio with preserveAspectRatio='none' to fill 100% of the container with zero gutters.
     """
     W, H, hue = 260, 44, _between(0, 359)
@@ -54,16 +54,16 @@ def draw_svg(text: str) -> str:
     ]
 
     # Background security noise curves
-    for _ in range(4):
+    for _ in range(5):
         p1 = f"{_between(0, 30)} {_between(4, H - 4)}"
         c1 = f"{_between(35, 100)} {_between(0, H)}"
         c2 = f"{_between(105, 175)} {_between(0, H)}"
         p2 = f"{_between(180, W)} {_between(4, H - 4)}"
-        color = f"hsl({_between(0, 359)},55%,60%)"
-        out.append(f'<path d="M{p1} C{c1} {c2} {p2}" stroke="{color}" stroke-width="{_between(1, 2)}" fill="none" opacity="0.6"/>')
+        color = f"hsl({_between(0, 359)},55%,62%)"
+        out.append(f'<path d="M{p1} C{c1} {c2} {p2}" stroke="{color}" stroke-width="{_between(1, 2)}" fill="none" opacity="0.65"/>')
 
     # Security confetti dots (background layer)
-    for _ in range(30):
+    for _ in range(35):
         cx, cy, r = _between(2, W - 2), _between(2, H - 2), _between(1, 2)
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="hsl({_between(0, 359)},50%,45%)" opacity="0.5"/>')
 
@@ -72,10 +72,10 @@ def draw_svg(text: str) -> str:
     for i, ch in enumerate(text):
         x = 14 + i * step + _between(-2, 2)
         # Sinusoidal wave baseline shift
-        y = 28 + int(5.5 * math.sin(i * 1.3 + 0.4)) + _between(-2, 2)
-        rot = _between(-18, 18)
+        y = 28 + int(6.0 * math.sin(i * 1.35 + 0.45)) + _between(-2, 2)
+        rot = _between(-20, 20)
         font = _rnd.choice(FONTS)
-        color = f"hsl({_between(0, 359)},80%,{_between(18, 30)}%)"
+        color = f"hsl({_between(0, 359)},82%,{_between(16, 28)}%)"
         size = _between(25, 29)
         weight = _rnd.choice(["700", "800", "900"])
         out.append(
@@ -84,19 +84,19 @@ def draw_svg(text: str) -> str:
         )
 
     # Foreground anti-OCR strike-through curves that cut directly across character strokes
-    for _ in range(2):
-        y_start = _between(14, 30)
-        y_end = _between(14, 30)
-        ctrl_y = _between(6, H - 6)
+    for _ in range(3):
+        y_start = _between(10, 34)
+        y_end = _between(10, 34)
+        ctrl_y = _between(4, H - 4)
         out.append(
-            f'<path d="M0 {y_start} Q{_between(60, 190)} {ctrl_y} {W} {y_end}" '
-            f'stroke="hsl({_between(0, 359)},70%,38%)" stroke-width="1.8" fill="none" opacity="0.75"/>'
+            f'<path d="M0 {y_start} Q{_between(50, 200)} {ctrl_y} {W} {y_end}" '
+            f'stroke="hsl({_between(0, 359)},75%,36%)" stroke-width="1.8" fill="none" opacity="0.8"/>'
         )
 
-    # Additional fine foreground noise
-    for _ in range(15):
+    # Additional fine foreground noise speckles
+    for _ in range(20):
         cx, cy, r = _between(5, W - 5), _between(5, H - 5), 1
-        out.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="hsl({_between(0, 359)},60%,35%)" opacity="0.45"/>')
+        out.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="hsl({_between(0, 359)},65%,32%)" opacity="0.5"/>')
 
     out.append("</svg>")
     return "".join(out)

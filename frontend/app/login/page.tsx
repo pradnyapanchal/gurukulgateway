@@ -2,8 +2,10 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import AuthShell from '@/components/auth/AuthShell'
-import { AuthField, AuthForm, AuthInput, AuthPasswordInput, authSecondaryBtn } from '@/components/auth/AuthForm'
+import AuthCaptcha from '@/components/auth/AuthCaptcha'
+import { AuthField, AuthForm, AuthInput, AuthPasswordInput, authInput, authSecondaryBtn } from '@/components/auth/AuthForm'
 import { api, type AppUser } from '@/lib/admin-api'
 
 /** Where to go after signing in: only a relative path on this site (blocks open redirects) */
@@ -15,6 +17,7 @@ const nextPath = () => {
 
 export default function LoginPage() {
   const router = useRouter()
+  const [captchaId, setCaptchaId] = useState('')
 
   return (
     <AuthShell
@@ -26,14 +29,18 @@ export default function LoginPage() {
         'Free one-to-one counselling for your family',
       ]}
     >
-      <h2 className="mb-3.5 sm:mb-4 md:mb-5 font-serif text-[1.45rem] sm:text-[1.75rem] md:text-[2.05rem] font-bold tracking-tight text-[#0e1f4d] text-center">
-        Welcome back
-      </h2>
+      <div className="text-center mb-2 sm:mb-2.5">
+        <h2 className="font-serif text-[1.35rem] sm:text-[1.5rem] font-bold tracking-tight text-[#0e1f4d]">
+          Welcome back
+        </h2>
+        <p className="mt-0.5 text-xs text-slate-500 max-w-sm mx-auto">
+          Sign in to track admissions, enquiries & shortlisted schools.
+        </p>
+      </div>
 
       <AuthForm
         path="/auth/login"
         submitLabel="Sign in"
-        comfortable
         onDone={() => {
           api<{ data: AppUser }>('/auth/me')
             .then((r) => {
@@ -48,8 +55,10 @@ export default function LoginPage() {
         }}
       >
         {(errors) => (
-          <>
-            <AuthField label="Email" name="email" errors={errors} size="comfortable">
+          <div className="space-y-2 sm:space-y-2.5">
+            <input type="hidden" name="captchaId" value={captchaId} />
+
+            <AuthField label="Email" name="email" errors={errors}>
               <AuthInput
                 name="email"
                 type="email"
@@ -57,35 +66,48 @@ export default function LoginPage() {
                 autoComplete="username"
                 required
                 icon="email"
-                size="comfortable"
               />
             </AuthField>
 
-            <AuthField label="Password" name="password" errors={errors} size="comfortable">
+            <AuthField label="Password" name="password" errors={errors}>
               <AuthPasswordInput
                 name="password"
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required
-                size="comfortable"
               />
             </AuthField>
-          </>
+
+            {/* Anti-Bot Security CAPTCHA */}
+            <div className="pt-0.5">
+              <AuthCaptcha onId={setCaptchaId} error={errors?.['captcha']?.[0]} />
+              <input
+                name="captcha"
+                required
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={8}
+                placeholder="TYPE LETTERS SHOWN ABOVE"
+                className={`${authInput} mt-1 uppercase tracking-widest font-mono text-center text-xs sm:text-sm font-bold`}
+              />
+            </div>
+          </div>
         )}
       </AuthForm>
 
-      <p className="mt-4 sm:mt-5 text-center text-xs sm:text-sm text-slate-600">
+      <p className="mt-2 sm:mt-2.5 text-center text-xs text-slate-600">
         New here?{' '}
         <Link href="/register" className="font-semibold text-[#2563eb] hover:underline">
           Create a parent account
         </Link>
       </p>
 
-      <div className="mt-3.5 sm:mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
-        <Link href="/owner/login" className={authSecondaryBtn}>
+      <div className="mt-2 sm:mt-2.5 grid grid-cols-2 gap-2">
+        <Link href="/owner/login" className={`${authSecondaryBtn} h-8 sm:h-8.5 text-xs`}>
           Owner sign in
         </Link>
-        <Link href="/school/register" className={authSecondaryBtn}>
+        <Link href="/school/register" className={`${authSecondaryBtn} h-8 sm:h-8.5 text-xs`}>
           Register your school
         </Link>
       </div>

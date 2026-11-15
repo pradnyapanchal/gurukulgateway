@@ -242,8 +242,8 @@ export default function AuthShell({
         </Link>
       </header>
 
-      {/* Main Content Grid: Side-by-side on desktop (lg+ 1024px+), centered and generous on tablets/pad (md 768px-1023px) */}
-      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-2 sm:py-3 pb-8 sm:pb-12 md:px-8">
+      {/* Main Content Grid: Side-by-side on desktop (lg+ 1024px+), centered and compact with zero page scroll */}
+      <div className="relative z-10 mx-auto w-full max-w-[1240px] flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 pb-2 sm:pb-4 md:px-8">
         <div className="w-full grid items-center gap-4 md:gap-6 lg:gap-10 lg:grid-cols-2">
           {/* Left Hero Section: Centered when stacked on mobile/tablet, left-aligned on desktop */}
           <section className="relative max-w-[540px] md:max-w-[580px] lg:max-w-[520px] text-center lg:text-left mx-auto lg:mx-0">
