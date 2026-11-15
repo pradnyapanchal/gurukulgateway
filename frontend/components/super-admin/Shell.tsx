@@ -51,6 +51,7 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
 
   { title: 'Website Content', items: [
     { href: '/super-admin/pages', label: 'Pages & Legal', Icon: IconFileText },
+    { href: '/super-admin/media', label: 'Photos, Videos & Resources', Icon: IconPhoto },
     { href: '/super-admin/results', label: 'School Board Results', Icon: IconStar },
     { href: '/super-admin/faqs', label: 'FAQs Manager', Icon: IconClipboard },
     { href: '/super-admin/why-us', label: 'Why Us & Stories', Icon: IconPhoto },

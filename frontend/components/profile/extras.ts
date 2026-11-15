@@ -363,22 +363,18 @@ export interface VideoItem {
   searchHref: string;
 }
 export function videosOf(s: ListedSchool): VideoItem[] {
-  const search = (t: string) =>
-    `https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.name} ${s.city} ${t}`)}`;
+  const real: VideoItem[] = (s.videos ?? [])
+    .filter((v) => Boolean(v.youtubeId || (v as any).url))
+    .map((v) => {
+      const id = v.youtubeId || (v as any).url?.replace(/.*(?:youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=)([^#&?]*).*/, '$1') || '';
+      return {
+        title: v.title || `${s.name} Campus Tour`,
+        ...(id ? { youtubeId: id } : {}),
+        searchHref: id ? `https://www.youtube.com/watch?v=${id}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.name} ${s.city} campus`)}`,
+      };
+    });
 
-  const real: VideoItem[] = (s.videos ?? []).map((v) => ({
-    title: v.title,
-    // only include youtubeId when it actually exists (required by exactOptionalPropertyTypes)
-    ...(v.youtubeId ? { youtubeId: v.youtubeId } : {}),
-    searchHref: search(v.title),
-  }));
-
-  return real.length > 0 ?
-      real
-    : ["Campus tour", "Parents talk", "Annual day"].map((t) => ({
-        title: t,
-        searchHref: search(t),
-      }));
+  return real;
 }
 
 export interface Achiever {

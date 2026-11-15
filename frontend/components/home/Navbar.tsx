@@ -191,16 +191,16 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 shadow-xs backdrop-blur-md">
-      <div ref={topBarRef} className="container-x flex h-[4.25rem] items-center justify-between gap-4">
-        <Link href="/home" aria-label="Gurukul Gateway home" className="flex shrink-0 items-center transition-transform duration-300 hover:scale-[1.03]">
+      <div ref={topBarRef} className="container-x flex h-[4.75rem] items-center justify-between gap-4">
+        <Link href="/home" aria-label="Gurukul Gateway home" className="flex shrink-0 items-center transition-transform duration-300 hover:scale-[1.02]">
           <Image
             src="/gurukullogo.png"
             alt="Gurukul Gateway — Your Path to Education"
-            width={220}
-            height={58}
+            width={260}
+            height={70}
             preload
             style={{ width: 'auto', height: 'auto' }}
-            className="h-10 w-auto object-contain md:h-11"
+            className="h-12 w-auto object-contain sm:h-13 md:h-14 lg:h-[3.65rem] max-h-[60px]"
           />
         </Link>
 

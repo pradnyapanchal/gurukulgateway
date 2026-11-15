@@ -1,13 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import Reveal from '@/components/home/Reveal'
 import { useSchools } from '@/components/schools/SchoolsContext'
 import type { ListedSchool } from '@/components/schools/types'
 import SchoolCard from '@/components/home/SchoolCard'
 import { toHomeSchool } from '@/components/home/live'
-import { boardResource, parentsAlsoApplied, similarTo } from './data'
+import { parentsAlsoApplied, similarTo } from './data'
 import { addressOf, resultsOf } from './extras'
 import { IconDoc, IconDownload, IconMic, IconPin, IconSchool, IconTrend, IconUser } from './ProfileIcons'
 import { useToast } from './Toast'
@@ -47,16 +47,20 @@ function SchoolTiles({ list }: Readonly<{ list: readonly ListedSchool[] }>) {
 export default function Results({ school }: Readonly<{ school: ListedSchool }>) {
   const say = useToast()
   const schools = useSchools()
-  const resource = boardResource(school)
   const also = parentsAlsoApplied(schools, school)
   const similar = similarTo(schools, school)
   const addr = addressOf(school)
   const mapsHref = addr.mapsHref
   const results = resultsOf(school)
 
+  const rawResources = school.resources ?? []
+  const hasResources = rawResources.length > 0
+  const [showAllResources, setShowAllResources] = useState(false)
+  const displayResources = showAllResources ? rawResources : rawResources.slice(0, 3)
+
   return (
     <section id="results" className={`${SECTION} space-y-[1.4rem]`}>
-      {results.length > 0 ? (
+      {results.length > 0 && hasResources ? (
         <div className="grid gap-[1.4rem] lg:grid-cols-2">
           <Reveal variant="left" className="h-full">
             <article className={`${PANEL} h-full`}>
@@ -77,47 +81,87 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
           </Reveal>
           <Reveal variant="right" delay={100} className="h-full">
             <article className={`${PANEL} h-full`}>
-              <PanelHeading icon={<IconDoc className="h-5 w-5" />} title="Academic Resources" tint="#e8f0ff" color="#3441d6" />
-              <p className={SUBTITLE_TOP}>Documents and downloads from the school.</p>
-              <div className="mt-5 grid gap-3 md:grid-cols-2">
-                <ResourceCard icon={<IconDoc className="h-5 w-5" />} title={resource.title} text="Official syllabus from the board" {...(resource.href ? { href: resource.href } : { onClick: () => say('Ask the school for its syllabus') })} />
-                {(school.resources ?? []).length > 0 ? (
-                  (school.resources ?? []).map((r) => (
-                    <ResourceCard key={r.title + r.url} icon={<IconDoc className="h-5 w-5" />} title={r.title} text={r.description || 'Document from the school'}
-                      {...(r.url ? { href: r.url } : { onClick: () => say(`Ask ${school.name} for ${r.title}`) })} />
-                  ))
-                ) : (
-                  <>
-                    <ResourceCard icon={<IconDoc className="h-5 w-5" />} title="Entrance paper & school syllabus" text="Request from the school" onClick={() => say(`We'll ask ${school.name} for the entrance paper`)} />
-                    <ResourceCard icon={<IconSchool className="h-5 w-5" />} title="Listing on GurukulGateway" text="Photos, more reviews" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
-                  </>
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div className="flex items-center gap-3">
+                  <span className="pop-in grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#e8f0ff] text-[#3441d6]"><IconDoc className="h-5 w-5" /></span>
+                  <h2 className="text-[clamp(1.068rem,0.87rem+0.8vw,1.385rem)] font-bold leading-tight tracking-tight text-[#0e1f4d]">Academic Resources</h2>
+                </div>
+                {rawResources.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllResources(!showAllResources)}
+                    className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    {showAllResources ? 'Show less' : `+${rawResources.length - 3} View All`}
+                  </button>
                 )}
+              </div>
+              <p className={SUBTITLE_TOP}>Official documents and downloads from {school.name}.</p>
+              <div className="mt-5 grid gap-3">
+                {displayResources.map((r) => (
+                  <ResourceCard
+                    key={r.title + r.url}
+                    icon={<IconDoc className="h-5 w-5" />}
+                    title={r.title}
+                    text={r.description || 'Official document from the school'}
+                    {...(r.url ? { href: r.url } : { onClick: () => say(`Ask ${school.name} for ${r.title}`) })}
+                  />
+                ))}
               </div>
             </article>
           </Reveal>
         </div>
-      ) : (
+      ) : results.length > 0 ? (
         <Reveal>
           <article className={PANEL}>
-            <PanelHeading icon={<IconDoc className="h-5 w-5" />} title="Academic Resources" tint="#e8f0ff" color="#3441d6" />
-            <p className={SUBTITLE_TOP}>Documents and downloads from the school.</p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <ResourceCard icon={<IconDoc className="h-5 w-5" />} title={resource.title} text="Official syllabus from the board" {...(resource.href ? { href: resource.href } : { onClick: () => say('Ask the school for its syllabus') })} />
-              {(school.resources ?? []).length > 0 ? (
-                (school.resources ?? []).map((r) => (
-                  <ResourceCard key={r.title + r.url} icon={<IconDoc className="h-5 w-5" />} title={r.title} text={r.description || 'Document from the school'}
-                    {...(r.url ? { href: r.url } : { onClick: () => say(`Ask ${school.name} for ${r.title}`) })} />
-                ))
-              ) : (
-                <>
-                  <ResourceCard icon={<IconDoc className="h-5 w-5" />} title="Entrance paper & school syllabus" text="Request from the school" onClick={() => say(`We'll ask ${school.name} for the entrance paper`)} />
-                  <ResourceCard icon={<IconSchool className="h-5 w-5" />} title="Listing on GurukulGateway" text="Photos, more reviews" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
-                </>
-              )}
+            <PanelHeading icon={<IconTrend className="h-5 w-5" />} title="School Results" tint="#e8f0ff" color="#3441d6" />
+            <p className={SUBTITLE_TOP}>How students have performed in board exams.</p>
+            <div className="mt-5">
+              <ul className="space-y-4">
+                {results.map((r) => (
+                  <li key={`${r.level}-${r.year}`} className="rounded-xl border border-slate-200 p-4">
+                    <div className="flex items-center justify-between text-[0.831rem] font-bold text-[#0e1f4d]"><span>{r.level} · {r.board} · {r.year}</span><span className="text-[#17775a]">{r.passPercent}% pass</span></div>
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-linear-to-r from-[#17775a] to-[#2f9a78]" style={{ width: `${r.passPercent}%` }} /></div>
+                    <p className="mt-2 text-[0.804rem] text-slate-500">{r.distinction > 0 && <>Distinction: <b>{r.distinction}%</b> · </>}Top score: <b>{r.topScore}</b></p>
+                  </li>
+                ))}
+              </ul>
             </div>
           </article>
         </Reveal>
-      )}
+      ) : hasResources ? (
+        <Reveal>
+          <article className={PANEL}>
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div className="flex items-center gap-3">
+                <span className="pop-in grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#e8f0ff] text-[#3441d6]"><IconDoc className="h-5 w-5" /></span>
+                <h2 className="text-[clamp(1.068rem,0.87rem+0.8vw,1.385rem)] font-bold leading-tight tracking-tight text-[#0e1f4d]">Academic Resources</h2>
+              </div>
+              {rawResources.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllResources(!showAllResources)}
+                  className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                >
+                  {showAllResources ? 'Show less' : `+${rawResources.length - 3} View All Resources`}
+                </button>
+              )}
+            </div>
+            <p className={SUBTITLE_TOP}>Official documents and downloads from {school.name}.</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {displayResources.map((r) => (
+                <ResourceCard
+                  key={r.title + r.url}
+                  icon={<IconDoc className="h-5 w-5" />}
+                  title={r.title}
+                  text={r.description || 'Official document from the school'}
+                  {...(r.url ? { href: r.url } : { onClick: () => say(`Ask ${school.name} for ${r.title}`) })}
+                />
+              ))}
+            </div>
+          </article>
+        </Reveal>
+      ) : null}
 
       <Reveal>
         <article className={PANEL}>
