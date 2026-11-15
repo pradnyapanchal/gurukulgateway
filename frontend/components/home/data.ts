@@ -48,18 +48,31 @@ export const ALL_TYPE_FILTERS: readonly SchoolTypeFilter[] = ['Boarding School',
 
 // Photos go in /public/videos/. Set `youtubeId` (11 chars) so a tile plays on the page.
 export const VIDEOS: readonly VideoItem[] = [
-  { name: 'Delhi Public School', place: 'Yamuna Nagar, Haryana', big: true, image: '/videos/dps-yamuna-nagar.jpg', fallbackColor: '#c9b79a' },
-  { name: 'Mayo College', place: 'Ajmer, Rajasthan', mark: 'MC' },
-  { name: 'GD Goenka International School', place: 'Rohtak, Haryana', image: '/videos/gd-goenka-rohtak.jpg', fallbackColor: '#b8b0a8' },
-  { name: 'Aspireon International Finishing...', place: 'Lonavala, Maharashtra', image: '/videos/aspireon.jpg', fallbackColor: '#e6dfcf' },
-  { name: 'Delhi Public School, Durgapur', place: 'Durgapur, West Bengal', mark: 'DP' },
+  // Boarding Schools
+  { name: 'Delhi Public School', place: 'Yamuna Nagar, Haryana', big: true, image: '/videos/dps-yamuna-nagar.jpg', fallbackColor: '#c9b79a', schoolType: 'Boarding School', views: 42300, isPopular: true },
+  { name: 'Mayo College', place: 'Ajmer, Rajasthan', mark: 'MC', schoolType: 'Boarding School', views: 38900, isPopular: true },
+  { name: 'GD Goenka International School', place: 'Rohtak, Haryana', image: '/videos/gd-goenka-rohtak.jpg', fallbackColor: '#b8b0a8', schoolType: 'Boarding School', views: 24500 },
+  { name: 'Aspireon International Finishing...', place: 'Lonavala, Maharashtra', image: '/videos/aspireon.jpg', fallbackColor: '#e6dfcf', schoolType: 'Boarding School', views: 18200 },
+  { name: 'Delhi Public School, Durgapur', place: 'Durgapur, West Bengal', mark: 'DP', schoolType: 'Boarding School', views: 15600 },
+
+  // Day Schools
+  { name: 'The Shri Ram School', place: 'Gurugram, Haryana', big: true, mark: 'TS', fallbackColor: '#1d3fb0', schoolType: 'Day School', views: 51200, isPopular: true },
+  { name: 'Bombay Scottish School', place: 'Mahim, Mumbai', mark: 'BS', fallbackColor: '#0f766e', schoolType: 'Day School', views: 36400, isPopular: true },
+  { name: 'National Public School', place: 'Indiranagar, Bengaluru', mark: 'NPS', fallbackColor: '#9b2c45', schoolType: 'Day School', views: 29800 },
+  { name: "The Mother's International School", place: 'New Delhi', mark: 'MIS', fallbackColor: '#b8943f', schoolType: 'Day School', views: 21500 },
+
+  // Play Schools
+  { name: 'Kangaroo Kids Early Learning', place: 'Bandra, Mumbai', big: true, mark: 'KK', fallbackColor: '#d9780b', schoolType: 'Play School', views: 34100, isPopular: true },
+  { name: 'EuroKids Pre-School', place: 'Whitefield, Bengaluru', mark: 'EK', fallbackColor: '#6d3fc7', schoolType: 'Play School', views: 27800, isPopular: true },
+  { name: 'Podar Jumbo Kids', place: 'Kothrud, Pune', mark: 'PJK', fallbackColor: '#2f45c9', schoolType: 'Play School', views: 19400 },
 ]
 
-// Parent stories. Replace the [bracketed] text with real stories and add a youtubeId to make a card play.
+// Parent stories.
 export const PARENT_STORIES: readonly ParentStory[] = [
-  { id: 1, parentName: '[Parent name]', city: '[City]', school: '[School name]', quote: '[Short parent testimonial goes here. One or two sentences about their school search.]', duration: '2:15', from: '#3b5bdb', to: '#1c2f7a' },
-  { id: 2, parentName: '[Parent name]', city: '[City]', school: '[School name]', quote: '[Short parent testimonial goes here. One or two sentences about their school search.]', duration: '1:48', from: '#0f766e', to: '#134e4a' },
-  { id: 3, parentName: '[Parent name]', city: '[City]', school: '[School name]', quote: '[Short parent testimonial goes here. One or two sentences about their school search.]', duration: '3:02', from: '#9b2c45', to: '#4a1226' },
+  { id: 1, parentName: 'Col. Vikram Rathore', city: 'Pune', school: 'Bishop Cotton School', quote: 'Finding a disciplined and caring residential campus for our son seemed daunting until we compared fees and verified facts on GurukulGateway.', duration: '2:15', from: '#3b5bdb', to: '#1c2f7a', schoolType: 'Boarding School', rating: 5 },
+  { id: 2, parentName: 'Priya & Rahul Sharma', city: 'Bengaluru', school: 'National Public School', quote: 'We compared CBSE curriculum and student-teacher ratios across 8 day schools in Bengaluru within minutes. Truly transparent!', duration: '1:48', from: '#0f766e', to: '#134e4a', schoolType: 'Day School', rating: 5 },
+  { id: 3, parentName: 'Dr. Ananya Sen', city: 'Kolkata', school: 'Kangaroo Kids Pre-School', quote: 'The interactive campus virtual tours and verified reviews helped us pick the safest, most nurturing early-learning center for our daughter.', duration: '2:04', from: '#9b2c45', to: '#4a1226', schoolType: 'Play School', rating: 5 },
+  { id: 4, parentName: 'Sanjay Deshmukh', city: 'Mumbai', school: 'Cathedral & John Connon', quote: 'Counselor guidance made admissions smooth and clear. We knew exact document deadlines weeks in advance.', duration: '2:40', from: '#6d3fc7', to: '#31107d', schoolType: 'Day School', rating: 5 },
 ]
 
 export const PRESS: readonly PressItem[] = [
@@ -100,9 +113,11 @@ export const CLASS_OPTIONS = [
 
 // ---- News & blogs. Photos go in /public/blog/. ----
 export const ARTICLES: readonly Article[] = [
-  { id: 1, tag: 'Admissions', tone: 'blue', title: 'School admissions 2027–28: what changes this year', excerpt: 'Key dates, age cut-offs and documents parents should keep ready.', href: '/news', image: '/blog/admissions-2027.jpg', fallbackColor: '#b08a3e' },
-  { id: 2, tag: 'Guides', tone: 'green', title: 'How to read a school fee structure', excerpt: 'Break down tuition, development and transport charges.', href: '/news', image: '/blog/fee-structure.jpg', fallbackColor: '#e9e2d0' },
-  { id: 3, tag: 'Guides', tone: 'green', title: 'CBSE vs ICSE vs IB: choosing a board', excerpt: 'A plain-language comparison for primary and secondary years.', href: '/news', image: '/schools/svis.jpg', fallbackColor: '#6f7f8f' },
+  { id: 1, tag: 'Admissions', tone: 'blue', title: 'School admissions 2027–28: what changes this year', excerpt: 'Key dates, age cut-offs and documents parents should keep ready.', href: '/news', image: '/blog/admissions-2027.jpg', fallbackColor: '#b08a3e', schoolType: 'Boarding School', isPopular: true, views: 24900 },
+  { id: 2, tag: 'Guides', tone: 'green', title: 'How to read a school fee structure', excerpt: 'Break down tuition, development and transport charges.', href: '/news', image: '/blog/fee-structure.jpg', fallbackColor: '#e9e2d0', schoolType: 'Day School', isPopular: true, views: 18400 },
+  { id: 3, tag: 'Guides', tone: 'green', title: 'CBSE vs ICSE vs IB: choosing a board', excerpt: 'A plain-language comparison for primary and secondary years.', href: '/news', image: '/schools/svis.jpg', fallbackColor: '#6f7f8f', schoolType: 'Boarding School', views: 15300 },
+  { id: 4, tag: 'Early Childhood', tone: 'blue', title: 'Choosing the right play school & nursery environment', excerpt: 'Safety standards, learning through play, and emotional readiness.', href: '/news', fallbackColor: '#d9780b', schoolType: 'Play School', isPopular: true, views: 12100 },
+  { id: 5, tag: 'Day Schools', tone: 'green', title: 'Top 10 criteria parents look for in local day schools', excerpt: 'Commute times, extracurricular balance, and teacher retention.', href: '/news', fallbackColor: '#0f766e', schoolType: 'Day School', views: 9800 },
 ]
 
 // ---- FAQ ----

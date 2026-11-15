@@ -17,7 +17,7 @@ interface RevealProps {
 /** Fades content in once, the first time it scrolls into view. Content is visible in the server HTML; see `.reveal-pending` in globals.css. */
 export default function Reveal({
   children,
-  variant = "up",
+  variant = "fade",
   delay = 0,
   className = "",
   as = "div",

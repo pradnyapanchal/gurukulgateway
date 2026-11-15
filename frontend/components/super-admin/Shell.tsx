@@ -56,6 +56,10 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
 
     { href: '/super-admin/home-sections', label: 'Home sections', Icon: IconLayers },
 
+    { href: '/super-admin/why-us', label: 'Why Us & Stories', Icon: IconPhoto },
+
+    { href: '/super-admin/news-desk', label: 'Latest from Desk (News & Blogs)', Icon: IconFileText },
+
     { href: '/super-admin/placements', label: 'Featured & pinned', Icon: IconStar },
 
     { href: '/super-admin/seo', label: 'SEO manager', Icon: IconSearch },

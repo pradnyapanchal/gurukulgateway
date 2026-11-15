@@ -306,12 +306,6 @@ export default function SchoolListing({
       toggle: () => toggleOption("gender", "Girls"),
     },
     {
-      label: "Partner schools",
-      count: has ? facets.flags.partner : null,
-      active: f.partner,
-      toggle: () => patch({ partner: !f.partner }),
-    },
-    {
       label: "Saved",
       count: savedIds.length,
       active: f.saved,
@@ -357,12 +351,6 @@ export default function SchoolListing({
       key: "intl",
       label: "International Schools",
       remove: () => patch({ international: false }),
-    });
-  if (f.partner)
-    applied.push({
-      key: "partner",
-      label: "Application Partner",
-      remove: () => patch({ partner: false }),
     });
   if (f.admissionsOpen)
     applied.push({

@@ -245,7 +245,6 @@ const CHIP_PARAMS: Readonly<Record<string, readonly [string, string]>> = {
   intl: ["intl", "1"],
   rating4: ["rating", "4"],
   girls: ["gender", "Girls"],
-  partner: ["partner", "1"],
 };
 
 /**
@@ -290,11 +289,6 @@ export default function SearchCard() {
         key: "girls",
         label: "Girls only",
         count: listed.filter((s) => s.gender === "Girls").length,
-      },
-      {
-        key: "partner",
-        label: "Partner schools",
-        count: listed.filter((s) => s.partner).length,
       },
     ],
     [listed],

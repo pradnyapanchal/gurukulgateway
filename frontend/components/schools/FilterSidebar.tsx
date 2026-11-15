@@ -320,7 +320,6 @@ export default function FilterSidebar({
           "International Schools",
           facets?.flags.international ?? null,
         )}
-        {flag("partner", "Application Partner", facets?.flags.partner ?? null)}
       </div>
 
       {GROUPS.filter(

@@ -1,53 +1,17 @@
-// // import { notFound } from 'next/navigation'
-// // import { Suspense } from 'react'
-// // import CollectionPage, { COLLECTIONS, type CollectionKey } from '@/components/home/CollectionPage'
-
-// // export const dynamicParams = false
-// // export const generateStaticParams = () => (Object.keys(COLLECTIONS) as CollectionKey[]).map((collection) => ({ collection }))
-
-// // export default async function BrowseRoute({ params }: Readonly<{ params: Promise<{ collection: string }> }>) {
-// //   const { collection } = await params
-// //   if (!(collection in COLLECTIONS)) notFound()
-// //   return (
-// //     <Suspense fallback={<PageLoader label="Loading collection" />}>
-// //       <CollectionPage collection={collection as CollectionKey} />
-// //     </Suspense>
-// //   )
-// // }
-
-// import { notFound } from "next/navigation";
-// import { Suspense } from "react";
-// import SchoolsGate from "@/components/schools/SchoolsGate";
-// import CollectionPage, {
-//   COLLECTIONS,
-//   type CollectionKey,
-// } from "@/components/home/CollectionPage";
-
-// export const dynamicParams = false;
-// export const generateStaticParams = () =>
-//   (Object.keys(COLLECTIONS) as CollectionKey[]).map((collection) => ({
-//     collection,
-//   }));
-
-// export default async function BrowseRoute({
-//   params,
-// }: Readonly<{ params: Promise<{ collection: string }> }>) {
-//   const { collection } = await params;
-//   if (!(collection in COLLECTIONS)) notFound();
-//   return (
-//     <Suspense fallback={<PageLoader label="Loading collection" />}>
-//       <SchoolsGate>
-//         <CollectionPage collection={collection as CollectionKey} />
-//       </SchoolsGate>
-//     </Suspense>
-//   );
-// }
-
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import SchoolsGate from "@/components/schools/SchoolsGate";
-import CollectionPage from "@/components/home/CollectionPage";
-import { COLLECTIONS, type CollectionKey } from "@/components/home/collections";
+import SchoolListing from "@/components/schools/SchoolListing";
+import {
+  COLLECTIONS,
+  type CollectionKey,
+} from "@/components/home/collections";
+import { browseSchools, type BrowseResult } from "@/lib/search";
+import {
+  apiQuery,
+  paramsFromRecord,
+  stateFromParams,
+  type FilterState,
+} from "@/components/schools/filters";
 import PageLoader from "@/components/ui/Loading";
 
 export const dynamicParams = false;
@@ -56,16 +20,67 @@ export const generateStaticParams = () =>
     collection,
   }));
 
+type Params = Promise<{ collection: string }>;
+type Query = Promise<Record<string, string | string[] | undefined>>;
+
 export default async function BrowseRoute({
   params,
-}: Readonly<{ params: Promise<{ collection: string }> }>) {
+  searchParams,
+}: Readonly<{ params: Params; searchParams: Query }>) {
   const { collection } = await params;
   if (!(collection in COLLECTIONS)) notFound();
+  const sp = await searchParams;
+  const colKey = collection as CollectionKey;
+  const meta = COLLECTIONS[colKey];
+
+  const paramsObj = paramsFromRecord(sp);
+  const f = stateFromParams(paramsObj);
+  const page = Math.max(1, Number(paramsObj.get("page")) || 1);
+
+  // Apply collection-specific defaults
+  const groups: Record<string, readonly string[]> = { ...f.groups };
+  let admissionsOpen = f.admissionsOpen;
+  let sort = f.sort;
+
+  if (colKey === "recommended" && !sp["open"]) {
+    admissionsOpen = true;
+  }
+  if (colKey === "rankings" && !sp["sort"]) {
+    sort = "rating";
+  }
+  if (colKey === "featured" && !sp["sort"]) {
+    sort = "popularity";
+  }
+
+  const queryFilter: FilterState = {
+    ...f,
+    groups,
+    admissionsOpen,
+    sort,
+  };
+
+  const initialKey = apiQuery(queryFilter, { page, limit: 12 });
+  let initial: BrowseResult | null = null;
+  try {
+    initial = await browseSchools(
+      apiQuery(queryFilter, { page, limit: 12, facets: true }),
+    );
+  } catch (error) {
+    console.error("Could not load collection schools:", error);
+  }
+
   return (
-    <Suspense fallback={<PageLoader label="Loading collection" />}>
-      <SchoolsGate>
-        <CollectionPage collection={collection as CollectionKey} />
-      </SchoolsGate>
+    <Suspense fallback={<PageLoader label="Loading schools" />}>
+      <SchoolListing
+        initial={initial}
+        initialKey={initialKey}
+        pageTitle={meta.title}
+        breadcrumbs={[
+          { label: "Home", href: "/home" },
+          { label: meta.title },
+        ]}
+        isScoped={false}
+      />
     </Suspense>
   );
 }

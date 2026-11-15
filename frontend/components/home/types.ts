@@ -14,14 +14,17 @@ export interface CountOption<T extends string> {
 export interface Article {
   readonly id: number | string
   /** Set for city-specific stories. */
-  readonly city?: string
+  readonly city?: string | undefined
   readonly tag: string
   readonly tone: 'blue' | 'green'
   readonly title: string
   readonly excerpt: string
   readonly href: string
-  readonly image?: string
+  readonly image?: string | undefined
   readonly fallbackColor: string
+  readonly schoolType?: SchoolType | undefined
+  readonly isPopular?: boolean | undefined
+  readonly views?: number | undefined
 }
 
 export interface FaqItem {
@@ -47,7 +50,9 @@ export interface ParentStory {
   readonly from: string
   readonly to: string
   /** 11-character YouTube id. Leave undefined and the card shows "Video coming soon". */
-  readonly youtubeId?: string
+  readonly youtubeId?: string | undefined
+  readonly schoolType?: SchoolType | undefined
+  readonly rating?: number | undefined
 }
 
 export interface NavItemData extends NavLink {
@@ -86,12 +91,15 @@ export interface School {
 export interface VideoItem {
   readonly name: string
   readonly place: string
-  readonly big?: boolean
-  readonly mark?: string
-  readonly image?: string
-  readonly fallbackColor?: string
+  readonly big?: boolean | undefined
+  readonly mark?: string | undefined
+  readonly image?: string | undefined
+  readonly fallbackColor?: string | undefined
   /** 11-character YouTube id. Leave undefined to open a YouTube search instead. */
-  readonly youtubeId?: string
+  readonly youtubeId?: string | undefined
+  readonly schoolType?: SchoolType | undefined
+  readonly views?: number | undefined
+  readonly isPopular?: boolean | undefined
 }
 
 export interface PressItem {

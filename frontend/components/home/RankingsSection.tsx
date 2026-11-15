@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { buildScopedUrl } from "@/lib/scope";
 import { useMemo, useState } from "react";
 import { rankSchools } from "@/lib/ranking";
 import { useHomeSchools } from "./useHomeSchools";
@@ -49,7 +48,7 @@ export default function RankingsSection() {
           </p>
           <div className="flex shrink-0 items-center gap-3">
             <Link
-              href={buildScopedUrl({ type })}
+              href={`/browse/rankings?type=${encodeURIComponent(type)}`}
               className="btn-shine btn-shine-light rounded-xl border-2 border-white px-5 py-2.5 text-[0.8rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
             >
               View All Rankings →
@@ -98,10 +97,10 @@ export default function RankingsSection() {
             profiles
           </p>
           <Link
-            href={buildScopedUrl({ type })}
+            href={`/browse/rankings?type=${encodeURIComponent(type)}`}
             className="btn-shine btn-shine-light rounded-xl border-2 border-white px-6 py-3 text-[0.84rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
           >
-            View all {total} profiles →
+            View all {total} profiles in listing & filters →
           </Link>
         </div>
 
