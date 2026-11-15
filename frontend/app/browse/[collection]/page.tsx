@@ -12,6 +12,7 @@ import {
   stateFromParams,
   type FilterState,
 } from "@/components/schools/filters";
+import type { Scope } from "@/lib/scope";
 import PageLoader from "@/components/ui/Loading";
 
 export const dynamicParams = false;
@@ -22,6 +23,9 @@ export const generateStaticParams = () =>
 
 type Params = Promise<{ collection: string }>;
 type Query = Promise<Record<string, string | string[] | undefined>>;
+
+const first = (v: string | string[] | undefined): string | undefined =>
+  Array.isArray(v) ? v[0] : v;
 
 export default async function BrowseRoute({
   params,
@@ -52,6 +56,25 @@ export default async function BrowseRoute({
     sort = "popularity";
   }
 
+  // Build locked scope from the parameters passed to this collection
+  // If the user arrived with pre-selected filters (e.g. from Budget, Gender, Category, Rankings, Board),
+  // lock those selections on the listing page so the user stays in that scoped view.
+  const lockedScope: Scope = {};
+  const t = first(sp["type"]); if (t) lockedScope.type = t;
+  const s = first(sp["state"]); if (s) lockedScope.state = s;
+  const c = first(sp["city"]); if (c) lockedScope.city = c;
+  const b = first(sp["board"]); if (b) lockedScope.board = b;
+  const g = first(sp["gender"]); if (g) lockedScope.gender = g;
+
+  const hasLocked = Object.keys(lockedScope).length > 0;
+
+  // Ensure locked parameters are also included in the initial filter state
+  if (lockedScope.type && !groups["type"]) groups["type"] = [lockedScope.type];
+  if (lockedScope.state && !groups["state"]) groups["state"] = [lockedScope.state];
+  if (lockedScope.city && !groups["city"]) groups["city"] = [lockedScope.city];
+  if (lockedScope.board && !groups["board"]) groups["board"] = [lockedScope.board];
+  if (lockedScope.gender && !groups["gender"]) groups["gender"] = [lockedScope.gender];
+
   const queryFilter: FilterState = {
     ...f,
     groups,
@@ -79,7 +102,8 @@ export default async function BrowseRoute({
           { label: "Home", href: "/home" },
           { label: meta.title },
         ]}
-        isScoped={false}
+        lockedScope={hasLocked ? lockedScope : undefined}
+        isScoped={hasLocked}
       />
     </Suspense>
   );

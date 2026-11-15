@@ -49,21 +49,21 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
   ] },
 
   { title: 'Website Content', items: [
-
-    { href: '/super-admin/schools', label: 'Schools', Icon: IconSchool },
-
-    { href: '/super-admin/import', label: 'Import from file', Icon: IconUpload },
-
-    { href: '/super-admin/home-sections', label: 'Home sections', Icon: IconLayers },
-
+    { href: '/super-admin/pages', label: 'Pages & Legal', Icon: IconFileText },
+    { href: '/super-admin/faqs', label: 'FAQs Manager', Icon: IconClipboard },
     { href: '/super-admin/why-us', label: 'Why Us & Stories', Icon: IconPhoto },
-
-    { href: '/super-admin/news-desk', label: 'Latest from Desk (News & Blogs)', Icon: IconFileText },
-
+    { href: '/super-admin/news-desk', label: 'News & Blogs (Desk)', Icon: IconFileText },
+    { href: '/super-admin/admission-dates', label: 'Admission Dates & News', Icon: IconClock },
+    { href: '/super-admin/register-prompt', label: 'Counselling Prompt', Icon: IconBell },
+    { href: '/super-admin/home-sections', label: 'Home sections', Icon: IconLayers },
     { href: '/super-admin/placements', label: 'Featured & pinned', Icon: IconStar },
-
     { href: '/super-admin/seo', label: 'SEO manager', Icon: IconSearch },
+  ] },
 
+  { title: 'Schools & Data', items: [
+    { href: '/super-admin/schools', label: 'Schools', Icon: IconSchool },
+    { href: '/super-admin/import', label: 'Import from file', Icon: IconUpload },
+    { href: '/super-admin/duplicates', label: 'Duplicate schools', Icon: IconSearch },
   ] },
 
   { title: 'People', items: [
@@ -86,9 +86,7 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
 
     { href: '/super-admin/broadcast', label: 'Broadcast notices', Icon: IconBell },
 
-    { href: '/super-admin/duplicates', label: 'Duplicate schools', Icon: IconSearch },
-
-    { href: '/super-admin/settings', label: 'Site settings', Icon: IconSettings },
+    { href: '/super-admin/settings', label: 'Site settings & Footer', Icon: IconSettings },
 
     { href: '/super-admin/audit', label: 'Audit log', Icon: IconFileText },
 

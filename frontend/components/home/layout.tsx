@@ -91,6 +91,7 @@ import SectionLinks from "./SectionLinks";
 import SiteChrome from "./SiteChrome";
 import TopBar from "./TopBar";
 import TopProgressBar from "./TopProgressBar";
+import RegisterPrompt from "./RegisterPrompt";
 
 // Serif for the big section headings, Inter for everything else.
 const serif = Source_Serif_4({
@@ -137,6 +138,7 @@ export default async function RootLayout({
                 <FloatingButtons />
                 <CityPicker />
                 <SectionLinks />
+                <RegisterPrompt />
               </>
             }
           >

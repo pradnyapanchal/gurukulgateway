@@ -19,27 +19,45 @@ export const JUMP: readonly (readonly [label: string, id: string])[] = [
 
 export const NAV: readonly NavItemData[] = [
   { label: 'Home', href: '/home' },
-  { label: 'About Us', href: '/about' },
-  { label: 'Compare Schools', href: '/featured' },
+  {
+    label: 'About Us',
+    href: '/about',
+    menu: [
+      { label: 'Our Story', href: '/about', description: 'Who we are and our mission' },
+      { label: 'How We Verify', href: '/about/verification', description: '5-step institutional audit' },
+      { label: 'How Rankings Work', href: '/about/rankings', description: 'Transparent rubric' },
+    ],
+  },
+  { label: 'Compare Schools', href: '/compare' },
   {
     label: 'Admissions Guide',
     href: '/admissions',
     menu: [
-      { label: 'Process', href: '/admissions', description: 'Step-by-step guide' },
-      { label: 'Documents', href: '/admissions', description: 'What to keep ready' },
-      { label: 'Dates', href: '/admissions', description: 'Important deadlines' },
+      { label: 'Process', href: '/admissions/process', description: 'Step-by-step roadmap' },
+      { label: 'Documents', href: '/admissions/documents', description: 'Required checklist' },
+      { label: 'Dates & Deadlines', href: '/admissions/dates', description: 'Session 2026-27' },
+      { label: 'Scholarships', href: '/admissions/scholarships', description: 'Grants & fee relief' },
     ],
   },
   {
     label: 'Resources',
     href: '/news',
     menu: [
-      { label: 'Blogs', href: '/news', description: 'Guides for parents' },
-      { label: 'News', href: '/news', description: 'Latest education updates' },
+      { label: 'Blogs & News', href: '/blogs', description: 'Latest education desk updates' },
+      { label: 'Campus Videos', href: '/videos', description: 'Walkthroughs & drone tours' },
+      { label: 'Parent Stories', href: '/stories', description: 'Verified experiences' },
+      { label: 'Press Coverage', href: '/press', description: 'Media reports & features' },
       { label: 'FAQs', href: '/faq', description: 'Quick answers' },
     ],
   },
-  { label: 'For Schools', href: '/list-your-school' },
+  {
+    label: 'For Schools',
+    href: '/school/register',
+    menu: [
+      { label: 'List Your School', href: '/school/register', description: 'Claim or register your campus' },
+      { label: 'Owner Sign In', href: '/owner/login', description: 'Access leads & school portal' },
+    ],
+  },
 ]
 
 export const TYPE_FILTERS: readonly TypeFilter[] = ['Boarding School', 'Day School', 'Play School']
@@ -130,9 +148,9 @@ export const FAQS: readonly FaqItem[] = [
 
 // ---- Footer ----
 export const CONTACT = {
-  address: ['123, Education Hub, Mumbai – 400001', 'Maharashtra, India'],
-  email: 'support@email.com',
-  phone: '+91 98765 43210',
+  address: ['Level 4, Gateway Towers, Shivaji Nagar, Pune – 411005', 'Maharashtra, India'],
+  email: 'support@gurukulgateway.com',
+  phone: '+91 8828912891',
 } as const
 
 const PARTNER_MAIL = 'mailto:partner@gurukulgateway.com'
@@ -144,16 +162,16 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
       { label: 'Day schools', href: '/explore-schools' },
       { label: 'Boarding schools', href: '/explore-schools' },
       { label: 'Online schools', href: '/explore-schools' },
-      { label: 'Compare schools', href: '/featured' },
+      { label: 'Compare schools', href: '/compare' },
       { label: 'School Rankings', href: '/rankings' },
     ],
   },
   {
     title: 'For parents',
     links: [
-      { label: 'Admission guide', href: '/admissions' },
-      { label: 'Important dates', href: '/admissions' },
-      { label: 'Scholarships', href: '/admissions' },
+      { label: 'Admission guide', href: '/admissions/process' },
+      { label: 'Important dates', href: '/admissions/dates' },
+      { label: 'Scholarships', href: '/admissions/scholarships' },
       { label: 'News and blogs', href: '/news' },
       { label: 'FAQs', href: '/faq' },
     ],

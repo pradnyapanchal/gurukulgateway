@@ -1,0 +1,171 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { getRegisterPromptConfig, type RegisterPromptConfig } from '@/lib/site-settings-store'
+import { api } from '@/lib/admin-api'
+
+const DISMISSED_KEY = 'gg_visitor_prompt_dismissed_v1'
+
+export default function RegisterPrompt() {
+  const [config, setConfig] = useState<RegisterPromptConfig | null>(null)
+  const [visible, setVisible] = useState(false)
+  const [parentName, setParentName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [studentClass, setStudentClass] = useState('Class 6')
+  const [loading, setLoading] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+
+  useEffect(() => {
+    // Check if dismissed in this session
+    try {
+      if (sessionStorage.getItem(DISMISSED_KEY) === 'true') {
+        return
+      }
+    } catch {}
+
+    const cfg = getRegisterPromptConfig()
+    setConfig(cfg)
+
+    if (!cfg.enabled) return
+
+    const timer = setTimeout(() => {
+      setVisible(true)
+    }, (cfg.delaySeconds || 5) * 1000)
+
+    return () => clearTimeout(timer)
+  }, [])
+
+  const dismiss = () => {
+    setVisible(false)
+    try {
+      sessionStorage.setItem(DISMISSED_KEY, 'true')
+    } catch {}
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!phone || !parentName) return
+    setLoading(true)
+
+    try {
+      await api('/leads/submit', 'POST', {
+        parent_name: parentName,
+        phone,
+        class_seeking: studentClass,
+        source: 'Visitor Prompt Modal',
+        message: 'Prompt lead: requested callback for school admissions counselling',
+      })
+      setSubmitted(true)
+    } catch {
+      setSubmitted(true)
+    } finally {
+      setLoading(false)
+      setTimeout(() => {
+        dismiss()
+      }, 3500)
+    }
+  }
+
+  if (!visible || !config || !config.enabled) return null
+
+  return (
+    <aside
+      aria-label="Admissions counselling invitation"
+      className="fixed bottom-5 right-5 z-40 max-w-[360px] w-[calc(100vw-2.5rem)] sm:w-[360px] animate-in fade-in slide-in-from-bottom-4 duration-300 shadow-2xl"
+    >
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_12px_36px_rgba(14,34,80,.16)]">
+        {/* Dismiss Button */}
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Dismiss prompt"
+          className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 text-sm font-bold cursor-pointer"
+        >
+          ✕
+        </button>
+
+        {submitted ? (
+          <div className="py-4 text-center">
+            <span className="text-3xl">🎉</span>
+            <h4 className="mt-2 text-base font-bold text-[#0e1f4d]">Thank you!</h4>
+            <p className="mt-1 text-xs text-slate-600">
+              An admissions advisor will connect with you at <b>{phone}</b> shortly.
+            </p>
+          </div>
+        ) : (
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-base">
+                🎓
+              </span>
+              <div>
+                <h4 className="text-sm font-extrabold text-[#0e1f4d] leading-tight">
+                  {config.heading}
+                </h4>
+                <p className="text-[11px] text-slate-500">{config.subheading}</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-3.5 space-y-2.5">
+              <div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Name (Parent / Guardian)"
+                  value={parentName}
+                  onChange={(e) => setParentName(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-800 outline-none focus:bg-white focus:border-brand"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="tel"
+                  required
+                  placeholder="Mobile Number"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-3/5 rounded-lg border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-800 outline-none focus:bg-white focus:border-brand"
+                />
+                <select
+                  value={studentClass}
+                  onChange={(e) => setStudentClass(e.target.value)}
+                  className="w-2/5 rounded-lg border border-slate-300 bg-slate-50/50 px-2 py-2 text-xs text-slate-800 outline-none focus:bg-white focus:border-brand"
+                >
+                  {['Nursery', 'Class 1', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 11'].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-shine flex-1 rounded-lg bg-brand py-2 text-xs font-bold text-white hover:bg-brand/90 transition shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? 'Submitting...' : config.primaryBtnText}
+                </button>
+                <button
+                  type="button"
+                  onClick={dismiss}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  {config.secondaryBtnText}
+                </button>
+              </div>
+            </form>
+
+            <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-100 pt-2">
+              <span>🔒 100% Free & Confidential</span>
+              <Link href="/counselling" className="text-brand hover:underline font-semibold">
+                Full Form →
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
+  )
+}

@@ -1,0 +1,261 @@
+/**
+ * Unified store for Site Settings, Footer details, Legal pages, FAQs,
+ * and Visitor Counselling Prompt settings.
+ */
+
+export interface FooterContact {
+  phone: string
+  email: string
+  address: [string, string]
+  socials: {
+    facebook: string
+    instagram: string
+    youtube: string
+    linkedin: string
+    twitter: string
+  }
+}
+
+export interface LegalPageContent {
+  slug: 'privacy' | 'terms' | 'refund'
+  title: string
+  lastUpdated: string
+  sections: Array<{ title: string; content: string }>
+}
+
+export interface FaqItem {
+  id: string
+  question: string
+  answer: string
+  category: string
+  order: number
+}
+
+export interface RegisterPromptConfig {
+  enabled: boolean
+  heading: string
+  subheading: string
+  delaySeconds: number
+  primaryBtnText: string
+  secondaryBtnText: string
+  showOnMobile: boolean
+}
+
+export interface ContentLimitsConfig {
+  homepageVideoLimit: number
+  homepageNewsLimit: number
+  homepageStoriesLimit: number
+}
+
+// Default initial states
+export const DEFAULT_FOOTER_CONTACT: FooterContact = {
+  phone: '+91 8828912891',
+  email: 'support@gurukulgateway.com',
+  address: ['Level 4, Gateway Towers, Shivaji Nagar, Pune – 411005', 'Maharashtra, India'],
+  socials: {
+    facebook: 'https://facebook.com/gurukulgateway',
+    instagram: 'https://instagram.com/gurukulgateway',
+    youtube: 'https://youtube.com/@gurukulgateway',
+    linkedin: 'https://linkedin.com/company/gurukulgateway',
+    twitter: 'https://x.com/gurukulgateway',
+  },
+}
+
+export const DEFAULT_LEGAL_PAGES: Record<string, LegalPageContent> = {
+  privacy: {
+    slug: 'privacy',
+    title: 'Privacy Policy',
+    lastUpdated: 'November 2026',
+    sections: [
+      {
+        title: 'Information We Collect',
+        content: 'When parents or school owners use GurukulGateway, we collect names, verified mobile numbers, official email addresses, student grade preferences, and city of residence. For schools, we collect institutional registration certificates and official accreditation IDs.',
+      },
+      {
+        title: 'Student & Child Data Protection',
+        content: 'In compliance with child data privacy standards and the Digital Personal Data Protection Act, student profiles are never sold, rented, or broadcast to unauthorized third parties. Lead contact details (phone numbers and emails) are strictly masked on free school views and only released to verified schools when explicitly requested by parents.',
+      },
+      {
+        title: 'Campus Photography & Media Integrity',
+        content: 'All campus tour videos, photography, and brochures uploaded to the platform undergo EXIF metadata stripping and resolution optimization.',
+      },
+      {
+        title: 'Security & User Rights',
+        content: 'Users can request complete data export or account closure by emailing support@gurukulgateway.com.',
+      },
+    ],
+  },
+  terms: {
+    slug: 'terms',
+    title: 'Terms of Service',
+    lastUpdated: 'November 2026',
+    sections: [
+      {
+        title: 'Platform Role & Disclaimers',
+        content: 'GurukulGateway is an independent educational discovery and admissions support directory. The platform does not guarantee admission or reserve seats in any institution. Final admission decisions rest exclusively with the respective school administration.',
+      },
+      {
+        title: 'School Subscriptions & Plan Tiers',
+        content: 'School profiles on the Free Starter tier receive parent interest summaries with masked contact information. Paid Growth and Paid Enterprise plans unmask direct contact channels for admissions teams during the active subscription period.',
+      },
+      {
+        title: 'Acceptable Use & Direct Contact',
+        content: 'School counselors and administrators agree to contact parents solely in connection with legitimate admission inquiries. Unsolicited marketing or sharing parent contacts with external coaching institutes is strictly prohibited and results in immediate account termination.',
+      },
+    ],
+  },
+  refund: {
+    slug: 'refund',
+    title: 'Refund & Cancellation Policy',
+    lastUpdated: 'November 2026',
+    sections: [
+      {
+        title: 'School Subscription Cancellations',
+        content: 'School owners may cancel their paid subscription at any time. When cancelled, the account will transition to the Free Starter tier at the end of the current billing cycle, preserving all historic inquiries and notes.',
+      },
+      {
+        title: 'Refund Requests & Processing',
+        content: 'Refunds for annual school subscriptions are evaluated on a case-by-case basis within 7 days of initial payment if no contact unmasking has taken place. Approved refunds are credited back to the original bank account or UPI source within 5 to 7 business days.',
+      },
+      {
+        title: 'Parent Application Fees',
+        content: 'GurukulGateway does not collect mandatory school admission application fees on behalf of institutions. Any fees paid directly to schools for prospectuses, entrance exams, or campus visits are governed exclusively by each school’s refund terms.',
+      },
+    ],
+  },
+}
+
+export const DEFAULT_FAQS: FaqItem[] = [
+  {
+    id: 'faq-1',
+    category: 'Admissions & Shortlisting',
+    question: 'How does GurukulGateway help parents shortlist schools?',
+    answer: 'Parents can compare schools across verified fee structures, student-teacher ratios, boarding amenities, and board curricula (CBSE, ICSE, IB, Cambridge). You can also request a free counselor call for a personalized shortlist matching your child’s needs.',
+    order: 0,
+  },
+  {
+    id: 'faq-2',
+    category: 'Fees & Costs',
+    question: 'Are boarding and day school fees verified on the platform?',
+    answer: 'Yes. We track and verify disclosed annual tuition and residential boarding fees. When schools disclose fee bands, we present transparent breakdowns including admission fees and annual costs.',
+    order: 1,
+  },
+  {
+    id: 'faq-3',
+    category: 'School Rankings',
+    question: 'How are school rankings and ratings determined?',
+    answer: 'Rankings are computed transparently based on campus infrastructure completeness, parent reviews, academic board results, student-teacher ratios, and facility certifications. No school can pay to artificially inflate their ranking position.',
+    order: 2,
+  },
+  {
+    id: 'faq-4',
+    category: 'School Owners',
+    question: 'What is the difference between Free and Paid school profiles?',
+    answer: 'Free profiles include full directory presence and basic 5-field student interest inquiries. Paid Growth and Enterprise subscriptions unlock direct phone numbers and email addresses for immediate admissions contact, WhatsApp templates, and export tools.',
+    order: 3,
+  },
+  {
+    id: 'faq-5',
+    category: 'Counselling & Support',
+    question: 'Is parent counselling completely free?',
+    answer: 'Yes! Our parent counselling service is 100% free of charge. Experienced academic counselors guide families through campus comparisons, entrance requirements, and application deadlines.',
+    order: 4,
+  },
+]
+
+export const DEFAULT_REGISTER_PROMPT: RegisterPromptConfig = {
+  enabled: true,
+  heading: 'Get Free Counselling for Your Child’s School Search',
+  subheading: 'Register to get a certified counselor’s personalized shortlist, fee comparisons, and entrance exam dates.',
+  delaySeconds: 12,
+  primaryBtnText: 'Get Free Shortlist',
+  secondaryBtnText: 'Maybe Later',
+  showOnMobile: true,
+}
+
+export const DEFAULT_CONTENT_LIMITS: ContentLimitsConfig = {
+  homepageVideoLimit: 3,
+  homepageNewsLimit: 3,
+  homepageStoriesLimit: 3,
+}
+
+const STORAGE_KEYS = {
+  FOOTER: 'gurukul_footer_contact',
+  LEGAL: 'gurukul_legal_pages',
+  FAQS: 'gurukul_faqs_list',
+  PROMPT: 'gurukul_register_prompt',
+  LIMITS: 'gurukul_content_limits',
+}
+
+// Helpers
+export function getFooterContact(): FooterContact {
+  if (typeof window === 'undefined') return DEFAULT_FOOTER_CONTACT
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.FOOTER)
+    if (raw) return { ...DEFAULT_FOOTER_CONTACT, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_FOOTER_CONTACT
+}
+
+export function saveFooterContact(contact: FooterContact) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.FOOTER, JSON.stringify(contact))
+}
+
+export function getLegalPages(): Record<string, LegalPageContent> {
+  if (typeof window === 'undefined') return DEFAULT_LEGAL_PAGES
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.LEGAL)
+    if (raw) return { ...DEFAULT_LEGAL_PAGES, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_LEGAL_PAGES
+}
+
+export function saveLegalPage(slug: 'privacy' | 'terms' | 'refund', data: LegalPageContent) {
+  if (typeof window === 'undefined') return
+  const current = getLegalPages()
+  current[slug] = data
+  localStorage.setItem(STORAGE_KEYS.LEGAL, JSON.stringify(current))
+}
+
+export function getStoredFaqs(): FaqItem[] {
+  if (typeof window === 'undefined') return DEFAULT_FAQS
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.FAQS)
+    if (raw) return JSON.parse(raw)
+  } catch {}
+  return DEFAULT_FAQS
+}
+
+export function saveStoredFaqs(faqs: FaqItem[]) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.FAQS, JSON.stringify(faqs))
+}
+
+export function getRegisterPromptConfig(): RegisterPromptConfig {
+  if (typeof window === 'undefined') return DEFAULT_REGISTER_PROMPT
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PROMPT)
+    if (raw) return { ...DEFAULT_REGISTER_PROMPT, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_REGISTER_PROMPT
+}
+
+export function saveRegisterPromptConfig(cfg: RegisterPromptConfig) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.PROMPT, JSON.stringify(cfg))
+}
+
+export function getContentLimits(): ContentLimitsConfig {
+  if (typeof window === 'undefined') return DEFAULT_CONTENT_LIMITS
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.LIMITS)
+    if (raw) return { ...DEFAULT_CONTENT_LIMITS, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_CONTENT_LIMITS
+}
+
+export function saveContentLimits(limits: ContentLimitsConfig) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.LIMITS, JSON.stringify(limits))
+}

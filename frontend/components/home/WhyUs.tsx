@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import { statsOf } from "./live";
 import CountUp from "./CountUp";
-import { PlayIcon, Pin } from "./Icons";
+import { Pin } from "./Icons";
 import ParentStoryCard from "./ParentStoryCard";
 import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
@@ -16,121 +17,70 @@ import {
   getStoredVideos,
   type MediaSortOrder,
 } from "@/lib/media-content-store";
-
-const YOUTUBE_ID = /^[\w-]{11}$/;
+import { getContentLimits } from "@/lib/site-settings-store";
 
 function VideoTile({ video }: Readonly<{ video: VideoItem }>) {
-  const [playing, setPlaying] = useState(false);
-  const big = video.big === true;
-  const embeddable =
-    video.youtubeId !== undefined && YOUTUBE_ID.test(video.youtubeId);
+  const youtubeUrl = video.youtubeId
+    ? `https://www.youtube.com/watch?v=${video.youtubeId}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${video.name} campus tour`)}`;
 
-  const overlay =
-    big ?
-      "linear-gradient(to top, rgba(8,20,55,.92) 0%, rgba(8,20,55,.45) 28%, rgba(8,20,55,0) 60%)"
-    : "linear-gradient(to top, rgba(8,20,55,.95) 0%, rgba(8,20,55,.55) 40%, rgba(8,20,55,.1) 100%)";
-  const background =
-    video.image ?
-      `${overlay}, url(${video.image}), linear-gradient(160deg, ${video.fallbackColor ?? "#5d6f8c"}, #5d6f8c)`
-    : "linear-gradient(160deg, #1b3f9c 0%, #12307e 45%, #0b1f55 100%)";
-
-  const play = () => {
-    if (embeddable) setPlaying(true);
-    else
-      window.open(
-        `https://www.youtube.com/results?search_query=${encodeURIComponent(`${video.name} campus tour`)}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
-  };
-
-  const span = "h-full";
-
-  if (playing && embeddable) {
-    return (
-      <div className={`overflow-hidden rounded-[22px] bg-black ${span}`}>
-        <iframe
-          className="h-full min-h-[175px] w-full"
-          src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0`}
-          title={video.name}
-          allow="autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen
-        />
-      </div>
-    );
-  }
+  const coverPhoto = video.youtubeId
+    ? `https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`
+    : video.image || "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=800&q=80";
 
   return (
-    <div
-      className={`group relative min-h-[175px] overflow-hidden rounded-[22px] bg-cover bg-center text-white transition-all duration-300 hover:shadow-[0_16px_36px_rgba(0,0,0,.35)] ${span}`}
-      style={{ backgroundImage: background }}
+    <a
+      href={youtubeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative flex flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-[#f5c542] hover:shadow-2xl aspect-[16/10] sm:aspect-[16/9]"
+      title={`Watch ${video.name} campus tour on YouTube`}
     >
-      {video.mark && (
-        <span className="absolute right-5 top-2 text-h2 font-bold leading-none text-white/10">
-          {video.mark}
+      {/* Background Cover Image with Zoom Effect */}
+      <div
+        className="absolute inset-0 bg-cover bg-center transition-transform duration-500 ease-out group-hover:scale-105"
+        style={{ backgroundImage: `url(${coverPhoto})` }}
+      />
+
+      {/* Dark Scrim Gradient */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#06102b] via-[#06102b]/40 to-black/20" />
+
+      {/* Top Badges */}
+      <div className="absolute top-3 inset-x-3 flex items-center justify-between z-10">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600/95 px-2.5 py-0.5 text-[0.68rem] font-bold text-white shadow-xs backdrop-blur-xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+          Campus Tour
         </span>
-      )}
-      <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5 z-10">
-        <span className="flex items-center gap-1.5 rounded-full bg-[#0b1f55]/80 px-2.5 py-1 text-[0.68rem] font-bold backdrop-blur-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
-          Campus tour
+        <span className="rounded-full bg-black/60 backdrop-blur-xs px-2.5 py-0.5 text-[0.68rem] font-semibold text-white/90">
+          {video.schoolType || "Boarding"}
         </span>
-        {video.schoolType && (
-          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[0.65rem] font-semibold text-white backdrop-blur-sm">
-            {video.schoolType}
-          </span>
-        )}
-        {video.isPopular && (
-          <span className="rounded-full bg-amber-400/90 text-amber-950 px-2 py-0.5 text-[0.65rem] font-bold">
-            Popular
-          </span>
-        )}
       </div>
 
-      <button
-        type="button"
-        onClick={play}
-        aria-label={`Play ${video.name} campus tour`}
-        className={`absolute left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white/80 bg-white/15 backdrop-blur-sm transition-transform duration-200 hover:scale-105 hover:bg-white/25 cursor-pointer ${
-          big ? "top-[44%] h-[76px] w-[76px]" : "top-[42%] h-12 w-12"
-        }`}
-      >
-        <PlayIcon />
-      </button>
-      <div
-        className={`absolute inset-x-0 bottom-0 flex items-end justify-between ${
-          big ? "p-5" : "p-3.5"
-        }`}
-      >
-        <div className="min-w-0">
-          <h4
-            className={`truncate font-bold leading-tight tracking-tight ${
-              big ? "text-h3" : "text-[0.84rem]"
-            }`}
-          >
-            {video.name}
-          </h4>
-          <p
-            className={`mt-1 flex items-center gap-1.5 text-white/90 ${
-              big ? "text-[0.8rem]" : "text-[0.72rem]"
-            }`}
-          >
+      {/* Center YouTube Play Button */}
+      <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600/90 text-white shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:bg-red-600">
+          <svg className="w-5 h-5 fill-current ml-0.5" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </div>
+      </div>
+
+      {/* Bottom Title & Details */}
+      <div className="relative z-10 p-4 space-y-1">
+        <h4 className="font-bold text-white text-sm sm:text-base leading-snug line-clamp-1 group-hover:text-[#f5c542] transition-colors">
+          {video.name}
+        </h4>
+        <div className="flex items-center justify-between text-xs text-white/80">
+          <span className="flex items-center gap-1">
             <Pin />
             {video.place}
-            {video.views ? ` · ${(video.views / 1000).toFixed(1)}k views` : ""}
-          </p>
+          </span>
+          <span className="text-[11px] font-semibold text-[#f5c542] group-hover:underline">
+            Watch on YouTube ↗
+          </span>
         </div>
-        {big && (
-          <button
-            type="button"
-            onClick={play}
-            className="ml-4 shrink-0 rounded-full border border-white/50 bg-[#0b1f55]/70 px-3.5 py-1.5 text-[0.72rem] font-bold backdrop-blur-sm transition hover:bg-white/20 active:scale-95 cursor-pointer"
-          >
-            Watch <span className="ml-0.5">↗</span>
-          </button>
-        )}
       </div>
-    </div>
+    </a>
   );
 }
 
@@ -282,19 +232,24 @@ export default function WhyUs() {
           </div>
         </div>
 
-        {/* Video Grid */}
-        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-[2.07fr_1fr_1fr] lg:auto-rows-[172px] lg:gap-5">
-          {filteredVideos.map((v, i) => (
-            <Reveal
-              key={`${v.name}-${i}`}
-              delay={i * 60}
-              className={
-                v.big === true ? "row-span-2 md:col-span-2 lg:col-span-1" : ""
-              }
-            >
+        {/* Video Grid: Balanced Card Layout with YouTube Cover & Redirect */}
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredVideos.slice(0, getContentLimits().homepageVideoLimit || 3).map((v, i) => (
+            <Reveal key={`${v.name}-${i}`} delay={i * 60}>
               <VideoTile video={v} />
             </Reveal>
           ))}
+        </div>
+
+        {/* View All Videos CTA */}
+        <div className="mt-7 flex justify-center">
+          <Link
+            href="/videos"
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 hover:border-white/40 active:scale-95 shadow-sm"
+          >
+            <span>Explore all campus video tours ({filteredVideos.length})</span>
+            <span>→</span>
+          </Link>
         </div>
 
         {/* Parent Stories */}
