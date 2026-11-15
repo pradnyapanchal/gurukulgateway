@@ -580,10 +580,10 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       )}
 
       {/* Row 5: Email OTP Verification Bar (Immediately following Mobile Number) */}
-      <div className="rounded-lg sm:rounded-xl border border-blue-200/90 bg-blue-50/60 p-2 sm:p-2.5">
+      <div className="rounded-xl border border-blue-200/90 bg-gradient-to-r from-blue-50/80 via-indigo-50/40 to-blue-50/80 p-2 sm:p-2.5 shadow-[0_2px_8px_-3px_rgba(37,99,235,0.07)]">
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${otpVerified ? 'bg-emerald-600' : 'bg-blue-600'}`}>
+            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-2xs ${otpVerified ? 'bg-emerald-600' : 'bg-[#2563eb]'}`}>
               {otpVerified ? '✓' : '✉'}
             </span>
             <span className="text-xs sm:text-[0.82rem] font-bold text-[#0e1f4d]">
@@ -599,13 +599,13 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 inputMode="numeric"
                 maxLength={6}
                 placeholder="Enter 6-digit OTP code"
-                className="h-8.5 sm:h-9 flex-1 min-w-0 rounded-lg sm:rounded-xl border border-slate-300 bg-white px-3 text-center font-mono text-sm sm:text-base font-bold tracking-[0.25em] text-[#0e1f4d] shadow-2xs outline-none transition focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400"
+                className="h-8.5 sm:h-9 flex-1 min-w-0 rounded-lg sm:rounded-xl border border-slate-300/90 bg-white px-3 text-center font-mono text-sm sm:text-base font-bold tracking-[0.25em] text-[#0e1f4d] shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition hover:border-slate-400 focus:border-[#2563eb] focus:ring-3 focus:ring-[#2563eb]/15 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400"
               />
               <button
                 type="button"
                 disabled={otpCode.length !== 6}
                 onClick={() => { void handleVerifyOtp() }}
-                className="inline-flex h-8.5 sm:h-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#2563eb] px-3.5 sm:px-4 text-xs sm:text-[0.82rem] font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
+                className="inline-flex h-8.5 sm:h-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#2563eb] px-3.5 sm:px-4 text-xs sm:text-[0.82rem] font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.25)] transition hover:bg-[#1d4ed8] hover:shadow-[0_4px_12px_rgba(37,99,235,0.35)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none cursor-pointer"
               >
                 Verify Code
               </button>
@@ -657,7 +657,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               type="button"
               disabled={otpSending || !captchaText.trim() || !f.email.trim() || (otpSent && otpWait > 0)}
               onClick={() => { void handleSendOtp() }}
-              className="inline-flex h-8 sm:h-8.5 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer"
+              className="inline-flex h-8 sm:h-8.5 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#0e1f4d] px-2.5 sm:px-3 text-xs font-semibold text-white shadow-[0_2px_6px_rgba(14,31,77,0.2)] transition hover:bg-[#1d4ed8] hover:shadow-[0_4px_10px_rgba(37,99,235,0.25)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none cursor-pointer"
             >
               {otpSending ? 'Sending…' : otpSent && otpWait > 0 ? `${otpWait}s` : 'Send Code'}
             </button>
@@ -774,7 +774,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         type="submit"
         disabled={busy}
         aria-busy={busy}
-        className="btn-shine inline-flex h-8.5 sm:h-9 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-[0.85rem] font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+        className="btn-shine relative overflow-hidden inline-flex h-8.5 sm:h-9 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#1e40af] text-xs sm:text-[0.85rem] font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.28)] transition hover:shadow-[0_6px_20px_rgba(37,99,235,0.38)] hover:brightness-105 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
       >
         {busy && <Spinner />}
         <span>{busy ? 'Submitting registration…' : 'Submit School for Admin Approval →'}</span>

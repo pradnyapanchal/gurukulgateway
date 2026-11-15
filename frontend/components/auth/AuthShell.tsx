@@ -291,19 +291,19 @@ export default function AuthShell({
           <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[390px] md:max-w-[460px] lg:max-w-[470px]'}`}>
             <div className="relative group">
               {/* Subtle ambient card glow behind */}
-              <div className="pointer-events-none absolute -inset-1.5 rounded-[28px] bg-gradient-to-br from-blue-400/12 via-indigo-300/8 to-amber-200/12 blur-xl opacity-75" />
+              <div className="pointer-events-none absolute -inset-2 rounded-[30px] bg-gradient-to-tr from-blue-400/14 via-indigo-300/10 to-amber-200/14 blur-2xl opacity-80" />
 
               {/* Form Card Body */}
-              <div className={`relative rounded-xl sm:rounded-2xl md:rounded-[24px] border border-white/95 bg-white/[0.97] ring-1 ring-slate-900/[0.04] shadow-[0_22px_60px_-15px_rgba(14,31,77,0.13),0_0_0_1px_rgba(255,255,255,0.95)] backdrop-blur-xl transition-all ${
-                wide ? 'p-2.5 sm:p-3.5 md:p-4 lg:p-4' : 'p-4 sm:p-6 md:p-8 lg:p-9'
+              <div className={`relative rounded-2xl md:rounded-[26px] border border-white/95 bg-white/[0.98] ring-1 ring-slate-900/[0.045] shadow-[0_24px_64px_-16px_rgba(14,31,77,0.13),0_8px_24px_-8px_rgba(14,31,77,0.06),0_1px_2px_rgba(0,0,0,0.03)] backdrop-blur-xl transition-all ${
+                wide ? 'p-2.5 sm:p-3 md:p-4 lg:p-4' : 'p-4 sm:p-6 md:p-8 lg:p-9'
               }`}>
                 {/* Sleek top edge ambient sheen */}
-                <div className="pointer-events-none absolute inset-x-12 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-blue-500/35 to-transparent rounded-t-full" />
+                <div className="pointer-events-none absolute inset-x-12 top-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent rounded-t-full" />
 
                 {/* Subtle eye-catching corner accents at card start */}
-                <div className="pointer-events-none absolute top-2.5 right-3 flex items-center gap-1 select-none" aria-hidden>
-                  <span className="size-1.5 rounded-full bg-blue-400/40 animate-pulse" />
-                  <span className="text-[#2563eb]/45 text-[0.7rem] animate-pulse">✦</span>
+                <div className="pointer-events-none absolute top-2.5 right-3.5 flex items-center gap-1.5 select-none" aria-hidden>
+                  <span className="size-1.5 rounded-full bg-blue-400/50 animate-pulse" />
+                  <span className="text-[#2563eb]/50 text-[0.7rem] animate-pulse">✦</span>
                 </div>
 
                 {children}

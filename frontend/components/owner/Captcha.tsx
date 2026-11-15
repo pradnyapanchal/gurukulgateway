@@ -81,7 +81,7 @@ export default function Captcha({
           onClick={() => {
             setReload((n) => n + 1)
           }}
-          className="text-[0.68rem] font-semibold text-[#2563eb] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+          className="text-[0.68rem] font-semibold text-[#2563eb] hover:text-[#1d4ed8] hover:underline inline-flex items-center gap-0.5 cursor-pointer transition"
           title="Request new image"
         >
           <span aria-hidden="true">↻</span>
@@ -90,7 +90,7 @@ export default function Captcha({
       </div>
 
       {/* 100% Full-Width Edge-to-Edge Captcha Frame with ZERO Space/Gutters & Natural Proportions */}
-      <div className="relative h-8.5 sm:h-9 w-full overflow-hidden rounded-lg sm:rounded-xl border border-slate-300 bg-white shadow-2xs block p-0 m-0">
+      <div className="relative h-8.5 sm:h-9 w-full overflow-hidden rounded-lg sm:rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] ring-1 ring-slate-900/[0.02] block p-0 m-0">
         {image && (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img

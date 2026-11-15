@@ -57,13 +57,18 @@ export default function SchoolRegister() {
         'Priority search ranking and verified school trust badge',
       ]}
     >
-      <div className="mb-1.5 sm:mb-2 text-center">
-        <h2 className="font-serif text-[1.2rem] sm:text-[1.32rem] font-bold tracking-tight text-[#0e1f4d]">
+      <div className="mb-2 text-center">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50/90 px-2.5 py-0.5 border border-blue-200/70 mb-1 text-[0.62rem] sm:text-[0.65rem] font-semibold tracking-wider text-blue-700 uppercase shadow-2xs">
+          <span className="size-1.5 rounded-full bg-blue-600 animate-pulse" />
+          <span>Institution Partner Portal</span>
+        </div>
+        <h2 className="font-serif text-[1.25rem] sm:text-[1.35rem] font-bold tracking-tight text-[#0e1f4d]">
           Register your school
         </h2>
         <p className="text-[0.68rem] sm:text-[0.72rem] text-slate-500 font-medium">
-          Official institution verification & partner onboarding
+          Official institution verification & admissions onboarding
         </p>
+        <div className="mx-auto mt-1.5 h-px w-20 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
       </div>
 
       <OwnerSignupForm
