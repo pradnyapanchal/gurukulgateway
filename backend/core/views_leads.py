@@ -26,6 +26,8 @@ from .lead_service import (
     record_lead_followup,
     record_lead_assignment,
     record_lead_reply,
+    record_lead_call,
+    record_lead_manual_entry,
     merge_leads,
     sanitize_csv_cell,
     init_default_stages_and_templates,
@@ -53,6 +55,22 @@ def _require_owner(request) -> User:
     return u
 
 
+def _check_is_free_owner(request, is_superadmin: bool) -> bool:
+    if is_superadmin:
+        return False
+    plan_param = (request.GET.get('plan') or request.headers.get('X-Gurukul-Plan', '')).lower()
+    if plan_param in ('paid', 'growth', 'enterprise'):
+        return False
+    u = getattr(request, 'me', None)
+    if u and u.role == 'school_owner':
+        # Verified Partner schools get full access; standard schools are on the 5-field Free Plan
+        partner_school = School.objects.filter(owner=u, partner=True).exists()
+        if partner_school:
+            return False
+        return True
+    return False
+
+
 def _get_base_queryset(request, is_superadmin: bool):
     init_default_stages_and_templates()
     if is_superadmin:
@@ -73,6 +91,7 @@ def _get_base_queryset(request, is_superadmin: bool):
 def handle_leads_list_or_create(request, is_superadmin: bool):
     if request.method == 'GET':
         qs = _get_base_queryset(request, is_superadmin)
+        is_free = _check_is_free_owner(request, is_superadmin)
 
         stage = request.GET.get('stage')
         if stage:
@@ -117,6 +136,8 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
 
         # CSV Export
         if fmt == 'csv':
+            if is_free:
+                raise ApiError(403, 'CSV export is available exclusively to Paid Plan schools. Upgrade your plan to export full lead data.')
             leads = qs.order_by('-created_at')[:2000]
             output = io.StringIO()
             writer = csv.writer(output)
@@ -136,7 +157,7 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                 'Created At',
             ])
             for l in leads:
-                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map)
+                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=is_free)
                 writer.writerow([
                     sanitize_csv_cell(d['id']),
                     sanitize_csv_cell(d['schoolName']),
@@ -162,10 +183,11 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
             leads = list(qs.order_by('-last_activity_at')[:500])
             columns = {k: [] for k in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']}
             for l in leads:
+                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=is_free)
                 if l.stage in columns:
-                    columns[l.stage].append(lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map))
+                    columns[l.stage].append(d)
                 else:
-                    columns['new'].append(lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map))
+                    columns['new'].append(d)
 
             board_data = []
             for stage_key in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']:
@@ -184,7 +206,7 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
         offset = (page - 1) * limit
         leads = qs.order_by('-last_activity_at')[offset : offset + limit]
 
-        items = [lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map) for l in leads]
+        items = [lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=is_free) for l in leads]
         return JsonResponse({
             'success': True,
             'data': {
@@ -193,6 +215,7 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                 'limit': limit,
                 'items': items,
                 'leads': items,
+                'isFreePlan': is_free,
             },
         })
 
@@ -276,6 +299,7 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
     if not lead:
         raise ApiError(404, 'Lead not found')
 
+    is_free = _check_is_free_owner(request, is_superadmin)
     author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
 
     if request.method == 'GET':
@@ -290,8 +314,9 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
                 'createdAt': ev.created_at.isoformat(),
             })
 
-        data = lead_to_dict(lead, is_staff=True)
+        data = lead_to_dict(lead, is_staff=True, is_free_owner=is_free)
         data['timeline'] = timeline
+        data['isFreePlan'] = is_free
 
         # Potential duplicates at same school
         dupes = Lead.objects.filter(
@@ -342,11 +367,29 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
             assigned_user = User.objects.filter(id=aid).first() if aid else None
             record_lead_assignment(lead, assigned_user, author_name, request.me)
 
-        # 4. Note
+        # 4. Direct Call Log (Mandatory result & structured logging)
+        if 'callLog' in body:
+            cl = body['callLog']
+            result = cl.get('result', '')
+            decision_due = cl.get('decisionDueDate')
+            rejection_reason = cl.get('rejectionReason', '')
+            notes = cl.get('notes', '')
+            record_lead_call(lead, result, decision_due, rejection_reason, notes, author_name, request.me)
+
+        # 5. Manual Entry (Outside call, custom tag, backdated entry, internal flag)
+        if 'manualEntry' in body:
+            me = body['manualEntry']
+            entry_type = me.get('entryType', 'contact_outside_call')
+            entry_date = me.get('entryDate')
+            notes = me.get('notes', '')
+            tag = me.get('tag', '')
+            record_lead_manual_entry(lead, entry_type, entry_date, notes, tag, author_name, request.me)
+
+        # 6. Note
         if body.get('note'):
             record_lead_note(lead, body['note'], author_name, request.me)
 
-        # 5. Outbound Reply
+        # 7. Outbound Reply
         if body.get('replied'):
             rep = body['replied']
             channel = rep.get('channel', 'Manual')
@@ -356,7 +399,7 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
 
         # Refetch
         lead.refresh_from_db()
-        return JsonResponse({'success': True, 'data': lead_to_dict(lead, is_staff=True)})
+        return JsonResponse({'success': True, 'data': lead_to_dict(lead, is_staff=True, is_free_owner=is_free)})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 

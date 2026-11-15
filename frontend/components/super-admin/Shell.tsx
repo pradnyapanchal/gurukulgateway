@@ -476,21 +476,9 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
         <header className="ad-glass sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-(--ad-line) px-3 py-2.5 md:px-5">
 
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
 
             <button className="rounded-xl border border-(--ad-line) p-2 md:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><IconMenu className="h-5 w-5" /></button>
-
-            {path !== '/super-admin' && (
-              <button
-                type="button"
-                onClick={() => router.back()}
-                title="Go back"
-                aria-label="Go back"
-                className="grid size-8 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/20 transition shadow-2xs active:scale-95 cursor-pointer shrink-0"
-              >
-                <span className="text-xs font-bold">←</span>
-              </button>
-            )}
 
             <p className="text-sm sm:text-base font-bold text-(--ad-ink) truncate">{titleFor(path)}</p>
 

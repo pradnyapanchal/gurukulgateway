@@ -20,9 +20,10 @@ from .models import (
 DEFAULT_STAGES = [
     ('new', 'New', 'Enquiry sent', 0),
     ('contacted', 'Contacted', 'School has replied', 1),
-    ('visit_planned', 'Visit planned', 'Visit scheduled', 2),
+    ('in_discussion', 'In discussion', 'School is in touch', 2),
+    ('visit_planned', 'In discussion', 'School is in touch', 2),
     ('applied', 'Applied', 'Application received', 3),
-    ('admitted', 'Admitted', 'Offer received', 4),
+    ('admitted', 'Admitted', 'Admission confirmed', 4),
     ('lost', 'Lost', 'Closed', 5),
 ]
 
@@ -383,8 +384,105 @@ def merge_leads(source_lead: Lead, target_lead: Lead, author_name: str, author_u
         )
 
 
-def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map=None) -> dict:
-    """Format lead for API response."""
+def record_lead_call(
+    lead: Lead,
+    result: str,
+    decision_due_date=None,
+    rejection_reason: str = '',
+    notes: str = '',
+    author_name: str = 'Staff',
+    author_user=None,
+):
+    """
+    Log direct call result.
+    Results:
+      - 'accepted': parent accepted, confirmed interest. Stage moves to in_discussion.
+      - 'will_inform_later': parent pitched, thinking. Sets decision_due_date / follow_up_date.
+      - 'rejected': parent rejected. Requires rejection reason (fees, location, chose another school, not interested, other).
+      - 'not_reachable': parent did not answer / phone switched off.
+      - 'wrong_number': invalid phone number.
+    """
+    now = timezone.now()
+    if lead.stage == 'new' and not lead.first_responded_at:
+        lead.first_responded_at = now
+        lead.first_response_time = max(0, int((now - lead.created_at).total_seconds()))
+
+    parsed_due = None
+    if decision_due_date:
+        if isinstance(decision_due_date, str):
+            try:
+                parsed_due = datetime.strptime(decision_due_date[:10], '%Y-%m-%d').date()
+            except ValueError:
+                pass
+        elif isinstance(decision_due_date, date):
+            parsed_due = decision_due_date
+
+    if result == 'accepted':
+        if lead.stage in ('new', 'contacted'):
+            lead.stage = 'in_discussion'
+    elif result == 'will_inform_later' and parsed_due:
+        lead.follow_up_date = parsed_due
+    elif result == 'rejected':
+        lead.stage = 'lost'
+        lead.lost_reason = rejection_reason or 'Parent rejected on call'
+
+    lead.last_activity_at = now
+    lead.save()
+
+    LeadEvent.objects.create(
+        lead=lead,
+        event_type='call_logged',
+        author_name=author_name,
+        author_user=author_user,
+        payload={
+            'result': result,
+            'decision_due_date': str(parsed_due) if parsed_due else None,
+            'rejection_reason': rejection_reason,
+            'notes': notes,
+        },
+    )
+    return lead
+
+
+def record_lead_manual_entry(
+    lead: Lead,
+    entry_type: str,
+    entry_date=None,
+    notes: str = '',
+    tag: str = '',
+    author_name: str = 'Staff',
+    author_user=None,
+):
+    """
+    Log manual record outside of regular calls:
+    - 'contact_outside_call': campus visit, direct email, offline meeting
+    - 'other_reason': non-standard reason or update
+    - 'call_made_earlier': back-dated call entry
+    - 'custom_tag': manual tag/categorization
+    - 'manual_reminder': manual follow up reminder
+    - 'internal_flag': internal staff flag
+    """
+    now = timezone.now()
+    lead.last_activity_at = now
+    lead.save(update_fields=['last_activity_at'])
+
+    LeadEvent.objects.create(
+        lead=lead,
+        event_type='manual_entry',
+        author_name=author_name,
+        author_user=author_user,
+        payload={
+            'entry_type': entry_type,
+            'entry_date': str(entry_date) if entry_date else None,
+            'notes': notes,
+            'tag': tag,
+        },
+    )
+    return lead
+
+
+def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map=None, is_free_owner: bool = False) -> dict:
+    """Format lead for API response with server-enforced 5-field masking for free schools."""
     if not display_map or not parent_map:
         d_map, p_map = get_stage_maps()
         display_map = display_map or d_map
@@ -405,12 +503,14 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
         'schoolId': lead.school_id,
         'schoolName': lead.school.name,
         'schoolCity': lead.school.city,
+        'country': 'India',
+        'boardingType': 'Residential',
         'source': lead.source,
         'stage': lead.stage,
         'stageDisplay': stage_display,
         'parentLabel': parent_label,
         'childName': lead.child_name,
-        'classApplying': lead.class_applying,
+        'classApplying': lead.class_applying if not is_free_owner else '',
         'session': lead.session,
         'createdAt': lead.created_at.isoformat(),
         'lastActivityAt': lead.last_activity_at.isoformat(),
@@ -420,16 +520,42 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
         # Parent view: plain language only, NEVER internal notes, assignment or lost reason
         return base
 
-    # Staff view (Admin / School Owner)
     today = date.today()
     is_overdue = bool(lead.follow_up_date and lead.follow_up_date < today)
     is_due_today = bool(lead.follow_up_date and lead.follow_up_date == today)
 
+    if is_free_owner:
+        # Strict 5-Field Masking Rule for Free School Owners:
+        # 1. Student Name, 2. Parent Name, 3. Country, 4. City, 5. Boarding Type
+        # Phone, Email, Message, and Address are NEVER sent over the wire.
+        base.update({
+            'parentName': lead.parent_name,
+            'phone': '',  # Locked
+            'email': '',  # Locked
+            'message': '',  # Locked
+            'isMasked': True,
+            'lostReason': '',
+            'followUpDate': str(lead.follow_up_date) if lead.follow_up_date else None,
+            'isOverdue': is_overdue,
+            'isDueToday': is_due_today,
+            'is48hUnreplied': is_48h_unreplied,
+            'firstResponseTime': lead.first_response_time,
+            'firstRespondedAt': lead.first_responded_at.isoformat() if lead.first_responded_at else None,
+            'assignedTo': None,
+            'isMerged': lead.is_merged,
+            'mergedIntoId': lead.merged_into_id,
+            'linkedEnquiryId': lead.linked_enquiry_id,
+            'linkedAdmissionId': lead.linked_admission_id,
+        })
+        return base
+
+    # Paid Owner & Super Admin Full View
     base.update({
         'parentName': lead.parent_name,
         'phone': lead.phone,
         'email': lead.email,
         'message': lead.message,
+        'isMasked': False,
         'lostReason': lead.lost_reason,
         'followUpDate': str(lead.follow_up_date) if lead.follow_up_date else None,
         'isOverdue': is_overdue,

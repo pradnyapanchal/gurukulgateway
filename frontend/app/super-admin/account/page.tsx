@@ -15,12 +15,47 @@ function Note({ m }: Readonly<{ m: { ok: boolean; text: string } | null }>) {
 
 function CaptchaField({ onId }: Readonly<{ onId: (id: string) => void }>) {
   const [img, setImg] = useState<string | null>(null)
-  const load = useCallback(() => { api<{ data: { id: string; image: string } }>('/super-admin/captcha').then((r) => { setImg(r.data.image); onId(r.data.id) }).catch(() => null) }, [onId])
+  const [loading, setLoading] = useState(true)
+  const load = useCallback(() => {
+    setLoading(true)
+    api<{ data: { id: string; image: string } }>('/super-admin/captcha')
+      .then((r) => {
+        setImg(r.data.image)
+        onId(r.data.id)
+        setLoading(false)
+      })
+      .catch(() => setLoading(false))
+  }, [onId])
   useEffect(() => { load() }, [load])
   return (
-    <div className="flex items-center gap-2">
-      {img ? <img src={img} alt="Image code" width={220} height={76} className="h-[76px] w-[220px] rounded-lg border border-(--ad-line)" /> : <div className="h-[76px] w-[220px] animate-pulse rounded-lg bg-slate-100" />}
-      <button type="button" onClick={load} aria-label="New image code" className="grid h-10 w-10 place-items-center rounded-lg border border-(--ad-line) text-lg text-(--ad-muted)">↻</button>
+    <div className="w-full space-y-1">
+      <div className="flex items-center justify-between">
+        <label className="text-xs font-semibold text-(--ad-ink)">Security verification code</label>
+        <button
+          type="button"
+          onClick={load}
+          aria-label="New image code"
+          className="text-xs font-semibold text-(--ad-primary) hover:underline inline-flex items-center gap-1 cursor-pointer"
+        >
+          <span className={loading ? 'animate-spin inline-block' : ''}>↻</span>
+          <span>Refresh code</span>
+        </button>
+      </div>
+      <div className="relative h-11 w-full overflow-hidden rounded-xl border border-(--ad-line) bg-white">
+        {img && !loading ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={img}
+            alt="Image code"
+            style={{ width: '100%', height: '100%', objectFit: 'fill', display: 'block' }}
+            className="h-full w-full object-fill block m-0 p-0"
+          />
+        ) : (
+          <div className="h-full w-full animate-pulse bg-slate-100 flex items-center justify-center text-xs text-(--ad-muted)">
+            Generating code...
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -54,6 +54,19 @@ export default function LeadDrawer({
   const [selectedTemplateId, setSelectedTemplateId] = useState('')
   const [replyMessage, setReplyMessage] = useState('')
 
+  // Direct Call Logger
+  const [callResult, setCallResult] = useState<'accepted' | 'will_inform_later' | 'rejected' | 'not_reachable' | 'wrong_number'>('will_inform_later')
+  const [decisionDueDate, setDecisionDueDate] = useState<string>('')
+  const [rejectionReason, setRejectionReason] = useState<string>('Fees too high')
+  const [callNotes, setCallNotes] = useState<string>('')
+
+  // Manual Record Logger
+  const [showManualModal, setShowManualModal] = useState(false)
+  const [manualEntryType, setManualEntryType] = useState<string>('contact_outside_call')
+  const [manualEntryDate, setManualEntryDate] = useState<string>('')
+  const [manualNotes, setManualNotes] = useState<string>('')
+  const [manualTag, setManualTag] = useState<string>('')
+
   useEffect(() => {
     if (!isOpen || !leadId) {
       setLead(null)
@@ -222,6 +235,71 @@ export default function LeadDrawer({
       onClose()
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Merge failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Log Direct Call Result
+  const handleLogCall = async () => {
+    if (!lead) return
+    if (callResult === 'will_inform_later' && !decisionDueDate) {
+      setErrorMsg('Please select a decision due date for "Will inform later".')
+      return
+    }
+    setBusy(true)
+    setErrorMsg(null)
+    try {
+      await api(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
+        callLog: {
+          result: callResult,
+          decisionDueDate: decisionDueDate || null,
+          rejectionReason: callResult === 'rejected' ? rejectionReason : '',
+          notes: callNotes,
+        },
+      })
+      setSuccessMsg(`Call result recorded: ${callResult.replace(/_/g, ' ')}`)
+      onUpdated()
+      const refreshed = await api<{ data: { lead?: LeadItem; events?: LeadEventItem[]; timeline?: LeadEventItem[] } }>(`${apiPrefix}/leads/${lead.id}`)
+      if (refreshed.data.lead) setLead(refreshed.data.lead)
+      if (refreshed.data.events) setEvents(refreshed.data.events)
+      else if (refreshed.data.timeline) setEvents(refreshed.data.timeline)
+      setCallNotes('')
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to log call')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Save Manual Record
+  const handleSaveManualEntry = async () => {
+    if (!lead) return
+    if (!manualNotes.trim()) {
+      setErrorMsg('Please enter a note or reason for this manual record.')
+      return
+    }
+    setBusy(true)
+    setErrorMsg(null)
+    try {
+      await api(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
+        manualEntry: {
+          entryType: manualEntryType,
+          entryDate: manualEntryDate || null,
+          notes: manualNotes,
+          tag: manualTag,
+        },
+      })
+      setSuccessMsg('Manual record saved to timeline.')
+      onUpdated()
+      const refreshed = await api<{ data: { lead?: LeadItem; events?: LeadEventItem[]; timeline?: LeadEventItem[] } }>(`${apiPrefix}/leads/${lead.id}`)
+      if (refreshed.data.lead) setLead(refreshed.data.lead)
+      if (refreshed.data.events) setEvents(refreshed.data.events)
+      else if (refreshed.data.timeline) setEvents(refreshed.data.timeline)
+      setShowManualModal(false)
+      setManualNotes('')
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save manual record')
     } finally {
       setBusy(false)
     }
@@ -519,46 +597,123 @@ export default function LeadDrawer({
               </div>
             </div>
 
-            {/* Quick Actions: Action 16 (Meeting on Call), Action 18 (Selection Offer), Action 25 (Report Spam) */}
-            <div className="rounded-2xl border border-purple-200 bg-purple-50/50 p-4 space-y-2.5">
+            {/* Direct Call & Decision System */}
+            <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50/70 to-indigo-50/40 p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>📞</span> Action 16: Schedule Meeting on Call (Direct Interest Confirmation)
+                <span className="text-xs font-bold text-blue-950 uppercase tracking-wider flex items-center gap-1.5">
+                  <span>📞</span> Direct Counselor Call &amp; Decision Logger
                 </span>
-                <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">
-                  Not Interview
+                <span className="rounded-md bg-blue-100/90 text-blue-800 px-2 py-0.5 text-[10px] font-bold">
+                  Direct Call
                 </span>
               </div>
-              <p className="text-[11px] text-purple-900">
-                Call to confirm genuine admission interest and pitch school offerings directly without formal testing.
+              <p className="text-[11px] text-blue-900 leading-relaxed">
+                Counselor calls parent directly. Select the call outcome to update stage and record in audit timeline:
               </p>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+
+              {/* Call Result Selector */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {[
+                  { key: 'accepted', label: '✓ Parent Accepted', color: 'bg-emerald-600 text-white' },
+                  { key: 'will_inform_later', label: '⏳ Will Inform Later', color: 'bg-amber-600 text-white' },
+                  { key: 'rejected', label: '✕ Parent Rejected', color: 'bg-rose-600 text-white' },
+                  { key: 'not_reachable', label: '📵 Not Reachable', color: 'bg-slate-700 text-white' },
+                  { key: 'wrong_number', label: '⚠️ Wrong Number', color: 'bg-slate-700 text-white' },
+                ].map((item) => {
+                  const active = callResult === item.key
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setCallResult(item.key as any)}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        active
+                          ? `${item.color} border-transparent shadow-xs font-bold ring-2 ring-offset-1 ring-blue-500`
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Conditional: Decision Due Date when "will_inform_later" */}
+              {callResult === 'will_inform_later' && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 space-y-1">
+                  <label className="block text-[11px] font-bold text-amber-900">
+                    Parent Promised Decision By (Due Date) <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={decisionDueDate}
+                    onChange={(e) => setDecisionDueDate(e.target.value)}
+                    className="h-8 w-full rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-amber-600"
+                  />
+                  <p className="text-[10px] text-amber-800">
+                    Lead will automatically appear in &quot;Today&apos;s Follow-ups&quot; on this date.
+                  </p>
+                </div>
+              )}
+
+              {/* Conditional: Rejection Reason when "rejected" */}
+              {callResult === 'rejected' && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 space-y-1">
+                  <label className="block text-[11px] font-bold text-rose-900">
+                    Mandatory Reason for Parent Rejection <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    className="h-8 w-full rounded-lg border border-rose-300 bg-white px-2 text-xs text-slate-800 outline-none focus:border-rose-600"
+                  >
+                    <option value="Fees too high">Fees too high / Budget mismatch</option>
+                    <option value="Location / distance">Location / Distance from home</option>
+                    <option value="Chose another school">Chose another boarding / day school</option>
+                    <option value="Not interested this session">Not interested for this academic session</option>
+                    <option value="Other">Other reason (note below)</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Private Call Notes */}
+              <div>
+                <input
+                  type="text"
+                  placeholder="Conversation notes (e.g. parent asked about swimming coach, hostel food)..."
+                  value={callNotes}
+                  onChange={(e) => setCallNotes(e.target.value)}
+                  className="h-8 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs outline-none focus:border-blue-600"
+                />
+              </div>
+
+              {/* Call Log Submit & Manual Action Buttons */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    handleStageChange('contacted')
-                    setSuccessMsg('Call meeting scheduled with parent. Status: "MEETING scheduled".')
-                  }}
-                  className="rounded-lg bg-purple-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-800 shadow-2xs transition"
+                  disabled={busy}
+                  onClick={handleLogCall}
+                  className="rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 shadow-2xs transition cursor-pointer"
                 >
-                  Confirm Call Slot →
+                  {busy ? 'Logging...' : '✓ Submit Call Result'}
                 </button>
-                <Link
-                  href="/owner/selection"
-                  className="rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-xs font-semibold text-purple-800 hover:bg-purple-50 transition"
-                >
-                  Send Offer &amp; Hold Seat →
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSuccessMsg('Lead reported as spam and queued for super-admin review.')
-                  }}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 ml-auto transition"
-                  title="Report spam or fake enquiry"
-                >
-                  Report Spam
-                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowManualModal(true)}
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                  >
+                    📝 Add Manual Record
+                  </button>
+                  <Link
+                    href="/owner/selection"
+                    className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 transition"
+                  >
+                    Offer &amp; Seats →
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -666,6 +821,103 @@ export default function LeadDrawer({
                   className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                 >
                   Confirm as Lost
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Manual Record Logger */}
+        {showManualModal && (
+          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span>📝</span> Add Manual Record
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowManualModal(false)}
+                  className="text-slate-400 hover:text-slate-600 font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Record Type
+                  </label>
+                  <select
+                    value={manualEntryType}
+                    onChange={(e) => setManualEntryType(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-slate-300 px-3 outline-none focus:border-blue-600 bg-white"
+                  >
+                    <option value="contact_outside_call">Contact Outside Call (Campus Visit / Walk-in / Direct Email)</option>
+                    <option value="call_made_earlier">Call Made Earlier (Back-dated entry)</option>
+                    <option value="custom_tag">Custom Tag / Categorization</option>
+                    <option value="manual_reminder">Manual Reminder / Follow-up</option>
+                    <option value="internal_flag">Internal Flag / Priority Note</option>
+                    <option value="other_reason">Other Manual Reason / Record</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Event Date (Optional, for back-dating)
+                  </label>
+                  <input
+                    type="date"
+                    value={manualEntryDate}
+                    onChange={(e) => setManualEntryDate(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-slate-300 px-3 outline-none focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Custom Tag / Keyword (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. VIP, Sibling, Sports Quota, Urgent"
+                    value={manualTag}
+                    onChange={(e) => setManualTag(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-slate-300 px-3 outline-none focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Details &amp; Reason <span className="text-rose-600">*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={manualNotes}
+                    onChange={(e) => setManualNotes(e.target.value)}
+                    placeholder="Provide full details or reason for this entry..."
+                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowManualModal(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!manualNotes.trim() || busy}
+                  onClick={handleSaveManualEntry}
+                  className="rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer shadow-2xs"
+                >
+                  Save Manual Record
                 </button>
               </div>
             </div>
