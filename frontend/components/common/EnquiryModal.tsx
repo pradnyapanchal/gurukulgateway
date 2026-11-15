@@ -42,6 +42,9 @@ export default function EnquiryModal({
   const [childName, setChildName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
+  const [country] = useState('India')
+  const [city, setCity] = useState(schoolCity || '')
+  const [boardingType, setBoardingType] = useState('Residential')
   const [classApplying, setClassApplying] = useState(initialClass)
   const [message, setMessage] = useState(
     'I would like to inquire about admissions, eligibility criteria, and fee structure for the upcoming session.'
@@ -143,6 +146,7 @@ export default function EnquiryModal({
     }
 
     setLoading(true)
+    const formattedMessage = `[Student: ${childName || 'N/A'}, City: ${city || 'N/A'}, Country: ${country}, Boarding: ${boardingType}] ${message.trim()}`
     try {
       if (isLoggedIn) {
         // Direct authenticated enquiry
@@ -151,7 +155,7 @@ export default function EnquiryModal({
           phone: cleanPhone,
           email: email.trim().toLowerCase(),
           classApplying,
-          message: message.trim(),
+          message: formattedMessage,
         })
       } else {
         // Guest enquiry with OTP verification
@@ -173,7 +177,7 @@ export default function EnquiryModal({
           phone: cleanPhone,
           schoolId,
           classApplying,
-          message: message.trim(),
+          message: formattedMessage,
         })
       }
 
@@ -317,6 +321,38 @@ export default function EnquiryModal({
                 </div>
               </div>
 
+              {/* City & Boarding Type */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Your City *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Pune, Dehradun, Delhi"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Boarding / Day Preference
+                  </label>
+                  <select
+                    value={boardingType}
+                    onChange={(e) => setBoardingType(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                  >
+                    <option value="Residential">Full Boarding (Residential)</option>
+                    <option value="Day Boarding">Day Boarding</option>
+                    <option value="Day School">Day School</option>
+                  </select>
+                </div>
+              </div>
+
               {/* Email Section */}
               <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3 space-y-2">
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-800">
@@ -389,6 +425,9 @@ export default function EnquiryModal({
 
               <p className="text-[11px] text-center text-slate-500">
                 Your enquiry will be sent directly to {schoolName}&apos;s admissions dashboard.
+              </p>
+              <p className="text-[10px] text-center text-slate-400 italic">
+                The platform facilitates verified direct enquiries and never decides admission or promises a seat. Your details go only to the school you choose.
               </p>
             </form>
           )}

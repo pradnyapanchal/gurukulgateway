@@ -13,15 +13,24 @@ export interface LeadItem {
   message: string
   stage: 'new' | 'contacted' | 'visit_planned' | 'applied' | 'admitted' | 'lost'
   stageLabel: string
+  stageDisplay?: string
+  parentLabel?: string
   lostReason?: string | null
   assignedTo?: string | null
   followUpAt?: string | null
+  followUpDate?: string | null
   firstResponseMinutes?: number | null
   lastActivityAt: string
   createdAt: string
   noReply48h: boolean
-  isFollowUpOverdue: boolean
-  isFollowUpToday: boolean
+  isFollowUpOverdue?: boolean
+  isFollowUpToday?: boolean
+  isOverdue?: boolean
+  isDueToday?: boolean
+  country?: string
+  city?: string
+  boardingType?: string
+  isMasked?: boolean
 }
 
 export interface LeadEventItem {

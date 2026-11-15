@@ -12,7 +12,7 @@ import LeadTemplateModal from '@/components/leads/LeadTemplateModal'
 import LeadStagesModal from '@/components/leads/LeadStagesModal'
 
 export default function SuperAdminLeadsPage() {
-  const [view, setView] = useState<'board' | 'list' | 'today' | 'reports'>('board')
+  const [view, setView] = useState<'board' | 'list' | 'callQueue' | 'waiting' | 'today' | 'reports'>('board')
   const [leads, setLeads] = useState<LeadItem[]>([])
   const [templates, setTemplates] = useState<LeadTemplateItem[]>([])
   const [schools, setSchools] = useState<Array<{ id: number; name: string }>>([])
@@ -154,19 +154,21 @@ export default function SuperAdminLeadsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 text-xs font-semibold">
+      <div className="flex overflow-x-auto border-b border-slate-200 text-xs font-semibold no-scrollbar">
         {(
           [
             ['board', 'Kanban Board'],
-            ['list', 'List Table'],
-            ['today', 'Follow-ups (Today / Overdue)'],
-            ['reports', 'Conversion Reports'],
+            ['list', 'All Leads Table'],
+            ['callQueue', '📞 Call Queue (My Calls)'],
+            ['waiting', '⏳ Waiting for Decision'],
+            ['today', '🔔 Follow-ups (Today / Overdue)'],
+            ['reports', '📊 Conversion Reports'],
           ] as const
         ).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setView(key)}
-            className={`border-b-2 px-4 py-2.5 transition cursor-pointer ${
+            className={`border-b-2 px-3.5 py-2.5 whitespace-nowrap transition cursor-pointer ${
               view === key
                 ? 'border-blue-600 text-blue-600 font-bold'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -257,6 +259,158 @@ export default function SuperAdminLeadsPage() {
           onMoveStage={handleMoveStage}
           isAdmin
         />
+      ) : view === 'callQueue' ? (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3.5 flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-bold text-blue-950 uppercase tracking-wider">
+                Direct Counselor Call Queue (My Calls)
+              </h3>
+              <p className="text-[11px] text-blue-800">
+                New enquiries not called yet, scheduled follow-up retries, and overdue parent decisions.
+              </p>
+            </div>
+            <span className="rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow-2xs">
+              {leads.filter((l) => l.stage === 'new' || l.isOverdue || l.isDueToday).length} to Call
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {leads
+              .filter((l) => l.stage === 'new' || l.isOverdue || l.isDueToday)
+              .map((l) => (
+                <div
+                  key={l.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs hover:shadow-md transition space-y-3"
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900">{l.parentName}</h4>
+                      <p className="text-xs text-slate-500 font-medium">
+                        Student: {l.childName || 'Applicant'} • {l.classApplying || 'Class pending'}
+                      </p>
+                    </div>
+                    {l.stage === 'new' ? (
+                      <span className="rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5">
+                        New / Not Called
+                      </span>
+                    ) : l.isOverdue ? (
+                      <span className="rounded-lg bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5">
+                        ⚠️ Overdue
+                      </span>
+                    ) : (
+                      <span className="rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5">
+                        🔔 Due Today
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50 p-2.5 text-xs space-y-1">
+                    <p className="text-slate-700">
+                      <strong>School:</strong> {l.schoolName} ({l.schoolCity})
+                    </p>
+                    <p className="text-slate-700 font-mono">
+                      <strong>Phone:</strong> {l.phone || '—'}
+                    </p>
+                    {l.followUpDate && (
+                      <p className="text-amber-800 font-medium">
+                        <strong>Due Date:</strong> {l.followUpDate}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <a
+                      href={`tel:${l.phone}`}
+                      className="flex-1 rounded-xl bg-white border border-slate-300 py-2 text-center text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-700 transition"
+                    >
+                      📞 Dial Parent
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setActiveLeadId(l.id)}
+                      className="flex-1 rounded-xl bg-[#2563eb] py-2 text-center text-xs font-bold text-white hover:bg-blue-700 shadow-2xs transition cursor-pointer"
+                    >
+                      Log Result →
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+
+          {leads.filter((l) => l.stage === 'new' || l.isOverdue || l.isDueToday).length === 0 && (
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center text-slate-500">
+              <span className="text-2xl block mb-2">🎉</span>
+              <p className="font-semibold text-sm">Call Queue is All Caught Up!</p>
+              <p className="text-xs text-slate-400 mt-1">No pending new enquiries or overdue decision follow-ups.</p>
+            </div>
+          )}
+        </div>
+      ) : view === 'waiting' ? (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wider">
+                Waiting for Parent Decision (Pitched, Thinking)
+              </h3>
+              <p className="text-[11px] text-amber-900">
+                Parents who said they will inform after a few days, sorted by promised decision due date.
+              </p>
+            </div>
+            <span className="rounded-full bg-amber-600 px-3 py-1 text-xs font-bold text-white shadow-2xs">
+              {leads.filter((l) => l.followUpDate).length} In Waiting
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {leads
+              .filter((l) => l.followUpDate)
+              .sort((a, b) => String(a.followUpDate).localeCompare(String(b.followUpDate)))
+              .map((l) => (
+                <div
+                  key={l.id}
+                  className="rounded-2xl border border-amber-200/90 bg-white p-4 shadow-2xs hover:shadow-md transition space-y-3"
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900">{l.parentName}</h4>
+                      <p className="text-xs text-slate-500 font-medium">
+                        Student: {l.childName || 'Applicant'} • {l.schoolName}
+                      </p>
+                    </div>
+                    <span className="rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold px-2.5 py-1">
+                      Due: {l.followUpDate}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl bg-amber-50/50 border border-amber-100 p-2.5 text-xs text-amber-950 space-y-1">
+                    <p>
+                      <strong>Status:</strong> {l.stageDisplay} ({l.parentLabel})
+                    </p>
+                    <p className="font-mono">
+                      <strong>Contact:</strong> {l.phone || l.email || '—'}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveLeadId(l.id)}
+                    className="w-full rounded-xl bg-amber-600 py-2 text-center text-xs font-bold text-white hover:bg-amber-700 shadow-2xs transition cursor-pointer"
+                  >
+                    📞 Follow-up Call &amp; Log Result →
+                  </button>
+                </div>
+              ))}
+          </div>
+
+          {leads.filter((l) => l.followUpDate).length === 0 && (
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center text-slate-500">
+              <span className="text-2xl block mb-2">⏳</span>
+              <p className="font-semibold text-sm">No Leads in &quot;Waiting for Decision&quot;</p>
+              <p className="text-xs text-slate-400 mt-1">When counselors log &quot;Will inform later&quot;, leads appear here automatically.</p>
+            </div>
+          )}
+        </div>
       ) : (
         <LeadsList
           leads={leads}

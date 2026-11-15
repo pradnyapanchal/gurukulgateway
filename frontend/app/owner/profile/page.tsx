@@ -416,6 +416,10 @@ export default function OwnerProfilePage() {
                     <span>Submit Admission Enquiry →</span>
                   </button>
                 </div>
+
+                <p className="text-[9.5px] text-center text-slate-400 italic pt-0.5">
+                  Notice on form: The platform facilitates verified enquiries and never decides admission or promises a seat.
+                </p>
               </div>
             </div>
           </div>
