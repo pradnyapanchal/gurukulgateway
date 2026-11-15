@@ -478,16 +478,6 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
             <button className="rounded-xl border border-(--ad-line) p-2 md:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><IconMenu className="h-5 w-5" /></button>
 
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden md:grid h-9 w-9 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:scale-95 cursor-pointer"
-            >
-              {collapsed ? <IconChevronsRight className="h-4 w-4" /> : <IconChevronsLeft className="h-4 w-4" />}
-            </button>
-
             <p className="text-sm sm:text-base font-bold text-(--ad-ink) truncate">{titleFor(path)}</p>
 
           </div>

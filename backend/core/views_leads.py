@@ -192,6 +192,7 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                 'page': page,
                 'limit': limit,
                 'items': items,
+                'leads': items,
             },
         })
 

@@ -20,11 +20,19 @@ export default function Audit() {
             <option value="">All events</option><option value="sa.">Sign-ins and account</option><option value="school">Schools</option><option value="admin.">Admin actions</option><option value="home_section">Home sections</option><option value="settings">Settings</option>
           </select>
         </div>
-        <State loading={loading && !data} error={error} empty={data?.data.length === 0}>
+        <State loading={loading && !data} error={error} empty={!data?.data || data.data.length === 0}>
           <Table head={['When', 'Who', 'Action', 'Record', 'Details', 'IP']}>
-            {data?.data.map((r) => (
-              <tr key={r.id}><td className="whitespace-nowrap">{new Date(r.createdAt).toLocaleString('en-IN')}</td><td>{r.actor?.email ?? '—'}</td><td className="font-mono text-xs">{r.action}</td>
-                <td>{r.targetType} {r.targetId}</td><td className="max-w-xs truncate font-mono text-xs text-(--ad-muted)" title={JSON.stringify(r.meta)}>{r.meta ? JSON.stringify(r.meta) : ''}</td><td>{r.ip ?? '-'}</td></tr>
+            {Array.isArray(data?.data) && data.data.map((r) => (
+              <tr key={r.id}>
+                <td className="whitespace-nowrap">{r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN') : '—'}</td>
+                <td>{r.actor?.email ?? '—'}</td>
+                <td className="font-mono text-xs font-semibold">{r.action}</td>
+                <td>{r.targetType} {r.targetId}</td>
+                <td className="max-w-xs truncate font-mono text-xs text-(--ad-muted)" title={typeof r.meta === 'object' && r.meta ? JSON.stringify(r.meta) : String(r.meta || '')}>
+                  {typeof r.meta === 'object' && r.meta ? JSON.stringify(r.meta) : String(r.meta || '')}
+                </td>
+                <td>{r.ip ?? '-'}</td>
+              </tr>
             ))}
           </Table>
           {data?.meta && <Pagination page={page} pages={data.meta.pages} total={data.meta.total} noun="events" onPage={setPage} />}

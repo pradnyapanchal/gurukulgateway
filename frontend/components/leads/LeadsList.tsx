@@ -11,19 +11,20 @@ interface LeadsListProps {
 }
 
 export default function LeadsList({
-  leads,
+  leads = [],
   onSelectLead,
   onBulkStageChange,
   isAdmin = false,
 }: Readonly<LeadsListProps>) {
+  const safeLeads = Array.isArray(leads) ? leads : []
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [bulkStage, setBulkStage] = useState('contacted')
 
   const toggleSelectAll = () => {
-    if (selectedIds.length === leads.length) {
+    if (selectedIds.length === safeLeads.length) {
       setSelectedIds([])
     } else {
-      setSelectedIds(leads.map((l) => l.id))
+      setSelectedIds(safeLeads.map((l) => l.id))
     }
   }
 
@@ -81,7 +82,7 @@ export default function LeadsList({
                 <th className="p-3 w-8">
                   <input
                     type="checkbox"
-                    checked={leads.length > 0 && selectedIds.length === leads.length}
+                    checked={safeLeads.length > 0 && selectedIds.length === safeLeads.length}
                     onChange={toggleSelectAll}
                     className="rounded border-slate-300"
                   />
@@ -97,14 +98,14 @@ export default function LeadsList({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {leads.length === 0 ? (
+              {safeLeads.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 9 : 8} className="p-8 text-center text-slate-400 italic">
                     No leads found matching current filters.
                   </td>
                 </tr>
               ) : (
-                leads.map((lead) => (
+                safeLeads.map((lead) => (
                   <tr
                     key={lead.id}
                     onClick={() => onSelectLead(lead.id)}

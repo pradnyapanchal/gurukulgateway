@@ -53,9 +53,12 @@ export default function SuperAdminLeadsPage() {
     if (noReplyOnly) params.set('noreply', '1')
     if (view === 'today') params.set('followup', 'today')
 
-    api<{ data: { leads: LeadItem[] } }>(`/super-admin/leads?${params.toString()}`)
-      .then((res) => setLeads(res.data.leads))
-      .catch(() => null)
+    api<{ data: { leads?: LeadItem[]; items?: LeadItem[] } }>(`/super-admin/leads?${params.toString()}`)
+      .then((res) => {
+        const list = res?.data?.leads || res?.data?.items || []
+        setLeads(Array.isArray(list) ? list : [])
+      })
+      .catch(() => setLeads([]))
       .finally(() => setLoading(false))
   }, [q, stageFilter, sourceFilter, schoolFilter, noReplyOnly, view])
 

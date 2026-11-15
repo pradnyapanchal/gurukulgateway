@@ -19,15 +19,17 @@ const COLUMNS = [
 ] as const
 
 export default function LeadsBoard({
-  leads,
+  leads = [],
   onSelectLead,
   onMoveStage,
   isAdmin = false,
 }: Readonly<LeadsBoardProps>) {
+  const safeLeads = Array.isArray(leads) ? leads : []
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 overflow-x-auto pb-4">
       {COLUMNS.map((col) => {
-        const colLeads = leads.filter((l) => l.stage === col.key)
+        const colLeads = safeLeads.filter((l) => l.stage === col.key)
         return (
           <div
             key={col.key}

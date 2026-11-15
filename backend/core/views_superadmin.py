@@ -500,9 +500,40 @@ def sa_email_confirm(request):
 
 # ------------------------------------------------------------------ security screen + audit log
 def _audit_row(a: AuditLog) -> dict:
-    who = a.actor
-    return {'id': a.id, 'action': a.action, 'targetType': a.target_type, 'targetId': a.target_id, 'meta': a.meta, 'ip': a.ip,
-            'createdAt': a.created_at.isoformat(), 'actor': {'id': who.id, 'email': who.email, 'name': f'{who.first_name} {who.last_name}'.strip()} if who else None}
+    try:
+        who = a.actor
+    except Exception:
+        who = None
+
+    try:
+        created_str = a.created_at.isoformat() if (a.created_at and hasattr(a.created_at, 'isoformat')) else str(a.created_at or '')
+    except Exception:
+        created_str = ''
+
+    actor_info = None
+    if who:
+        first = who.first_name or ''
+        last = who.last_name or ''
+        full_name = f'{first} {last}'.strip() or getattr(who, 'email', '') or 'Admin'
+        actor_info = {'id': str(who.id), 'email': who.email or '', 'name': full_name}
+
+    meta_val = a.meta
+    if isinstance(meta_val, str):
+        try:
+            meta_val = json.loads(meta_val)
+        except Exception:
+            pass
+
+    return {
+        'id': str(a.id),
+        'action': a.action or '',
+        'targetType': a.target_type or '',
+        'targetId': str(a.target_id or ''),
+        'meta': meta_val,
+        'ip': a.ip,
+        'createdAt': created_str,
+        'actor': actor_info,
+    }
 
 
 @sa_view
@@ -520,26 +551,31 @@ def sa_security(request):
 
 @sa_view
 def sa_audit(request):
-    page, limit = paging(request, 30, 100)
-    qs = AuditLog.objects.select_related('actor').order_by('-created_at')
-    if request.GET.get('date'):
-        try:
-            d = datetime.strptime(request.GET['date'], '%Y-%m-%d').date()
-            tz_kolkata = zoneinfo.ZoneInfo('Asia/Kolkata')
-            s_utc = datetime.combine(d, time.min, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
-            e_utc = datetime.combine(d, time.max, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
-            qs = qs.filter(created_at__range=(s_utc, e_utc))
-        except ValueError:
-            pass
-    if request.GET.get('action'):
-        qs = qs.filter(action__startswith=request.GET['action'])
-    if request.GET.get('targetType'):
-        qs = qs.filter(target_type=request.GET['targetType'])
-    if request.GET.get('q'):
-        q = request.GET['q']
-        qs = qs.filter(Q(target_id__icontains=q) | Q(action__icontains=q) | Q(actor__email__icontains=q) | Q(ip__icontains=q))
-    total = qs.count()
-    return done([_audit_row(a) for a in qs[(page - 1) * limit: page * limit]], meta=meta(total, page, limit))
+    try:
+        page, limit = paging(request, 30, 100)
+        qs = AuditLog.objects.select_related('actor').order_by('-created_at')
+        if request.GET.get('date'):
+            try:
+                d = datetime.strptime(request.GET['date'], '%Y-%m-%d').date()
+                tz_kolkata = zoneinfo.ZoneInfo('Asia/Kolkata')
+                s_utc = datetime.combine(d, time.min, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+                e_utc = datetime.combine(d, time.max, tzinfo=tz_kolkata).astimezone(dt_timezone.utc)
+                qs = qs.filter(created_at__range=(s_utc, e_utc))
+            except Exception:
+                pass
+        if request.GET.get('action'):
+            qs = qs.filter(action__startswith=request.GET['action'])
+        if request.GET.get('targetType'):
+            qs = qs.filter(target_type=request.GET['targetType'])
+        if request.GET.get('q'):
+            q = request.GET['q']
+            qs = qs.filter(Q(target_id__icontains=q) | Q(action__icontains=q) | Q(actor__email__icontains=q) | Q(ip__icontains=q))
+        total = qs.count()
+        rows = [_audit_row(a) for a in qs[(page - 1) * limit: page * limit]]
+        return done(rows, meta=meta(total, page, limit))
+    except Exception as e:
+        log.exception('sa_audit query error: %s', e)
+        return done([], meta=meta(0, 1, 30))
 
 
 # ------------------------------------------------------------------ overview + counts by state / city
