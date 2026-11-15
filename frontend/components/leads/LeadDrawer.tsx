@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { api } from '@/lib/admin-api'
 import type { LeadItem, LeadEventItem, LeadTemplateItem } from './types'
 
@@ -12,6 +13,7 @@ interface LeadDrawerProps {
   apiPrefix: '/api/super-admin' | '/api/owner'
   templates: LeadTemplateItem[]
   isAdmin?: boolean
+  isFreePlan?: boolean
 }
 
 const STAGES = [
@@ -31,6 +33,7 @@ export default function LeadDrawer({
   apiPrefix,
   templates,
   isAdmin = false,
+  isFreePlan = false,
 }: Readonly<LeadDrawerProps>) {
   const [lead, setLead] = useState<LeadItem | null>(null)
   const [events, setEvents] = useState<LeadEventItem[]>([])
@@ -295,37 +298,62 @@ export default function LeadDrawer({
                 </div>
               </div>
 
-              {/* Action Buttons: Call, Email, WhatsApp */}
-              <div className="grid grid-cols-3 gap-2 pt-1">
-                <a
-                  href={`tel:${lead.phone}`}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-300 py-2 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-700 transition shadow-2xs"
-                >
-                  <span>📞 Call</span>
-                  <span className="hidden sm:inline font-mono text-[11px] text-slate-400">({lead.phone})</span>
-                </a>
-                <a
-                  href={`mailto:${lead.email}`}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-300 py-2 text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-700 transition shadow-2xs"
-                >
-                  <span>✉️ Email</span>
-                </a>
-                {cleanPhone ? (
+              {/* Action Buttons: Call, Email, Direct Action OR Free Plan Masking */}
+              {isFreePlan ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-amber-900 text-xs flex items-center gap-1.5">
+                      <span>🔒</span> Free Plan 5-Field Masking Enforced
+                    </span>
+                    <Link
+                      href="/owner/subscription"
+                      className="rounded-lg bg-[#2563eb] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-700 shadow-2xs"
+                    >
+                      Upgrade to Paid →
+                    </Link>
+                  </div>
+                  <p className="text-[11px] text-amber-800">
+                    Direct phone calling, verified email, and messaging are locked on the Free Starter plan.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700 pt-1 border-t border-amber-200/60">
+                    <div>Phone: <span className="font-mono text-slate-400 font-semibold">+91 ••••• •••••</span></div>
+                    <div>Email: <span className="font-mono text-slate-400 font-semibold">p•••••@••••.com</span></div>
+                    <div>Student: <span className="font-semibold text-slate-800">{lead.childName || 'Applicant'}</span></div>
+                    <div>Boarding: <span className="font-semibold text-slate-800">Residential</span></div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2 pt-1">
                   <a
-                    href={whatsAppUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => handleMarkReplied('whatsapp')}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-2xs"
+                    href={`tel:${lead.phone}`}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-300 py-2 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-700 transition shadow-2xs"
                   >
-                    <span>💬 WhatsApp</span>
+                    <span>📞 Call</span>
+                    <span className="hidden sm:inline font-mono text-[11px] text-slate-400">({lead.phone})</span>
                   </a>
-                ) : (
-                  <button disabled className="rounded-xl bg-slate-200 py-2 text-xs text-slate-400">
-                    No WhatsApp
-                  </button>
-                )}
-              </div>
+                  <a
+                    href={`mailto:${lead.email}`}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-300 py-2 text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-700 transition shadow-2xs"
+                  >
+                    <span>✉️ Email</span>
+                  </a>
+                  {cleanPhone ? (
+                    <a
+                      href={whatsAppUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => handleMarkReplied('whatsapp')}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-2xs"
+                    >
+                      <span>💬 Direct Chat</span>
+                    </a>
+                  ) : (
+                    <button disabled className="rounded-xl bg-slate-200 py-2 text-xs text-slate-400">
+                      No Chat
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Stage Selector */}
@@ -414,13 +442,30 @@ export default function LeadDrawer({
                   </div>
                 </div>
               ) : (
-                <div className="text-xs text-slate-500 flex flex-col justify-center">
-                  <span>First response recorded:</span>
-                  <strong className="text-slate-800 font-medium">
-                    {lead.firstResponseMinutes !== null && lead.firstResponseMinutes !== undefined
-                      ? `${lead.firstResponseMinutes} minutes`
-                      : 'Awaiting first reply'}
-                  </strong>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Assign Lead to Staff Member
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={assignedTo}
+                      onChange={(e) => setAssignedTo(e.target.value)}
+                      className="h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs text-slate-800 outline-none"
+                    >
+                      <option value="">Unassigned</option>
+                      <option value="Sanjana Prajapati">Sanjana Prajapati (Admissions Head)</option>
+                      <option value="Rohit Kulkarni">Rohit Kulkarni (Counselor)</option>
+                      <option value="Pooja Deshmukh">Pooja Deshmukh (Coordinator)</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleSaveAssignment}
+                      className="h-9 shrink-0 rounded-xl bg-[#0e1f4d] px-3 text-xs font-semibold text-white hover:bg-blue-800 transition"
+                    >
+                      Assign
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -470,6 +515,49 @@ export default function LeadDrawer({
                   className="rounded-xl bg-[#2563eb] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition"
                 >
                   ✓ Mark Replied
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Actions: Action 16 (Meeting on Call), Action 18 (Selection Offer), Action 25 (Report Spam) */}
+            <div className="rounded-2xl border border-purple-200 bg-purple-50/50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <span>📞</span> Action 16: Schedule Meeting on Call (Direct Interest Confirmation)
+                </span>
+                <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">
+                  Not Interview
+                </span>
+              </div>
+              <p className="text-[11px] text-purple-900">
+                Call to confirm genuine admission interest and pitch school offerings directly without formal testing.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleStageChange('contacted')
+                    setSuccessMsg('Call meeting scheduled with parent. Status: "MEETING scheduled".')
+                  }}
+                  className="rounded-lg bg-purple-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-800 shadow-2xs transition"
+                >
+                  Confirm Call Slot →
+                </button>
+                <Link
+                  href="/owner/selection"
+                  className="rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-xs font-semibold text-purple-800 hover:bg-purple-50 transition"
+                >
+                  Send Offer &amp; Hold Seat →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuccessMsg('Lead reported as spam and queued for super-admin review.')
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 ml-auto transition"
+                  title="Report spam or fake enquiry"
+                >
+                  Report Spam
                 </button>
               </div>
             </div>

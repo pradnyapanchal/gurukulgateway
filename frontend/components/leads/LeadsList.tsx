@@ -8,6 +8,7 @@ interface LeadsListProps {
   onSelectLead: (id: string) => void
   onBulkStageChange: (ids: string[], targetStage: string) => void
   isAdmin?: boolean
+  isFreePlan?: boolean
 }
 
 export default function LeadsList({
@@ -15,6 +16,7 @@ export default function LeadsList({
   onSelectLead,
   onBulkStageChange,
   isAdmin = false,
+  isFreePlan = false,
 }: Readonly<LeadsListProps>) {
   const safeLeads = Array.isArray(leads) ? leads : []
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -122,7 +124,12 @@ export default function LeadsList({
                     <td className="p-3">
                       <div className="font-bold text-slate-900">{lead.parentName}</div>
                       <div className="text-[11px] text-slate-500">
-                        {lead.childName ? `Child: ${lead.childName}` : lead.phone}
+                        {lead.childName ? `Child: ${lead.childName}` : 'Student'}
+                        {isFreePlan ? (
+                          <span className="ml-2 font-mono text-slate-400">🔒 +91 ••••• •••••</span>
+                        ) : (
+                          <span className="ml-2 font-mono text-slate-700">{lead.phone}</span>
+                        )}
                       </div>
                     </td>
                     {isAdmin && (
