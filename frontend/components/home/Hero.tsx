@@ -1,5 +1,8 @@
+'use client'
+
 import type { CSSProperties } from 'react'
 import ExploreTypeLauncher from './ExploreTypeLauncher'
+import { useCity } from './CityContext'
 
 /** Index for staggered animations (CSS reads it as var(--i)). */
 const step = (i: number): CSSProperties => ({ '--i': i } as CSSProperties)
@@ -20,7 +23,7 @@ function Illustration() {
   const blueWindows = [0, 1, 2, 3].map((i) => 55 + i * 56)
   const goldWindows = [0, 1, 2, 3].map((i) => 545 + i * 56)
   return (
-    <div className="relative hidden h-[440px] animate-rise [animation-delay:350ms] lg:block" aria-hidden="true">
+    <div className="relative hidden h-[440px] lg:block" aria-hidden="true">
       <DesktopSky />
       <div className="absolute top-[30px] h-[420px] w-[420px] animate-glow rounded-full border border-white/20" style={{ left: 300 }} />
       <div className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[110px]" style={{ left: 385 }}><div className="h-[270px] w-[270px] animate-float rounded-full bg-[#c9a84c]" /></div>
@@ -71,20 +74,39 @@ function MobileIllustration() {
 }
 
 export default function Hero() {
+  const { city } = useCity()
+
   return (
     <section id="top" className="relative overflow-hidden bg-linear-to-br from-[#0d2152] via-[#112c7a] to-[#1a43b8] text-white">
       <div className="absolute left-[8%] top-24 h-[260px] w-[260px] animate-glow rounded-full bg-gold/20 blur-3xl" />
       <div className="container-x relative grid grid-cols-1 items-center pb-36 pt-10 md:pt-12 lg:grid-cols-2">
         <div>
-          <p className="mb-5 flex animate-rise items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold">
-            <span className="animate-hero-line origin-left motion-reduce:[animation-delay:0s] h-[2px] w-9 bg-linear-to-r from-red-500 to-orange-400" />A smarter way to choose a school
+          <p className="mb-5 flex items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold">
+            <span className="h-[2px] w-9 bg-linear-to-r from-red-500 to-orange-400" />
+            {city ? `Verified School Guide · ${city}` : 'A smarter way to choose a school'}
           </p>
-          <h1 className="max-w-[640px] animate-rise text-display font-bold [animation-delay:120ms]">
-            Find the right school. <span className="animate-hero-shimmer bg-[linear-gradient(100deg,#f8e3a6_0%,#f8e3a6_35%,#fffaf0_50%,#f8e3a6_65%,#f8e3a6_100%)] bg-size-[200%_100%] bg-clip-text text-transparent motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-[#f8e3a6] font-semibold">Shape a brighter future.</span>
+
+          <h1 className="max-w-[640px] text-display font-bold">
+            {city ? (
+              <>
+                Find the right school in <span className="bg-linear-to-r from-[#f8e3a6] via-[#fffaf0] to-[#f8e3a6] bg-clip-text text-transparent">{city}</span>.
+              </>
+            ) : (
+              <>
+                Find the right school.{' '}
+                <span className="bg-linear-to-r from-[#f8e3a6] via-[#fffaf0] to-[#f8e3a6] bg-clip-text text-transparent">
+                  Shape a brighter future.
+                </span>
+              </>
+            )}
           </h1>
-          <p className="mt-6 max-w-[560px] animate-rise text-lead text-white/85 [animation-delay:240ms]">
-            Discover, compare, and choose the right school for your child&apos;s future with trusted information and smarter school search tools.
+
+          <p className="mt-6 max-w-[560px] text-lead text-white/85">
+            {city
+              ? `Discover, compare, and choose verified boarding and day schools in ${city} with trusted parent reviews and transparent fee breakdowns.`
+              : "Discover, compare, and choose the right school for your child's future with trusted information and smarter school search tools."}
           </p>
+
           <ExploreTypeLauncher />
         </div>
         <Illustration />

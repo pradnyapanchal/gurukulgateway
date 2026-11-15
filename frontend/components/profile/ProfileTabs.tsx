@@ -119,7 +119,7 @@ export default function ProfileTabs() {
   return (
     <div
       ref={bar}
-      className="animate-rise sticky top-[var(--header-h,4.25rem)] z-30 border-b border-slate-200 bg-white/95 backdrop-blur [animation-delay:350ms]"
+      className="sticky top-[var(--header-h,4.25rem)] z-30 border-b border-slate-200 bg-white/95 backdrop-blur transition-all duration-200"
     >
       <div className={WRAP}>
         <nav

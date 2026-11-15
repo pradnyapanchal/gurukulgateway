@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { rankSchools } from "@/lib/ranking";
 import { useHomeSchools } from "./useHomeSchools";
+import { useCity } from "./CityContext";
 import Reveal from "./Reveal";
 import SchoolCard from "./SchoolCard";
 import SectionHeading from "./SectionHeading";
@@ -15,13 +16,35 @@ const PAGE_SIZE = 3;
 export default function RankingsSection() {
   const pool = useHomeSchools();
   const total = pool.length;
+  const { city } = useCity();
   const [type, setType] = useState<SchoolTypeFilter>("Boarding School");
   const [start, setStart] = useState(0);
 
-  const ranked = useMemo(
-    () => rankSchools(pool.filter((s) => s.type === type)),
-    [pool, type],
-  );
+  const { ranked, title, viewAllHref } = useMemo(() => {
+    if (city) {
+      const cityFiltered = pool.filter(
+        (s) => s.place.toLowerCase().includes(city.toLowerCase()) && s.type === type
+      );
+      if (cityFiltered.length >= 2) {
+        return {
+          ranked: rankSchools(cityFiltered),
+          title: `Transparent School Rankings · ${city}`,
+          viewAllHref: `/browse/rankings?city=${encodeURIComponent(city)}&type=${encodeURIComponent(type)}`,
+        };
+      }
+      return {
+        ranked: rankSchools(pool.filter((s) => s.type === type)),
+        title: `Transparent School Rankings (All India)`,
+        viewAllHref: `/browse/rankings?type=${encodeURIComponent(type)}`,
+      };
+    }
+    return {
+      ranked: rankSchools(pool.filter((s) => s.type === type)),
+      title: "Transparent School Rankings",
+      viewAllHref: `/browse/rankings?type=${encodeURIComponent(type)}`,
+    };
+  }, [pool, city, type]);
+
   const maxStart = Math.max(0, ranked.length - PAGE_SIZE);
   const first = Math.min(start, maxStart);
   const visible = ranked.slice(first, first + PAGE_SIZE);
@@ -35,8 +58,8 @@ export default function RankingsSection() {
     <section id="rankings" className="bg-[#10275c] py-14 text-white md:py-20">
       <div className="container-x">
         <SectionHeading
-          eyebrow="Rankings"
-          title="Transparent School Rankings"
+          eyebrow={city ? `Rankings in ${city}` : "Rankings"}
+          title={title}
           eyebrowClass="text-[#4d84ff]"
           titleClass="text-white"
         />
@@ -48,7 +71,7 @@ export default function RankingsSection() {
           </p>
           <div className="flex shrink-0 items-center gap-3">
             <Link
-              href={`/browse/rankings?type=${encodeURIComponent(type)}`}
+              href={viewAllHref}
               className="btn-shine btn-shine-light rounded-xl border-2 border-white px-5 py-2.5 text-[0.8rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
             >
               View All Rankings →
@@ -97,7 +120,7 @@ export default function RankingsSection() {
             profiles
           </p>
           <Link
-            href={`/browse/rankings?type=${encodeURIComponent(type)}`}
+            href={viewAllHref}
             className="btn-shine btn-shine-light rounded-xl border-2 border-white px-6 py-3 text-[0.84rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
           >
             View all {total} profiles in listing & filters →

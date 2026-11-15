@@ -72,7 +72,7 @@ export default function RegisterPrompt() {
   return (
     <aside
       aria-label="Admissions counselling invitation"
-      className="fixed bottom-5 right-5 z-40 max-w-[360px] w-[calc(100vw-2.5rem)] sm:w-[360px] animate-in fade-in slide-in-from-bottom-4 duration-300 shadow-2xl"
+      className="fixed bottom-5 right-5 z-40 max-w-[360px] w-[calc(100vw-2.5rem)] sm:w-[360px] animate-in fade-in duration-200 shadow-2xl"
     >
       <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_12px_36px_rgba(14,34,80,.16)]">
         {/* Dismiss Button */}

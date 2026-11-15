@@ -25,6 +25,13 @@ export interface Article {
   readonly schoolType?: SchoolType | undefined
   readonly isPopular?: boolean | undefined
   readonly views?: number | undefined
+  readonly slug?: string | undefined
+  readonly author?: { readonly name: string; readonly role: string; readonly photo?: string } | undefined
+  readonly date?: string | undefined
+  readonly readTime?: string | undefined
+  readonly content?: string | undefined
+  readonly sections?: ReadonlyArray<{ readonly title: string; readonly body: string }> | undefined
+  readonly relatedSchoolSlugs?: readonly string[] | undefined
 }
 
 export interface FaqItem {
@@ -100,6 +107,11 @@ export interface VideoItem {
   readonly schoolType?: SchoolType | undefined
   readonly views?: number | undefined
   readonly isPopular?: boolean | undefined
+  readonly slug?: string | undefined
+  readonly duration?: string | undefined
+  readonly videoType?: 'Campus Tour' | 'Student Story' | 'Principal Explainer' | 'Hostel Walkthrough' | undefined
+  readonly description?: string | undefined
+  readonly keyPoints?: readonly string[] | undefined
 }
 
 export interface PressItem {

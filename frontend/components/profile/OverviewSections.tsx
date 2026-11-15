@@ -4,34 +4,86 @@ import type { ListedSchool } from '@/components/schools/types'
 import { levelTone, TONE, type SchoolProfile, type Tone } from './data'
 import { IconCalendar, IconCap, IconCheck, IconClock, IconList, IconTrend, IconUser } from './ProfileIcons'
 import { AnimatedNumber } from './motion'
-import { galleryOf, highlightsOf } from './extras'
+import { highlightsOf } from './extras'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
 
 const SCROLL = 'scroll-mt-[3.9rem]'
 
 export function Gallery({ school }: Readonly<{ school: ListedSchool }>) {
-  const photos = galleryOf(school)
-  const [main, ...rest] = photos
-  const thumbs = rest.slice(0, 4)
+  // Part 5 rules:
+  // - No photos: hide the gallery block entirely (no dummy fillers or "0 photos").
+  // - Exactly 1 photo: show that one photo complete, natural proportions.
+  // - 2 or more: gallery with cover first and thumbnails.
+  // - Logo: never put into gallery or used as a fake thumbnail.
+  const rawPhotos = [...(school.gallery ?? []), ...(school.image ? [school.image] : [])]
+    .filter((src, idx, arr) => Boolean(src) && arr.indexOf(src) === idx)
+    .filter((src) => !src.toLowerCase().includes('logo'));
+
+  if (rawPhotos.length === 0) {
+    return null;
+  }
+
+  const photos = rawPhotos.map((src, i) => ({
+    src,
+    label: i === 0 ? 'Campus Overview' : `Campus Photo ${i + 1}`,
+  }));
+
+  if (photos.length === 1) {
+    const single = photos[0]!;
+    return (
+      <div className="relative h-[clamp(16rem,28vw,26rem)] w-full overflow-hidden rounded-[1.8rem] border border-slate-200/80 shadow-md">
+        <div
+          aria-hidden="true"
+          className="anim-settle absolute inset-0 bg-cover bg-center transition-transform duration-500 hover:scale-105"
+          style={{ backgroundImage: `url("${single.src}")` }}
+        />
+        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d] shadow-sm">
+          {single.label}
+        </span>
+      </div>
+    );
+  }
+
+  const [main, ...rest] = photos;
+  const thumbs = rest.slice(0, 4);
   return (
     <div className="grid h-[clamp(16rem,34vw,34rem)] gap-2.5 md:grid-cols-[2fr_1fr]">
       <div className="relative overflow-hidden rounded-[1.8rem]">
-        <div aria-hidden="true" className="anim-settle absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${main?.src ?? ''}")` }} />
-        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d]">{main?.label}</span>
-        <a href="#photos" className="btn-shine btn-shine-dark absolute bottom-5 right-5 rounded-full bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#0e1f4d] shadow-lg transition hover:-translate-y-0.5 active:scale-95">
+        <div
+          aria-hidden="true"
+          className="anim-settle absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url("${main?.src ?? ''}")` }}
+        />
+        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d]">
+          {main?.label}
+        </span>
+        <a
+          href="#photos"
+          className="btn-shine btn-shine-dark absolute bottom-5 right-5 rounded-full bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#0e1f4d] shadow-lg transition hover:-translate-y-0.5 active:scale-95"
+        >
           View all {photos.length} photos
         </a>
       </div>
       <div className="hidden grid-cols-2 grid-rows-2 gap-2.5 md:grid">
         {thumbs.map((p) => (
-          <a key={p.label} href="#photos" className="zoom-frame relative overflow-hidden rounded-2xl">
-            <span aria-hidden="true" className="zoom-img absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${p.src}")` }} />
-            <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#050d26]/75 to-transparent px-3 pb-2 pt-6 text-[0.762rem] font-semibold text-white">{p.label}</span>
+          <a
+            key={p.label}
+            href="#photos"
+            className="zoom-frame relative overflow-hidden rounded-2xl"
+          >
+            <span
+              aria-hidden="true"
+              className="zoom-img absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url("${p.src}")` }}
+            />
+            <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#050d26]/75 to-transparent px-3 pb-2 pt-6 text-[0.762rem] font-semibold text-white">
+              {p.label}
+            </span>
           </a>
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 function Tile({ tone, icon, value, label }: Readonly<{ tone: Tone; icon: ReactNode; value: number; label: string }>) {

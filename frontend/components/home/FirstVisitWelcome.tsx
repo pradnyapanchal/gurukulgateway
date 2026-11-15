@@ -79,7 +79,7 @@ export default function FirstVisitWelcome() {
       className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40 backdrop-blur-xs transition-opacity duration-300 p-0 sm:p-4"
     >
       <div
-        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in slide-in-from-bottom-6 sm:slide-in-from-bottom-2 duration-300"
+        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in duration-200"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">

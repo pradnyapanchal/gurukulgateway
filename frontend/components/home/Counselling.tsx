@@ -3,6 +3,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Spinner } from '@/components/ui/Loading'
 import { validateCounselling, type CounsellingErrors, type CounsellingValues } from '@/lib/validation'
+import { useCity } from './CityContext'
 import { CLASS_OPTIONS } from './data'
 import { Arrow } from './Icons'
 import Reveal from './Reveal'
@@ -23,6 +24,7 @@ function Field({ label, htmlFor, error, children }: Readonly<{ label: string; ht
 
 export default function Counselling() {
   const uid = useId()
+  const { city } = useCity()
   const [values, setValues] = useState<CounsellingValues>(EMPTY)
   const [errors, setErrors] = useState<CounsellingErrors>({})
   const [sent, setSent] = useState(false)
@@ -76,8 +78,16 @@ export default function Counselling() {
 
         <Reveal variant="right">
         <div>
-          <SectionHeading eyebrow="Free counselling" title="Your next school is one conversation away" tight />
-          <p className="mt-5 text-[0.9375rem] text-slate-500">Share a few details and a counsellor will reach out.</p>
+          <SectionHeading
+            eyebrow={city ? `Free counselling in ${city}` : "Free counselling"}
+            title="Your next school is one conversation away"
+            tight
+          />
+          <p className="mt-5 text-[0.9375rem] text-slate-500">
+            {city
+              ? `Share a few details and our ${city} admission expert will reach out.`
+              : 'Share a few details and a counsellor will reach out.'}
+          </p>
 
           <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
             <Field label="Parent name" htmlFor={id('name')} error={errors.name}>
