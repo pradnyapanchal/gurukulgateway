@@ -36,7 +36,7 @@ export default function Import() {
   const [rows, setRows] = useState<Summary[] | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [pick, setPick] = useState<Set<number>>(new Set());
-  const [status, setStatus] = useState("draft");
+  const [status, setStatus] = useState("approved");
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<Summary[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -247,18 +247,36 @@ export default function Import() {
       )}
 
       {rows && (
+        <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 text-xs text-blue-900 flex items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-sm">ℹ️ Step 2:</span>
+            <span>
+              Previewing <strong>{rows.length}</strong> schools from your file. Click <strong>&quot;Save &amp; Import Schools&quot;</strong> on the right to commit them to the database.
+            </span>
+          </div>
+          <button
+            className={btnPrimary}
+            disabled={busy || pick.size === 0}
+            onClick={commit}
+          >
+            {busy ? "Saving..." : `✓ Commit & Save ${pick.size} Schools →`}
+          </button>
+        </div>
+      )}
+
+      {rows && (
         <Card
           title={`2. Preview: ${rows.length} school${rows.length === 1 ? "" : "s"} found`}
           action={
             <div className="flex items-center gap-2">
               <select
-                className="h-9 rounded-lg border border-(--ad-line-strong) px-2 text-sm"
+                className="h-9 rounded-lg border border-(--ad-line-strong) px-2 text-sm font-semibold bg-white"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
-                <option value="draft">Save as draft</option>
+                <option value="approved">Publish now (Approved &amp; Live on Website)</option>
+                <option value="draft">Save as draft (Hidden from website)</option>
                 <option value="pending">Save as waiting for approval</option>
-                <option value="approved">Publish now (Approved)</option>
               </select>
               <button
                 className={btnPrimary}
@@ -267,7 +285,7 @@ export default function Import() {
               >
                 {busy
                   ? "Saving..."
-                  : `Save ${pick.size} school${pick.size === 1 ? "" : "s"}`}
+                  : `✓ Save & Import ${pick.size} School${pick.size === 1 ? "" : "s"}`}
               </button>
             </div>
           }
