@@ -16,7 +16,7 @@ export interface InstitutionUser {
   registeredOn: string
   email: string
   mobile: string
-  status: 'APPROVED' | 'PENDING' | 'REJECTED'
+  status: 'APPROVED' | 'PENDING' | 'REJECTED' | 'SUSPENDED'
   avatarUrl?: string | undefined
   slug: string
   notes?: string | undefined
@@ -116,7 +116,7 @@ const DEFAULT_INSTITUTIONS: InstitutionUser[] = [
 export default function InstitutionUsersPage() {
   const [items, setItems] = useState<InstitutionUser[]>(DEFAULT_INSTITUTIONS)
   const [q, setQ] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'APPROVED' | 'PENDING' | 'REJECTED'>('ALL')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'SUSPENDED'>('ALL')
   const [typeFilter, setTypeFilter] = useState<string>('ALL')
   const [editingUser, setEditingUser] = useState<InstitutionUser | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -177,7 +177,7 @@ export default function InstitutionUsersPage() {
     } catch {}
   }
 
-  const handleUpdateStatus = (id: string, newStatus: 'APPROVED' | 'PENDING' | 'REJECTED') => {
+  const handleUpdateStatus = (id: string, newStatus: 'APPROVED' | 'PENDING' | 'REJECTED' | 'SUSPENDED') => {
     const updated = items.map((u) => (u.id === id ? { ...u, status: newStatus } : u))
     persist(updated)
     setFeedback(`Updated status of institution to ${newStatus}`)
@@ -284,7 +284,8 @@ export default function InstitutionUsersPage() {
               <option value="ALL">All Statuses</option>
               <option value="APPROVED">Approved</option>
               <option value="PENDING">Pending Approval</option>
-              <option value="REJECTED">Rejected / Suspended</option>
+              <option value="SUSPENDED">Suspended</option>
+              <option value="REJECTED">Rejected</option>
             </select>
 
             <select
@@ -331,18 +332,25 @@ export default function InstitutionUsersPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-bold uppercase tracking-wider ${
+                  <select
+                    value={inst.status}
+                    onChange={(e) => handleUpdateStatus(inst.id, e.target.value as any)}
+                    aria-label={`Change status for ${inst.institutionName}`}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-bold uppercase tracking-wider cursor-pointer outline-none shadow-2xs transition ${
                       inst.status === 'APPROVED'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                         : inst.status === 'PENDING'
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        ? 'bg-amber-50 text-amber-700 border-amber-300'
+                        : inst.status === 'SUSPENDED'
+                        ? 'bg-purple-50 text-purple-700 border-purple-300'
+                        : 'bg-rose-50 text-rose-700 border-rose-300'
                     }`}
                   >
-                    <span>{inst.status === 'APPROVED' ? '👍' : inst.status === 'PENDING' ? '⏳' : '👎'}</span>
-                    <span>{inst.status}</span>
-                  </span>
+                    <option value="APPROVED">👍 APPROVED (Live on Site)</option>
+                    <option value="PENDING">⏳ PENDING (Awaiting Review)</option>
+                    <option value="REJECTED">👎 REJECTED</option>
+                    <option value="SUSPENDED">🚫 SUSPENDED (Hidden from Public)</option>
+                  </select>
                 </div>
               </div>
 
@@ -439,6 +447,15 @@ export default function InstitutionUsersPage() {
                       className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 hover:bg-amber-100 border border-amber-200 transition"
                     >
                       Mark Pending
+                    </button>
+                  )}
+                  {inst.status !== 'SUSPENDED' && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(inst.id, 'SUSPENDED')}
+                      className="rounded-lg bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-700 hover:bg-purple-100 border border-purple-200 transition"
+                    >
+                      Suspend
                     </button>
                   )}
                   {inst.status !== 'REJECTED' && (

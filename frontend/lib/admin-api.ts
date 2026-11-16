@@ -3533,6 +3533,14 @@ export async function api<T = unknown>(
     message?: string;
     details?: Record<string, string[]>;
   } | null;
+  if (res.status === 401) {
+    if (path === "/auth/me") {
+      return { data: null } as unknown as T & { meta?: Page<unknown>["meta"] };
+    }
+    if (path === "/notifications") {
+      return { data: [], unread: 0 } as unknown as T & { meta?: Page<unknown>["meta"] };
+    }
+  }
   if (!res.ok)
     throw new ApiFail(
       res.status,

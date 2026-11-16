@@ -15,6 +15,7 @@ import PhotoLightboxModal from './PhotoLightboxModal'
 
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [photoIndex, setPhotoIndex] = useState(0)
   const fee = feeHeadline(school)
   const addr = addressOf(school)
   const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, 0)
@@ -23,7 +24,6 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
     ...((school.gallery ?? []).map((src, i) => ({ src, label: `${school.name} - Photo ${i + 1}` }))),
   ]
   const allPhotos = heroPhotos.length > 0 ? heroPhotos : galleryOf(school)
-  const photosCount = allPhotos.length || 12
   const crumbs: readonly [label: string, href: string][] = [
     ['Home', '/home'],
     ['Schools', '/explore-schools'],
@@ -66,26 +66,11 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             </nav>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {allPhotos.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setLightboxOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-[0.78rem] font-bold text-white hover:bg-white/20 transition shadow-xs backdrop-blur-xs cursor-pointer"
-              >
-                <span>📷 Photos ({allPhotos.length})</span>
-              </button>
-            )}
             {Boolean(school.verified || school.ownerId) && (
               <span className="inline-flex items-center gap-2 rounded-lg border border-[#2f8f84] bg-[#0f4a52]/80 px-3.5 py-1 text-[0.78rem] font-bold text-[#b8f1e2] shadow-xs">
                 <IconShield className="h-[1.05rem] w-[1.05rem]" />Verified Profile
               </span>
             )}
-            <Link
-              href={`/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] || '')}&phone=${encodeURIComponent(school.phone || '')}&type=${encodeURIComponent(school.type || '')}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-[0.78rem] font-bold text-amber-200 hover:bg-amber-500/30 transition shadow-xs backdrop-blur-xs"
-            >
-              <span>🏫 Claim Your School →</span>
-            </Link>
           </div>
         </div>
 
@@ -140,7 +125,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             <div className="hidden lg:block shrink-0 w-[300px] xl:w-[350px] h-[180px] xl:h-[200px]">
               <button
                 type="button"
-                onClick={() => setLightboxOpen(true)}
+                onClick={() => { setPhotoIndex(0); setLightboxOpen(true) }}
                 className="group relative block w-full h-full overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-white/35 shadow-2xl bg-black/40 cursor-pointer text-left"
                 aria-label="View campus photo in high resolution"
               >
@@ -152,9 +137,6 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                 />
                 <span className="absolute bottom-3 left-3 rounded-lg bg-black/80 px-2.5 py-1 text-[0.72rem] font-bold text-white backdrop-blur-xs">
                   Campus photo
-                </span>
-                <span className="absolute bottom-3 right-3 rounded-lg bg-black/80 px-2.5 py-1 text-[0.72rem] font-bold text-white backdrop-blur-xs">
-                  🔍 {photosCount} photos
                 </span>
               </button>
             </div>
@@ -189,13 +171,13 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
         </div>
       </div>
 
-      {/* Hero Photo Lightbox */}
+      {/* Hero Photo Lightbox (Full Screen Modal Rendered at Body Root) */}
       <PhotoLightboxModal
         photos={allPhotos}
-        currentIndex={0}
+        currentIndex={photoIndex}
         isOpen={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
-        onIndexChange={() => {}}
+        onIndexChange={setPhotoIndex}
       />
     </section>
   )

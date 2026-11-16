@@ -79,6 +79,7 @@ function saveRecent(text: string) {
 export default function SmartSearch({ variant = 'hero', initialValue = '', placeholder, onPick, children }: Readonly<Props>) {
   const [value, setValue] = useState(initialValue)
   const [open, setOpen] = useState(false)
+  const [emptyWarning, setEmptyWarning] = useState(false)
   const [data, setData] = useState<SuggestData | null>(null)
   const [popular, setPopular] = useState<SuggestData['popular'] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -169,8 +170,14 @@ export default function SmartSearch({ variant = 'hero', initialValue = '', place
 
   const submit = () => {
     if (active >= 0 && rows[active]) return choose(rows[active])
-    if (text) finish({ type: 'text', q: text }, text)
-    else finish({ type: 'text', q: '' })
+    if (text) {
+      setEmptyWarning(false)
+      finish({ type: 'text', q: text }, text)
+    } else {
+      setEmptyWarning(true)
+      setOpen(true)
+      input.current?.focus()
+    }
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -198,7 +205,7 @@ export default function SmartSearch({ variant = 'hero', initialValue = '', place
         <input
           ref={input}
           value={value}
-          onChange={(e) => { setValue(e.target.value); setOpen(true) }}
+          onChange={(e) => { setValue(e.target.value); setEmptyWarning(false); setOpen(true) }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           onCompositionStart={() => { composing.current = true }}
@@ -234,6 +241,12 @@ export default function SmartSearch({ variant = 'hero', initialValue = '', place
 
       {showPanel && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-[min(70vh,520px)] animate-dropdown overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 text-left shadow-[0_24px_60px_rgba(14,34,80,.20)]">
+          {emptyWarning && !text && (
+            <div className="m-1.5 rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900 flex items-center gap-2 shadow-xs">
+              <span className="font-bold text-amber-700">⚠️ Please type something:</span>
+              <span>Enter a school name, city, locality, or board to search.</span>
+            </div>
+          )}
           {searching && fresh && (nonEnglish || fresh.interpreted) && fresh.interpreted && (
             <p className="px-3 pb-1 pt-2 text-[0.78rem] text-slate-500">
               Understood as <b className="text-[#0e1f4d]">{fresh.interpreted}</b>{nonEnglish ? <> ({detected?.language})</> : null}

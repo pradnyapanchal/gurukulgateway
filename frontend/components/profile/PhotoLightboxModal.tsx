@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 export interface LightboxPhoto {
   readonly src: string
@@ -20,8 +21,13 @@ export default function PhotoLightboxModal({
   onClose: () => void
   onIndexChange: (nextIndex: number) => void
 }>) {
+  const [mounted, setMounted] = useState(false)
   const total = photos.length
   const current = photos[currentIndex]
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const handlePrev = useCallback(() => {
     if (total <= 1) return
@@ -52,14 +58,14 @@ export default function PhotoLightboxModal({
     }
   }, [isOpen, onClose, handlePrev, handleNext])
 
-  if (!isOpen || !current) return null
+  if (!isOpen || !current || !mounted) return null
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Photo viewer"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/92 backdrop-blur-md p-4 sm:p-6 animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-black/95 backdrop-blur-md p-4 sm:p-6 animate-in fade-in duration-200 select-none"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -101,14 +107,12 @@ export default function PhotoLightboxModal({
           </button>
         )}
 
-        <div className="relative max-h-full max-w-full flex items-center justify-center p-2">
-          <img
-            key={current.src}
-            src={current.src}
-            alt={current.label || 'School photo'}
-            className="max-h-[72vh] max-w-full rounded-2xl object-contain shadow-2xl animate-in zoom-in-95 duration-200"
-          />
-        </div>
+        <img
+          key={current.src}
+          src={current.src}
+          alt={current.label || `Photo ${currentIndex + 1}`}
+          className="max-h-[82vh] max-w-[94vw] rounded-xl object-contain shadow-2xl transition duration-300"
+        />
 
         {total > 1 && (
           <button
@@ -125,23 +129,35 @@ export default function PhotoLightboxModal({
         )}
       </div>
 
-      {/* Bottom Thumbnails Strip */}
+      {/* Bottom Thumbnail Strip */}
       {total > 1 && (
-        <div className="flex max-w-3xl items-center gap-2 overflow-x-auto py-2 px-3 rounded-2xl bg-black/40 backdrop-blur-xs [scrollbar-width:none]">
+        <div className="mt-3 flex max-w-4xl items-center gap-2 overflow-x-auto p-2 [scrollbar-width:none]">
           {photos.map((p, idx) => (
             <button
               key={`${p.src}-${idx}`}
               type="button"
-              onClick={() => onIndexChange(idx)}
-              className={`relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition cursor-pointer ${
-                idx === currentIndex ? 'border-brand scale-105 ring-2 ring-brand/50' : 'border-white/20 opacity-60 hover:opacity-100'
+              onClick={(e) => {
+                e.stopPropagation()
+                onIndexChange(idx)
+              }}
+              className={`relative h-12 w-16 sm:h-14 sm:w-20 shrink-0 overflow-hidden rounded-lg border-2 transition active:scale-95 cursor-pointer ${
+                idx === currentIndex
+                  ? 'border-white ring-2 ring-blue-500 scale-105'
+                  : 'border-transparent opacity-60 hover:opacity-100'
               }`}
             >
-              <img src={p.src} alt="" className="h-full w-full object-cover" />
+              <img
+                src={p.src}
+                alt={p.label || `Thumbnail ${idx + 1}`}
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
             </button>
           ))}
         </div>
       )}
     </div>
   )
+
+  return createPortal(modalNode, document.body)
 }

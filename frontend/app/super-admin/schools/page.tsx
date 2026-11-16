@@ -178,7 +178,7 @@ export default function Schools() {
               }`}
             >
               {t === "active"
-                ? "All schools"
+                ? `All Schools${data?.meta.total !== undefined ? ` (${data.meta.total})` : ""}`
                 : `Archived${
                     data?.archivedCount !== undefined
                       ? ` (${data.archivedCount})`
