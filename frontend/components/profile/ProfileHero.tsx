@@ -120,9 +120,9 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             </div>
           </div>
 
-          {/* Crisp School Photo Card (Desktop/Tablet) Aligned in One Line */}
+          {/* Crisp School Photo Card (Fully Responsive for Mobile, Tablet & Desktop) */}
           {school.image && (
-            <div className="hidden lg:block shrink-0 w-[300px] xl:w-[350px] h-[180px] xl:h-[200px]">
+            <div className="shrink-0 w-full sm:w-[300px] lg:w-[300px] xl:w-[350px] h-[160px] sm:h-[180px] xl:h-[200px]">
               <button
                 type="button"
                 onClick={() => { setPhotoIndex(0); setLightboxOpen(true) }}
@@ -144,24 +144,24 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
         </div>
 
         {/* Summary Bar - Guaranteed Safe Spacing Underneath - Never Overlaps Photo Card */}
-        <div className="mt-8 relative z-10 w-full flex flex-col gap-4 rounded-2xl bg-white p-4.5 text-[#0e1f4d] shadow-[0_12px_36px_rgba(2,10,40,.22)] lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5">
-          <dl className="grid flex-1 gap-4 sm:grid-cols-3 sm:gap-0">
+        <div className="mt-8 relative z-10 w-full flex flex-col gap-4 rounded-2xl bg-white p-4 sm:p-5 text-[#0e1f4d] shadow-[0_12px_36px_rgba(2,10,40,.22)] lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5">
+          <dl className="grid flex-1 grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-0">
             <div className="sm:pr-6">
-              <dt className="text-[0.78rem] font-semibold text-slate-500">{fee.label}</dt>
-              <dd className="mt-0.5 text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">{fee.value}</dd>
-              {fee.note && <p className="mt-0.5 text-[0.72rem] text-slate-500">{fee.note}</p>}
+              <dt className="text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-500">{fee.label}</dt>
+              <dd className="mt-0.5 text-[0.98rem] sm:text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">{fee.value}</dd>
+              {fee.note && <p className="mt-0.5 text-[0.68rem] text-slate-500">{fee.note}</p>}
             </div>
             <div className="sm:border-l sm:border-slate-200 sm:px-8">
-              <dt className="text-[0.78rem] font-semibold text-slate-500">Admissions</dt>
-              <dd className="mt-0.5 flex items-baseline gap-2.5 text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">
-                <span>{school.admissionsOpen ? 'Admissions Open' : 'Admissions Closed'}</span>
-                <span className="text-[0.78rem] font-medium text-slate-500">{school.session}</span>
+              <dt className="text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-500">Admissions</dt>
+              <dd className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:gap-2 text-[0.98rem] sm:text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">
+                <span className="text-emerald-700">{school.admissionsOpen ? 'Admissions Open' : 'Admissions Closed'}</span>
+                <span className="text-[0.72rem] font-medium text-slate-500">{school.session}</span>
               </dd>
             </div>
-            <div className="sm:border-l sm:border-slate-200 sm:px-8">
-              <dt className="text-[0.78rem] font-semibold text-slate-500">Parent Rating</dt>
-              <dd className="mt-0.5 flex items-center gap-1.5 text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">
-                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700 uppercase tracking-wide">
+            <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:px-8">
+              <dt className="text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-500">Parent Rating</dt>
+              <dd className="mt-0.5 flex items-center gap-1.5 text-[0.98rem] sm:text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">
+                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
                   New
                 </span>
               </dd>

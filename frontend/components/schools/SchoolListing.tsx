@@ -24,6 +24,7 @@ import {
 } from "./filters";
 import ListingCard from "./ListingCard";
 import Pagination from "./Pagination";
+import DirectorySeoContent from "./DirectorySeoContent";
 
 interface Props {
   /** First page, loaded on the server (so the page is not empty before the browser asks again). */
@@ -727,6 +728,9 @@ export default function SchoolListing({
             }
           </section>
         </div>
+
+        {/* Ezyschooling-style Rich Informational & SEO Content */}
+        <DirectorySeoContent />
       </div>
 
       {/* Compare bar and toast */}

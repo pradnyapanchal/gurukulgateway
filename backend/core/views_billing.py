@@ -90,14 +90,24 @@ def sa_plans(request):
 
     elif request.method == 'POST':
         body = _json_body(request)
-        code = str(body.get('code', '')).strip().lower()
+        code = str(body.get('code') or body.get('key') or '').strip().lower()
         name = str(body.get('name', '')).strip()
 
         if not code or not name:
             return JsonResponse({'error': 'Plan code and name are required'}, status=400)
 
-        if SchoolPlan.objects.filter(code=code).exists():
-            return JsonResponse({'error': f'Plan with code "{code}" already exists'}, status=400)
+        existing = SchoolPlan.objects.filter(code=code).first()
+        if existing:
+            existing.name = name
+            existing.price = int(body.get('price', existing.price))
+            existing.duration_days = int(body.get('durationDays', existing.duration_days))
+            existing.description = str(body.get('description') or body.get('tagline') or existing.description)
+            if 'features' in body and isinstance(body['features'], dict):
+                existing.features = body['features']
+            if 'limits' in body and isinstance(body['limits'], dict):
+                existing.limits = body['limits']
+            existing.save()
+            return JsonResponse({'success': True, 'data': {'id': existing.id, 'code': existing.code, 'name': existing.name}})
 
         plan = SchoolPlan.objects.create(
             code=code,
@@ -105,7 +115,7 @@ def sa_plans(request):
             price=int(body.get('price', 0)),
             currency=str(body.get('currency', 'INR')),
             duration_days=int(body.get('durationDays', 365)),
-            description=str(body.get('description', '')),
+            description=str(body.get('description') or body.get('tagline') or ''),
             features=body.get('features', {}),
             limits=body.get('limits', {}),
             visible_fields=body.get('visibleFields', ['student_name', 'parent_name', 'country', 'city', 'boarding_type']),
@@ -124,6 +134,29 @@ def sa_plans(request):
         return JsonResponse({'success': True, 'data': {'id': plan.id, 'code': plan.code, 'name': plan.name}})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+def public_plans(request):
+    """Returns active customized plans for public and school owner portals."""
+    init_default_plans_and_settings()
+    plans = list(SchoolPlan.objects.filter(active=True).order_by('sort_order', 'price'))
+    data = []
+    for p in plans:
+        data.append({
+            'id': p.id,
+            'key': p.code,
+            'code': p.code,
+            'name': p.name,
+            'price': p.price,
+            'currency': p.currency,
+            'durationDays': p.duration_days,
+            'description': p.description,
+            'features': p.features,
+            'limits': p.limits,
+            'active': p.active,
+        })
+    return JsonResponse({'success': True, 'data': data})
 
 
 @csrf_exempt

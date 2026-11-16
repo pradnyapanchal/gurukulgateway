@@ -33,33 +33,38 @@ type NavItem = {
 
 const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = [
   {
-    title: 'Admissions Core',
+    title: 'Admissions & CRM',
     items: [
-      { href: '/owner/dashboard', label: 'Dashboard', Icon: IconDashboard },
-      { href: '/owner/leads', label: 'Leads', Icon: IconUsers, badge: 'New' },
-      { href: '/owner/admissions', label: 'Applications', Icon: IconClipboard },
-      { href: '/owner/selection', label: 'Offers & Seats', Icon: IconStar },
-      { href: '/owner/team', label: 'Team', Icon: IconUsers },
-      { href: '/owner/subscription', label: 'Plan & Usage', Icon: IconStar },
+      { href: '/owner/dashboard', label: 'Dashboard Overview', Icon: IconDashboard },
+      { href: '/owner/leads', label: 'Parent Leads & Enquiries', Icon: IconUsers, badge: 'Live' },
+      { href: '/owner/admissions', label: 'Student Applications', Icon: IconClipboard },
+      { href: '/owner/selection', label: 'Seat Allotments & Offers', Icon: IconStar },
     ],
   },
   {
-    title: 'School Profile & Content',
+    title: 'School Profile & Media',
     items: [
-      { href: '/owner/profile', label: 'Profile, DP & Enquiry', Icon: IconPhoto },
-      { href: '/owner/media', label: 'Photos, Videos & Resources', Icon: IconPhoto },
-      { href: '/owner/results', label: 'Board Results & Scores', Icon: IconStar },
       { href: '/owner/dashboard#schools', label: 'Campus Details & Verification', Icon: IconSchool },
+      { href: '/owner/profile', label: 'Principal Profile & DP', Icon: IconPhoto },
+      { href: '/owner/media', label: 'Campus Photos & Gallery', Icon: IconPhoto },
+      { href: '/owner/results', label: 'Board Exam Results', Icon: IconStar },
       { href: '/owner/announcements', label: 'Announcements & Events', Icon: IconBell },
-      { href: '/owner/reviews', label: 'Parent Reviews', Icon: IconStar },
+      { href: '/owner/reviews', label: 'Parent Ratings & Reviews', Icon: IconStar },
     ],
   },
   {
-    title: 'Appearance & Governance',
+    title: 'Moderation & History',
     items: [
-      { href: '/owner/appearance', label: 'Appearance & Themes', Icon: IconPalette },
-      { href: '/owner/approvals', label: 'Approval History & Diff', Icon: IconClipboard },
+      { href: '/owner/approvals', label: 'Approval Status & History', Icon: IconClipboard, badge: 'Track' },
+    ],
+  },
+  {
+    title: 'Account, Plans & Billing',
+    items: [
+      { href: '/owner/subscription', label: 'Plan & Lead Quota', Icon: IconStar },
       { href: '/owner/billing', label: 'Billing & GST Invoices', Icon: IconUsers },
+      { href: '/owner/team', label: 'Team Members & Staff', Icon: IconUsers },
+      { href: '/owner/appearance', label: 'Appearance & Themes', Icon: IconPalette },
       { href: '/owner/support', label: 'Help & Support Desk', Icon: IconClipboard },
     ],
   },

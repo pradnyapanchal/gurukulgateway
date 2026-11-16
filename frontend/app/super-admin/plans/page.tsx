@@ -84,9 +84,18 @@ export default function SuperAdminPlansPage() {
       setPlans(updated)
 
       // Also sync with server if online
-      await api('/super-admin/plans', 'POST', editingPlan).catch(() => null)
+      await api('/super-admin/plans', 'POST', {
+        ...editingPlan,
+        code: editingPlan.key,
+        key: editingPlan.key,
+      }).catch(() => null)
 
-      notify(`Plan "${editingPlan.name}" saved! Owner portal pricing & workspace access limits updated immediately.`)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('gurukul_plans_updated'))
+        window.dispatchEvent(new Event('storage'))
+      }
+
+      notify(`Plan "${editingPlan.name}" saved! Visible to all school owners and applied to subscription access limits.`)
       setEditingPlan(null)
     } catch {
       alert('Failed to save plan customization.')

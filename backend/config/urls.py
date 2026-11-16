@@ -22,6 +22,8 @@ urlpatterns = [
 
 
     # ---- super-admin billing, plans & subscriptions ----
+    re_path(r'^api/plans' + OPT, vb.public_plans),
+    re_path(r'^api/owner/plans' + OPT, vb.public_plans),
     re_path(r'^api/super-admin/plans/(?P<id_or_code>[^/]+)' + OPT, vb.sa_plan_detail),
     re_path(r'^api/super-admin/plans' + OPT, vb.sa_plans),
     re_path(r'^api/super-admin/subscriptions/(?P<school_id>[0-9]+)/change-plan' + OPT, vb.sa_subscription_change_plan),

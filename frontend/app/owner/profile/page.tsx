@@ -194,6 +194,29 @@ export default function OwnerProfilePage() {
         )}
       </div>
 
+      {/* Educational Explainer Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-2xl border border-blue-200 bg-white p-4.5 shadow-2xs space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">📸</span>
+            <h2 className="text-xs sm:text-sm font-bold text-[#0e1f4d]">What is Profile DP &amp; Leadership Bio?</h2>
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Your Display Picture (DP) and biography introduce the school&apos;s Principal or Director to prospective families on Gurukul Gateway. It appears directly on your school profile, building leadership credibility and parental trust.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-indigo-200 bg-white p-4.5 shadow-2xs space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">📩</span>
+            <h2 className="text-xs sm:text-sm font-bold text-[#0e1f4d]">What is Enquiry Notification &amp; Auto-Reply?</h2>
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            When parents click &quot;Enquire for Admission&quot; on your public school listing, Gurukul Gateway immediately forwards their enquiry to your designated official email/WhatsApp, and can dispatch an automated greeting message to the parent.
+          </p>
+        </div>
+      </div>
+
       {/* Main Grid: Left Column (Profile & Bio) + Right Column (Enquiry Form Mockup & Settings) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: 6 Cols - Owner DP, Bio & Identity */}
@@ -272,9 +295,23 @@ export default function OwnerProfilePage() {
 
           {/* Card 2: Contact Details & Institutional Credentials */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-2xs space-y-4">
-            <div>
-              <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Institutional & Contact Credentials</h2>
-              <p className="text-xs text-slate-500">Official contact records for verified school governance</p>
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d] flex items-center gap-2">
+                  <span>Institutional &amp; Contact Credentials</span>
+                  <span className="rounded-full bg-amber-100 border border-amber-300 text-amber-900 px-2.5 py-0.5 text-[10px] font-bold">
+                    🔒 Moderation Protected
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-500">Official contact records for verified school governance</p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-950 flex items-start gap-2">
+              <span className="text-base leading-none">🛡️</span>
+              <p>
+                <strong>Strict Moderation Rule:</strong> Any change to institutional credentials (even a single space, typo fix, or affiliation number) requires Super Admin verification before updating live on the public directory.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

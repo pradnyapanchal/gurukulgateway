@@ -37,7 +37,7 @@ export default function Schools() {
 
   // Multi-selection state for schools matching mockup 1
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [chosenAction, setChosenAction] = useState<string>("watermark");
+  const [chosenAction, setChosenAction] = useState<string>("approve");
   const [showWatermarkModal, setShowWatermarkModal] = useState(false);
 
   // Default list = every school except archived. The Archived tab shows only archived ones (with Restore). Nothing is deleted.
@@ -114,13 +114,37 @@ export default function Schools() {
     }
   };
 
-  const handleBulkAction = () => {
+  const handleBulkAction = async () => {
     if (selectedIds.size === 0) {
       setMsg("Please select at least one school.");
       return;
     }
-    if (chosenAction === "watermark") {
-      setShowWatermarkModal(true);
+    setMsg(null);
+    try {
+      const ids = Array.from(selectedIds);
+      if (chosenAction === "approve" || chosenAction === "suspended") {
+        await Promise.all(
+          ids.map((id) => api(`/admin/schools/${id}/status`, "PATCH", { status: chosenAction }))
+        );
+        setMsg(`Updated ${ids.length} school(s) to ${chosenAction}.`);
+      } else if (chosenAction === "archive") {
+        await Promise.all(
+          ids.map((id) => api(`/admin/schools/${id}`, "DELETE"))
+        );
+        setMsg(`Archived ${ids.length} school(s).`);
+      } else if (chosenAction === "restore") {
+        await Promise.all(
+          ids.map((id) => api(`/admin/schools/${id}/restore`, "POST"))
+        );
+        setMsg(`Restored ${ids.length} school(s).`);
+      } else if (chosenAction === "watermark") {
+        setShowWatermarkModal(true);
+        return;
+      }
+      setSelectedIds(new Set());
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Bulk action failed");
     }
   };
 
@@ -234,9 +258,11 @@ export default function Schools() {
               value={chosenAction}
               onChange={(e) => setChosenAction(e.target.value)}
             >
-              <option value="watermark">
-                Add watermark to ALL photos of the selected schools (choose style next)
-              </option>
+              <option value="approve">Approve selected schools (Publish live)</option>
+              <option value="suspended">Suspend selected schools</option>
+              <option value="archive">Archive selected schools</option>
+              <option value="restore">Restore selected schools</option>
+              <option value="watermark">Add watermark to photos (Open Watermark Tool)</option>
             </select>
             <button
               type="button"
@@ -244,11 +270,18 @@ export default function Schools() {
               disabled={selectedIds.size === 0}
               className={`${btn} bg-sky-600 text-white hover:bg-sky-700 border-sky-600 font-semibold px-4 disabled:opacity-50`}
             >
-              Go
+              Apply Action
             </button>
             <span className="text-xs text-slate-500 font-medium">
               {selectedIds.size} of {schools.length} selected
             </span>
+            <span className="text-slate-300">|</span>
+            <Link
+              href="/super-admin/watermark"
+              className="text-xs font-semibold text-sky-700 hover:text-sky-900 underline ml-auto"
+            >
+              Open Dedicated Watermark Studio →
+            </Link>
           </div>
         )}
 

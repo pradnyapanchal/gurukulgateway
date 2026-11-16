@@ -71,6 +71,10 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
     { href: '/super-admin/duplicates', label: 'Duplicate schools', Icon: IconSearch },
   ] },
 
+  { title: 'Watermark Management', items: [
+    { href: '/super-admin/watermark', label: 'Watermark Studio & Branding', Icon: IconPhoto },
+  ] },
+
   { title: 'People', items: [
 
     { href: '/super-admin/users', label: 'Users & parents', Icon: IconUsers },

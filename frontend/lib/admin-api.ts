@@ -3511,11 +3511,8 @@ export async function api<T = unknown>(
   body?: unknown,
 ): Promise<T & { meta?: Page<unknown>["meta"] }> {
   let res = await raw(path, method, body);
-  if (res.status === 401 && inSuperAdmin() && !path.startsWith("/super-admin/login")) {
-    // Session ended (inactivity, signed out elsewhere, password changed): back to the secure sign-in page.
-    if (window.location.pathname !== "/super-admin/login") window.location.replace("/super-admin/login?expired=1");
-    throw new ApiFail(401, "Your session ended. Please sign in again.");
-  }
+
+  // If unauthorized, first attempt silent refresh for existing sessions (unless already on auth endpoints)
   if (
     res.status === 401 &&
     ![
@@ -3523,12 +3520,24 @@ export async function api<T = unknown>(
       "/auth/register",
       "/auth/refresh",
       "/auth/logout",
-      "/auth/me", // a visitor who is not signed in is normal: do not try to refresh
+      "/auth/me",
     ].includes(path)
   ) {
-    if ((await raw("/auth/refresh", "POST")).ok)
+    const refreshRes = await raw("/auth/refresh", "POST").catch(() => null);
+    if (refreshRes && refreshRes.ok) {
       res = await raw(path, method, body);
+    }
   }
+
+  // If still 401 after refresh attempt, handle super admin expiration
+  if (res.status === 401 && inSuperAdmin() && !path.startsWith("/super-admin/login") && path !== "/auth/me" && path !== "/notifications") {
+    // Session ended (inactivity, signed out elsewhere, password changed): back to the secure sign-in page.
+    if (typeof window !== "undefined" && window.location.pathname !== "/super-admin/login") {
+      window.location.replace("/super-admin/login?expired=1");
+    }
+    throw new ApiFail(401, "Your session ended. Please sign in again.");
+  }
+
   const json = (await res.json().catch(() => null)) as {
     message?: string;
     details?: Record<string, string[]>;

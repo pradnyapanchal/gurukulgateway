@@ -56,12 +56,9 @@ export default function Submissions() {
   }, [])
 
   const handleDecideLocalEdit = (item: PendingEditItem, decision: 'approved' | 'rejected') => {
-    const note = editNotes[item.id] ?? ''
-    if (decision === 'rejected' && !note.trim()) {
-      setMsg('Please provide a feedback / reason note before rejecting.')
-      return
-    }
-    decidePendingEdit(item.id, decision, note)
+    const rawNote = editNotes[item.id] ?? ''
+    const finalNote = rawNote.trim() || (decision === 'rejected' ? 'Changes rejected by administrator after review.' : 'Approved by administrator.')
+    decidePendingEdit(item.id, decision, finalNote)
     setLocalEdits(getPendingEdits())
     setMsg(
       decision === 'approved'
@@ -97,13 +94,10 @@ export default function Submissions() {
 
   async function decideEdit(s: PendingSchoolEdit, decision: 'approve' | 'reject') {
     setMsg(null)
-    const note = editNotes[s.id] ?? ''
-    if (decision === 'reject' && !note.trim()) {
-      setMsg('Please provide a reason note before rejecting these edits.')
-      return
-    }
+    const rawNote = editNotes[s.id] ?? ''
+    const finalNote = rawNote.trim() || (decision === 'reject' ? 'Changes rejected by administrator after review.' : 'Approved by administrator.')
     try {
-      await api(`/admin/pending-edits/${s.id}/decide`, 'POST', { decision, note })
+      await api(`/admin/pending-edits/${s.id}/decide`, 'POST', { decision, note: finalNote })
       setMsg(
         decision === 'approve'
           ? `Changes approved for ${s.name} and published live. Owner notified by email.`

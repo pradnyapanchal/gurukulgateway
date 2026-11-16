@@ -123,7 +123,8 @@ def sync_school_images(school_id: int) -> None:
     if not school:
         return
     photos = list(Photo.objects.filter(school_id=school_id))
-    known = {p.url for p in photos}
+    # Crucial: known must include both current URLs and original unwatermarked URLs to avoid duplicates!
+    known = {u for p in photos for u in (p.url, getattr(p, "original_url", None)) if u}
     live = [p for p in photos if p.status == "approved"]
     for role, field in (("cover", "image"), ("logo", "logo")):
         chosen = [p for p in live if p.role == role]
@@ -132,7 +133,9 @@ def sync_school_images(school_id: int) -> None:
         elif getattr(school, field) in known:  # its photo was hidden or removed
             setattr(school, field, None)
     gallery = sorted((p for p in live if p.role == "gallery"), key=lambda p: (p.sort_order, p.pk))
-    school.gallery = [u for u in (school.gallery or []) if u not in known] + [p.url for p in gallery]
+    # Deduplicate gallery urls cleanly preserving insertion order
+    raw_gallery = [u for u in (school.gallery or []) if u not in known] + [p.url for p in gallery]
+    school.gallery = list(dict.fromkeys(u for u in raw_gallery if u))
     school.save()
 
 
