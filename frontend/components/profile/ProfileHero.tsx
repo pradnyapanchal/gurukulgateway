@@ -89,11 +89,11 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
           </div>
         </div>
 
-        {/* Main Details & Photo (Clean Side-by-Side Flow, Zero Overlapping) */}
-        <div className="mt-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 xl:gap-8">
-          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 flex-1 min-w-0 pr-0 lg:pr-2">
+        {/* Main Details & Photo (Aligned in One Level Line on Desktop matching Reference) */}
+        <div className="mt-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 xl:gap-8">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 flex-1 min-w-0 pr-0 lg:pr-2">
             <span
-              className={`grid h-[clamp(4.2rem,6.5vw,5.2rem)] w-[clamp(4.2rem,6.5vw,5.2rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-xl ${profile.logoGradient}`}
+              className={`grid h-[clamp(4.2rem,6.2vw,5rem)] w-[clamp(4.2rem,6.2vw,5rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-xl ${profile.logoGradient}`}
             >
               {school.initials}
             </span>
@@ -101,11 +101,11 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
               <h1 className="text-[clamp(1.45rem,1rem+2vw,2.15rem)] font-extrabold leading-tight tracking-tight text-white">
                 {school.name}
               </h1>
-              <p className="mt-2 flex items-center gap-2 text-[0.88rem] sm:text-[0.92rem] text-white/85">
+              <p className="mt-1.5 flex items-center gap-2 text-[0.88rem] sm:text-[0.92rem] text-white/85">
                 <IconPin className="h-4.5 w-4.5 shrink-0 text-[#f59e0b]" />
                 <span className="line-clamp-1">{addr.full}</span>
               </p>
-              <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/85">
+              <ul className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/85">
                 {meta.map(([icon, text], idx) => (
                   <li key={`${text}-${idx}`} className="flex items-center gap-1.5">
                     <span className="text-[#9db3ff]">{icon}</span>
@@ -121,7 +121,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
               </ul>
 
               {/* Status Chips Row from Reference */}
-              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-0.5 text-[0.76rem] font-semibold text-emerald-300 shadow-xs">
                   ✓ Verified profile
                 </span>
@@ -135,9 +135,9 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             </div>
           </div>
 
-          {/* Crisp School Photo Card (Desktop/Tablet) with Photo Count matching Reference */}
+          {/* Crisp School Photo Card (Desktop/Tablet) Aligned in One Line */}
           {school.image && (
-            <div className="hidden lg:block shrink-0 w-[300px] xl:w-[360px] h-[190px] xl:h-[225px] self-start">
+            <div className="hidden lg:block shrink-0 w-[300px] xl:w-[350px] h-[180px] xl:h-[200px]">
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}

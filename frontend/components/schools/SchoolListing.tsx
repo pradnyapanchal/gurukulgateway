@@ -745,10 +745,13 @@ export default function SchoolListing({
             </button>
             <button
               type="button"
-              onClick={() => say("Comparison page is coming soon")}
-              className="rounded-lg bg-[#f5c542] px-4 py-2 text-[0.782rem] font-bold text-[#0e1a3d] transition active:scale-95 cursor-pointer"
+              onClick={() => {
+                const idsQuery = compared.join(',')
+                router.push(`/compare?ids=${idsQuery}`)
+              }}
+              className="rounded-lg bg-[#f5c542] px-4 py-2 text-[0.782rem] font-bold text-[#0e1a3d] transition active:scale-95 cursor-pointer hover:bg-[#eab308]"
             >
-              Compare
+              Compare →
             </button>
           </span>
         </div>

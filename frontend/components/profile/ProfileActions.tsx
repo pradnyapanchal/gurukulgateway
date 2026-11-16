@@ -13,7 +13,6 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
   const say = useToast()
   const { openApply } = useAdmissionsModal()
   const [saved, setSaved] = useState(false)
-  const [compared, setCompared] = useState(false)
 
   const share = async () => {
     const url = window.location.href
@@ -49,9 +48,13 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
         <span>🏫</span>
         <span>Claim Your School</span>
       </Link>
-      <button type="button" aria-pressed={compared} onClick={() => { setCompared((c) => !c); say(compared ? 'Removed from compare' : `${name} added to compare`) }} className={OUTLINE}>
-        {compared ? 'Comparing' : 'Compare'}
-      </button>
+      <Link
+        href={school ? `/compare?ids=${school.id}` : '/compare'}
+        className={`${OUTLINE} inline-flex items-center gap-1`}
+        title="Compare this school side-by-side with other institutions"
+      >
+        <span>Compare</span>
+      </Link>
       <button type="button" aria-pressed={saved} onClick={() => { setSaved((s) => !s); say(saved ? 'Removed from saved' : 'School saved') }} className={`${OUTLINE} ${saved ? 'border-[#3441d6] bg-[#eef0ff]' : ''}`}>
         {saved ? 'Saved' : 'Save'}
       </button>

@@ -5,24 +5,24 @@ import { Spinner } from '@/components/ui/Loading'
 import { api, ApiFail } from '@/lib/admin-api'
 
 export const authInput =
-  'block h-8 sm:h-8.5 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white px-2.5 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+  'block h-8.5 sm:h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/50 px-3 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 hover:bg-white focus:border-[#2563eb] focus:bg-white focus:ring-3 focus:ring-[#2563eb]/15 shadow-2xs'
 
 export const authInputComfortable =
-  'block h-9 sm:h-10 md:h-11 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white px-3 md:px-3.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+  'block h-9.5 sm:h-10 md:h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/50 px-3.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 hover:bg-white focus:border-[#2563eb] focus:bg-white focus:ring-3 focus:ring-[#2563eb]/15 shadow-2xs'
 
 export const authInputWithIcon =
-  'block h-8 sm:h-8.5 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-7.5 sm:pl-8 pr-2.5 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+  'block h-8.5 sm:h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/50 pl-8 pr-3 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 hover:bg-white focus:border-[#2563eb] focus:bg-white focus:ring-3 focus:ring-[#2563eb]/15 shadow-2xs'
 
 export const authInputComfortableWithIcon =
-  'block h-9 sm:h-10 md:h-11 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-8.5 sm:pl-9.5 md:pl-10.5 pr-3 md:pr-3.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+  'block h-9.5 sm:h-10 md:h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/50 pl-9 sm:pl-10 md:pl-10.5 pr-3.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 hover:bg-white focus:border-[#2563eb] focus:bg-white focus:ring-3 focus:ring-[#2563eb]/15 shadow-2xs'
 
 export const authInputWithIconAndToggle =
-  'block h-8 sm:h-8.5 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-7.5 sm:pl-8 pr-7.5 sm:pr-8 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+  'block h-8.5 sm:h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/50 pl-8 pr-8 text-xs sm:text-[0.82rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 hover:bg-white focus:border-[#2563eb] focus:bg-white focus:ring-3 focus:ring-[#2563eb]/15 shadow-2xs'
 
 export const authInputComfortableWithIconAndToggle =
-  'block h-9 sm:h-10 md:h-11 w-full rounded-lg sm:rounded-xl border border-slate-300 bg-white pl-8.5 sm:pl-9.5 md:pl-10.5 pr-8.5 sm:pr-9.5 md:pr-10.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15'
+  'block h-9.5 sm:h-10 md:h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/50 pl-9 sm:pl-10 md:pl-10.5 pr-9 sm:pr-10 md:pr-10.5 text-xs sm:text-sm md:text-[0.92rem] text-[#0e1f4d] outline-none transition placeholder:text-slate-400 hover:border-slate-400 hover:bg-white focus:border-[#2563eb] focus:bg-white focus:ring-3 focus:ring-[#2563eb]/15 shadow-2xs'
 
-export const authLabel = 'block text-[0.68rem] sm:text-[0.72rem] font-medium text-slate-700'
+export const authLabel = 'block text-[0.7rem] sm:text-[0.74rem] font-semibold text-slate-700'
 
 export const authLabelComfortable = 'block text-xs sm:text-[0.8rem] md:text-[0.85rem] font-semibold text-slate-700'
 
@@ -243,8 +243,8 @@ export function AuthForm({
         type="submit"
         className={
           comfortable
-            ? 'inline-flex h-9.5 sm:h-10.5 md:h-12 w-full items-center justify-center gap-2 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm md:text-base font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer'
-            : 'inline-flex h-8 sm:h-8.5 w-full items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-[#2563eb] text-xs sm:text-sm font-semibold text-white shadow-2xs shadow-blue-600/20 transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-60 cursor-pointer'
+            ? 'btn-shine inline-flex h-10 sm:h-11 md:h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-xs sm:text-sm md:text-base font-bold text-white shadow-md shadow-blue-600/25 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60 cursor-pointer'
+            : 'btn-shine inline-flex h-9 sm:h-9.5 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-xs sm:text-[0.85rem] font-bold text-white shadow-md shadow-blue-600/25 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60 cursor-pointer'
         }
         disabled={busy}
         aria-busy={busy}

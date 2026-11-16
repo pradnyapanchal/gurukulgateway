@@ -24,6 +24,10 @@ export default function ListingCard({
   onCompare,
 }: Readonly<ListingCardProps>) {
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [expandedDesc, setExpandedDesc] = useState(false);
+
+  const fullDesc = school.description || school.about || "";
+  const isLongDesc = fullDesc.length > 180;
   const tint = "linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0) 55%)";
   const background =
     school.image
@@ -107,11 +111,24 @@ export default function ListingCard({
           ))}
         </dl>
 
-        <p className="mt-4 line-clamp-3 text-[0.874rem] leading-7 text-slate-600">
-          {school.description}
-        </p>
+        {fullDesc && (
+          <div className="mt-3.5">
+            <p className={`text-[0.874rem] leading-relaxed text-slate-600 ${expandedDesc ? "" : "line-clamp-3"}`}>
+              {fullDesc}
+            </p>
+            {isLongDesc && (
+              <button
+                type="button"
+                onClick={() => setExpandedDesc((prev) => !prev)}
+                className="mt-1 text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>{expandedDesc ? "Show less ↑" : "Read more →"}</span>
+              </button>
+            )}
+          </div>
+        )}
         {school.hostel && (
-          <div className="mt-3">
+          <div className="mt-2.5">
             <span className="inline-block rounded-lg bg-[#e8ecff] px-3 py-1 text-[0.78rem] font-semibold text-[#2f3fc4]">
               Hostel
             </span>

@@ -221,8 +221,8 @@ export default function AuthShell({
       <SilkBackground />
       <Building />
 
-      {/* Top Header */}
-      <header className={`relative z-10 mx-auto w-full ${wide ? 'max-w-[1600px]' : 'max-w-[1240px]'} flex items-center justify-between px-4 sm:px-6 pt-1.5 sm:pt-2 pb-0.5 md:px-8`}>
+      {/* Top Header with consistent margins matching Login */}
+      <header className="relative z-10 mx-auto w-full max-w-[1260px] flex items-center justify-between px-5 sm:px-8 md:px-10 lg:px-12 pt-2 sm:pt-3 pb-1">
         <Link href="/home" aria-label="Gurukul Gateway home" className="group flex items-center transition-transform duration-200 hover:scale-[1.02]">
           <Image
             src="/gurukullogo.png"
@@ -235,18 +235,18 @@ export default function AuthShell({
         </Link>
         <Link
           href="/home"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.72rem] sm:text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3 py-1 text-xs font-semibold text-[#0e1f4d] shadow-2xs backdrop-blur-md transition hover:bg-white hover:shadow-xs"
         >
           <span aria-hidden className="text-xs">←</span>
           <span>Back to home</span>
         </Link>
       </header>
 
-      {/* Main Content Grid: Side-by-side on desktop (lg+ 1024px+), centered and compact with zero page scroll */}
-      <div className={`relative z-10 mx-auto w-full ${wide ? 'max-w-[1600px]' : 'max-w-[1240px]'} flex-1 flex items-center my-auto px-4 sm:px-6 py-1 sm:py-2 pb-2 sm:pb-4 md:px-8`}>
-        <div className="w-full grid items-center gap-4 md:gap-6 lg:gap-10 lg:grid-cols-2">
+      {/* Main Content Grid: Balanced side-by-side with identical margins as Login, centered vertically without scroll */}
+      <div className="relative z-10 mx-auto w-full max-w-[1260px] flex-1 flex items-center my-auto px-5 sm:px-8 md:px-10 lg:px-12 py-1.5 sm:py-2.5 pb-2.5 sm:pb-4">
+        <div className="w-full grid items-center gap-6 md:gap-8 lg:gap-12 lg:grid-cols-2">
           {/* Left Hero Section: Centered when stacked on mobile/tablet, left-aligned on desktop */}
-          <section className={`relative ${wide ? 'max-w-[640px]' : 'max-w-[540px] md:max-w-[580px] lg:max-w-[520px]'} text-center lg:text-left mx-auto lg:mx-0`}>
+          <section className="relative max-w-[540px] md:max-w-[560px] text-center lg:text-left mx-auto lg:mx-0">
             {/* Eye-catching subtle sparkle in badge at the start */}
             <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f3d48a]/90 bg-gradient-to-r from-[#fef8ea] via-[#fdf1d2] to-[#fef8ea] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.66rem] sm:text-xs font-semibold text-[#8a5a05] shadow-xs relative">
               <span className="relative flex h-2 w-2">
@@ -262,7 +262,7 @@ export default function AuthShell({
               <Sparkle className="hidden sm:block -top-2.5 -left-4 h-4.5 w-4.5 text-amber-400/85 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]" delay="0.4s" duration="3.4s" />
               <CircleDot className="hidden sm:block -top-1 -left-1 size-1.5 bg-amber-300/70 shadow-[0_0_5px_rgba(252,211,77,0.8)]" delay="0.8s" duration="4s" />
               <h1
-                className="mt-1 sm:mt-1.5 font-serif text-[1.25rem] sm:text-[1.55rem] md:text-[2rem] lg:text-[2.7rem] font-bold leading-[1.12]"
+                className="mt-1.5 font-serif text-[1.45rem] sm:text-[1.8rem] md:text-[2.2rem] lg:text-[2.75rem] font-bold leading-[1.12]"
                 style={{ color: NAVY }}
               >
                 <span>{lead}</span>
@@ -271,15 +271,15 @@ export default function AuthShell({
             </div>
 
             {/* Description: customizable or default */}
-            <p className="mt-1 sm:mt-1.5 max-w-[460px] text-[0.74rem] sm:text-[0.8rem] md:text-[0.86rem] leading-snug text-slate-600 mx-auto lg:mx-0">
+            <p className="mt-1.5 max-w-[460px] text-[0.76rem] sm:text-[0.82rem] md:text-[0.88rem] leading-snug text-slate-600 mx-auto lg:mx-0">
               {description ?? 'Every great journey starts at the right gate. We help you find the school that fits your child and your family.'}
             </p>
 
-            <ul className="hidden lg:block mt-3 space-y-1.5 text-left">
+            <ul className="hidden lg:block mt-3.5 space-y-1.5 text-left">
               {points.map((p) => (
                 <li
                   key={p}
-                  className="flex items-center gap-2 text-[0.8rem] sm:text-[0.85rem] text-slate-700 font-medium"
+                  className="flex items-center gap-2 text-[0.82rem] sm:text-[0.86rem] text-slate-700 font-medium"
                 >
                   <Check />
                   <span>{p}</span>
@@ -288,23 +288,23 @@ export default function AuthShell({
             </ul>
           </section>
 
-          {/* Right Form Card: Enhanced sleek design in manner way with ambient depth and zero excess gaps */}
-          <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[540px] md:max-w-[580px] lg:max-w-[560px]' : 'max-w-[380px] sm:max-w-[410px] md:max-w-[430px] lg:max-w-[430px]'}`}>
+          {/* Right Form Card: Enhanced sleek design with ambient shining depth, glowing borders and zero page scroll */}
+          <section className={`w-full justify-self-center lg:justify-self-end ${wide ? 'max-w-[500px] md:max-w-[530px]' : 'max-w-[390px] sm:max-w-[420px] md:max-w-[440px]'}`}>
             <div className="relative group">
-              {/* Subtle ambient card glow behind */}
-              <div className="pointer-events-none absolute -inset-2 rounded-[26px] bg-gradient-to-tr from-blue-400/14 via-indigo-300/10 to-amber-200/14 blur-2xl opacity-80" />
+              {/* Premium shining ambient glow behind form card */}
+              <div className="pointer-events-none absolute -inset-2.5 rounded-[28px] bg-gradient-to-tr from-blue-500/20 via-indigo-400/15 to-amber-300/20 blur-2xl opacity-90 transition-opacity duration-500 group-hover:opacity-100" />
 
               {/* Form Card Body */}
-              <div className={`relative rounded-2xl md:rounded-[22px] border border-white/95 bg-white/[0.98] ring-1 ring-slate-900/[0.045] shadow-[0_20px_50px_-16px_rgba(14,31,77,0.12),0_6px_20px_-8px_rgba(14,31,77,0.05),0_1px_2px_rgba(0,0,0,0.03)] backdrop-blur-xl transition-all ${
-                wide ? 'p-2.5 sm:p-3 md:p-3.5 lg:p-3.5' : 'p-3.5 sm:p-4.5 md:p-5 lg:p-5.5'
+              <div className={`relative rounded-2xl md:rounded-[24px] border border-white/95 bg-white/[0.985] ring-1 ring-blue-600/[0.12] shadow-[0_24px_55px_-14px_rgba(14,31,77,0.15),0_8px_24px_-8px_rgba(37,99,235,0.08),0_1px_3px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all ${
+                wide ? 'p-3.5 sm:p-4.5 md:p-5' : 'p-3.5 sm:p-4.5 md:p-5 lg:p-5.5'
               }`}>
-                {/* Sleek top edge ambient sheen */}
-                <div className="pointer-events-none absolute inset-x-12 top-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent rounded-t-full" />
+                {/* Shining animated top gradient border */}
+                <div className="pointer-events-none absolute inset-x-8 top-0 h-[2.5px] bg-gradient-to-r from-transparent via-blue-600/60 to-transparent rounded-t-full shadow-[0_0_10px_rgba(37,99,235,0.5)]" />
 
-                {/* Subtle eye-catching corner accents at card start */}
-                <div className="pointer-events-none absolute top-2.5 right-3.5 flex items-center gap-1.5 select-none" aria-hidden>
-                  <span className="size-1.5 rounded-full bg-blue-400/50 animate-pulse" />
-                  <span className="text-[#2563eb]/50 text-[0.7rem] animate-pulse">✦</span>
+                {/* Sparkling top right ambient badge */}
+                <div className="pointer-events-none absolute top-3 right-4 flex items-center gap-1.5 select-none" aria-hidden>
+                  <span className="size-1.5 rounded-full bg-blue-500/70 animate-ping" />
+                  <span className="text-amber-500 text-[0.75rem] animate-pulse">✦</span>
                 </div>
 
                 {children}

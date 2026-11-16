@@ -169,48 +169,117 @@ export function ApplyingStrip({ profile }: Readonly<{ profile: SchoolProfile }>)
 }
 
 function About({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
+  const [descExpanded, setDescExpanded] = useState(false)
+  const [highlightsExpanded, setHighlightsExpanded] = useState(false)
+  const [showFullAbout, setShowFullAbout] = useState(false)
+
+  const fullDesc = school.description || school.about || ''
+  const isLongDesc = fullDesc.length > 320
+  const hasExtraAbout = Boolean(school.about && school.about.trim() !== '' && school.about !== school.description)
+
+  const allHighlights = profile.highlights || []
+  const initialHighlightsCount = 8
+  const displayedHighlights = highlightsExpanded ? allHighlights : allHighlights.slice(0, initialHighlightsCount)
+
   return (
     <Reveal variant="left" as="article" className={PANEL}>
       <PanelHeading icon={<IconCap className="h-5 w-5" />} title={`About ${school.name}`} />
       <p className={SUBTITLE_TOP}>A summary of the school, what it offers and how it is run.</p>
-      <p className="mt-5 text-[clamp(0.831rem,0.83rem+0.35vw,1.029rem)] leading-[1.6] text-slate-700">{school.description}</p>
 
-      <h3 className="mt-7 text-[1.092rem] font-bold text-[#0e1f4d]">Highlights</h3>
-      {/* Two columns, filled top to bottom like the design. */}
-      <ul className="mt-4 grid gap-x-10 gap-y-3 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--rows),auto)]" style={{ '--rows': Math.max(1, Math.ceil(profile.highlights.length / 2)) } as CSSProperties}>
-        {profile.highlights.map((h, i) => (
-          <Reveal as="li" key={`${h}-${i}`} delay={i * 70} className="flex items-center gap-3 text-[0.949rem] text-slate-700">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#d9f3e8] text-[#1a9a6c]"><IconCheck className="h-4 w-4" /></span>{h}
-          </Reveal>
-        ))}
-      </ul>
+      {fullDesc && (
+        <div className="mt-4">
+          <p className={`text-[clamp(0.831rem,0.83rem+0.35vw,1.01rem)] leading-[1.65] text-slate-700 whitespace-pre-line ${
+            !descExpanded && isLongDesc ? 'line-clamp-4' : ''
+          }`}>
+            {fullDesc}
+          </p>
+          {isLongDesc && (
+            <button
+              type="button"
+              onClick={() => setDescExpanded((p) => !p)}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+            >
+              <span>{descExpanded ? 'Show less ↑' : 'Read more →'}</span>
+            </button>
+          )}
+        </div>
+      )}
 
-      <div className="mt-7 grid gap-8 md:grid-cols-2 md:gap-0">
+      {hasExtraAbout && (
+        <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+          <button
+            type="button"
+            onClick={() => setShowFullAbout((p) => !p)}
+            className="flex w-full items-center justify-between text-xs font-bold text-[#0e1f4d] cursor-pointer"
+          >
+            <span>Campus Overview &amp; Heritage History</span>
+            <span className="text-blue-600 font-semibold">{showFullAbout ? 'Hide ▴' : 'View more ▾'}</span>
+          </button>
+          {showFullAbout && (
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 whitespace-pre-line border-t border-slate-200/60 pt-2 animate-in fade-in duration-200">
+              {school.about}
+            </p>
+          )}
+        </div>
+      )}
+
+      {allHighlights.length > 0 && (
+        <div className="mt-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[1.05rem] font-bold text-[#0e1f4d]">Key Campus Highlights</h3>
+            {allHighlights.length > initialHighlightsCount && (
+              <button
+                type="button"
+                onClick={() => setHighlightsExpanded((p) => !p)}
+                className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+              >
+                {highlightsExpanded ? 'Show fewer ▴' : `Show all (${allHighlights.length}) ▾`}
+              </button>
+            )}
+          </div>
+          {/* Two columns, filled top to bottom like the design */}
+          <ul
+            className="mt-3.5 grid gap-x-8 gap-y-2.5 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--rows),auto)]"
+            style={{ '--rows': Math.max(1, Math.ceil(displayedHighlights.length / 2)) } as CSSProperties}
+          >
+            {displayedHighlights.map((h, i) => (
+              <Reveal as="li" key={`${h}-${i}`} delay={i * 50} className="flex items-center gap-2.5 text-[0.88rem] sm:text-[0.92rem] text-slate-700">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#d9f3e8] text-[#1a9a6c]">
+                  <IconCheck className="h-3.5 w-3.5" />
+                </span>
+                <span>{h}</span>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-6 md:grid-cols-2 md:gap-0 border-t border-slate-100 pt-5">
         <div className="md:pr-8">
-          <h3 className="text-[1.092rem] font-bold text-[#0e1f4d]">Class levels offered</h3>
-          <ul className="mt-4 flex flex-wrap gap-3">
+          <h3 className="text-[1.05rem] font-bold text-[#0e1f4d]">Class levels offered</h3>
+          <ul className="mt-3.5 flex flex-wrap gap-2.5">
             {school.classLevels.map((l, i) => {
               const t = TONE[levelTone(l)]
               return (
-                <Reveal as="li" key={`${l}-${i}`} variant="zoom" delay={i * 80}>
-                  <span className="block rounded-lg px-4 py-2 text-[0.91rem] font-semibold transition duration-200 hover:shadow-md" style={{ background: t.bg, color: t.text }}>{l}</span>
+                <Reveal as="li" key={`${l}-${i}`} variant="zoom" delay={i * 60}>
+                  <span className="block rounded-lg px-3.5 py-1.5 text-[0.86rem] font-semibold transition duration-200 hover:shadow-xs" style={{ background: t.bg, color: t.text }}>{l}</span>
                 </Reveal>
               )
             })}
           </ul>
         </div>
         <div className="md:border-l md:border-slate-200 md:pl-8">
-          <h3 className="text-[1.092rem] font-bold text-[#0e1f4d]">Languages taught</h3>
-          <ul className="mt-4 flex flex-wrap gap-3">
+          <h3 className="text-[1.05rem] font-bold text-[#0e1f4d]">Languages taught</h3>
+          <ul className="mt-3.5 flex flex-wrap gap-2.5">
             {profile.languages.map((l, i) => (
-              <Reveal as="li" key={`${l.name}-${i}`} variant="zoom" delay={i * 90}>
-                <span className="flex items-center gap-3 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-5 text-[0.949rem] font-medium text-[#0e1f4d] transition duration-200 hover:shadow-md">
-                  <span className="grid h-[2.15rem] w-[2.15rem] place-items-center rounded-full text-[0.791rem] font-bold text-white" style={{ background: l.color }}>{l.name.charAt(0)}</span>{l.name}
+              <Reveal as="li" key={`${l.name}-${i}`} variant="zoom" delay={i * 70}>
+                <span className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-4 text-[0.88rem] font-medium text-[#0e1f4d] transition duration-200 hover:shadow-xs">
+                  <span className="grid h-7 w-7 place-items-center rounded-full text-[0.76rem] font-bold text-white" style={{ background: l.color }}>{l.name.charAt(0)}</span>{l.name}
                 </span>
               </Reveal>
             ))}
           </ul>
-          <p className="mt-4 text-[0.831rem] leading-relaxed text-slate-500">{profile.languageNote}</p>
+          <p className="mt-3 text-[0.82rem] leading-relaxed text-slate-500">{profile.languageNote}</p>
         </div>
       </div>
     </Reveal>

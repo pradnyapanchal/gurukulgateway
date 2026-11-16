@@ -38,11 +38,11 @@ export default function ParentRegister() {
         'A free counsellor guides you through admissions',
       ]}
     >
-      <div className="text-center mb-1 sm:mb-1.5">
-        <h2 className="font-serif text-[1.15rem] sm:text-[1.25rem] font-bold tracking-tight text-[#0e1f4d]">
+      <div className="text-center mb-2 sm:mb-2.5">
+        <h2 className="font-serif text-[1.2rem] sm:text-[1.35rem] font-bold tracking-tight text-[#0e1f4d]">
           Create your account
         </h2>
-        <p className="text-[0.68rem] text-slate-500">Official parent admissions & enquiry registration</p>
+        <p className="text-xs text-slate-500 mt-0.5">Official parent admissions &amp; enquiry registration</p>
       </div>
 
       <AuthForm
