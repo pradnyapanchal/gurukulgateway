@@ -262,8 +262,13 @@
   .reveal.reveal-pending.is-shown { opacity: 1; transform: none !important; }
 }
 
-/* Eliminate jumpy vertical bottom-to-top animations across all buttons and cards */
-[class*="hover:-translate-y"]:hover {
+/* Eliminate all jumpy vertical animations (both bottom-to-top and top-to-bottom) across all buttons and cards */
+[class*="hover:-translate-y"]:hover,
+[class*="hover:translate-y"]:hover,
+[class*="group-hover:-translate-y"]:hover,
+[class*="group-hover:translate-y"]:hover,
+[class*="active:translate-y"]:active,
+[class*="active:-translate-y"]:active {
   transform: none !important;
 }
 

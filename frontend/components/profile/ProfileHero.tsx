@@ -189,8 +189,6 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
         </div>
       </div>
 
-      <div aria-hidden="true" className="h-[3px] bg-linear-to-r from-[#f59e0b] via-[#14b8a6] to-[#3441d6]" />
-
       {/* Hero Photo Lightbox */}
       <PhotoLightboxModal
         photos={allPhotos}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { TOP_LISTS } from '@/lib/top-schools-data'
+import TopSchoolsListClient from './TopSchoolsListClient'
 
 export const metadata: Metadata = {
   title: 'Top Schools in India 2027-28 | GurukulGateway Rankings',
@@ -35,59 +36,9 @@ export default function TopSchoolsIndexPage() {
         </div>
       </section>
 
-      {/* Main Grid of Top Lists */}
+      {/* Main Grid of Top Lists (Dynamic & Super Admin Editable) */}
       <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-12">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-          <div>
-            <h2 className="text-xl font-bold text-[#0e1f4d]">Curated Rankings &amp; Top Lists</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Explore definitive rankings by category, board, city, and annual budget.</p>
-          </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            {TOP_LISTS.length} Published Lists
-          </span>
-        </div>
-
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {TOP_LISTS.map((list, idx) => (
-            <article
-              key={list.slug}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs transition-all hover:-translate-y-1 hover:border-[#3441d6] hover:shadow-lg"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-block rounded-md bg-blue-50 px-2.5 py-1 text-[0.7rem] font-bold text-[#3441d6] border border-blue-200/60">
-                    {list.eyebrow}
-                  </span>
-                  <span className="text-xs font-bold text-slate-400">
-                    #{idx + 1}
-                  </span>
-                </div>
-
-                <h3 className="mt-3.5 text-base sm:text-lg font-bold text-[#0e1f4d] leading-snug">
-                  <Link href={`/top-schools/${list.slug}`} className="hover:text-[#3441d6] transition-colors">
-                    {list.shortTitle}
-                  </Link>
-                </h3>
-
-                <p className="mt-2.5 text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                  {list.intro}
-                </p>
-              </div>
-
-              <div className="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between">
-                <span className="text-[0.72rem] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                  Session {list.session}
-                </span>
-                <Link
-                  href={`/top-schools/${list.slug}`}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#3441d6] hover:underline"
-                >
-                  View Rankings →
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+        <TopSchoolsListClient initialLists={TOP_LISTS} />
 
         {/* Methodology Callout */}
         <div className="mt-14 rounded-2xl bg-linear-to-r from-[#0e1f4d] to-[#1a3880] p-8 text-white sm:p-10 shadow-lg">

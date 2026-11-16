@@ -9,7 +9,6 @@ import { isHomePath } from '@/lib/sections'
 import { NAV } from './data'
 import { Chevron } from './Icons'
 import JumpBar from './JumpBar'
-import ScrollProgress from './ScrollProgress'
 import type { NavItemData } from './types'
 
 /** Home is current on /, /home and every section URL (/why-us ...); other links match their own path. */
@@ -281,8 +280,6 @@ export default function Navbar() {
           <JumpBar menuOpen={menuOpen} />
         </div>
       )}
-
-      <ScrollProgress />
     </header>
   )
 }
