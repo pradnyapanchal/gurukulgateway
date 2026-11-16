@@ -441,8 +441,24 @@ export function resultsOf(s: ListedSchool): ResultRow[] {
   return [];
 }
 
+export function cleanHighlightText(val: unknown): string {
+  if (!val) return '';
+  if (Array.isArray(val)) {
+    return val.map(cleanHighlightText).filter(Boolean).join(', ');
+  }
+  let s = String(val).trim();
+  let prev = '';
+  while (s !== prev) {
+    prev = s;
+    s = s.replace(/^['"\[\\]+|['"\]\\]+$/g, '').trim();
+    s = s.replace(/\\+['"]/g, '').trim();
+  }
+  return s.replace(/[\[\]"'\\]/g, '').trim();
+}
+
 export function sanitizeHighlights(items: unknown[]): string[] {
   const result: string[] = [];
+  const seen = new Set<string>();
 
   const processItem = (val: unknown) => {
     if (!val) return;
@@ -450,35 +466,19 @@ export function sanitizeHighlights(items: unknown[]): string[] {
       val.forEach(processItem);
       return;
     }
-    if (typeof val !== 'string') return;
-    let s = val.trim();
-    if (!s) return;
+    const cleaned = cleanHighlightText(val);
+    if (!cleaned || cleaned.length < 2) return;
 
-    // Check if it's stringified JSON array/object or contains quotes/brackets like '["[\'\\\'\']"]'
-    if (s.startsWith('[') || s.startsWith('{') || s.startsWith('"') || s.startsWith("'")) {
-      try {
-        const parsed = JSON.parse(s.replace(/'/g, '"'));
-        if (Array.isArray(parsed)) {
-          parsed.forEach(processItem);
-          return;
-        }
-        if (typeof parsed === 'string') s = parsed.trim();
-      } catch {
-        // Strip brackets, quotes, escapes
-        s = s.replace(/[\[\]"'\\]/g, '').trim();
+    const parts = cleaned.includes(',') ? cleaned.split(',') : [cleaned];
+    for (let part of parts) {
+      part = part.trim().replace(/[\[\]"'\\]/g, '');
+      if (!part || part.length < 2 || /^[^a-zA-Z0-9]+$/.test(part)) continue;
+      const formatted = part.charAt(0).toUpperCase() + part.slice(1);
+      const key = formatted.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(formatted);
       }
-    }
-
-    // Strip any lingering brackets, escaped backslashes, single/double quotes
-    const alphanumeric = s.replace(/[\[\]"'\\]/g, '').trim();
-    // Discard if empty or shorter than 3 letters or contains purely punctuation
-    if (!alphanumeric || alphanumeric.length < 3 || /^[^a-zA-Z0-9]+$/.test(alphanumeric)) {
-      return;
-    }
-
-    const cleaned = alphanumeric.charAt(0).toUpperCase() + alphanumeric.slice(1);
-    if (!result.includes(cleaned)) {
-      result.push(cleaned);
     }
   };
 

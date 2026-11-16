@@ -9,6 +9,7 @@ import { ADMISSION_STEPS, admissionRows, ageCriteria, DOCUMENTS, SESSIONS } from
 import { IconCheck, IconDoc } from './ProfileIcons'
 import { useToast } from './Toast'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
+import { useAdmissionsModal } from './AdmissionsModalContext'
 
 const BORDER = ['#3441d6', '#f59e0b', '#14b8a6', '#8b5cf6', '#10b981'] as const
 const TABLE_HEAD = 'bg-[#eaf1fe] text-[0.796rem] font-semibold uppercase tracking-wide text-slate-700'
@@ -16,6 +17,7 @@ const H3 = 'text-[1.092rem] font-bold text-[#0e1f4d]'
 
 export default function AdmissionForm({ school, applicationFee }: Readonly<{ school: ListedSchool; applicationFee: string }>) {
   const say = useToast()
+  const { openApply } = useAdmissionsModal()
   const [session, setSession] = useState<(typeof SESSIONS)[number]>('2027-2028')
   const [enquiryOpen, setEnquiryOpen] = useState(false)
   const [enquiryClass, setEnquiryClass] = useState('Class 1')
@@ -38,12 +40,20 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
         <div className={PANEL}>
           <PanelHeading icon={<IconDoc className="h-5 w-5" />} title="Fill Admission Form" tint="#dcf5ee" color="#0f9d7a" />
           <p className={SUBTITLE_TOP}>Dates, eligibility and the documents you will usually need to apply.</p>
-          {school.admissionsOpen && <Link href={`/admissions/apply?school=${school.id}`} className="mt-3 inline-flex rounded-full bg-[#2b4fd8] px-5 py-2.5 text-[0.87rem] font-semibold text-white transition hover:brightness-110 active:scale-95">Apply online</Link>}
+          {school.admissionsOpen && (
+            <button
+              type="button"
+              onClick={openApply}
+              className="mt-3 inline-flex rounded-full bg-[#2b4fd8] px-5 py-2.5 text-[0.87rem] font-semibold text-white transition hover:brightness-110 active:scale-95 cursor-pointer shadow-sm"
+            >
+              Apply online
+            </button>
+          )}
 
           <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {facts.map(([label, value], i) => (
               <Reveal key={label} delay={i * 70}>
-                <div className="h-full rounded-lg border border-slate-200 border-l-[3px] bg-white px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-md" style={{ borderLeftColor: BORDER[i] ?? '#3441d6' }}>
+                <div className="h-full rounded-lg border border-slate-200 border-l-[3px] bg-white px-4 py-3 transition duration-200 hover:shadow-md" style={{ borderLeftColor: BORDER[i] ?? '#3441d6' }}>
                   <dt className="text-[0.796rem] text-slate-500">{label}</dt>
                   <dd className="mt-0.5 text-[0.989rem] font-bold text-[#0e1f4d]">{value}</dd>
                 </div>
@@ -144,7 +154,7 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
               {ADMISSION_STEPS.map((text, i) => (
                 <li key={text} className="contents">
                   <Reveal delay={i * 130} className="h-full">
-                    <div className="flex h-full items-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-[0_3px_12px_rgba(52,65,214,.06)] transition duration-300 hover:-translate-y-1 hover:border-[#3441d6]/40 hover:shadow-[0_10px_24px_rgba(52,65,214,.14)]">
+                    <div className="flex h-full items-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-[0_3px_12px_rgba(52,65,214,.06)] transition duration-300 hover:border-[#3441d6]/40 hover:shadow-[0_10px_24px_rgba(52,65,214,.14)]">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#2f45d6] text-[0.87rem] font-bold text-white">{i + 1}</span>
                       <p className="text-[0.839rem] leading-snug text-slate-700">{text}</p>
                     </div>

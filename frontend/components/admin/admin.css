@@ -61,8 +61,8 @@
 }
 
 @keyframes ad-fade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .ad-fade { animation: ad-fade 0.25s ease both; }
 @media (prefers-reduced-motion: reduce) {

@@ -43,8 +43,8 @@
     to { opacity: 1; }
   }
   @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-12px); }
+    0%, 100% { opacity: 0.96; }
+    50% { opacity: 1; }
   }
   @keyframes glow {
     0%, 100% { opacity: 0.55; transform: scale(1); }
@@ -260,6 +260,11 @@
   .reveal.reveal-pending[data-v="right"],
   .reveal.reveal-pending[data-v="zoom"] { transform: none !important; }
   .reveal.reveal-pending.is-shown { opacity: 1; transform: none !important; }
+}
+
+/* Eliminate jumpy vertical bottom-to-top animations across all buttons and cards */
+[class*="hover:-translate-y"]:hover {
+  transform: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

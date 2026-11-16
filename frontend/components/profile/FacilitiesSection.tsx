@@ -13,11 +13,11 @@ export default function Facilities({ school, facilities }: Readonly<{ school: Li
   const groups = facilities && facilities.length > 0 ? facilityGroupsFromDb(facilities) : facilityGroups(school)
   const total = groups.reduce((n, g) => n + g.items.filter((i) => i.available !== false).length, 0)
 
-  // Keep first two groups open by default, others collapsed in dropdown
+  // By default, all categories are hidden/collapsed so they do not consume vertical space at start
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
-    groups.forEach((g, i) => {
-      initial[g.title] = i < 2
+    groups.forEach((g) => {
+      initial[g.title] = false
     })
     return initial
   })

@@ -13,6 +13,7 @@ import ProfileTabs from "./ProfileTabs";
 import Results from "./RelatedSections";
 import Reviews from "./ReviewsSection";
 import { ToastProvider } from "./Toast";
+import { AdmissionsModalProvider } from "./AdmissionsModalContext";
 import { alumniOf, resultsOf } from "./extras";
 
 /** Full school profile: summary hero, sticky tabs, then one section per tab. */
@@ -29,26 +30,28 @@ export default function SchoolProfilePage({
 
   return (
     <ToastProvider>
-      <div className="bg-[#f6f8fc]">
-        <ProfileHero school={school} profile={profile} />
-        <ProfileTabs hasAlumni={hasAlumni} hasResults={hasResults} />
-        <Overview school={school} profile={profile} />
-        <AdmissionForm
-          school={school}
-          applicationFee={profile.applicationFee}
-        />
-        <FeeStructure school={school} />
-        <Facilities school={school} facilities={extras?.facilities} />
-        <Photos school={school} photos={extras?.photos} />
-        <Reviews
-          school={school}
-          reviews={extras?.reviews}
-          summary={extras?.reviewSummary}
-        />
-        {hasAlumni && <Alumni school={school} />}
-        <Results school={school} />
-        <ProfileFaqs faqs={profile.faqs} school={school} />
-      </div>
+      <AdmissionsModalProvider school={school}>
+        <div className="bg-[#f6f8fc]">
+          <ProfileHero school={school} profile={profile} />
+          <ProfileTabs hasAlumni={hasAlumni} hasResults={hasResults} />
+          <Overview school={school} profile={profile} />
+          <AdmissionForm
+            school={school}
+            applicationFee={profile.applicationFee}
+          />
+          <FeeStructure school={school} />
+          <Facilities school={school} facilities={extras?.facilities} />
+          <Photos school={school} photos={extras?.photos} />
+          <Reviews
+            school={school}
+            reviews={extras?.reviews}
+            summary={extras?.reviewSummary}
+          />
+          {hasAlumni && <Alumni school={school} />}
+          <Results school={school} />
+          <ProfileFaqs faqs={profile.faqs} school={school} />
+        </div>
+      </AdmissionsModalProvider>
     </ToastProvider>
   );
 }

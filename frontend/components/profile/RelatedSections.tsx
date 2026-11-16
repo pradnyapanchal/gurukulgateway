@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useState, useEffect, type ReactNode } from 'react'
 import Reveal from '@/components/home/Reveal'
 import { useSchools } from '@/components/schools/SchoolsContext'
@@ -11,6 +10,7 @@ import { parentsAlsoApplied, similarTo } from './data'
 import { addressOf, resultsOf } from './extras'
 import { IconDoc, IconDownload, IconMic, IconPin, IconSchool, IconTrend, IconUser } from './ProfileIcons'
 import { useToast } from './Toast'
+import { useAdmissionsModal } from './AdmissionsModalContext'
 import { OUTLINE_BTN, PANEL, PanelHeading, SECTION, SUBTITLE_TOP } from './ui'
 
 
@@ -46,6 +46,7 @@ function SchoolTiles({ list }: Readonly<{ list: readonly ListedSchool[] }>) {
 /** School results, resources, address, related schools and the counselling banner: the tail of the page. */
 export default function Results({ school }: Readonly<{ school: ListedSchool }>) {
   const say = useToast()
+  const { openCounselling } = useAdmissionsModal()
   const schools = useSchools()
   const also = parentsAlsoApplied(schools, school)
   const similar = similarTo(schools, school)
@@ -238,7 +239,13 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
               <p className="text-[0.807rem] text-white/85">Free counselling on admissions, fees and school choice.</p>
             </div>
           </div>
-          <Link href="/#counselling" className="btn-shine rounded-lg bg-[#f59e0b] px-5 py-2.5 text-[0.839rem] font-semibold text-[#14203f] shadow-md transition duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-lg active:scale-95">Get Free Counselling</Link>
+          <button
+            type="button"
+            onClick={openCounselling}
+            className="btn-shine rounded-lg bg-[#f59e0b] px-5 py-2.5 text-[0.839rem] font-semibold text-[#14203f] shadow-md transition duration-200 hover:brightness-105 hover:shadow-lg active:scale-95 cursor-pointer"
+          >
+            Get Free Counselling
+          </button>
         </div>
       </Reveal>
     </section>

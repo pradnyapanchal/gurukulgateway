@@ -9,6 +9,7 @@ import { AnimatedNumber } from './motion'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
 import PhotoLightboxModal from './PhotoLightboxModal'
 import SchoolFacts from './SchoolFacts'
+import { useAdmissionsModal } from './AdmissionsModalContext'
 
 const SCROLL = 'scroll-mt-[3.9rem]'
 
@@ -95,7 +96,7 @@ export function Gallery({ school }: Readonly<{ school: ListedSchool }>) {
             <span className="absolute left-4 top-4 rounded-full bg-white/90 px-4 py-1.5 text-[0.804rem] font-semibold text-[#0e1f4d]">
               {main?.label}
             </span>
-            <span className="btn-shine btn-shine-dark absolute bottom-5 right-5 rounded-full bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#0e1f4d] shadow-lg transition hover:-translate-y-0.5 active:scale-95">
+            <span className="btn-shine btn-shine-dark absolute bottom-5 right-5 rounded-full bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#0e1f4d] shadow-lg transition active:scale-95">
               View all {photos.length} photos
             </span>
           </button>
@@ -136,7 +137,7 @@ export function Gallery({ school }: Readonly<{ school: ListedSchool }>) {
 function Tile({ tone, icon, value, label }: Readonly<{ tone: Tone; icon: ReactNode; value: number; label: string }>) {
   const t = TONE[tone]
   return (
-    <div className="flex items-center gap-4 rounded-xl px-5 py-3 transition duration-300 hover:-translate-y-0.5 hover:shadow-md" style={{ background: t.bg, color: t.text }}>
+    <div className="flex items-center gap-4 rounded-xl px-5 py-3 transition duration-300 hover:shadow-md" style={{ background: t.bg, color: t.text }}>
       <span className="shrink-0">{icon}</span>
       <div>
         <p className="text-[1.305rem] font-bold leading-none"><AnimatedNumber value={value} /></p>
@@ -192,7 +193,7 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
               const t = TONE[levelTone(l)]
               return (
                 <Reveal as="li" key={`${l}-${i}`} variant="zoom" delay={i * 80}>
-                  <span className="block rounded-lg px-4 py-2 text-[0.91rem] font-semibold transition duration-200 hover:-translate-y-0.5 hover:shadow-md" style={{ background: t.bg, color: t.text }}>{l}</span>
+                  <span className="block rounded-lg px-4 py-2 text-[0.91rem] font-semibold transition duration-200 hover:shadow-md" style={{ background: t.bg, color: t.text }}>{l}</span>
                 </Reveal>
               )
             })}
@@ -203,7 +204,7 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
           <ul className="mt-4 flex flex-wrap gap-3">
             {profile.languages.map((l, i) => (
               <Reveal as="li" key={`${l.name}-${i}`} variant="zoom" delay={i * 90}>
-                <span className="flex items-center gap-3 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-5 text-[0.949rem] font-medium text-[#0e1f4d] transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                <span className="flex items-center gap-3 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-5 text-[0.949rem] font-medium text-[#0e1f4d] transition duration-200 hover:shadow-md">
                   <span className="grid h-[2.15rem] w-[2.15rem] place-items-center rounded-full text-[0.791rem] font-bold text-white" style={{ background: l.color }}>{l.name.charAt(0)}</span>{l.name}
                 </span>
               </Reveal>
@@ -225,8 +226,9 @@ const STEPS: readonly [title: string, text: string][] = [
 ]
 
 function HowToApply() {
+  const { openApply } = useAdmissionsModal()
   return (
-    <Reveal variant="right" delay={120} as="aside" className={PANEL}>
+    <Reveal variant="fade" delay={120} as="aside" className={PANEL}>
       <PanelHeading icon={<IconList className="h-5 w-5" />} title="How to apply" />
       <ol className="mt-5">
         {STEPS.map(([title, text], i) => (
@@ -240,16 +242,21 @@ function HowToApply() {
           </Reveal>
         ))}
       </ol>
-      <a href="#admissions" className="btn-shine btn-shine-dark mt-1 block rounded-xl border border-slate-200 bg-white py-3.5 text-center text-[0.949rem] font-semibold text-[#3441d6] transition duration-200 hover:-translate-y-0.5 hover:border-[#3441d6] hover:bg-[#f3f5ff] hover:shadow-md active:scale-[0.98]">
+      <button
+        type="button"
+        onClick={openApply}
+        className="btn-shine btn-shine-dark mt-1 block w-full rounded-xl border border-slate-200 bg-white py-3.5 text-center text-[0.949rem] font-semibold text-[#3441d6] transition duration-200 hover:border-[#3441d6] hover:bg-[#f3f5ff] hover:shadow-md active:scale-[0.98] cursor-pointer"
+      >
         Start application
-      </a>
+      </button>
     </Reveal>
   )
 }
 
 function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
+  const { openCounselling } = useAdmissionsModal()
   return (
-    <Reveal variant="right" delay={140} as="div" className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-[#f0fdf4] to-[#e6fcf5] p-5 shadow-xs">
+    <Reveal variant="fade" delay={140} as="div" className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-[#f0fdf4] to-[#e6fcf5] p-5 shadow-xs">
       <div className="flex items-center gap-2.5">
         <span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-600 text-sm text-white shadow-xs">
           💬
@@ -262,12 +269,13 @@ function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
       <p className="mt-2.5 text-[0.804rem] leading-relaxed text-emerald-900/80">
         Get independent guidance on seat vacancy, fee concessions, scholarship eligibility, and entrance interview preparation.
       </p>
-      <a
-        href="/#counselling"
-        className="mt-3.5 block w-full rounded-xl bg-emerald-600 py-2.5 text-center text-[0.831rem] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+      <button
+        type="button"
+        onClick={openCounselling}
+        className="mt-3.5 block w-full rounded-xl bg-emerald-600 py-2.5 text-center text-[0.831rem] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] cursor-pointer"
       >
         Talk to our admissions expert →
-      </a>
+      </button>
     </Reveal>
   )
 }
@@ -275,7 +283,7 @@ function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
 function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
   const claimUrl = `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
   return (
-    <Reveal variant="right" delay={180} as="div" className="rounded-[1.4rem] border border-blue-200/80 bg-linear-to-br from-[#eff4fe] to-[#e4edff] p-5 shadow-xs">
+    <Reveal variant="fade" delay={180} as="div" className="rounded-[1.4rem] border border-blue-200/80 bg-linear-to-br from-[#eff4fe] to-[#e4edff] p-5 shadow-xs">
       <div className="flex items-center gap-2.5">
         <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-sm text-white shadow-xs">
           🏫
@@ -300,14 +308,14 @@ function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
 
 export function Overview({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   return (
-    <section id="overview" className={`${WRAP} ${SCROLL} space-y-[1.4rem] pt-[1.4rem]`}>
-      <Reveal variant="zoom"><Gallery school={school} /></Reveal>
-      <div className="grid items-start gap-[1.4rem] lg:grid-cols-[2fr_1fr]">
-        <div className="space-y-[1.4rem]">
+    <section id="overview" className={`${WRAP} ${SCROLL} space-y-4 pt-3`}>
+      <Reveal variant="fade"><Gallery school={school} /></Reveal>
+      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-4">
           <About school={school} profile={profile} />
           <SchoolFacts school={school} />
         </div>
-        <div className="space-y-4">
+        <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <HowToApply />
           <AdmissionsCounselCard school={school} />
           <ClaimSchoolCard school={school} />

@@ -4,12 +4,14 @@ import { useState } from 'react'
 import Link from 'next/link'
 import type { ListedSchool } from '@/components/schools/types'
 import { useToast } from './Toast'
+import { useAdmissionsModal } from './AdmissionsModalContext'
 
 const OUTLINE = 'rounded-lg border border-slate-200 bg-white px-4 py-3 text-[0.791rem] font-medium text-[#2a3fc4] transition duration-200 hover:border-[#3441d6] hover:bg-[#f3f5ff] active:scale-95'
 
 /** Apply now, Compare, Save, Share and Claim School in the hero summary bar. */
 export default function ProfileActions({ name, school }: Readonly<{ name: string; school?: ListedSchool }>) {
   const say = useToast()
+  const { openApply } = useAdmissionsModal()
   const [saved, setSaved] = useState(false)
   const [compared, setCompared] = useState(false)
 
@@ -32,12 +34,13 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
 
   return (
     <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-      <a
-        href="#admissions"
-        className="btn-shine rounded-xl bg-linear-to-b from-[#f59e0b] to-[#e8800a] px-8 py-3.5 text-[0.87rem] font-semibold text-white shadow-[0_8px_20px_rgba(232,128,10,.35)] transition duration-200 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:scale-95"
+      <button
+        type="button"
+        onClick={openApply}
+        className="btn-shine rounded-xl bg-gradient-to-b from-[#f59e0b] to-[#e8800a] px-8 py-3.5 text-[0.87rem] font-semibold text-white shadow-[0_8px_20px_rgba(232,128,10,.35)] transition duration-200 hover:brightness-105 active:scale-95 cursor-pointer"
       >
         Apply now
-      </a>
+      </button>
       <Link
         href={claimHref}
         className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-3 text-[0.791rem] font-bold text-amber-900 transition duration-200 hover:bg-amber-100 hover:border-amber-400 active:scale-95 flex items-center gap-1.5 shadow-xs"
