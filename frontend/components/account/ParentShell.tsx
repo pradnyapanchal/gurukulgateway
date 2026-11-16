@@ -42,6 +42,8 @@ export default function ParentShell({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Array<{ id: string; title: string; body: string; link?: string; readAt?: string; createdAt: string }>>([])
   const [showNotifMenu, setShowNotifMenu] = useState(false)
 
+  const [showUserMenu, setShowUserMenu] = useState(false)
+
   // Add child modal state
   const [newChildName, setNewChildName] = useState('')
   const [newChildClass, setNewChildClass] = useState('Class 6')
@@ -136,6 +138,8 @@ export default function ParentShell({ children }: { children: ReactNode }) {
     { href: '/account/visits', label: 'Campus Visits', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
     { href: '/account/tests', label: 'Tests & Interviews', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
     { href: '/account/counselling', label: 'Admissions Counselling', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+    { href: '/account/documents', label: 'Documents Vault', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+    { href: '/account/calendar', label: 'Admission Calendar', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
     { href: '/account/saved', label: 'Saved Schools', icon: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' },
     { href: '/account/compare', label: 'Compare Schools', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
     { href: '/account/children', label: 'My Children', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
@@ -341,15 +345,84 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              {/* User Avatar */}
-              <Link
-                href="/account/profile"
-                className="flex items-center gap-2 pl-2 border-l border-slate-200"
-              >
-                <div className="h-7 w-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">
-                  {user?.firstName?.[0] || 'P'}
-                </div>
-              </Link>
+              {/* User Dropdown Menu matching Reference */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="flex items-center gap-2 pl-2 border-l border-slate-200 cursor-pointer"
+                  aria-label="User account menu"
+                >
+                  <div className="h-8 w-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                    {user?.firstName?.[0] || 'P'}
+                  </div>
+                  <span className="hidden sm:inline text-xs font-semibold text-slate-700">
+                    {user?.firstName || 'Account'} ▾
+                  </span>
+                </button>
+
+                {showUserMenu && (
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                    <div className="px-3 py-2 border-b border-slate-100">
+                      <p className="text-xs font-bold text-slate-800">{user?.firstName} {user?.lastName}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+                    </div>
+                    <div className="py-1 space-y-0.5 text-xs font-semibold text-slate-700">
+                      <Link
+                        href="/account"
+                        onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                      >
+                        <span>📊</span>
+                        <span>My Dashboard</span>
+                      </Link>
+                      <Link
+                        href="/account/profile"
+                        onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                      >
+                        <span>⚙️</span>
+                        <span>My Account Settings</span>
+                      </Link>
+                      <Link
+                        href="/account/counselling"
+                        onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                      >
+                        <span>💬</span>
+                        <span>Admission &amp; Chat</span>
+                      </Link>
+                      <Link
+                        href="/account/profile"
+                        onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                      >
+                        <span>💳</span>
+                        <span>Current Membership</span>
+                      </Link>
+                      <Link
+                        href="/account/support"
+                        onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                      >
+                        <span>📞</span>
+                        <span>Contact Us</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowUserMenu(false)
+                          logout()
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer"
+                      >
+                        <span>🚪</span>
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
@@ -357,6 +430,13 @@ export default function ParentShell({ children }: { children: ReactNode }) {
           <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
             {children}
           </main>
+
+          {/* Required Platform Disclaimer Footer */}
+          <footer className="border-t border-slate-200/80 bg-white py-3 px-4 text-center text-xs text-slate-500">
+            <p>
+              GurukulGateway Student &amp; Parent Workspace · <span className="font-semibold text-slate-700">The platform does not decide admission or promise a seat.</span> All admissions remain subject to school policies, eligibility criteria, and verification.
+            </p>
+          </footer>
         </div>
 
         {/* Mobile Bottom Navigation Bar */}

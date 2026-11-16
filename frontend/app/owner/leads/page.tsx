@@ -34,6 +34,7 @@ export default function OwnerLeadsPage() {
   const [activeLeadId, setActiveLeadId] = useState<string | null>(null)
   const [showAddModal, setShowAddModal] = useState(false)
   const [showTemplatesModal, setShowTemplatesModal] = useState(false)
+  const [showPaywallModal, setShowPaywallModal] = useState(false)
 
   const loadTemplates = useCallback(() => {
     api<{ data: { templates: LeadTemplateItem[] } }>('/owner/leads/templates')
@@ -253,13 +254,19 @@ export default function OwnerLeadsPage() {
       ) : view === 'board' ? (
         <LeadsBoard
           leads={leads}
-          onSelectLead={(id) => setActiveLeadId(id)}
+          onSelectLead={(id) => {
+            if (isFreePlan) setShowPaywallModal(true)
+            setActiveLeadId(id)
+          }}
           onMoveStage={handleMoveStage}
         />
       ) : (
         <LeadsList
           leads={leads}
-          onSelectLead={(id) => setActiveLeadId(id)}
+          onSelectLead={(id) => {
+            if (isFreePlan) setShowPaywallModal(true)
+            setActiveLeadId(id)
+          }}
           onBulkStageChange={handleBulkStageChange}
           isFreePlan={isFreePlan}
         />
@@ -275,6 +282,43 @@ export default function OwnerLeadsPage() {
         templates={templates}
         isFreePlan={isFreePlan}
       />
+
+      {/* Paywall Upgrade Modal Matching Reference Images 3 & 4 */}
+      {showPaywallModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 text-center animate-in zoom-in-95 duration-150 relative">
+            <button
+              type="button"
+              onClick={() => setShowPaywallModal(false)}
+              className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 font-bold text-sm"
+              aria-label="Close modal"
+            >
+              ✕
+            </button>
+            <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-amber-100 text-2xl text-amber-700">
+              🔒
+            </div>
+            <h3 className="text-lg font-bold text-navy">Leads Details</h3>
+            <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+              You have not enough leads remain. Please upgrade your plan to unlock direct parent phone numbers, verified emails, and instant callback options.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/owner/subscription"
+                className="rounded-xl bg-[#0ea5e9] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#0284c7] transition shadow-xs"
+              >
+                Extension Plan
+              </Link>
+              <Link
+                href="/owner/subscription"
+                className="rounded-xl bg-[#10b981] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#059669] transition shadow-xs"
+              >
+                Paid Plan →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       <LeadAddModal

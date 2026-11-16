@@ -40,6 +40,8 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = 
     { href: '/super-admin/submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
 
     { href: '/super-admin/photos', label: 'Photo approvals', Icon: IconPhoto, count: 'pendingPhotos' },
+    { href: '/super-admin/videos', label: 'Video approvals', Icon: IconPhoto },
+    { href: '/super-admin/institutions', label: 'Institution users (All)', Icon: IconUsers },
 
     { href: '/super-admin/enquiries', label: 'Parent enquiries', Icon: IconBell, count: 'newEnquiries' },
 

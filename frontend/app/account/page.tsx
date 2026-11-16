@@ -42,13 +42,26 @@ export default function AccountDashboard() {
 
   const counts = data?.counts || { applications: 0, enquiries: 0, offers: 0, saved: 0, basket: 0 }
 
+  // Profile completion calculation (Image 8)
+  const hasPhone = Boolean(user?.phone)
+  const hasCity = Boolean(user?.city)
+  const hasChild = Boolean(activeChild)
+  const completionItems = [
+    { label: 'Parent basic details', done: true },
+    { label: 'Contact phone verified', done: hasPhone },
+    { label: 'City of residence', done: hasCity },
+    { label: 'Student profile created', done: hasChild },
+  ]
+  const completedCount = completionItems.filter((i) => i.done).length
+  const completionPercentage = Math.round((completedCount / completionItems.length) * 100)
+
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-linear-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-8 text-white shadow-xl shadow-blue-900/10">
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur text-blue-200 text-xs font-semibold mb-3">
-            <span>Student & Parent Portal</span>
+            <span>Student &amp; Parent Portal</span>
             <span>•</span>
             <span className="text-white font-bold">{activeChild ? `Managing: ${activeChild.name}` : 'Welcome'}</span>
           </div>
@@ -56,7 +69,7 @@ export default function AccountDashboard() {
             Hello, {user?.firstName}! 👋
           </h1>
           <p className="mt-2 text-sm text-blue-100/90 leading-relaxed">
-            Search top boarding & day schools, compare side-by-side, apply to multiple schools with one common form, and track decisions in real-time.
+            Search top boarding &amp; day schools, compare side-by-side, apply to multiple schools with one common form, and track decisions in real-time.
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -86,6 +99,127 @@ export default function AccountDashboard() {
 
         {/* Decorative background glow */}
         <div className="absolute right-0 top-0 -mt-12 -mr-12 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
+      </div>
+
+      {/* Profile Completion & Service Dashboard Block (Matching Image 8) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Profile Completion Card */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Profile Completion</span>
+              <span className="text-xs font-black text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
+                {completionPercentage}% Complete
+              </span>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full bg-linear-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-500"
+                style={{ width: `${completionPercentage}%` }}
+              />
+            </div>
+
+            <ul className="mt-4 space-y-2 text-xs">
+              {completionItems.map((item) => (
+                <li key={item.label} className="flex items-center justify-between text-slate-600">
+                  <span>{item.label}</span>
+                  <span className={item.done ? 'text-emerald-600 font-bold' : 'text-slate-400'}>
+                    {item.done ? '✓ Done' : 'Pending'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <Link
+              href="/account/profile"
+              className="block w-full py-2 text-center rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-blue-600 transition"
+            >
+              Update Profile Details →
+            </Link>
+          </div>
+        </div>
+
+        {/* Education Preferences Card matching Image 8 */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Student Preferences</h3>
+              <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+                Active Profile
+              </span>
+            </div>
+
+            <div className="mt-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Student Name:</span>
+                <span className="font-bold text-navy">{activeChild?.name || 'Not Added'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Parent / Guardian:</span>
+                <span className="font-bold text-navy">{user?.firstName} {user?.lastName}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Contact Mobile:</span>
+                <span className="font-semibold text-navy">{user?.phone || 'Add phone number'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Class Applying For:</span>
+                <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
+                  {activeChild?.classApplying || 'Class 6'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Board Preference:</span>
+                <span className="font-semibold text-navy">{activeChild?.board || 'CBSE / ICSE'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">School Type:</span>
+                <span className="font-semibold text-navy capitalize">{activeChild?.typePreference || 'Boarding School'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <Link
+              href="/account/children"
+              className="block w-full py-2 text-center rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
+            >
+              Switch or Edit Student Profile
+            </Link>
+          </div>
+        </div>
+
+        {/* Career Stream Profiling Banner matching Image 8 */}
+        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-purple-50/70 p-5 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="grid size-7 place-items-center rounded-lg bg-indigo-600 text-white font-bold text-xs">
+                🎯
+              </span>
+              <div>
+                <h3 className="text-xs font-bold text-indigo-950 uppercase tracking-wider">Career Profiling</h3>
+                <p className="text-[11px] text-indigo-700 font-medium">Class 8th to 12th Career Guidance</p>
+              </div>
+            </div>
+
+            <p className="mt-3 text-xs text-indigo-900 leading-relaxed font-medium">
+              Confused on what stream or subjects to choose? Take our student psychometric assessment and get personalized guidance on Science, Commerce, Humanities, and boarding specializations.
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-indigo-200/60">
+            <Link
+              href="/account/counselling"
+              className="block w-full py-2 text-center rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition shadow-xs"
+            >
+              Explore Stream Guidance →
+            </Link>
+          </div>
+        </div>
       </div>
 
       {/* Critical Alerts / Upcoming Events */}
@@ -162,7 +296,7 @@ export default function AccountDashboard() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Recommended Schools</h2>
+            <h2 className="text-base font-bold text-slate-900">Recommended Boarding Schools</h2>
             <p className="text-xs text-slate-500">
               {activeChild ? `Matching ${activeChild.name}'s profile (${activeChild.classApplying}, ${activeChild.board || 'Any Board'})` : 'Top ranked boarding & day schools in India'}
             </p>
@@ -204,7 +338,7 @@ export default function AccountDashboard() {
                 <button
                   onClick={() => handleQuickAdd(s.id)}
                   disabled={addingToBasket === s.id}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 ${
+                  className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                     addedSuccess === s.id
                       ? 'bg-emerald-600 text-white'
                       : 'bg-slate-900 hover:bg-blue-600 text-white'
