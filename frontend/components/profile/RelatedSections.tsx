@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import Reveal from '@/components/home/Reveal'
 import { useSchools } from '@/components/schools/SchoolsContext'
 import type { ListedSchool } from '@/components/schools/types'
@@ -51,9 +51,31 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
   const similar = similarTo(schools, school)
   const addr = addressOf(school)
   const mapsHref = addr.mapsHref
-  const results = resultsOf(school)
 
-  const rawResources = school.resources ?? []
+  const [approvedResources, setApprovedResources] = useState<Array<{ title: string; description?: string; url?: string }>>([])
+  const [resultsConfig, setResultsConfig] = useState<{ showResults: boolean; results: any[] } | null>(null)
+
+  useEffect(() => {
+    try {
+      const rawMedia = localStorage.getItem(`school_media_${school.id}`)
+      if (rawMedia) {
+        const parsed = JSON.parse(rawMedia)
+        if (Array.isArray(parsed.documents)) {
+          setApprovedResources(parsed.documents)
+        }
+      }
+      const rawResults = localStorage.getItem(`school_results_config_${school.id}`)
+      if (rawResults) {
+        const parsed = JSON.parse(rawResults)
+        setResultsConfig(parsed)
+      }
+    } catch {}
+  }, [school.id])
+
+  const isResultsEnabled = resultsConfig ? resultsConfig.showResults : Boolean((school as any).showResults)
+  const results = isResultsEnabled ? (resultsConfig?.results?.length ? resultsConfig.results : resultsOf(school)) : []
+
+  const rawResources = [...approvedResources, ...(school.resources ?? [])]
   const hasResources = rawResources.length > 0
   const [showAllResources, setShowAllResources] = useState(false)
   const displayResources = showAllResources ? rawResources : rawResources.slice(0, 3)

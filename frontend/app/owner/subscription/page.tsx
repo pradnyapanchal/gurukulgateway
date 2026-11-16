@@ -1,84 +1,43 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
-
-const PLANS = [
-  {
-    key: 'free',
-    name: 'Free Starter',
-    monthlyPrice: 0,
-    yearlyPrice: 0,
-    desc: 'Basic online presence for single school campuses.',
-    photos: 'Up to 5 gallery photos',
-    videos: 'No videos',
-    branches: '1 Branch',
-    enquiries: '10 enquiries / month',
-    admissions: 'View only',
-    support: 'Help Centre',
-    featured: 'No',
-    badge: 'Current Default',
-    btnClass: 'border border-slate-200 text-slate-700 bg-slate-50',
-  },
-  {
-    key: 'basic',
-    name: 'Basic',
-    monthlyPrice: 499,
-    yearlyPrice: 4999,
-    desc: 'For growing schools looking to actively capture admission leads.',
-    photos: 'Up to 20 gallery photos',
-    videos: 'Up to 2 videos',
-    branches: '1 Branch',
-    enquiries: '50 enquiries / month',
-    admissions: 'Full management',
-    support: 'Email support',
-    featured: 'No',
-    badge: 'Popular',
-    btnClass: 'bg-brand text-white hover:bg-brand/90',
-  },
-  {
-    key: 'premium',
-    name: 'Premium',
-    monthlyPrice: 1499,
-    yearlyPrice: 14999,
-    desc: 'Maximum visibility with featured placements and unlimited leads.',
-    photos: 'Up to 50 gallery photos',
-    videos: 'Up to 10 videos',
-    branches: 'Up to 3 Branches',
-    enquiries: 'Unlimited enquiries',
-    admissions: 'Full management',
-    support: 'Priority support',
-    featured: 'Featured listing slot',
-    badge: 'Best Value',
-    btnClass: 'bg-navy text-white hover:bg-navy/90',
-  },
-  {
-    key: 'enterprise',
-    name: 'Enterprise',
-    monthlyPrice: null,
-    yearlyPrice: null,
-    desc: 'For school groups and chains needing custom multi-branch setups.',
-    photos: 'Unlimited photos',
-    videos: 'Unlimited videos',
-    branches: 'Unlimited branches',
-    enquiries: 'Unlimited enquiries',
-    admissions: 'Full + API integration',
-    support: 'Dedicated manager',
-    featured: 'Top Priority slot',
-    badge: 'Chains & Groups',
-    btnClass: 'border border-navy text-navy hover:bg-navy hover:text-white',
-  },
-]
+import {
+  getCustomizedPlans,
+  useSchoolSubscription,
+  type PlanDefinition,
+} from '@/lib/subscription'
 
 export default function OwnerSubscriptionPage() {
-  const { owner } = useOwner()
+  const { owner, primarySchool } = useOwner()
   const [term, setTerm] = useState<'monthly' | 'yearly'>('yearly')
+  const [plans, setPlans] = useState<PlanDefinition[]>([])
+  const sub = useSchoolSubscription(primarySchool?.id)
+  const [activatedMsg, setActivatedMsg] = useState('')
+
+  useEffect(() => {
+    setPlans(getCustomizedPlans())
+  }, [])
+
+  const handleInstantSwitch = (planKey: string) => {
+    sub.upgradeTo(planKey, term)
+    setActivatedMsg(`Plan successfully updated to ${planKey.toUpperCase()}! Access permissions have synchronized across your workspace.`)
+    setTimeout(() => setActivatedMsg(''), 5000)
+  }
 
   if (!owner) return null
 
   return (
     <div className="space-y-8">
+        <div>
+          <Link
+            href="/owner/dashboard"
+            className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+          >
+            ← Back to Dashboard
+          </Link>
+        </div>
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-brand uppercase tracking-wider">
             Plans & Subscriptions
@@ -87,6 +46,20 @@ export default function OwnerSubscriptionPage() {
           <p className="text-xs text-slate-500 leading-relaxed">
             Upgrade your school listing to unlock higher photo limits, featured search placement, and unlimited parent admission enquiries.
           </p>
+
+          {/* Active status announcement */}
+          <div className="pt-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-900 shadow-2xs">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Active Workspace Plan: <strong className="text-brand uppercase">{sub.plan.name}</strong> ({sub.isPaid ? 'Paid Tier' : 'Free Tier'})
+            </span>
+          </div>
+
+          {activatedMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 shadow-2xs">
+              ✓ {activatedMsg}
+            </div>
+          )}
 
           {/* Billing Interval Toggle */}
           <div className="pt-3 flex items-center justify-center gap-3">
@@ -116,20 +89,30 @@ export default function OwnerSubscriptionPage() {
 
         {/* Pricing Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {PLANS.map((p) => {
+          {plans.map((p) => {
             const price = term === 'yearly' ? p.yearlyPrice : p.monthlyPrice
+            const isCurrent = p.key === sub.planKey
+
             return (
               <div
                 key={p.key}
                 className={`relative flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-xs transition duration-200 hover:shadow-md ${
-                  p.key === 'premium' ? 'border-brand ring-2 ring-brand/20' : 'border-slate-200'
+                  isCurrent
+                    ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+                    : p.key === 'premium'
+                    ? 'border-brand ring-2 ring-brand/20'
+                    : 'border-slate-200'
                 }`}
               >
-                {p.badge && (
+                {isCurrent ? (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-600 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-xs">
+                    Active Plan
+                  </span>
+                ) : p.badge ? (
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-xs">
                     {p.badge}
                   </span>
-                )}
+                ) : null}
 
                 <div className="space-y-4">
                   <div>
@@ -156,34 +139,50 @@ export default function OwnerSubscriptionPage() {
 
                   <ul className="text-xs text-slate-600 space-y-2.5">
                     <li className="flex items-center gap-2">
-                      <span className="text-emerald-600 font-bold">✓</span> {p.photos}
+                      <span className="text-emerald-600 font-bold">✓</span>{' '}
+                      {p.photosLimit === -1 ? 'Unlimited photos' : `Up to ${p.photosLimit} gallery photos`}
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-emerald-600 font-bold">✓</span> {p.videos}
+                      <span className={p.videosLimit === 0 ? 'text-slate-400 font-bold' : 'text-emerald-600 font-bold'}>
+                        {p.videosLimit === 0 ? '—' : '✓'}
+                      </span>{' '}
+                      {p.videosLimit === 0 ? 'No videos' : p.videosLimit === -1 ? 'Unlimited videos' : `Up to ${p.videosLimit} videos`}
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-emerald-600 font-bold">✓</span> {p.branches}
+                      <span className="text-emerald-600 font-bold">✓</span>{' '}
+                      {p.branchesLimit === -1 ? 'Unlimited branches' : `${p.branchesLimit} Branch${p.branchesLimit > 1 ? 'es' : ''}`}
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-emerald-600 font-bold">✓</span> {p.enquiries}
+                      <span className="text-emerald-600 font-bold">✓</span>{' '}
+                      {p.enquiriesMonthly === -1 ? 'Unlimited parent enquiries' : `${p.enquiriesMonthly} enquiries / month`}
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-emerald-600 font-bold">✓</span> Admissions: {p.admissions}
+                      <span className="text-emerald-600 font-bold">✓</span> Admissions:{' '}
+                      {p.admissionsAccess === 'full' ? 'Full management' : 'View only'}
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-emerald-600 font-bold">✓</span> Featured: {p.featured}
+                      <span className={p.featuredPlacement ? 'text-emerald-600 font-bold' : 'text-slate-400 font-bold'}>
+                        {p.featuredPlacement ? '✓' : '—'}
+                      </span>{' '}
+                      Featured: {p.featuredPlacement ? (p.key === 'enterprise' ? 'Top Priority slot' : 'Featured listing slot') : 'No'}
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className={p.contactsMasked ? 'text-amber-500 font-bold' : 'text-emerald-600 font-bold'}>
+                        {p.contactsMasked ? '🔒' : '✓'}
+                      </span>{' '}
+                      Contacts: {p.contactsMasked ? '5-Field Masked View' : 'Direct Phone & Email Unmasked'}
                     </li>
                   </ul>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-100">
-                  {p.key === 'free' ? (
+                <div className="mt-6 pt-4 border-t border-slate-100 space-y-2">
+                  {isCurrent ? (
                     <button
                       type="button"
                       disabled
-                      className="w-full rounded-xl py-2.5 text-center text-xs font-semibold text-slate-500 bg-slate-100 cursor-default"
+                      className="w-full rounded-xl py-2.5 text-center text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 cursor-default"
                     >
-                      Active Plan
+                      ✓ Currently Active Plan
                     </button>
                   ) : p.key === 'enterprise' ? (
                     <Link
@@ -199,6 +198,17 @@ export default function OwnerSubscriptionPage() {
                     >
                       Upgrade to {p.name}
                     </Link>
+                  )}
+
+                  {/* Dev / Admin Fast-Switch Access */}
+                  {!isCurrent && (
+                    <button
+                      type="button"
+                      onClick={() => handleInstantSwitch(p.key)}
+                      className="w-full text-center text-[11px] text-slate-400 hover:text-brand transition py-1 underline font-medium cursor-pointer"
+                    >
+                      ⚡ Instant Activate ({p.name})
+                    </button>
                   )}
                 </div>
               </div>

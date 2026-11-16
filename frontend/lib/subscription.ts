@@ -1,0 +1,270 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+
+export interface PlanDefinition {
+  key: string
+  name: string
+  monthlyPrice: number | null
+  yearlyPrice: number | null
+  desc: string
+  photosLimit: number // -1 = unlimited
+  videosLimit: number // -1 = unlimited
+  branchesLimit: number // -1 = unlimited
+  enquiriesMonthly: number // -1 = unlimited
+  admissionsAccess: 'view_only' | 'full'
+  featuredPlacement: boolean
+  contactsMasked: boolean
+  badge?: string
+  support: string
+  btnClass: string
+}
+
+export const DEFAULT_PLANS: PlanDefinition[] = [
+  {
+    key: 'free',
+    name: 'Free Starter',
+    monthlyPrice: 0,
+    yearlyPrice: 0,
+    desc: 'Basic online presence for single school campuses.',
+    photosLimit: 5,
+    videosLimit: 0,
+    branchesLimit: 1,
+    enquiriesMonthly: 10,
+    admissionsAccess: 'view_only',
+    featuredPlacement: false,
+    contactsMasked: true,
+    badge: 'Current Default',
+    support: 'Help Centre',
+    btnClass: 'border border-slate-200 text-slate-700 bg-slate-50',
+  },
+  {
+    key: 'basic',
+    name: 'Basic',
+    monthlyPrice: 499,
+    yearlyPrice: 4999,
+    desc: 'For growing schools looking to actively capture admission leads.',
+    photosLimit: 20,
+    videosLimit: 2,
+    branchesLimit: 1,
+    enquiriesMonthly: 50,
+    admissionsAccess: 'full',
+    featuredPlacement: false,
+    contactsMasked: false,
+    badge: 'Popular',
+    support: 'Email support',
+    btnClass: 'bg-brand text-white hover:bg-brand/90',
+  },
+  {
+    key: 'premium',
+    name: 'Premium',
+    monthlyPrice: 1499,
+    yearlyPrice: 14999,
+    desc: 'Maximum visibility with featured placements and unlimited leads.',
+    photosLimit: 50,
+    videosLimit: 10,
+    branchesLimit: 3,
+    enquiriesMonthly: -1,
+    admissionsAccess: 'full',
+    featuredPlacement: true,
+    contactsMasked: false,
+    badge: 'Best Value',
+    support: 'Priority support',
+    btnClass: 'bg-navy text-white hover:bg-navy/90',
+  },
+  {
+    key: 'enterprise',
+    name: 'Enterprise',
+    monthlyPrice: 2999,
+    yearlyPrice: 29999,
+    desc: 'For school groups and chains needing custom multi-branch setups.',
+    photosLimit: -1,
+    videosLimit: -1,
+    branchesLimit: -1,
+    enquiriesMonthly: -1,
+    admissionsAccess: 'full',
+    featuredPlacement: true,
+    contactsMasked: false,
+    badge: 'Chains & Groups',
+    support: 'Dedicated manager',
+    btnClass: 'border border-navy text-navy hover:bg-navy hover:text-white',
+  },
+]
+
+const PLANS_STORAGE_KEY = 'gurukul_custom_plans'
+const SUBSCRIPTION_EVENT = 'gurukul_subscription_changed'
+
+/** Fetch current plan definitions (customized by Super Admin if present, else defaults) */
+export function getCustomizedPlans(): PlanDefinition[] {
+  if (typeof window === 'undefined') return DEFAULT_PLANS
+  try {
+    const raw = localStorage.getItem(PLANS_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+    }
+  } catch {}
+  return DEFAULT_PLANS
+}
+
+/** Save updated plan definitions customized in Super Admin */
+export function saveCustomizedPlans(plans: PlanDefinition[]) {
+  if (typeof window === 'undefined') return
+  try {
+    localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(plans))
+    window.dispatchEvent(new CustomEvent(SUBSCRIPTION_EVENT))
+  } catch {}
+}
+
+/** Reset plans back to default templates */
+export function resetPlansToDefault(): PlanDefinition[] {
+  if (typeof window === 'undefined') return DEFAULT_PLANS
+  try {
+    localStorage.removeItem(PLANS_STORAGE_KEY)
+    window.dispatchEvent(new CustomEvent(SUBSCRIPTION_EVENT))
+  } catch {}
+  return DEFAULT_PLANS
+}
+
+export interface ActiveSubscriptionState {
+  planKey: string
+  plan: PlanDefinition
+  isPaid: boolean
+  term: 'monthly' | 'yearly'
+  activatedAt: string
+  expiresAt: string | null
+  daysLeft: number | null
+}
+
+/** Get the active subscription for a specific school (or current owner school) */
+export function getActiveSubscription(schoolId?: string | number): ActiveSubscriptionState {
+  const plans = getCustomizedPlans()
+  const fallback = plans[0] ?? DEFAULT_PLANS[0]!
+
+  if (typeof window === 'undefined') {
+    return {
+      planKey: fallback.key,
+      plan: fallback,
+      isPaid: false,
+      term: 'yearly',
+      activatedAt: new Date().toISOString(),
+      expiresAt: null,
+      daysLeft: null,
+    }
+  }
+
+  try {
+    const sid = schoolId ? String(schoolId) : 'default'
+    const storedKey = localStorage.getItem(`school_plan_${sid}`) || localStorage.getItem('gurukul_active_subscription_plan')
+    
+    // Also check global active subscription record if any
+    let activeKey = storedKey || 'free'
+    if (!storedKey) {
+      const globalSub = localStorage.getItem('gurukul_active_subscription')
+      if (globalSub) {
+        const parsed = JSON.parse(globalSub)
+        if (parsed.planKey) activeKey = parsed.planKey
+      }
+    }
+
+    const matchedPlan = plans.find((p) => p.key === activeKey) || fallback
+    const isPaid = matchedPlan.key !== 'free'
+
+    return {
+      planKey: matchedPlan.key,
+      plan: matchedPlan,
+      isPaid,
+      term: 'yearly',
+      activatedAt: new Date().toISOString(),
+      expiresAt: isPaid ? new Date(Date.now() + 365 * 86400000).toISOString() : null,
+      daysLeft: isPaid ? 365 : null,
+    }
+  } catch {
+    return {
+      planKey: fallback.key,
+      plan: fallback,
+      isPaid: false,
+      term: 'yearly',
+      activatedAt: new Date().toISOString(),
+      expiresAt: null,
+      daysLeft: null,
+    }
+  }
+}
+
+/** Set or upgrade the active subscription for a school */
+export function setActiveSubscription(
+  schoolId: string | number | undefined,
+  planKey: string,
+  term: 'monthly' | 'yearly' = 'yearly',
+  durationDays = 365
+) {
+  if (typeof window === 'undefined') return
+  const sid = schoolId ? String(schoolId) : 'default'
+  const record = {
+    planKey,
+    schoolId: sid,
+    term,
+    durationDays,
+    activatedAt: new Date().toISOString(),
+    expiresAt: planKey !== 'free' ? new Date(Date.now() + durationDays * 86400000).toISOString() : null,
+  }
+
+  try {
+    localStorage.setItem(`school_plan_${sid}`, planKey)
+    localStorage.setItem('gurukul_active_subscription_plan', planKey)
+    localStorage.setItem('gurukul_active_subscription', JSON.stringify(record))
+
+    // Update global plans list if schools sync is stored
+    const allSubsRaw = localStorage.getItem('gurukul_school_plans')
+    let allSubs: any[] = []
+    if (allSubsRaw) {
+      try {
+        allSubs = JSON.parse(allSubsRaw)
+      } catch {}
+    }
+    const idx = allSubs.findIndex((s) => String(s.schoolId) === sid)
+    if (idx >= 0) {
+      allSubs[idx] = { ...allSubs[idx], plan: planKey, status: 'active' }
+    } else {
+      allSubs.push({ schoolId: sid, plan: planKey, status: 'active' })
+    }
+    localStorage.setItem('gurukul_school_plans', JSON.stringify(allSubs))
+
+    window.dispatchEvent(new CustomEvent(SUBSCRIPTION_EVENT, { detail: record }))
+  } catch {}
+}
+
+/** Real-time React Hook for components in the Owner & Admin panels */
+export function useSchoolSubscription(schoolId?: string | number) {
+  const [sub, setSub] = useState<ActiveSubscriptionState>(() => getActiveSubscription(schoolId))
+
+  const refresh = useCallback(() => {
+    setSub(getActiveSubscription(schoolId))
+  }, [schoolId])
+
+  useEffect(() => {
+    refresh()
+    const handleUpdate = () => refresh()
+    window.addEventListener(SUBSCRIPTION_EVENT, handleUpdate)
+    window.addEventListener('storage', handleUpdate)
+    return () => {
+      window.removeEventListener(SUBSCRIPTION_EVENT, handleUpdate)
+      window.removeEventListener('storage', handleUpdate)
+    }
+  }, [refresh])
+
+  const upgradeTo = useCallback(
+    (planKey: string, term: 'monthly' | 'yearly' = 'yearly') => {
+      setActiveSubscription(schoolId, planKey, term)
+      refresh()
+    },
+    [schoolId, refresh]
+  )
+
+  return {
+    ...sub,
+    upgradeTo,
+    refresh,
+  }
+}

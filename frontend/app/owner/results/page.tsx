@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { Card, PageHeader } from '@/components/admin/ui'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
+import { submitOwnerEdit } from '@/lib/approvals'
 
 interface ResultRecord {
   year: number
@@ -56,7 +58,18 @@ export default function OwnerResultsPage() {
     setMsg('')
     try {
       const payload = { showResults: updatedShow, results: updatedList }
-      localStorage.setItem(`school_results_config_${schoolId}`, JSON.stringify(payload))
+      localStorage.setItem(`school_results_draft_${schoolId}`, JSON.stringify(payload))
+
+      // Submit to approval system for Super Admin verification
+      submitOwnerEdit(
+        schoolId,
+        primarySchool?.name || 'Your School',
+        'Board Results',
+        `Board Exam Results Update (${updatedShow ? 'Visible' : 'Hidden'})`,
+        `${updatedShow ? 'Enabled' : 'Disabled'} display on profile with ${updatedList.length} verified exam records.`,
+        payload
+      )
+
       // Also attempt backend patch if available
       if (primarySchool?.id) {
         await api(`/owner/schools/${primarySchool.id}`, 'PATCH', {
@@ -64,8 +77,8 @@ export default function OwnerResultsPage() {
           results: updatedList,
         }).catch(() => null)
       }
-      setMsg('Settings saved! Profile display updated successfully.')
-      setTimeout(() => setMsg(''), 4000)
+      setMsg('Changes saved to draft and submitted for Super Admin review!')
+      setTimeout(() => setMsg(''), 5000)
     } catch (e) {
       setMsg('Saved locally for this session.')
     } finally {
@@ -102,6 +115,20 @@ export default function OwnerResultsPage() {
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/owner/dashboard"
+          className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+        >
+          ← Back to Dashboard
+        </Link>
+        <Link
+          href="/owner/approvals"
+          className="text-xs font-semibold text-slate-500 hover:text-navy hover:underline"
+        >
+          View Pending Approvals →
+        </Link>
+      </div>
       <PageHeader
         title="School Board Exam Results"
         subtitle="Manage and publish verified board exam performance on your school profile"

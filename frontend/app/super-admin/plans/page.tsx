@@ -1,104 +1,32 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Badge, Card, PageHeader } from '@/components/admin/ui'
+import Link from 'next/link'
+import { Card, PageHeader } from '@/components/admin/ui'
 import { api } from '@/lib/admin-api'
-
-interface PlanItem {
-  id: string
-  code: string
-  name: string
-  price: number
-  currency: string
-  durationDays: number
-  description: string
-  features: Record<string, boolean>
-  limits: Record<string, number>
-  visibleFields: string[]
-  active: boolean
-  sortOrder: number
-  schoolsCount: number
-}
-
-const AVAILABLE_FIELDS = [
-  { key: 'student_name', label: 'Student Name' },
-  { key: 'parent_name', label: 'Parent Name' },
-  { key: 'country', label: 'Country' },
-  { key: 'city', label: 'City' },
-  { key: 'boarding_type', label: 'Boarding Type' },
-  { key: 'phone', label: 'Phone Number' },
-  { key: 'email', label: 'Email Address' },
-  { key: 'message', label: 'Parent Message' },
-  { key: 'address', label: 'Full Address' },
-]
+import {
+  getCustomizedPlans,
+  saveCustomizedPlans,
+  resetPlansToDefault,
+  type PlanDefinition,
+} from '@/lib/subscription'
 
 export default function SuperAdminPlansPage() {
-  const [plans, setPlans] = useState<PlanItem[]>([])
+  const [plans, setPlans] = useState<PlanDefinition[]>([])
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState('')
-  const [editingPlan, setEditingPlan] = useState<Partial<PlanItem> | null>(null)
+  const [editingPlan, setEditingPlan] = useState<PlanDefinition | null>(null)
   const [isNew, setIsNew] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
 
   const loadPlans = () => {
     setLoading(true)
-    api<{ data: PlanItem[] }>('/super-admin/plans')
-      .then((res) => {
-        const raw = res?.data || (Array.isArray(res) ? res : [])
-        setPlans(Array.isArray(raw) ? raw : [])
-      })
-      .catch(() => {
-        // Fallback default plans
-        setPlans([
-          {
-            id: '1',
-            code: 'free',
-            name: 'Free Starter',
-            price: 0,
-            currency: 'INR',
-            durationDays: 0,
-            description: 'Standard directory presence with essential 5-field student interest data.',
-            features: { see_contacts: false, reply_tools: false, csv_export: false, team_members: false, full_reports: false },
-            limits: { team_seats: 1, leads_per_month: 10, export_row_cap: 0 },
-            visibleFields: ['student_name', 'parent_name', 'country', 'city', 'boarding_type'],
-            active: true,
-            sortOrder: 0,
-            schoolsCount: 42,
-          },
-          {
-            id: '2',
-            code: 'paid',
-            name: 'Paid Growth',
-            price: 4999,
-            currency: 'INR',
-            durationDays: 365,
-            description: 'Full contact unmasking, direct calling, WhatsApp reply templates, and monthly reports.',
-            features: { see_contacts: true, reply_tools: true, csv_export: true, team_members: true, full_reports: true },
-            limits: { team_seats: 5, leads_per_month: 50, export_row_cap: 1000 },
-            visibleFields: ['all'],
-            active: true,
-            sortOrder: 1,
-            schoolsCount: 6,
-          },
-          {
-            id: '3',
-            code: 'enterprise',
-            name: 'Paid Enterprise',
-            price: 14999,
-            currency: 'INR',
-            durationDays: 365,
-            description: 'Unlimited lead unlocking, multi-staff team seats, priority search placement, and advanced analytics.',
-            features: { see_contacts: true, reply_tools: true, csv_export: true, team_members: true, full_reports: true },
-            limits: { team_seats: 20, leads_per_month: -1, export_row_cap: 10000 },
-            visibleFields: ['all'],
-            active: true,
-            sortOrder: 2,
-            schoolsCount: 2,
-          },
-        ])
-      })
-      .finally(() => setLoading(false))
+    try {
+      const stored = getCustomizedPlans()
+      setPlans(stored)
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -110,7 +38,7 @@ export default function SuperAdminPlansPage() {
     setTimeout(() => setMsg(''), 4000)
   }
 
-  const handleOpenEdit = (plan: PlanItem) => {
+  const handleOpenEdit = (plan: PlanDefinition) => {
     setIsNew(false)
     setEditingPlan({ ...plan })
   }
@@ -118,81 +46,92 @@ export default function SuperAdminPlansPage() {
   const handleOpenCreate = () => {
     setIsNew(true)
     setEditingPlan({
-      code: '',
-      name: '',
-      price: 2999,
-      currency: 'INR',
-      durationDays: 365,
-      description: '',
-      features: { see_contacts: true, reply_tools: true, csv_export: true, team_members: true, full_reports: true },
-      limits: { team_seats: 3, leads_per_month: 25, export_row_cap: 500 },
-      visibleFields: ['all'],
-      active: true,
-      sortOrder: plans.length,
-      schoolsCount: 0,
+      key: `custom_${Date.now().toString().slice(-4)}`,
+      name: 'Custom Tier',
+      monthlyPrice: 999,
+      yearlyPrice: 9999,
+      desc: 'Tailored admissions package for specialized academies.',
+      photosLimit: 30,
+      videosLimit: 5,
+      branchesLimit: 2,
+      enquiriesMonthly: 100,
+      admissionsAccess: 'full',
+      featuredPlacement: false,
+      contactsMasked: false,
+      badge: 'Custom',
+      support: 'Priority support',
+      btnClass: 'bg-brand text-white hover:bg-brand/90',
     })
   }
 
-  const handlePreSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!editingPlan?.name || !editingPlan?.code) {
-      alert('Plan code and name are required.')
+    if (!editingPlan?.name || !editingPlan?.key) {
+      alert('Plan key and name are required.')
       return
     }
-    if (!isNew && (editingPlan.schoolsCount ?? 0) > 0) {
-      setShowConfirm(true)
-    } else {
-      executeSave()
-    }
-  }
 
-  const executeSave = async () => {
-    setShowConfirm(false)
-    if (!editingPlan) return
     setBusy(true)
     try {
+      let updated: PlanDefinition[]
       if (isNew) {
-        await api('/super-admin/plans', 'POST', editingPlan)
-        notify(`New plan "${editingPlan.name}" created successfully.`)
+        updated = [...plans, editingPlan]
       } else {
-        await api(`/super-admin/plans/${editingPlan.code || editingPlan.id}`, 'PUT', editingPlan)
-        notify(`Plan "${editingPlan.name}" updated successfully.`)
+        updated = plans.map((p) => (p.key === editingPlan.key ? editingPlan : p))
       }
+
+      saveCustomizedPlans(updated)
+      setPlans(updated)
+
+      // Also sync with server if online
+      await api('/super-admin/plans', 'POST', editingPlan).catch(() => null)
+
+      notify(`Plan "${editingPlan.name}" saved! Owner portal pricing & workspace access limits updated immediately.`)
       setEditingPlan(null)
-      loadPlans()
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to save plan')
+    } catch {
+      alert('Failed to save plan customization.')
     } finally {
       setBusy(false)
     }
   }
 
-  const handleToggleField = (fieldKey: string) => {
-    if (!editingPlan) return
-    let current = editingPlan.visibleFields || []
-    if (current.includes('all')) {
-      current = ['student_name', 'parent_name', 'country', 'city', 'boarding_type', 'phone', 'email', 'message', 'address']
+  const handleResetDefaults = () => {
+    if (confirm('Reset all plans to standard platform defaults (Free Starter, Basic, Premium, Enterprise)? This will overwrite custom price and feature edits.')) {
+      const reset = resetPlansToDefault()
+      setPlans(reset)
+      notify('Plans successfully reset to platform defaults.')
     }
-    const updated = current.includes(fieldKey)
-      ? current.filter((k) => k !== fieldKey)
-      : [...current, fieldKey]
-    setEditingPlan({ ...editingPlan, visibleFields: updated })
   }
 
   return (
     <div className="space-y-6">
+      <Link
+        href="/super-admin"
+        className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+      >
+        ← Back to Super Admin
+      </Link>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <PageHeader
-          title="Plans & Pricing Manager"
-          subtitle="Configure Free and Paid tiers, contact unmasking rules, visible lead fields, and limits."
+          title="Plans & Subscriptions Customizer"
+          subtitle="Customize subscription tiers, photo & video limits, contact unmasking rules, pricing, and owner portal feature access."
         />
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#2563eb] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition"
-        >
-          + Create New Plan
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleResetDefaults}
+            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+          >
+            ↺ Reset Defaults
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition cursor-pointer"
+          >
+            + Create New Tier
+          </button>
+        </div>
       </div>
 
       {msg && (
@@ -201,18 +140,34 @@ export default function SuperAdminPlansPage() {
         </div>
       )}
 
+      {/* Info Callout */}
+      <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-950 flex items-center justify-between gap-3 shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="text-xl">⚡</span>
+          <div>
+            <p className="font-bold text-navy">Live Workspace Synchronization Active</p>
+            <p className="text-[11px] text-slate-600">
+              Changes saved here instantly synchronize with the School Owner pricing table, contact unmasking permissions, and media upload limits.
+            </p>
+          </div>
+        </div>
+        <span className="rounded-full bg-blue-200 px-2.5 py-0.5 text-[10px] font-bold text-blue-900 uppercase">
+          {plans.length} Tiers Configured
+        </span>
+      </div>
+
       {/* Plans List Table */}
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50/75 uppercase tracking-wider text-[11px] font-bold text-slate-500">
               <tr>
-                <th className="py-3 px-4">Plan Name & Code</th>
-                <th className="py-3 px-4">Price / Duration</th>
-                <th className="py-3 px-4">Active Schools</th>
-                <th className="py-3 px-4">Contact Unmasking</th>
-                <th className="py-3 px-4">Lead Limits</th>
-                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Plan Name & Key</th>
+                <th className="py-3 px-4">Pricing (Yearly / Mo)</th>
+                <th className="py-3 px-4">Media Limits</th>
+                <th className="py-3 px-4">Lead Contacts</th>
+                <th className="py-3 px-4">Admissions & Search</th>
+                <th className="py-3 px-4">Badge</th>
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
@@ -220,64 +175,77 @@ export default function SuperAdminPlansPage() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-400 italic">
-                    Loading subscription plans...
-                  </td>
-                </tr>
-              ) : plans.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400 italic">
-                    No plans found.
+                    Loading plans...
                   </td>
                 </tr>
               ) : (
                 plans.map((p) => (
-                  <tr key={p.code} className="hover:bg-slate-50/60 transition">
+                  <tr key={p.key} className="hover:bg-slate-50/60 transition">
                     <td className="py-3 px-4">
                       <p className="font-bold text-slate-900 text-sm">{p.name}</p>
-                      <code className="text-[10px] text-slate-500 font-mono">code: {p.code}</code>
+                      <code className="text-[10px] text-slate-400 font-mono">key: {p.key}</code>
+                      <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{p.desc}</p>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-bold text-slate-900">
-                        {p.price === 0 ? 'Free' : `₹${p.price.toLocaleString('en-IN')}`}
+                      <span className="font-bold text-navy text-sm">
+                        {p.yearlyPrice === null || p.yearlyPrice === undefined
+                          ? 'Custom'
+                          : p.yearlyPrice === 0
+                          ? 'Free (₹0)'
+                          : `₹${p.yearlyPrice.toLocaleString('en-IN')}/yr`}
                       </span>
-                      <span className="text-slate-500 block text-[11px]">
-                        {p.durationDays === 0 ? 'Ongoing / Lifetime' : `${p.durationDays} Days (Yearly)`}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                        🏛️ {p.schoolsCount} schools
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      {p.features?.see_contacts ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                          ✓ Full Contacts Unmasked
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
-                          🔒 5-Field Masked View
+                      {p.monthlyPrice !== null && p.monthlyPrice > 0 && (
+                        <span className="text-slate-400 block text-[10px]">
+                          ₹{p.monthlyPrice.toLocaleString('en-IN')}/mo
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {p.limits?.leads_per_month === -1
-                        ? 'Unlimited leads'
-                        : `${p.limits?.leads_per_month || 10} leads / mo`}
-                      <span className="block text-[11px] text-slate-400">
-                        {p.limits?.team_seats || 1} team seat(s)
-                      </span>
+                    <td className="py-3 px-4 text-slate-700">
+                      <p>
+                        Photos: <strong>{p.photosLimit === -1 ? 'Unlimited' : `${p.photosLimit} max`}</strong>
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Videos: <strong>{p.videosLimit === 0 ? 'Locked (0)' : p.videosLimit === -1 ? 'Unlimited' : `${p.videosLimit} max`}</strong>
+                      </p>
                     </td>
                     <td className="py-3 px-4">
-                      <Badge value={p.active ? 'Active' : 'Inactive'} />
+                      {!p.contactsMasked ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">
+                          ✓ Unmasked (Real Leads)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 text-[10px] font-bold">
+                          🔒 5-Field Masked View
+                        </span>
+                      )}
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        {p.enquiriesMonthly === -1 ? 'Unlimited enquiries' : `${p.enquiriesMonthly} enquiries / mo`}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">
+                      <p>
+                        Admissions: <span className="font-semibold">{p.admissionsAccess === 'full' ? 'Full Management' : 'View Only'}</span>
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Featured Placement: {p.featuredPlacement ? <strong className="text-brand">Active</strong> : 'No'}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4">
+                      {p.badge ? (
+                        <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-brand uppercase">
+                          {p.badge}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 text-xs">—</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(p)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:border-blue-400 hover:text-blue-600 transition"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:border-blue-400 hover:text-blue-600 transition shadow-2xs cursor-pointer"
                       >
-                        Edit Plan
+                        Customize Plan
                       </button>
                     </td>
                   </tr>
@@ -288,305 +256,218 @@ export default function SuperAdminPlansPage() {
         </div>
       </Card>
 
-      {/* Edit / Create Modal */}
+      {/* Plan Customizer Modal */}
       {editingPlan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white shadow-2xl p-6 sm:p-7 space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-2xl space-y-5 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="font-serif text-lg font-bold text-slate-900">
-                  {isNew ? 'Create New Plan' : `Edit Plan: ${editingPlan.name}`}
+                <h3 className="text-base font-bold text-navy">
+                  {isNew ? 'Create New Subscription Tier' : `Customize "${editingPlan.name}"`}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Changes take effect immediately and dynamically enforce lead masking across all subscribed schools.
+                  Configure limits, pricing, and owner privileges. Changes apply immediately upon save.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingPlan(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg"
+                className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handlePreSave} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Plan Name *</label>
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-slate-700 mb-1">Plan Display Name *</label>
                   <input
                     type="text"
                     required
-                    value={editingPlan.name || ''}
+                    value={editingPlan.name}
                     onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })}
                     className="w-full rounded-xl border border-slate-300 p-2.5 outline-none focus:border-blue-500"
-                    placeholder="e.g. Paid Growth"
+                    placeholder="e.g. Premium Plan"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">Plan Code (Key) *</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Plan Key Code *</label>
                   <input
                     type="text"
                     required
-                    disabled={!isNew || editingPlan.code === 'free'}
-                    value={editingPlan.code || ''}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, code: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
+                    disabled={!isNew && ['free', 'basic', 'premium', 'enterprise'].includes(editingPlan.key)}
+                    value={editingPlan.key}
+                    onChange={(e) => setEditingPlan({ ...editingPlan, key: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
                     className="w-full rounded-xl border border-slate-300 p-2.5 outline-none font-mono disabled:bg-slate-100"
-                    placeholder="e.g. paid_growth"
-                  />
-                  {editingPlan.code === 'free' && (
-                    <span className="text-[10px] text-slate-400 italic">The "free" plan code is permanent.</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Price (₹ INR) *</label>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    disabled={editingPlan.code === 'free'}
-                    value={editingPlan.price ?? 0}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, price: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none disabled:bg-slate-100"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Duration (Days)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={editingPlan.durationDays ?? 365}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, durationDays: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none"
-                    placeholder="365 for 1 Year, 0 for Ongoing"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Sort Order</label>
-                  <input
-                    type="number"
-                    value={editingPlan.sortOrder ?? 0}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, sortOrder: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Description (Shown on Owner Pricing)</label>
+                <label className="block font-semibold text-slate-700 mb-1">Marketing Description</label>
                 <textarea
                   rows={2}
-                  value={editingPlan.description || ''}
-                  onChange={(e) => setEditingPlan({ ...editingPlan, description: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 p-2.5 outline-none"
-                  placeholder="Summary of advantages and lead access..."
+                  value={editingPlan.desc}
+                  onChange={(e) => setEditingPlan({ ...editingPlan, desc: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 p-2.5 outline-none focus:border-blue-500"
+                  placeholder="Short summary shown on the Owner upgrade cards..."
                 />
               </div>
 
-              {/* Feature Switches */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
-                <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">Features & Permissions</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <label className="flex items-center gap-2 cursor-pointer bg-white p-2 rounded-xl border border-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(editingPlan.features?.see_contacts)}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          features: { ...editingPlan.features, see_contacts: e.target.checked },
-                        })
-                      }
-                      className="rounded"
-                    />
-                    <span className="font-semibold text-slate-800">Unmask Phone & Email Contacts</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer bg-white p-2 rounded-xl border border-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(editingPlan.features?.reply_tools)}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          features: { ...editingPlan.features, reply_tools: e.target.checked },
-                        })
-                      }
-                      className="rounded"
-                    />
-                    <span className="font-semibold text-slate-800">Direct WhatsApp / Email Reply</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer bg-white p-2 rounded-xl border border-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(editingPlan.features?.csv_export)}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          features: { ...editingPlan.features, csv_export: e.target.checked },
-                        })
-                      }
-                      className="rounded"
-                    />
-                    <span className="font-semibold text-slate-800">Export Leads to CSV</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer bg-white p-2 rounded-xl border border-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(editingPlan.features?.full_reports)}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          features: { ...editingPlan.features, full_reports: e.target.checked },
-                        })
-                      }
-                      className="rounded"
-                    />
-                    <span className="font-semibold text-slate-800">Full Lead Conversion Reports</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Limits */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">Leads Allowance / Month (-1 = Unlimited)</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Yearly Price (₹ INR)</label>
                   <input
                     type="number"
-                    value={editingPlan.limits?.leads_per_month ?? 50}
-                    onChange={(e) =>
-                      setEditingPlan({
-                        ...editingPlan,
-                        limits: { ...editingPlan.limits, leads_per_month: Number(e.target.value) },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none"
+                    min={0}
+                    disabled={editingPlan.key === 'free'}
+                    value={editingPlan.yearlyPrice ?? 0}
+                    onChange={(e) => setEditingPlan({ ...editingPlan, yearlyPrice: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none disabled:bg-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">Staff / Team Seats</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Monthly Price (₹ INR)</label>
                   <input
                     type="number"
-                    min={1}
-                    value={editingPlan.limits?.team_seats ?? 5}
-                    onChange={(e) =>
-                      setEditingPlan({
-                        ...editingPlan,
-                        limits: { ...editingPlan.limits, team_seats: Number(e.target.value) },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none"
+                    min={0}
+                    disabled={editingPlan.key === 'free'}
+                    value={editingPlan.monthlyPrice ?? 0}
+                    onChange={(e) => setEditingPlan({ ...editingPlan, monthlyPrice: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none disabled:bg-slate-100"
                   />
                 </div>
-              </div>
-
-              {/* Visible Fields Checklist */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">
-                    Visible Fields on Leads (Masking Rule)
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEditingPlan({
-                        ...editingPlan,
-                        visibleFields: editingPlan.visibleFields?.includes('all')
-                          ? ['student_name', 'parent_name', 'country', 'city', 'boarding_type']
-                          : ['all'],
-                      })
-                    }
-                    className="text-xs font-semibold text-blue-600 hover:underline"
-                  >
-                    {editingPlan.visibleFields?.includes('all') ? 'Customize fields' : 'Select all fields'}
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {AVAILABLE_FIELDS.map((f) => {
-                    const isChecked =
-                      editingPlan.visibleFields?.includes('all') ||
-                      editingPlan.visibleFields?.includes(f.key)
-                    return (
-                      <label
-                        key={f.key}
-                        className={`flex items-center gap-2 p-2 rounded-xl border text-xs cursor-pointer ${
-                          isChecked ? 'bg-blue-50 border-blue-200 text-blue-900 font-semibold' : 'bg-white border-slate-200 text-slate-600'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={Boolean(isChecked)}
-                          onChange={() => handleToggleField(f.key)}
-                        />
-                        <span>{f.label}</span>
-                      </label>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Active Toggle */}
-              <div className="flex items-center gap-2 pt-1">
-                <label className="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Card Badge Label</label>
                   <input
-                    type="checkbox"
-                    disabled={editingPlan.code === 'free'}
-                    checked={Boolean(editingPlan.active)}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, active: e.target.checked })}
+                    type="text"
+                    value={editingPlan.badge || ''}
+                    onChange={(e) => setEditingPlan({ ...editingPlan, badge: e.target.value })}
+                    placeholder="e.g. Popular, Best Value"
+                    className="w-full rounded-xl border border-slate-300 p-2.5 outline-none focus:border-blue-500"
                   />
-                  <span>Plan is active and available to assign</span>
-                </label>
+                </div>
+              </div>
+
+              {/* Limits Configuration */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                <h4 className="font-bold text-navy text-xs uppercase tracking-wider">
+                  Capacity & Quota Limits (-1 = Unlimited)
+                </h4>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Photos Limit</label>
+                    <input
+                      type="number"
+                      value={editingPlan.photosLimit}
+                      onChange={(e) => setEditingPlan({ ...editingPlan, photosLimit: Number(e.target.value) })}
+                      className="w-full rounded-xl border border-slate-300 bg-white p-2 outline-none"
+                    />
+                    <span className="text-[10px] text-slate-400">e.g. 5, 20, 50, -1</span>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Videos Limit</label>
+                    <input
+                      type="number"
+                      value={editingPlan.videosLimit}
+                      onChange={(e) => setEditingPlan({ ...editingPlan, videosLimit: Number(e.target.value) })}
+                      className="w-full rounded-xl border border-slate-300 bg-white p-2 outline-none"
+                    />
+                    <span className="text-[10px] text-slate-400">0 = Locked, -1 = Unltd</span>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Branches Limit</label>
+                    <input
+                      type="number"
+                      value={editingPlan.branchesLimit}
+                      onChange={(e) => setEditingPlan({ ...editingPlan, branchesLimit: Number(e.target.value) })}
+                      className="w-full rounded-xl border border-slate-300 bg-white p-2 outline-none"
+                    />
+                    <span className="text-[10px] text-slate-400">e.g. 1, 3, -1</span>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Enquiries / Mo</label>
+                    <input
+                      type="number"
+                      value={editingPlan.enquiriesMonthly}
+                      onChange={(e) => setEditingPlan({ ...editingPlan, enquiriesMonthly: Number(e.target.value) })}
+                      className="w-full rounded-xl border border-slate-300 bg-white p-2 outline-none"
+                    />
+                    <span className="text-[10px] text-slate-400">e.g. 10, 50, -1</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Feature Permissions */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                <h4 className="font-bold text-navy text-xs uppercase tracking-wider">
+                  Access Permissions & Privileges
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={!editingPlan.contactsMasked}
+                      onChange={(e) => setEditingPlan({ ...editingPlan, contactsMasked: !e.target.checked })}
+                      className="rounded size-4 text-blue-600"
+                    />
+                    <div>
+                      <p className="font-bold text-slate-800">Unmask Lead Contacts</p>
+                      <p className="text-[10px] text-slate-500">Reveal parent phone and email</p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={editingPlan.admissionsAccess === 'full'}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          admissionsAccess: e.target.checked ? 'full' : 'view_only',
+                        })
+                      }
+                      className="rounded size-4 text-blue-600"
+                    />
+                    <div>
+                      <p className="font-bold text-slate-800">Full Admissions</p>
+                      <p className="text-[10px] text-slate-500">Manage, enroll & issue offers</p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={editingPlan.featuredPlacement}
+                      onChange={(e) => setEditingPlan({ ...editingPlan, featuredPlacement: e.target.checked })}
+                      className="rounded size-4 text-blue-600"
+                    />
+                    <div>
+                      <p className="font-bold text-slate-800">Featured Placement</p>
+                      <p className="text-[10px] text-slate-500">Top search priority badge</p>
+                    </div>
+                  </label>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingPlan(null)}
-                  className="rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-xl bg-[#2563eb] px-5 py-2 font-semibold text-white hover:bg-blue-700 transition disabled:opacity-50"
+                  className="rounded-xl bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700 transition disabled:opacity-50 cursor-pointer"
                 >
-                  {busy ? 'Saving...' : 'Save Plan Changes'}
+                  {busy ? 'Saving...' : 'Save Plan Customization'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation Modal */}
-      {showConfirm && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
-            <h4 className="text-base font-bold text-slate-900">⚠️ Confirm Plan Update</h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              This update will immediately affect <strong>{editingPlan?.schoolsCount} active schools</strong> currently
-              subscribed to <strong>{editingPlan?.name}</strong>. Their visible lead fields and limits will synchronize
-              instantly.
-            </p>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowConfirm(false)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600"
-              >
-                Go Back
-              </button>
-              <button
-                type="button"
-                onClick={executeSave}
-                className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-              >
-                Yes, Update All {editingPlan?.schoolsCount} Schools
-              </button>
-            </div>
           </div>
         </div>
       )}

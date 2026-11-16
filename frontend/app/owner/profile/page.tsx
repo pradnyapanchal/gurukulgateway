@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
+import { submitOwnerEdit } from '@/lib/approvals'
 
 export default function OwnerProfilePage() {
   const { owner, primarySchool, reload } = useOwner()
@@ -87,9 +89,33 @@ export default function OwnerProfilePage() {
     setBusy(true)
     setMsg(null)
     try {
-      // Save locally and on server
+      // Save locally as owner draft
       localStorage.setItem('gurukul_owner_bio', bio)
       if (dpPhoto) localStorage.setItem('gurukul_owner_dp', dpPhoto)
+
+      // Submit to approval system for Super Admin verification
+      submitOwnerEdit(
+        primarySchool?.id || '255',
+        primarySchool?.name || owner?.institutionName || 'Your School',
+        'Profile Details',
+        'Leadership Profile & Enquiry Customization Update',
+        `Updated leadership bio, designation (${designation}), trust affiliation, and enquiry preferences.`,
+        {
+          fullName,
+          designation,
+          bio,
+          trustName,
+          affiliationNo,
+          enquiryConfig: {
+            enquiryTitle,
+            enquirySubtitle,
+            enquiryNoticeEmail,
+            enquiryWhatsapp,
+            autoReplyText,
+            enableBoardingChoice,
+          },
+        }
+      )
 
       // Optionally sync to backend
       await api('/owner/institution', 'PUT', {
@@ -97,18 +123,32 @@ export default function OwnerProfilePage() {
         description: bio,
       }).catch(() => null)
 
-      setMsg({ ok: true, text: 'Profile and institutional settings saved successfully!' })
+      setMsg({ ok: true, text: 'Profile changes submitted for Super Admin review and saved to local draft!' })
       await reload()
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'Failed to save profile' })
     } finally {
       setBusy(false)
-      setTimeout(() => setMsg(null), 4000)
+      setTimeout(() => setMsg(null), 5000)
     }
   }
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-12">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/owner/dashboard"
+          className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+        >
+          ← Back to Dashboard
+        </Link>
+        <Link
+          href="/owner/approvals"
+          className="text-xs font-semibold text-slate-500 hover:text-navy hover:underline"
+        >
+          View Pending Approvals →
+        </Link>
+      </div>
       {/* Top Banner with Gurukul Inspiration Vibe */}
       <div className="relative overflow-hidden rounded-2xl md:rounded-3xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/50 to-indigo-50/40 p-5 sm:p-7 shadow-[0_20px_50px_-15px_rgba(14,31,77,0.08),0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-blue-400/10 blur-2xl" />

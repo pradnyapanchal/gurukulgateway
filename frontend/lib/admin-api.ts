@@ -3466,14 +3466,16 @@ async function raw(
   method: string,
   body?: unknown,
 ): Promise<Response> {
+  const cleanPath = path.startsWith('/api/') ? path.slice(4) : path.startsWith('/') ? path : `/${path}`;
+
   const ms =
     body instanceof FormData ? 120_000
-    : path === "/auth/me" ? 6_000
-    : path.includes("captcha") ? 35_000
+    : cleanPath === "/auth/me" ? 6_000
+    : cleanPath.includes("captcha") ? 35_000
     : 25_000;
 
   const doRequest = (base: string) =>
-    fetch(`${base}${path}`, {
+    fetch(`${base.replace(/\/+$/, '')}${cleanPath}`, {
       method,
       credentials: "include",
       signal: AbortSignal.timeout(ms),

@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Badge, btn, btnPrimary, Card, input, State, useLoad } from '@/components/admin/ui'
 import { api, type Page } from '@/lib/admin-api'
 import { API_ORIGIN } from '@/lib/admissions'
+import { useOwner } from '@/components/owner/OwnerContext'
+import { useSchoolSubscription } from '@/lib/subscription'
 
 
 interface Adm { id: string; reference?: string; feeAmount?: number; paymentStatus?: string; files?: { id: string; kind: string; fileName: string; url: string }[]; schoolName: string; branchName?: string; city: string; studentName: string; dob: string; gender: string; classApplying: string; previousSchool?: string; guardianName: string; relation: string; phone: string; email: string; address: string; message?: string; status: string; reviewNote?: string; createdAt: string }
@@ -11,16 +13,44 @@ const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'n
 
 /** Owner inbox of student admission applications for all of the owner's schools. 15 per page. */
 export default function OwnerAdmissions() {
+  const { primarySchool } = useOwner()
+  const sub = useSchoolSubscription(primarySchool?.id)
+  const isViewOnly = sub.plan.admissionsAccess === 'view_only'
+
   const [page, setPage] = useState(1); const [status, setStatus] = useState(''); const [msg, setMsg] = useState<string | null>(null)
   const { data, error, loading, reload } = useLoad(() => api<{ data: Adm[] }>(`/owner/admissions?page=${page}&limit=15${status ? `&status=${status}` : ''}`), [page, status], 20_000)
   const pages = (data?.meta as Page<unknown>['meta'] | undefined)?.pages ?? 1
   async function decide(a: Adm, to: 'under_review' | 'accepted' | 'rejected') {
+    if (isViewOnly) {
+      alert(`Admission decision actions require a Basic or Premium plan. Your current plan (${sub.plan.name}) is in View-Only mode.`)
+      return
+    }
     const note = to === 'under_review' ? '' : (window.prompt(`Note for the parent (optional) - ${to === 'accepted' ? 'accepting' : 'rejecting'} ${a.studentName}`) ?? null)
     if (note === null) return
     try { await api(`/owner/admissions/${a.id}`, 'PATCH', { status: to, note }); setMsg(`${a.studentName}: ${to.replace('_', ' ')}. The parent was emailed.`); reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
   }
   return (
     <div className="space-y-4">
+      {isViewOnly && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg">🔒</span>
+            <div>
+              <p className="font-bold text-amber-950">Free Starter Plan: View-Only Admissions Active</p>
+              <p className="text-[11px] text-amber-800">
+                You can review student applications and documents. Upgrade to <strong>Basic</strong> or <strong>Premium</strong> to accept students, issue offers, and manage admission workflows.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/owner/subscription"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 font-bold text-white text-xs hover:bg-amber-700 transition shrink-0"
+          >
+            Upgrade Plan ↗
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-bold text-navy">Admission applications</h1>
         <div className="flex items-center gap-2"><select className={`${input} w-auto`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">All statuses</option>{['submitted', 'under_review', 'accepted', 'rejected', 'withdrawn'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select>
           <a className={btn} href="/api/owner/admissions?format=csv">Export CSV</a><Link href="/owner/dashboard" className={btn}>Dashboard</Link></div></div>

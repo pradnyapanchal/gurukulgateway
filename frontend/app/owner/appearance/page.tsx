@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { submitOwnerEdit } from '@/lib/approvals'
 
 export interface OwnerThemeConfig {
   presetId: string
@@ -205,6 +206,16 @@ export default function OwnerAppearancePage() {
       localStorage.setItem('gurukul_owner_theme_config', JSON.stringify(newConfig))
       localStorage.setItem('gurukul_owner_theme', newConfig.presetId)
 
+      // Submit to approval system for Super Admin verification
+      submitOwnerEdit(
+        '255',
+        'Your School',
+        'Space Customization',
+        `Space & Appearance Customization (${newConfig.presetId})`,
+        `Customized styling: Accent: ${newConfig.accentColor}, Background: ${newConfig.backgroundColor}, Font: ${newConfig.fontFamily}`,
+        newConfig
+      )
+
       // Apply CSS variables live to document
       const root = document.documentElement
       root.style.setProperty('--owner-primary', newConfig.accentColor)
@@ -220,8 +231,8 @@ export default function OwnerAppearancePage() {
       window.dispatchEvent(new Event('storage'))
     } catch {}
 
-    setSavedMsg(msg)
-    setTimeout(() => setSavedMsg(null), 3500)
+    setSavedMsg(`${msg} (Submitted for Super Admin review)`)
+    setTimeout(() => setSavedMsg(null), 4000)
   }
 
   const selectPreset = (preset: typeof THEME_PRESETS[0]) => {

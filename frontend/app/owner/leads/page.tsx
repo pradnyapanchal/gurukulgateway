@@ -11,25 +11,18 @@ import LeadReports from '@/components/leads/LeadReports'
 import LeadAddModal from '@/components/leads/LeadAddModal'
 import LeadTemplateModal from '@/components/leads/LeadTemplateModal'
 
+import { useOwner } from '@/components/owner/OwnerContext'
+import { useSchoolSubscription } from '@/lib/subscription'
+
 export default function OwnerLeadsPage() {
+  const { primarySchool } = useOwner()
+  const sub = useSchoolSubscription(primarySchool?.id)
+  const isFreePlan = sub.plan.contactsMasked
+
   const [view, setView] = useState<'board' | 'list' | 'today' | 'reports'>('board')
   const [leads, setLeads] = useState<LeadItem[]>([])
   const [templates, setTemplates] = useState<LeadTemplateItem[]>([])
   const [loading, setLoading] = useState(false)
-  const [isFreePlan, setIsFreePlan] = useState(true)
-
-  useEffect(() => {
-    try {
-      const savedPlans = localStorage.getItem('gurukul_school_plans')
-      if (savedPlans) {
-        const parsed = JSON.parse(savedPlans)
-        const hasPaid = parsed.some((p: any) => p.plan !== 'Free' && p.status === 'active')
-        if (hasPaid) {
-          setIsFreePlan(false)
-        }
-      }
-    } catch {}
-  }, [])
 
   // Filters
   const [q, setQ] = useState('')
@@ -108,6 +101,12 @@ export default function OwnerLeadsPage() {
 
   return (
     <div className="space-y-6">
+      <Link
+        href="/owner/dashboard"
+        className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+      >
+        ← Back to Dashboard
+      </Link>
       {/* Top Header & Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

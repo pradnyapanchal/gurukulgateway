@@ -1,30 +1,51 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
+import { getPendingEdits } from '@/lib/approvals'
 
 interface ApprovalEntry {
   id: string
-  entityType: 'School Profile' | 'Photo Upload' | 'Fee Structure' | 'Announcement' | 'School Registration'
+  entityType: string
   title: string
   submittedAt: string
   status: 'pending' | 'approved' | 'rejected' | 'info_requested'
-  reason?: string
-  diffSummary?: string
+  reason?: string | undefined
+  diffSummary?: string | undefined
 }
 
 export default function OwnerApprovalsPage() {
   const { owner } = useOwner()
   const [items, setItems] = useState<ApprovalEntry[]>([])
 
-  useEffect(() => {
-    if (!owner) return
+  const loadAll = useCallback(() => {
+    const local = getPendingEdits().map((p): ApprovalEntry => ({
+      id: p.id,
+      entityType: p.entityType,
+      title: p.title,
+      submittedAt: p.submittedAt,
+      status: p.status,
+      reason: p.reviewerNote,
+      diffSummary: p.summary,
+    }))
+
+    if (!owner) {
+      setItems(local)
+      return
+    }
+
     api<{ data: ApprovalEntry[] }>('/owner/approvals')
-      .then((r) => setItems(r.data || []))
+      .then((r) => {
+        const serverItems = r.data || []
+        const combined = [...local, ...serverItems].filter(
+          (item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx
+        )
+        setItems(combined)
+      })
       .catch(() => {
-        setItems([
+        const defaults: ApprovalEntry[] = [
           {
             id: 'sub-1',
             entityType: 'School Registration',
@@ -41,9 +62,20 @@ export default function OwnerApprovalsPage() {
             status: 'approved',
             diffSummary: 'High-res photos verified against campus facilities.',
           },
-        ])
+        ]
+        const combined = [...local, ...defaults].filter(
+          (item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx
+        )
+        setItems(combined)
       })
   }, [owner])
+
+  useEffect(() => {
+    loadAll()
+    const handleSync = () => loadAll()
+    window.addEventListener('gurukul_approval_updated', handleSync)
+    return () => window.removeEventListener('gurukul_approval_updated', handleSync)
+  }, [loadAll])
 
   return (
     <div className="space-y-6 w-full">

@@ -1,8 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { Card, PageHeader } from '@/components/admin/ui'
 import { useOwner } from '@/components/owner/OwnerContext'
+import { useSchoolSubscription } from '@/lib/subscription'
+import { submitOwnerEdit } from '@/lib/approvals'
 
 const PHOTO_CATEGORIES = [
   'Campus Overview',
@@ -37,6 +40,9 @@ interface MediaResource {
 export default function OwnerMediaPage() {
   const { primarySchool } = useOwner()
   const schoolId = primarySchool?.id || 'default'
+  const sub = useSchoolSubscription(schoolId)
+  const photoCap = sub.plan.photosLimit
+  const videoCap = sub.plan.videosLimit
 
   const [activeTab, setActiveTab] = useState<'photos' | 'videos' | 'resources'>('photos')
   const [msg, setMsg] = useState('')
@@ -46,6 +52,9 @@ export default function OwnerMediaPage() {
   const [photos, setPhotos] = useState<MediaPhoto[]>([])
   const [videos, setVideos] = useState<MediaVideo[]>([])
   const [resources, setResources] = useState<MediaResource[]>([])
+
+  const canAddPhoto = photoCap === -1 || photos.length < photoCap
+  const canAddVideo = videoCap === -1 || videos.length < videoCap
 
   // Form inputs
   const [photoUrl, setPhotoUrl] = useState('')
@@ -91,8 +100,16 @@ export default function OwnerMediaPage() {
     const payload = { photos: newPhotos, videos: newVideos, resources: newResources }
     try {
       localStorage.setItem(`school_media_${schoolId}`, JSON.stringify(payload))
-      setMsg('Changes saved! Profile updated successfully.')
-      setTimeout(() => setMsg(''), 4000)
+      submitOwnerEdit(
+        schoolId,
+        primarySchool?.name || 'Your School',
+        'Media & Photos',
+        `Photos & Videos Update (${newPhotos.length} photos, ${newVideos.length} videos)`,
+        `Updated media with ${newPhotos.length} gallery photos, ${newVideos.length} YouTube videos, and ${newResources.length} documents.`,
+        payload
+      )
+      setMsg('Changes submitted for Super Admin review! You can track status in Approval History.')
+      setTimeout(() => setMsg(''), 5000)
     } catch {
       setMsg('Saved for this session.')
     } finally {
@@ -104,6 +121,10 @@ export default function OwnerMediaPage() {
   const handleAddPhoto = (e: React.FormEvent) => {
     e.preventDefault()
     if (!photoUrl.trim()) return
+    if (!canAddPhoto) {
+      alert(`Plan limit reached! Your ${sub.plan.name} plan allows up to ${photoCap} photos. Upgrade your plan to upload more.`)
+      return
+    }
     const newP: MediaPhoto = {
       url: photoUrl.trim(),
       caption: photoCaption.trim() || photoCategory,
@@ -119,6 +140,14 @@ export default function OwnerMediaPage() {
   const handleAddVideo = (e: React.FormEvent) => {
     e.preventDefault()
     if (!videoInput.trim()) return
+    if (videoCap === 0) {
+      alert(`Campus videos are not included in the ${sub.plan.name} plan. Upgrade to Basic (up to 2 videos) or Premium (up to 10 videos).`)
+      return
+    }
+    if (!canAddVideo) {
+      alert(`Plan limit reached! Your ${sub.plan.name} plan allows up to ${videoCap} videos. Upgrade your plan to add more.`)
+      return
+    }
     // Extract YouTube ID from link or raw ID
     const extractedId =
       videoInput.replace(/.*(?:youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=)([^#&?]*).*/, '$1').trim() || videoInput.trim()
@@ -152,6 +181,20 @@ export default function OwnerMediaPage() {
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/owner/dashboard"
+          className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+        >
+          ← Back to Dashboard
+        </Link>
+        <Link
+          href="/owner/approvals"
+          className="text-xs font-semibold text-slate-500 hover:text-navy hover:underline"
+        >
+          View Pending Approvals →
+        </Link>
+      </div>
       <PageHeader
         title="Photos, Videos & Academic Resources"
         subtitle="Manage multimedia gallery, campus walkthrough videos, and official downloadable documents"
@@ -162,6 +205,47 @@ export default function OwnerMediaPage() {
           {msg}
         </div>
       )}
+
+      {/* Plan Capacity & Limits Banner */}
+      <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-xl bg-blue-600 text-white font-bold text-sm shadow-xs">
+            💎
+          </span>
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="font-bold text-navy">
+                Workspace Plan: <span className="text-brand uppercase">{sub.plan.name}</span>
+              </p>
+              <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${
+                sub.isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-200 text-slate-700'
+              }`}>
+                {sub.isPaid ? 'Paid Tier' : 'Free Tier'}
+              </span>
+            </div>
+            <p className="text-slate-500 text-[11px] mt-0.5">
+              Photos:{' '}
+              <strong className={photos.length >= photoCap && photoCap !== -1 ? 'text-rose-600 font-bold' : 'text-slate-700'}>
+                {photos.length} / {photoCap === -1 ? 'Unlimited' : photoCap}
+              </strong>{' '}
+              • Videos:{' '}
+              <strong className={videos.length >= videoCap && videoCap !== -1 ? 'text-rose-600 font-bold' : 'text-slate-700'}>
+                {videos.length} / {videoCap === -1 ? 'Unlimited' : videoCap}
+              </strong>{' '}
+              • Documents:{' '}
+              <strong className="text-slate-700">{resources.length} active</strong>
+            </p>
+          </div>
+        </div>
+
+        <Link
+          href="/owner/subscription"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 font-bold text-white shadow-xs hover:bg-brand/90 transition text-xs shrink-0 self-start sm:self-auto active:scale-95"
+        >
+          <span>Upgrade Limits</span>
+          <span className="text-[10px]">↗</span>
+        </Link>
+      </div>
 
       {/* Tabs Switcher */}
       <div className="flex border-b border-slate-200 text-xs font-bold">
@@ -274,82 +358,104 @@ export default function OwnerMediaPage() {
 
       {/* TAB 2: VIDEOS */}
       {activeTab === 'videos' && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-1">
-            <Card title="Add Campus Video">
-              <form onSubmit={handleAddVideo} className="p-4 space-y-3.5 text-xs">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Video Title</label>
-                  <input
-                    type="text"
-                    value={videoTitle}
-                    onChange={(e) => setVideoTitle(e.target.value)}
-                    placeholder="e.g. Drone Campus Walkthrough 2026"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">YouTube URL or Video ID</label>
-                  <input
-                    type="text"
-                    value={videoInput}
-                    onChange={(e) => setVideoInput(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=... or ID"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                    required
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="w-full rounded-xl bg-blue-600 py-2.5 font-bold text-white shadow-xs hover:bg-blue-700 transition cursor-pointer"
-                >
-                  + Add YouTube Video
-                </button>
-              </form>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-2">
-            <Card title={`Campus Videos (${videos.length})`}>
-              <div className="p-4">
-                {videos.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-slate-400 italic">
-                    No videos configured yet. When empty, the video section will be hidden from the public profile.
-                  </p>
-                ) : (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {videos.map((v, idx) => (
-                      <div key={`${v.youtubeId}-${idx}`} className="rounded-xl overflow-hidden border border-slate-200 bg-white">
-                        <iframe
-                          className="aspect-video w-full"
-                          src={`https://www.youtube.com/embed/${v.youtubeId}`}
-                          title={v.title}
-                          loading="lazy"
-                          allowFullScreen
-                        />
-                        <div className="p-3 flex items-center justify-between">
-                          <p className="text-xs font-bold text-[#0e1f4d] truncate max-w-[180px]">{v.title}</p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated = videos.filter((_, i) => i !== idx)
-                              setVideos(updated)
-                              saveMedia(photos, updated, resources)
-                            }}
-                            className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+        <div className="space-y-6">
+          {videoCap === 0 ? (
+            <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/80 p-8 text-center space-y-4 max-w-xl mx-auto shadow-xs">
+              <span className="grid size-12 mx-auto place-items-center rounded-2xl bg-amber-100 text-amber-700 text-2xl font-bold shadow-2xs">
+                🔒
+              </span>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-navy">Campus Video Walkthroughs Locked</h3>
+                <p className="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
+                  Video embedding is not included on the <strong>{sub.plan.name}</strong> tier. Upgrade your workspace to Basic (up to 2 videos) or Premium (up to 10 videos) to embed campus tour videos.
+                </p>
               </div>
-            </Card>
-          </div>
+              <Link
+                href="/owner/subscription"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-brand/90 transition active:scale-95"
+              >
+                Upgrade to Unlock Videos ↗
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-3">
+              <div className="lg:col-span-1">
+                <Card title="Add Campus Video">
+                  <form onSubmit={handleAddVideo} className="p-4 space-y-3.5 text-xs">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Video Title</label>
+                      <input
+                        type="text"
+                        value={videoTitle}
+                        onChange={(e) => setVideoTitle(e.target.value)}
+                        placeholder="e.g. Drone Campus Walkthrough 2026"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">YouTube URL or Video ID</label>
+                      <input
+                        type="text"
+                        value={videoInput}
+                        onChange={(e) => setVideoInput(e.target.value)}
+                        placeholder="https://www.youtube.com/watch?v=... or ID"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                        required
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={saving || !canAddVideo}
+                      className="w-full rounded-xl bg-blue-600 py-2.5 font-bold text-white shadow-xs hover:bg-blue-700 transition cursor-pointer disabled:opacity-50"
+                    >
+                      + Add YouTube Video
+                    </button>
+                  </form>
+                </Card>
+              </div>
+
+              <div className="lg:col-span-2">
+                <Card title={`Campus Videos (${videos.length} / ${videoCap === -1 ? 'Unlimited' : videoCap})`}>
+                  <div className="p-4">
+                    {videos.length === 0 ? (
+                      <p className="py-8 text-center text-xs text-slate-400 italic">
+                        No videos configured yet. When empty, the video section will be hidden from the public profile.
+                      </p>
+                    ) : (
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {videos.map((v, idx) => (
+                          <div key={`${v.youtubeId}-${idx}`} className="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs">
+                            <iframe
+                              className="aspect-video w-full"
+                              src={`https://www.youtube.com/embed/${v.youtubeId}`}
+                              title={v.title}
+                              loading="lazy"
+                              allowFullScreen
+                            />
+                            <div className="p-3 flex items-center justify-between border-t border-slate-100">
+                              <p className="text-xs font-bold text-[#0e1f4d] truncate max-w-[180px]">{v.title}</p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updated = videos.filter((_, i) => i !== idx)
+                                  setVideos(updated)
+                                  saveMedia(photos, updated, resources)
+                                }}
+                                className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -5,10 +5,13 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
+import { setActiveSubscription } from '@/lib/subscription'
 
 const PLAN_RATES: Record<string, { name: string; monthly: number; yearly: number }> = {
+  free: { name: 'Free Starter', monthly: 0, yearly: 0 },
   basic: { name: 'Basic Plan', monthly: 499, yearly: 4999 },
   premium: { name: 'Premium Plan', monthly: 1499, yearly: 14999 },
+  enterprise: { name: 'Enterprise Plan', monthly: 2999, yearly: 29999 },
 }
 
 const DEFAULT_PLAN = { name: 'Basic Plan', monthly: 499, yearly: 4999 }
@@ -18,7 +21,7 @@ function CheckoutContent() {
   const planKey = searchParams.get('plan') || 'basic'
   const term = (searchParams.get('term') === 'monthly' ? 'monthly' : 'yearly') as 'monthly' | 'yearly'
 
-  const { owner } = useOwner()
+  const { owner, primarySchool } = useOwner()
   const [status, setStatus] = useState<'idle' | 'processing' | 'success' | 'failed'>('idle')
   const [invoiceId, setInvoiceId] = useState<string | null>(null)
 
@@ -32,6 +35,9 @@ function CheckoutContent() {
     try {
       const generatedInvoice = `TEST-INV-${Date.now().toString().slice(-6)}`
       if (success) {
+        // Activate subscription immediately in local storage & sync event
+        setActiveSubscription(primarySchool?.id, planKey, term)
+
         await api('/owner/subscription/simulate-payment', 'POST', {
           plan: planKey,
           term,

@@ -1,9 +1,10 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { btn, btnPrimary, Card, input, State, useLoad } from '@/components/admin/ui'
 import { api, getList, type AdminSchool, type OwnerSchool, type PendingSchoolEdit } from '@/lib/admin-api'
 import { Badge } from '@/components/admin/ui'
+import { getPendingEdits, decidePendingEdit, type PendingEditItem } from '@/lib/approvals'
 
 function formatVal(v: unknown): string {
   if (v === null || v === undefined || v === '') return '—'
@@ -40,9 +41,35 @@ export default function Submissions() {
   const pendingEdits = useLoad(() => api<{ data: PendingSchoolEdit[] }>('/admin/pending-edits'), [])
   const live = useLoad(() => getList<AdminSchool>('/admin/schools?limit=50'), [])
 
+  const [localEdits, setLocalEdits] = useState<PendingEditItem[]>([])
   const [notes, setNotes] = useState<Record<number, string>>({})
-  const [editNotes, setEditNotes] = useState<Record<number, string>>({})
+  const [editNotes, setEditNotes] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLocalEdits(getPendingEdits())
+    const handleSync = () => {
+      setLocalEdits(getPendingEdits())
+    }
+    window.addEventListener('gurukul_approval_updated', handleSync)
+    return () => window.removeEventListener('gurukul_approval_updated', handleSync)
+  }, [])
+
+  const handleDecideLocalEdit = (item: PendingEditItem, decision: 'approved' | 'rejected') => {
+    const note = editNotes[item.id] ?? ''
+    if (decision === 'rejected' && !note.trim()) {
+      setMsg('Please provide a feedback / reason note before rejecting.')
+      return
+    }
+    decidePendingEdit(item.id, decision, note)
+    setLocalEdits(getPendingEdits())
+    setMsg(
+      decision === 'approved'
+        ? `✓ Approved changes for "${item.schoolName}" (${item.entityType}). Live profile updated successfully!`
+        : `✕ Rejected proposed changes for "${item.schoolName}". Feedback logged for owner.`
+    )
+    setTimeout(() => setMsg(null), 5000)
+  }
 
   const flip = async (s: AdminSchool, to: 'approved' | 'suspended') => {
     setMsg(null)
@@ -89,7 +116,9 @@ export default function Submissions() {
   }
 
   const submissionsCount = data?.data.length ?? 0
-  const editsCount = pendingEdits.data?.data.length ?? 0
+  const serverEditsCount = pendingEdits.data?.data.length ?? 0
+  const localPendingCount = localEdits.filter((e) => e.status === 'pending').length
+  const editsCount = serverEditsCount + localPendingCount
 
   return (
     <div className="space-y-5">
@@ -100,6 +129,12 @@ export default function Submissions() {
             Review new school onboarding and pending profile updates for live schools before they go public.
           </p>
         </div>
+        <Link
+          href="/super-admin"
+          className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+        >
+          ← Back to Admin Home
+        </Link>
       </div>
 
       {msg && <p className="rounded-xl bg-blue-50 p-3.5 text-sm font-medium text-blue-900 border border-blue-200" role="status">{msg}</p>}
@@ -156,6 +191,95 @@ export default function Submissions() {
       {/* Tab 1: Pending Profile Edits (Diff View) */}
       {tab === 'pending_edits' && (
         <div className="space-y-4">
+          {/* Local Owner Edits Queue */}
+          {localEdits.length > 0 && (
+            <div className="space-y-4">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                School Owner Edits Queue ({localPendingCount} Pending Review)
+              </h2>
+              {localEdits.map((item) => {
+                const isPending = item.status === 'pending'
+                return (
+                  <Card key={item.id} title={`${item.schoolName} — ${item.entityType}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                      <div className="flex items-center gap-2 text-xs text-slate-600">
+                        <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                          {item.entityType}
+                        </span>
+                        <span>•</span>
+                        <span>Submitted: <strong>{item.submittedAt}</strong></span>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          item.status === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : item.status === 'rejected'
+                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200 animate-pulse'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 space-y-1.5">
+                      <h3 className="text-sm font-bold text-navy">{item.title}</h3>
+                      <p className="text-xs text-slate-600">{item.summary}</p>
+                    </div>
+
+                    {/* Payload summary inspection */}
+                    {item.payload && (
+                      <div className="mt-3 rounded-xl bg-slate-50 p-3 border border-slate-200/80">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                          Submitted Changes &amp; Configuration Payload
+                        </p>
+                        <div className="max-h-40 overflow-y-auto text-xs font-mono text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">
+                          <pre className="whitespace-pre-wrap font-sans text-xs">
+                            {JSON.stringify(item.payload, null, 2)}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+
+                    {item.reviewerNote && (
+                      <div className="mt-3 rounded-xl bg-amber-50/70 p-3 border border-amber-200 text-xs text-amber-900">
+                        <strong>Reviewer Feedback:</strong> {item.reviewerNote}
+                      </div>
+                    )}
+
+                    {isPending && (
+                      <div className="mt-4 pt-3 border-t border-slate-100">
+                        <input
+                          className={`${input}`}
+                          placeholder="Feedback / Reviewer Note (optional for approval, recommended for rejection)..."
+                          value={editNotes[item.id] ?? ''}
+                          onChange={(e) => setEditNotes({ ...editNotes, [item.id]: e.target.value })}
+                        />
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            className={btnPrimary}
+                            onClick={() => handleDecideLocalEdit(item, 'approved')}
+                          >
+                            ✓ Approve &amp; Publish Live
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 active:scale-95"
+                            onClick={() => handleDecideLocalEdit(item, 'rejected')}
+                          >
+                            ✕ Reject Changes
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Server-side Pending Edits */}
           <State loading={pendingEdits.loading && !pendingEdits.data} error={pendingEdits.error} empty={editsCount === 0}>
             {pendingEdits.data?.data.map((s) => {
               return (

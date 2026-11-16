@@ -8,6 +8,7 @@ import NotificationBell from '@/components/ui/NotificationBell'
 import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
 import { OwnerProvider, useOwner } from './OwnerContext'
 import { api } from '@/lib/admin-api'
+import { useSchoolSubscription } from '@/lib/subscription'
 import {
   IconBell,
   IconClipboard,
@@ -77,6 +78,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const { owner, primarySchool, loading } = useOwner()
+  const sub = useSchoolSubscription(primarySchool?.id)
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [hoveredNav, setHoveredNav] = useState<{ label: string; badge?: string | undefined; top: number } | null>(null)
@@ -249,6 +251,20 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                 View live profile ↗
               </Link>
             )}
+            <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-white/10 text-[10px]">
+              <span className="text-slate-400">Plan:</span>
+              <Link
+                href="/owner/subscription"
+                className={`font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-[9px] transition ${
+                  sub.isPaid
+                    ? 'bg-blue-500/20 text-blue-200 border border-blue-400/40 hover:bg-blue-500/30'
+                    : 'bg-white/10 text-slate-300 hover:text-white'
+                }`}
+                title="Manage subscription plan"
+              >
+                {sub.plan.name} {sub.isPaid ? '★' : '↗'}
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="mb-5 rounded-xl bg-white/5 border border-white/10 p-2 text-center" title={`${primarySchool?.name || 'Your School'} (${schoolStatus})`}>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Reveal from '@/components/home/Reveal'
 import type { ApiPhoto } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
@@ -13,6 +13,8 @@ import PhotoLightboxModal from './PhotoLightboxModal'
 export default function Photos({ school, photos: saved }: Readonly<{ school: ListedSchool; photos?: readonly ApiPhoto[] | undefined }>) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [activePhotoIdx, setActivePhotoIdx] = useState(0)
+  const [approvedPhotos, setApprovedPhotos] = useState<Array<{ src: string; label: string }>>([])
+  const [approvedVideos, setApprovedVideos] = useState<Array<{ title: string; youtubeId?: string; searchHref: string }>>([])
 
   const cleanLabel = (label: string | undefined, idx: number) => {
     if (!label) return idx === 0 ? 'Campus Overview' : `Campus Photo ${idx + 1}`
@@ -34,20 +36,49 @@ export default function Photos({ school, photos: saved }: Readonly<{ school: Lis
     return trimmed
   }
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`school_media_${school.id}`)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed.photos)) {
+          setApprovedPhotos(
+            parsed.photos.map((p: any, i: number) => ({
+              src: p.url,
+              label: cleanLabel(p.caption || p.category, i),
+            }))
+          )
+        }
+        if (Array.isArray(parsed.videos)) {
+          setApprovedVideos(
+            parsed.videos.map((v: any) => ({
+              title: v.title,
+              youtubeId: v.youtubeId || (v.url ? v.url.replace(/.*(?:youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=)([^#&?]*).*/, '$1') : undefined),
+              searchHref: v.url || `https://www.youtube.com/results?search_query=${encodeURIComponent(v.title)}`,
+            }))
+          )
+        }
+      }
+    } catch {}
+  }, [school.id])
+
   // Photos saved in the database win; otherwise use the school's gallery / illustrated scenes.
   const fromDb = (saved ?? []).map((p, i) => ({
     src: p.url,
     label: cleanLabel(p.caption || p.category, i),
   }))
-  // Every real photo (database + the school's own gallery/cover), without duplicates; illustrated scenes only when there are none.
+  // Every real photo (approved + database + the school's own gallery/cover), without duplicates; illustrated scenes only when there are none.
   const own = [...(school.gallery ?? []), ...(school.image ? [school.image] : [])].map((src, i) => ({
     src,
     label: cleanLabel(i === 0 ? 'Campus Overview' : undefined, i),
   }))
-  const real = [...fromDb, ...own].filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
+  const real = [...approvedPhotos, ...fromDb, ...own].filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
   const photos = real.length > 0 ? real : galleryOf(school)
-  const videos = videosOf(school)
-  const hasReal = fromDb.length > 0 || (school.gallery?.length ?? 0) > 0 || Boolean(school.image)
+  const baseVideos = videosOf(school)
+  const videos = [...approvedVideos, ...baseVideos].filter(
+    (v, i, all) => all.findIndex((q) => (q.youtubeId && q.youtubeId === v.youtubeId) || q.title === v.title) === i
+  )
+  const hasReal = approvedPhotos.length > 0 || fromDb.length > 0 || (school.gallery?.length ?? 0) > 0 || Boolean(school.image)
 
   const openPhoto = (index: number) => {
     setActivePhotoIdx(index)

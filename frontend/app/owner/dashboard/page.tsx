@@ -5,6 +5,7 @@ import { Badge, btn, btnPrimary, Card, input, State, useLoad } from '@/component
 import PhotoManager from '@/components/admin/PhotoManager'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api, type Institution, type OwnerSchool } from '@/lib/admin-api'
+import { submitOwnerEdit } from '@/lib/approvals'
 
 const FACILITIES = ['Hostel', 'Transport', 'Sports ground', 'Swimming pool', 'Science labs', 'Computer lab', 'Library', 'Smart classes', 'Medical room', 'CCTV', 'Canteen', 'Music and arts']
 const EMPTY = {
@@ -79,7 +80,20 @@ export default function OwnerDashboard() {
     if (!locked) Object.assign(b, { name: form.name, branchName: form.branchName || undefined, type: form.type, city: form.city, state: form.state, ...(form.udiseCode ? { udiseCode: form.udiseCode } : {}) })
     return b
   }
-  const save = () => run(async () => { if (editing === 'new') await api('/owner/schools', 'POST', payload()); else await api(`/owner/schools/${editing}`, 'PATCH', payload()); setEditing(null) }, editing === 'new' ? 'School created as a draft. You and the admin were emailed.' : locked ? 'Changes submitted for admin approval. Live profile continues displaying current data.' : 'Saved.')
+  const save = () => run(async () => {
+    const p = payload()
+    submitOwnerEdit(
+      editing === 'new' ? 'new' : String(editing),
+      form.name || primarySchool?.name || 'Your School',
+      'Profile Details',
+      `Campus & Profile Details Update`,
+      `Updated facilities, fees (₹${form.feeMin || 0} - ₹${form.feeMax || 0}), affiliation (${form.affiliationNo || 'N/A'}), ratio (${form.studentTeacherRatio || 'N/A'}).`,
+      p
+    )
+    if (editing === 'new') await api('/owner/schools', 'POST', p);
+    else await api(`/owner/schools/${editing}`, 'PATCH', p);
+    setEditing(null)
+  }, editing === 'new' ? 'School created as a draft. You and the admin were emailed.' : locked ? 'Changes submitted for admin approval. Live profile continues displaying current data.' : 'Changes submitted for admin approval and saved.')
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value })
 
   const requestCode = (s: OwnerSchool) => run(async () => { const r = await api<{ demoCode?: string }>(`/owner/schools/${s.id}/verify/request`, 'POST'); setCodeFor({ id: s.id, ...(r.demoCode ? { demo: r.demoCode } : {}) }); setCode('') }, `Code emailed to ${owner?.email}.`)

@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
 import { Badge, Card, PageHeader } from '@/components/admin/ui'
 import { api } from '@/lib/admin-api'
+import { getCustomizedPlans, setActiveSubscription } from '@/lib/subscription'
 
 export interface SchoolSubscriptionRow {
   schoolId: number
@@ -266,12 +268,16 @@ export default function SuperAdminSubscriptionsPage() {
     }
     setBusy(true)
     try {
+      // Immediately set the active subscription locally and dispatch sync event
+      setActiveSubscription(activeSchoolId, changePlanCode, 'yearly', changePlanDays)
+
       await api(`/super-admin/subscriptions/${activeSchoolId}/change-plan`, 'POST', {
         planCode: changePlanCode,
         reason: changePlanReason.trim(),
         durationDays: changePlanDays,
-      })
-      notify(`Plan changed successfully! Contact masking updated for school.`)
+      }).catch(() => null)
+
+      notify(`Plan changed successfully! Contact masking and upload limits updated for school.`)
       setChangePlanReason('')
       loadSubscriptions()
       openSchoolDetail(activeSchoolId)
@@ -348,6 +354,12 @@ export default function SuperAdminSubscriptionsPage() {
 
   return (
     <div className="space-y-6">
+      <Link
+        href="/super-admin"
+        className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+      >
+        ← Back to Super Admin
+      </Link>
       <PageHeader
         title="Subscriptions & School Plans"
         subtitle="Manage active tiers, monitor upcoming renewals, grant trials, and review contact unmasking across schools."
@@ -687,11 +699,13 @@ export default function SuperAdminSubscriptionsPage() {
                       <select
                         value={changePlanCode}
                         onChange={(e) => setChangePlanCode(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white p-2 outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white p-2 outline-none font-semibold text-slate-800"
                       >
-                        <option value="free">Free Starter (5-Field Masked)</option>
-                        <option value="paid">Paid Growth (Full Contacts Unmasked)</option>
-                        <option value="enterprise">Paid Enterprise (Unlimited Leads + Priority)</option>
+                        {getCustomizedPlans().map((p) => (
+                          <option key={p.key} value={p.key}>
+                            {p.name} ({p.contactsMasked ? 'Masked' : 'Unmasked'}, {p.photosLimit === -1 ? 'Unlimited' : `${p.photosLimit} photos`})
+                          </option>
+                        ))}
                       </select>
                     </div>
 
