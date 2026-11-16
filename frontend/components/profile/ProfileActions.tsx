@@ -6,9 +6,9 @@ import type { ListedSchool } from '@/components/schools/types'
 import { useToast } from './Toast'
 import { useAdmissionsModal } from './AdmissionsModalContext'
 
-const OUTLINE = 'rounded-lg border border-slate-200 bg-white px-4 py-3 text-[0.791rem] font-medium text-[#2a3fc4] transition duration-200 hover:border-[#3441d6] hover:bg-[#f3f5ff] active:scale-95'
+const HERO_OUTLINE = 'rounded-xl border border-white/30 bg-white/10 px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition active:scale-95 cursor-pointer inline-flex items-center gap-1'
 
-/** Apply now, Compare, Save, Share and Claim School in the hero summary bar. */
+/** Apply now, Compare, Save, Share and Claim in the hero actions row. */
 export default function ProfileActions({ name, school }: Readonly<{ name: string; school?: ListedSchool }>) {
   const say = useToast()
   const { openApply } = useAdmissionsModal()
@@ -20,7 +20,7 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
       if (navigator.share) await navigator.share({ title: name, url })
       else {
         await navigator.clipboard.writeText(url)
-        say('Link copied')
+        say('Link copied to clipboard')
       }
     } catch {
       // The visitor closed the share sheet: nothing to do.
@@ -32,33 +32,51 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
     : '/school/register'
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-1">
       <button
         type="button"
         onClick={openApply}
-        className="btn-shine rounded-xl bg-gradient-to-b from-[#f59e0b] to-[#e8800a] px-8 py-3.5 text-[0.87rem] font-semibold text-white shadow-[0_8px_20px_rgba(232,128,10,.35)] transition duration-200 hover:brightness-105 active:scale-95 cursor-pointer"
+        className="btn-shine rounded-xl bg-gradient-to-b from-[#f59e0b] to-[#e8800a] px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_18px_rgba(232,128,10,.35)] hover:brightness-105 transition active:scale-95 cursor-pointer"
       >
         Apply now
       </button>
+
+      <Link
+        href={school ? `/compare?ids=${school.id}` : '/compare'}
+        className={HERO_OUTLINE}
+        title="Compare this school side-by-side with other institutions"
+      >
+        Compare
+      </Link>
+
+      <button
+        type="button"
+        aria-pressed={saved}
+        onClick={() => {
+          setSaved((s) => !s)
+          say(saved ? 'Removed from saved' : `${name} saved to your shortlist`)
+        }}
+        className={`${HERO_OUTLINE} ${saved ? 'border-amber-400 bg-amber-400/20 text-amber-200' : ''}`}
+      >
+        {saved ? 'Saved ✓' : 'Save'}
+      </button>
+
+      <button
+        type="button"
+        onClick={share}
+        className={HERO_OUTLINE}
+      >
+        Share
+      </button>
+
       <Link
         href={claimHref}
-        className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-3 text-[0.791rem] font-bold text-amber-900 transition duration-200 hover:bg-amber-100 hover:border-amber-400 active:scale-95 flex items-center gap-1.5 shadow-xs"
+        className="rounded-xl border border-amber-400/40 bg-amber-500/20 px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-amber-200 hover:bg-amber-500/30 transition shadow-xs backdrop-blur-xs flex items-center gap-1.5"
         title="Official institution representative? Claim this profile"
       >
         <span>🏫</span>
-        <span>Claim Your School</span>
+        <span>Claim</span>
       </Link>
-      <Link
-        href={school ? `/compare?ids=${school.id}` : '/compare'}
-        className={`${OUTLINE} inline-flex items-center gap-1`}
-        title="Compare this school side-by-side with other institutions"
-      >
-        <span>Compare</span>
-      </Link>
-      <button type="button" aria-pressed={saved} onClick={() => { setSaved((s) => !s); say(saved ? 'Removed from saved' : 'School saved') }} className={`${OUTLINE} ${saved ? 'border-[#3441d6] bg-[#eef0ff]' : ''}`}>
-        {saved ? 'Saved' : 'Save'}
-      </button>
-      <button type="button" onClick={share} className={OUTLINE}>Share</button>
     </div>
   )
 }
