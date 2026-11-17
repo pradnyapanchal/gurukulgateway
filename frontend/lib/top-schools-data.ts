@@ -179,9 +179,46 @@ export const TOP_LISTS: TopListConfig[] = [
   },
 ]
 
-import { DEFAULT_RANKING_PAGES } from './ranking-system'
+import { DEFAULT_RANKING_PAGES, getRankingPageBySlug } from './ranking-system'
+import type { ListedSchool } from '@/components/schools/types'
+
+/** Normalize gender strings so "Girls" matches "Only Girls", "Boys" matches "Only Boys", etc. */
+export function matchesGender(schoolGender?: string, filterGender?: string): boolean {
+  if (!filterGender) return true
+  const norm = (v?: string) => {
+    const s = (v || '').toLowerCase().trim()
+    if (s.includes('girl')) return 'girls'
+    if (s.includes('boy')) return 'boys'
+    if (s.includes('co-ed') || s.includes('coed')) return 'coed'
+    return s
+  }
+  return norm(schoolGender) === norm(filterGender)
+}
 
 export function getTopList(slug: string): TopListConfig | undefined {
+  const customOrDefault = getRankingPageBySlug(slug)
+  if (customOrDefault) {
+    return {
+      slug: customOrDefault.slug,
+      title: customOrDefault.title,
+      shortTitle: customOrDefault.shortTitle,
+      session: customOrDefault.session,
+      eyebrow: customOrDefault.eyebrow,
+      metaTitle: customOrDefault.seo.metaTitle,
+      metaDescription: customOrDefault.seo.metaDescription,
+      intro: customOrDefault.introText,
+      readMoreIntro: customOrDefault.readMoreIntro,
+      filterType: customOrDefault.schoolType as 'Boarding School' | 'Day School' | 'Play School',
+      filterCity: customOrDefault.placeType === 'city' ? customOrDefault.place : undefined,
+      filterState: customOrDefault.placeType === 'state' ? customOrDefault.place : undefined,
+      filterBoard: customOrDefault.filters.board,
+      filterGender: customOrDefault.filters.gender,
+      filterMaxFee: customOrDefault.filters.feeMax,
+      faqs: customOrDefault.faqs,
+      relatedSlugs: ['boarding-schools-in-india', 'boarding-schools-in-dehradun', 'girls-boarding-schools-in-india', 'boys-boarding-schools-in-india'],
+    }
+  }
+
   const existing = TOP_LISTS.find((l) => l.slug === slug)
   if (existing) return existing
 
@@ -211,24 +248,89 @@ export function getTopList(slug: string): TopListConfig | undefined {
   return undefined
 }
 
+function parseLeadingFee(feeText?: string): number {
+  if (!feeText) return 0
+  const firstPart = feeText.split(/[–-]/)[0] || feeText
+  const num = Number(firstPart.replace(/[^0-9]/g, ''))
+  return Number.isFinite(num) ? num : 0
+}
+
 /** Rank and filter matching schools for a specific top list */
-export function getSchoolsForTopList(config: TopListConfig, allSchools: readonly School[]): School[] {
-  let matched = [...allSchools]
+export function getSchoolsForTopList(
+  config: TopListConfig,
+  allSchools: readonly School[],
+  opts?: {
+    listedById?: ReadonlyMap<number, ListedSchool>
+    limit?: number
+    pinnedIds?: readonly number[]
+    excludedIds?: readonly number[]
+  },
+): School[] {
+  const listedById = opts?.listedById
+  const excluded = new Set(opts?.excludedIds ?? [])
+
+  let matched = allSchools.filter((s) => !excluded.has(s.id))
 
   if (config.filterType) {
     matched = matched.filter((s) => s.type === config.filterType)
   }
+  if (config.filterState) {
+    const targetState = config.filterState.toLowerCase()
+    matched = matched.filter((s) => {
+      const listed = listedById?.get(s.id)
+      return (
+        (listed?.state && listed.state.toLowerCase().includes(targetState)) ||
+        s.place.toLowerCase().includes(targetState)
+      )
+    })
+  }
   if (config.filterCity) {
-    matched = matched.filter((s) => s.place.toLowerCase().includes(config.filterCity!.toLowerCase()))
+    const targetCity = config.filterCity.toLowerCase()
+    matched = matched.filter((s) => {
+      const listed = listedById?.get(s.id)
+      return (
+        (listed?.city && listed.city.toLowerCase().includes(targetCity)) ||
+        s.place.toLowerCase().includes(targetCity)
+      )
+    })
   }
   if (config.filterBoard) {
-    matched = matched.filter((s) => s.board.toLowerCase().includes(config.filterBoard!.toLowerCase()))
+    const targetBoard = config.filterBoard.toLowerCase()
+    matched = matched.filter((s) => {
+      const listed = listedById?.get(s.id)
+      return (
+        (listed?.boards && listed.boards.some((b) => b.toLowerCase().includes(targetBoard))) ||
+        s.board.toLowerCase().includes(targetBoard)
+      )
+    })
   }
   if (config.filterGender) {
-    matched = matched.filter((s) => s.gender === config.filterGender)
+    matched = matched.filter((s) => {
+      const listed = listedById?.get(s.id)
+      return matchesGender(listed?.gender ?? s.gender, config.filterGender)
+    })
+  }
+  if (config.filterMaxFee) {
+    const maxFee = config.filterMaxFee
+    matched = matched.filter((s) => {
+      const listed = listedById?.get(s.id)
+      const fee = listed?.feeMin && listed.feeMin > 0 ? listed.feeMin : parseLeadingFee(s.feeText)
+      return fee > 0 && fee <= maxFee
+    })
   }
 
   const ranked = rankSchools(matched)
-  const limit = config.slug.includes('top-20') || config.slug === 'boarding-schools-in-india' ? 20 : 10
-  return ranked.slice(0, Math.max(limit, 5))
+  const pinnedIds = opts?.pinnedIds ?? []
+  const ordered =
+    pinnedIds.length > 0
+      ? [
+          ...pinnedIds.map((id) => ranked.find((s) => s.id === id)).filter((s): s is School => Boolean(s)),
+          ...ranked.filter((s) => !pinnedIds.includes(s.id)),
+        ]
+      : ranked
+
+  const defaultLimit = config.slug.includes('top-20') || config.slug === 'boarding-schools-in-india' ? 20 : 10
+  const limit = opts?.limit !== undefined ? opts.limit : defaultLimit
+  if (limit === 0) return ordered
+  return ordered.slice(0, Math.max(limit, 5))
 }

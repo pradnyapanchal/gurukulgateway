@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
-import { getTopList, getSchoolsForTopList, TOP_LISTS, type TopListConfig } from '@/lib/top-schools-data'
+import { useEffect, useMemo, useState } from 'react'
+import { getTopList, getSchoolsForTopList, matchesGender, TOP_LISTS, type TopListConfig } from '@/lib/top-schools-data'
 import { buildScopedUrl } from '@/lib/scope'
+import { browseSchools } from '@/lib/search'
 import {
   getRankingPageBySlug,
   DEFAULT_RANKING_PAGES,
@@ -13,7 +14,9 @@ import {
   generateMethodologyText,
   type RankingPageConfig,
 } from '@/lib/ranking-system'
-import { useHomeSchools } from '@/components/home/useHomeSchools'
+import { useSchools } from '@/components/schools/SchoolsContext'
+import { toHomeSchool } from '@/components/home/live'
+import type { ListedSchool } from '@/components/schools/types'
 import type { School } from '@/components/home/types'
 
 const FEE_RANGES = [
@@ -41,17 +44,129 @@ function parseFeeNumber(feeText?: string): number {
   return Number.isFinite(num) ? num : 0
 }
 
+function synthesizeRankingConfig(top: TopListConfig): RankingPageConfig {
+  const base = DEFAULT_RANKING_PAGES[0]!
+  return {
+    ...base,
+    id: `top-${top.slug}`,
+    slug: top.slug,
+    title: top.title,
+    shortTitle: top.shortTitle,
+    session: top.session,
+    eyebrow: top.eyebrow,
+    place: top.filterCity || top.filterState || 'India',
+    placeType: top.filterCity ? 'city' : top.filterState ? 'state' : 'country',
+    schoolType: top.filterType || 'Boarding School',
+    size: top.slug.includes('top-20') || top.slug === 'boarding-schools-in-india' ? 20 : 10,
+    filters: {
+      ...(top.filterBoard ? { board: top.filterBoard } : {}),
+      ...(top.filterGender ? { gender: top.filterGender as 'Boys' | 'Girls' | 'Co-ed' } : {}),
+      ...(top.filterMaxFee ? { feeMax: top.filterMaxFee } : {}),
+    },
+    introText: top.intro,
+    readMoreIntro: top.readMoreIntro,
+    faqs: top.faqs,
+    seo: {
+      metaTitle: top.metaTitle,
+      metaDescription: top.metaDescription,
+      canonical: `https://gurukulgateway.com/top-schools/${top.slug}`,
+    },
+  }
+}
+
 export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string }>) {
   const pageConfig: RankingPageConfig = useMemo(() => {
-    return getRankingPageBySlug(slug) ?? DEFAULT_RANKING_PAGES.find((p) => p.slug === slug) ?? DEFAULT_RANKING_PAGES[0]!
+    const storedOrDefault = getRankingPageBySlug(slug) ?? DEFAULT_RANKING_PAGES.find((p) => p.slug === slug)
+    if (storedOrDefault) return storedOrDefault
+    const topDef = TOP_LISTS.find((t) => t.slug === slug)
+    if (topDef) return synthesizeRankingConfig(topDef)
+    return DEFAULT_RANKING_PAGES[0]!
   }, [slug])
 
   const fallbackTopListConfig: TopListConfig = useMemo(() => {
-    return getTopList(slug) ?? TOP_LISTS[0]!
-  }, [slug])
+    return getTopList(slug) ?? {
+      slug: pageConfig.slug,
+      title: pageConfig.title,
+      shortTitle: pageConfig.shortTitle,
+      session: pageConfig.session,
+      eyebrow: pageConfig.eyebrow,
+      metaTitle: pageConfig.seo.metaTitle,
+      metaDescription: pageConfig.seo.metaDescription,
+      intro: pageConfig.introText,
+      readMoreIntro: pageConfig.readMoreIntro,
+      filterType: pageConfig.schoolType as 'Boarding School' | 'Day School' | 'Play School',
+      filterCity: pageConfig.placeType === 'city' ? pageConfig.place : undefined,
+      filterState: pageConfig.placeType === 'state' ? pageConfig.place : undefined,
+      filterBoard: pageConfig.filters.board,
+      filterGender: pageConfig.filters.gender,
+      filterMaxFee: pageConfig.filters.feeMax,
+      faqs: pageConfig.faqs,
+      relatedSlugs: ['boarding-schools-in-india', 'boarding-schools-in-dehradun', 'girls-boarding-schools-in-india'],
+    }
+  }, [slug, pageConfig])
 
-  const allSchools = useHomeSchools()
-  const rankedSchools = useMemo(() => getSchoolsForTopList(fallbackTopListConfig, allSchools), [fallbackTopListConfig, allSchools])
+  const contextListedSchools = useSchools()
+  const [liveFetchedSchools, setLiveFetchedSchools] = useState<readonly ListedSchool[]>([])
+  const [loadingLive, setLoadingLive] = useState(false)
+
+  // Always fetch matching schools from live browse API so filtered lists (e.g. Girls Boarding, Dehradun, etc.)
+  // always show accurate database schools even when SchoolsContext only cached an initial slice.
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const qs = new URLSearchParams()
+    if (fallbackTopListConfig.filterType) qs.set('type', fallbackTopListConfig.filterType)
+    if (fallbackTopListConfig.filterState) qs.set('state', fallbackTopListConfig.filterState)
+    if (fallbackTopListConfig.filterCity) qs.set('city', fallbackTopListConfig.filterCity)
+    if (fallbackTopListConfig.filterBoard) qs.set('board', fallbackTopListConfig.filterBoard)
+    if (fallbackTopListConfig.filterGender) {
+      const g = fallbackTopListConfig.filterGender.toLowerCase()
+      qs.set('gender', g.includes('girl') ? 'Girls' : g.includes('boy') ? 'Boys' : 'Co-ed')
+    }
+    if (fallbackTopListConfig.filterMaxFee) qs.set('feeTo', String(fallbackTopListConfig.filterMaxFee))
+    qs.set('limit', String(Math.max(pageConfig.size || 20, 30)))
+    qs.set('page', '1')
+
+    setLoadingLive(true)
+    browseSchools(qs.toString(), ctrl.signal)
+      .then((res) => {
+        if (res?.schools?.length) {
+          setLiveFetchedSchools(res.schools)
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoadingLive(false)
+      })
+    return () => ctrl.abort()
+  }, [
+    fallbackTopListConfig.filterType,
+    fallbackTopListConfig.filterState,
+    fallbackTopListConfig.filterCity,
+    fallbackTopListConfig.filterBoard,
+    fallbackTopListConfig.filterGender,
+    fallbackTopListConfig.filterMaxFee,
+    pageConfig.size,
+  ])
+
+  // Merge context schools + live fetched schools (deduped by id)
+  const { allHomeSchools, listedById } = useMemo(() => {
+    const map = new Map<number, ListedSchool>()
+    for (const s of contextListedSchools) map.set(s.id, s)
+    for (const s of liveFetchedSchools) map.set(s.id, s)
+    const home = [...map.values()].map((s) => toHomeSchool(s))
+    return { allHomeSchools: home, listedById: map }
+  }, [contextListedSchools, liveFetchedSchools])
+
+  const rankedSchools = useMemo(
+    () =>
+      getSchoolsForTopList(fallbackTopListConfig, allHomeSchools, {
+        listedById,
+        limit: pageConfig.size,
+        pinnedIds: pageConfig.pinnedSchoolIds,
+        excludedIds: pageConfig.excludedSchoolIds,
+      }),
+    [fallbackTopListConfig, allHomeSchools, listedById, pageConfig.size, pageConfig.pinnedSchoolIds, pageConfig.excludedSchoolIds],
+  )
 
   const filteredDirectoryHref = useMemo(() => {
     const scope: Record<string, string> = {}
@@ -98,25 +213,29 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   // Compare selection
   const [compared, setCompared] = useState<number[]>([])
 
+  const getSchoolState = (s: School) => listedById.get(s.id)?.state || parsePlaceParts(s.place).state
+  const getSchoolCity = (s: School) => listedById.get(s.id)?.city || parsePlaceParts(s.place).city
+
   // Facet counts for sidebar filters
   const stateCounts = useMemo(() => {
     const map: Record<string, number> = {}
     rankedSchools.forEach((s) => {
-      const { state } = parsePlaceParts(s.place)
+      const state = getSchoolState(s)
       if (state) map[state] = (map[state] || 0) + 1
     })
     return Object.entries(map).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  }, [rankedSchools])
+  }, [rankedSchools, listedById])
 
   const cityCounts = useMemo(() => {
     const map: Record<string, number> = {}
     rankedSchools.forEach((s) => {
-      const { city, state } = parsePlaceParts(s.place)
+      const state = getSchoolState(s)
+      const city = getSchoolCity(s)
       if (selectedState && state.toLowerCase() !== selectedState.toLowerCase()) return
       if (city) map[city] = (map[city] || 0) + 1
     })
     return Object.entries(map).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  }, [rankedSchools, selectedState])
+  }, [rankedSchools, selectedState, listedById])
 
   const boardCounts = useMemo(() => {
     const map: Record<string, number> = {}
@@ -217,10 +336,10 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       )
     }
     if (selectedState) {
-      list = list.filter((s) => parsePlaceParts(s.place).state.toLowerCase() === selectedState.toLowerCase())
+      list = list.filter((s) => getSchoolState(s).toLowerCase() === selectedState.toLowerCase())
     }
     if (selectedCity) {
-      list = list.filter((s) => parsePlaceParts(s.place).city.toLowerCase() === selectedCity.toLowerCase())
+      list = list.filter((s) => getSchoolCity(s).toLowerCase() === selectedCity.toLowerCase())
     }
     if (selectedBoards.length > 0) {
       list = list.filter((s) =>
@@ -247,7 +366,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       list.sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0))
     }
     return list
-  }, [rankedSchools, searchQuery, selectedState, selectedCity, selectedBoards, selectedGenders, selectedFeeRange, sortBy])
+  }, [rankedSchools, listedById, searchQuery, selectedState, selectedCity, selectedBoards, selectedGenders, selectedFeeRange, sortBy])
 
   // Sub-list filtered schools
   const activeSubListSchools = useMemo(() => {
@@ -255,7 +374,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
     if (!subDef) return rankedSchools.slice(0, 5)
 
     return rankedSchools.filter((s) => {
-      if (subDef.filter.gender && s.gender !== subDef.filter.gender) return false
+      if (subDef.filter.gender && !matchesGender(s.gender, subDef.filter.gender)) return false
       if (subDef.filter.board && !s.board.toLowerCase().includes(subDef.filter.board.toLowerCase())) return false
       if (subDef.filter.feeMax) {
         const feeVal = Number(s.feeText?.replace(/[^0-9]/g, '') || 0)
@@ -868,7 +987,13 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
               )}
 
               {/* School Cards or Empty State */}
-              {displaySchools.length === 0 ? (
+              {loadingLive && displaySchools.length === 0 ? (
+                <div className="space-y-4">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+                  ))}
+                </div>
+              ) : displaySchools.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
                   <p className="text-sm font-bold text-[#0e1f4d]">No ranked schools match your selected filters</p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -895,7 +1020,9 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                   {displaySchools.map((s, idx) => {
                     const isExpanded = !!expandedCards[s.id]
                     const isCompared = compared.includes(s.id)
-                    const profileSlug = s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+                    const listed = listedById.get(s.id)
+                    const profileSlug = listed?.slug || s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+                    const logoUrl = listed?.logo || (s.logo && /^(https?:\/\/|\/|data:)/i.test(s.logo) ? s.logo : '')
                     const specificBlurb = pageConfig.schoolBlurbs[s.id]
 
                     return (
@@ -914,10 +1041,10 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                                 className="h-full w-full object-cover"
                                 loading="lazy"
                               />
-                            ) : s.logo && /^(https?:\/\/|\/|data:)/i.test(s.logo) ? (
+                            ) : logoUrl ? (
                               <div className="flex h-full w-full items-center justify-center bg-white p-6">
                                 <img
-                                  src={s.logo}
+                                  src={logoUrl}
                                   alt={`${s.name} logo`}
                                   className="max-h-32 max-w-full object-contain"
                                   loading="lazy"

@@ -565,6 +565,78 @@ export default function TopListsPanel() {
                 </div>
               </div>
 
+              {/* Filter Criteria: Gender, Board, Place Scope, Max Fee */}
+              <div className="grid gap-3 sm:grid-cols-4 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-3.5">
+                <div>
+                  <label className="block font-bold text-slate-700">Gender Filter</label>
+                  <select
+                    value={editingPage.filters.gender ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value as '' | 'Girls' | 'Boys' | 'Co-ed'
+                      const nextFilters = { ...editingPage.filters }
+                      if (val) nextFilters.gender = val
+                      else delete nextFilters.gender
+                      setEditingPage({ ...editingPage, filters: nextFilters })
+                    }}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2 text-slate-800 font-semibold"
+                  >
+                    <option value="">All Genders</option>
+                    <option value="Girls">Girls Only</option>
+                    <option value="Boys">Boys Only</option>
+                    <option value="Co-ed">Co-ed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700">Board Filter</label>
+                  <select
+                    value={editingPage.filters.board ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      const nextFilters = { ...editingPage.filters }
+                      if (val) nextFilters.board = val
+                      else delete nextFilters.board
+                      setEditingPage({ ...editingPage, filters: nextFilters })
+                    }}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2 text-slate-800 font-semibold"
+                  >
+                    <option value="">All Boards</option>
+                    <option value="CBSE">CBSE</option>
+                    <option value="ICSE">ICSE</option>
+                    <option value="IB">IB</option>
+                    <option value="IGCSE">IGCSE</option>
+                    <option value="State Board">State Board</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700">Place Scope</label>
+                  <select
+                    value={editingPage.placeType}
+                    onChange={(e) => setEditingPage({ ...editingPage, placeType: e.target.value as 'country' | 'state' | 'city' })}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2 text-slate-800 font-semibold"
+                  >
+                    <option value="country">All India (Country)</option>
+                    <option value="state">State</option>
+                    <option value="city">City</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700">Max Fee (₹/yr)</label>
+                  <input
+                    type="number"
+                    placeholder="e.g. 300000"
+                    value={editingPage.filters.feeMax ?? ''}
+                    onChange={(e) => {
+                      const num = Number(e.target.value)
+                      const nextFilters = { ...editingPage.filters }
+                      if (num > 0) nextFilters.feeMax = num
+                      else delete nextFilters.feeMax
+                      setEditingPage({ ...editingPage, filters: nextFilters })
+                    }}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2 text-slate-800"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block font-bold text-slate-700">Hand-Written Editorial Intro (100-150 words, No AI) *</label>
                 <textarea
