@@ -164,24 +164,82 @@ export const SWATCH_COLORS_24 = [
 ]
 
 export const QUICK_BACKGROUND_SWATCHES = [
+  // Clean Slate & Modern Light
   { hex: '#ffffff', label: 'Pure White', desc: 'Crisp & Clean' },
   { hex: '#f8fafc', label: 'Soft Slate', desc: 'Default Slate-50' },
+  { hex: '#f4f6fa', label: 'Executive Light', desc: 'Corporate Slate Fog' },
   { hex: '#f1f5f9', label: 'Cool Porcelain', desc: 'Cool Sky Tint' },
+  { hex: '#f4f4f5', label: 'Zinc Minimalist', desc: 'Pure Zinc Monochrome' },
+  { hex: '#fafafa', label: 'Neutral Pearl', desc: 'Soft Bright Pearl' },
+
+  // Warm & Heritage Ivory / Sandalwood
+  { hex: '#fef7e8', label: 'Heritage Ivory', desc: 'Warm Parchment Cream' },
   { hex: '#fefce8', label: 'Warm Ivory', desc: 'Heritage Cream' },
-  { hex: '#fff1f2', label: 'Peach Coral', desc: 'Warm Rose-Coral' },
+  { hex: '#fffbeb', label: 'Sandalwood Cream', desc: 'Warm Amber Cream' },
+  { hex: '#fef3c7', label: 'Golden Linen', desc: 'Rich Golden Parchment' },
   { hex: '#fdf8f6', label: 'Tuscan Sandalwood', desc: 'Earthy Sandalwood' },
-  { hex: '#faf5ff', label: 'Lavender Pearl', desc: 'Soft Amethyst' },
+  { hex: '#faf0ea', label: 'Terracotta Mist', desc: 'Warm Terracotta' },
+  { hex: '#fff7ed', label: 'Desert Ochre', desc: 'Subtle Desert Peach' },
+  { hex: '#fbf8f3', label: 'Champagne Silk', desc: 'Sophisticated Cashmere' },
+
+  // Pastel & Botanical Fresh
+  { hex: '#f0f9ff', label: 'Ice Cerulean', desc: 'Crisp Glacial Sky' },
+  { hex: '#e0f2fe', label: 'Sky Mist', desc: 'Fresh Oceanic Air' },
+  { hex: '#eaf7ef', label: 'Botanical Mint', desc: 'Crisp Botanical Mint' },
   { hex: '#f0fdf4', label: 'Sage Mint', desc: 'Fresh Ivy League' },
+  { hex: '#ecfdf5', label: 'Emerald Dew', desc: 'Pure Botanical Breeze' },
+  { hex: '#f5eeff', label: 'Royal Lavender', desc: 'Delicate Lavender Pearl' },
+  { hex: '#faf5ff', label: 'Lavender Pearl', desc: 'Soft Amethyst' },
+  { hex: '#f5f3ff', label: 'Royal Lilac', desc: 'Refined Purple Mist' },
+  { hex: '#fff1f2', label: 'Peach Coral', desc: 'Warm Rose-Coral' },
+  { hex: '#ffe4e6', label: 'Rosy Porcelain', desc: 'Subtle Blush Porcelain' },
+  { hex: '#f2f5f1', label: 'Muted Olive', desc: 'Calming Olive Herb' },
+
+  // Deep Dark Executive
+  { hex: '#080f21', label: 'Midnight Navy Studio', desc: 'Official Console Dark' },
   { hex: '#0b1329', label: 'Midnight Dark', desc: 'Executive Dark Studio' },
+  { hex: '#0f172a', label: 'Obsidian Slate', desc: 'Dark Navy Slate-900' },
+  { hex: '#18181b', label: 'Charcoal Onyx', desc: 'Pure Dark Zinc-900' },
+  { hex: '#1a0f2e', label: 'Imperial Plum Night', desc: 'Rich Royal Amethyst' },
+  { hex: '#061a14', label: 'Forest Pine Deep', desc: 'Academic Evergreen' },
+  { hex: '#19120c', label: 'Dark Espresso', desc: 'Rich Roasted Coffee' },
 ]
 
 export const FONT_OPTIONS = [
-  { id: 'Inter, sans-serif', name: 'Inter (Modern & Crisp)', family: 'Inter, sans-serif', sample: 'Modern, clean & highly legible' },
-  { id: 'Plus Jakarta Sans, sans-serif', name: 'Plus Jakarta Sans (Contemporary Geometric)', family: 'Plus Jakarta Sans, sans-serif', sample: 'Friendly, modern & elegant' },
-  { id: 'var(--font-source-serif), Georgia, serif', name: 'Editorial Serif (Prestigious Heritage)', family: 'var(--font-source-serif), Georgia, serif', sample: 'Classic, authoritative & academic' },
-  { id: 'Georgia, serif', name: 'Classic Georgia (Traditional Book)', family: 'Georgia, serif', sample: 'Timeless institutional typography' },
-  { id: 'system-ui, -apple-system, sans-serif', name: 'System Native (Ultra Fast)', family: 'system-ui, -apple-system, sans-serif', sample: 'Native OS font rendering' },
+  // Modern & Geometric Sans
+  { id: 'Inter, sans-serif', name: 'Inter (Modern & Crisp)', family: 'Inter, sans-serif', sample: 'Modern, clean & highly legible', googleFont: 'Inter' },
+  { id: 'Plus Jakarta Sans, sans-serif', name: 'Plus Jakarta Sans (Contemporary Geometric)', family: 'Plus Jakarta Sans, sans-serif', sample: 'Friendly, modern & elegant geometric balance', googleFont: 'Plus Jakarta Sans' },
+  { id: "'DM Sans', sans-serif", name: 'DM Sans (High-End Swiss)', family: "'DM Sans', sans-serif", sample: 'Sophisticated modern corporate sans', googleFont: 'DM Sans' },
+  { id: "'Roboto', sans-serif", name: 'Roboto (Engineered Clean)', family: "'Roboto', sans-serif", sample: 'Reliable, clean and structured geometry', googleFont: 'Roboto' },
+  { id: "'Outfit', sans-serif", name: 'Outfit (Trendy & Display)', family: "'Outfit', sans-serif", sample: 'Modern, friendly curves with tech elegance', googleFont: 'Outfit' },
+  { id: "'Poppins', sans-serif", name: 'Poppins (Bold Geometric)', family: "'Poppins', sans-serif", sample: 'Standout, dynamic, and friendly presence', googleFont: 'Poppins' },
+  { id: "'Montserrat', sans-serif", name: 'Montserrat (Refined Urban)', family: "'Montserrat', sans-serif", sample: 'Architectural geometry and dignified weight', googleFont: 'Montserrat' },
+  { id: "'Space Grotesk', sans-serif", name: 'Space Grotesk (Editorial Tech)', family: "'Space Grotesk', sans-serif", sample: 'Charismatic, retro-futuristic editorial sans', googleFont: 'Space Grotesk' },
+  { id: "'Nunito', sans-serif", name: 'Nunito (Warm & Rounded)', family: "'Nunito', sans-serif", sample: 'Soft, approachable, and welcoming curves', googleFont: 'Nunito' },
+
+  // Editorial, Academic & Classical Serifs
+  { id: "'Source Serif 4', var(--font-source-serif), Georgia, serif", name: 'Source Serif 4 (Prestigious Academic)', family: "'Source Serif 4', var(--font-source-serif), Georgia, serif", sample: 'Classic institutional authority and academic excellence', googleFont: 'Source Serif 4' },
+  { id: "'Playfair Display', Georgia, serif", name: 'Playfair Display (Luxury High-Contrast)', family: "'Playfair Display', Georgia, serif", sample: 'High-contrast luxury editorial title serif', googleFont: 'Playfair Display' },
+  { id: "'Lora', Georgia, serif", name: 'Lora (Contemporary Literary)', family: "'Lora', Georgia, serif", sample: 'Harmonious calligraphic curves and literary warmth', googleFont: 'Lora' },
+  { id: "'Merriweather', Georgia, serif", name: 'Merriweather (Distinguished Book)', family: "'Merriweather', Georgia, serif", sample: 'Effortless on-screen reading and clarity', googleFont: 'Merriweather' },
+  { id: 'Georgia, serif', name: 'Classic Georgia (Traditional Heritage)', family: 'Georgia, serif', sample: 'Timeless institutional typography and history' },
+  { id: "'Cinzel', Georgia, serif", name: 'Cinzel (Classical Roman Inscription)', family: "'Cinzel', Georgia, serif", sample: 'Monumental classical Roman proportions and regality', googleFont: 'Cinzel' },
+
+  // Technical & System Fast
+  { id: "'Fira Code', monospace", name: 'Fira Code (Monospace Technical)', family: "'Fira Code', monospace", sample: 'Precise monospace data clarity & code ligatures', googleFont: 'Fira Code' },
+  { id: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif', name: 'System Native (Zero-Latency Fast)', family: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif', sample: 'Native OS font rendering with zero network delay' },
 ]
+
+function ensureGoogleFontLoaded(fontName?: string) {
+  if (typeof document === 'undefined' || !fontName) return
+  const id = `gfont-${fontName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
+  if (document.getElementById(id)) return
+  const link = document.createElement('link')
+  link.id = id
+  link.rel = 'stylesheet'
+  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontName)}:wght@400;500;600;700;800&display=swap`
+  document.head.appendChild(link)
+}
 
 export default function OwnerAppearancePage() {
   const router = useRouter()
@@ -577,7 +635,10 @@ export default function OwnerAppearancePage() {
                   <button
                     key={f.id}
                     type="button"
-                    onClick={() => applyConfig({ ...config, fontFamily: f.family })}
+                    onClick={() => {
+                      if (f.googleFont) ensureGoogleFontLoaded(f.googleFont)
+                      applyConfig({ ...config, fontFamily: f.family }, `Typography font set to ${f.name}`)
+                    }}
                     className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition cursor-pointer ${
                       isSelected
                         ? 'border-[#2563eb] ring-2 ring-[#2563eb]/20 bg-blue-50/40'

@@ -11,7 +11,7 @@ import PageLoader from '@/components/ui/Loading'
 import { api, type Stats } from '@/lib/admin-api'
 import { getThemeById, applyThemeToDom } from '@/lib/admin-theme'
 
-import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
+import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
 
 
 
@@ -43,6 +43,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     defaultOpen: true,
     items: [
       { href: '/super-admin', label: 'Dashboard', Icon: IconDashboard },
+      { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },
     ],
   },
   {
@@ -113,6 +114,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     title: 'Platform',
     items: [
       { href: '/super-admin/institutions', label: 'Admin users and roles', Icon: IconUsers },
+      { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },
       { href: '/super-admin/settings', label: 'Settings', Icon: IconSettings },
       { href: '/super-admin/broadcast', label: 'Broadcast messages', Icon: IconBell },
     ],
