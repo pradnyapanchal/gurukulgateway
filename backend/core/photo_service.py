@@ -1,3 +1,4 @@
+import re
 from django.utils import timezone  # noqa: F401
 
 from .errors import ApiError as AppError
@@ -70,22 +71,112 @@ def _retire_old(school_id: int, role: str, keep_id: int) -> None:
         old.delete()
 
 
+def _norm_url(u: str | None) -> str:
+    if not u:
+        return ""
+    m = re.match(r"^https?://[^/\s]+(/api/media/[A-Za-z0-9]+)", str(u).strip())
+    return m.group(1) if m else str(u).strip()
+
+
 def remove_photo(photo: Photo) -> None:
-    """Deletes the record, the ImageKit file and any public reference to it."""
-    school = School.objects.filter(pk=photo.school_id).first()
-    if school:
-        urls_to_clean = {u for u in (photo.url, getattr(photo, "original_url", None)) if u}
-        if school.image in urls_to_clean:
-            school.image = None
-        if school.logo in urls_to_clean:
-            school.logo = None
-        school.gallery = [u for u in school.gallery if u not in urls_to_clean]
-        school.save()
+    """Deletes the record, the stored file and any public reference to it."""
+    school_id = photo.school_id
+    urls_to_clean = {u for u in (photo.url, getattr(photo, "original_url", None)) if u}
+    norm_to_clean = {_norm_url(u) for u in urls_to_clean if u}
+    is_cover_role = photo.role == "cover" or getattr(photo, "is_cover", False)
+    is_logo_role = photo.role == "logo"
+
     if photo.file_id:
         delete_image(photo.file_id)
     if getattr(photo, "original_file_id", None) and photo.original_file_id != photo.file_id:
         delete_image(photo.original_file_id)
     photo.delete()
+
+    school = School.objects.filter(pk=school_id).first()
+    if school:
+        if is_cover_role or school.image in urls_to_clean or _norm_url(school.image) in norm_to_clean:
+            school.image = None
+        if is_logo_role or school.logo in urls_to_clean or _norm_url(school.logo) in norm_to_clean:
+            school.logo = None
+        school.gallery = [
+            u for u in (school.gallery or [])
+            if u not in urls_to_clean and _norm_url(u) not in norm_to_clean
+        ]
+        school.save()
+
+
+def remove_school_images(school_id: int, target: str = "image", url: str | None = None) -> School | None:
+    """Removes cover image, logo, a specific gallery URL, or all images for a school."""
+    school = School.objects.filter(pk=school_id).first()
+    if not school:
+        return None
+
+    target = (target or "image").lower().strip()
+    photos = list(Photo.objects.filter(school_id=school_id))
+
+    if target == "all":
+        for p in photos:
+            if p.file_id:
+                delete_image(p.file_id)
+            if getattr(p, "original_file_id", None) and p.original_file_id != p.file_id:
+                delete_image(p.original_file_id)
+            p.delete()
+        school.image = None
+        school.logo = None
+        school.gallery = []
+        school.save()
+        return school
+
+    if target == "logo":
+        old_logo = school.logo
+        norm_logo = _norm_url(old_logo)
+        for p in photos:
+            p_urls = {u for u in (p.url, getattr(p, "original_url", None)) if u}
+            p_norms = {_norm_url(u) for u in p_urls}
+            if p.role == "logo" or (old_logo and (old_logo in p_urls or norm_logo in p_norms)):
+                if p.file_id:
+                    delete_image(p.file_id)
+                if getattr(p, "original_file_id", None) and p.original_file_id != p.file_id:
+                    delete_image(p.original_file_id)
+                p.delete()
+        school.logo = None
+        school.save()
+        return school
+
+    if target == "gallery" and url:
+        norm_u = _norm_url(url)
+        for p in photos:
+            p_urls = {u for u in (p.url, getattr(p, "original_url", None)) if u}
+            p_norms = {_norm_url(u) for u in p_urls}
+            if url in p_urls or norm_u in p_norms:
+                if p.file_id:
+                    delete_image(p.file_id)
+                if getattr(p, "original_file_id", None) and p.original_file_id != p.file_id:
+                    delete_image(p.original_file_id)
+                p.delete()
+        school.gallery = [u for u in (school.gallery or []) if u != url and _norm_url(u) != norm_u]
+        if school.image == url or _norm_url(school.image) == norm_u:
+            school.image = None
+        school.save()
+        return school
+
+    # Default: target == "image" (remove cover / main directory image)
+    old_img = school.image
+    norm_img = _norm_url(old_img)
+    for p in photos:
+        p_urls = {u for u in (p.url, getattr(p, "original_url", None)) if u}
+        p_norms = {_norm_url(u) for u in p_urls}
+        if p.role == "cover" or getattr(p, "is_cover", False) or (old_img and (old_img in p_urls or norm_img in p_norms)):
+            if p.file_id:
+                delete_image(p.file_id)
+            if getattr(p, "original_file_id", None) and p.original_file_id != p.file_id:
+                delete_image(p.original_file_id)
+            p.delete()
+    if old_img:
+        school.gallery = [u for u in (school.gallery or []) if u != old_img and _norm_url(u) != norm_img]
+    school.image = None
+    school.save()
+    return school
 
 
 # ---------------------------------------------------------------------------------------------- uploads from the Django admin form

@@ -3613,3 +3613,71 @@ export interface UserPreferences {
   accent: string;
 }
 
+/**
+ * Removes a school's cover image, logo, a specific gallery URL, or all photos/images.
+ * Works across both the local Django backend and remote deployments by cleaning Photo rows,
+ * calling the dedicated /image endpoint, patching the School fields, and clearing local media cache.
+ */
+export async function removeSchoolImages(
+  schoolId: number | string,
+  target: "image" | "logo" | "gallery" | "all" = "image",
+  url?: string,
+): Promise<void> {
+  const id = Number(schoolId);
+  // 1. Try dedicated endpoint on backend
+  await api(`/admin/schools/${id}/image`, "DELETE", { target, ...(url ? { url } : {}) }).catch(() => null);
+
+  // 2. Fetch and delete matching Photo rows so sync_school_images / profile endpoints never resurrect deleted images
+  try {
+    const res = await api<{ data: PhotoRec[] }>(`/admin/schools/${id}/photos`);
+    const photos = res?.data ?? [];
+    for (const p of photos) {
+      const matchesTarget =
+        target === "all" ||
+        (target === "logo" && (p.role === "logo" || (url && p.url === url))) ||
+        (target === "image" && (p.role === "cover" || (url && (p.url === url || p.originalUrl === url)))) ||
+        (target === "gallery" && url && (p.url === url || p.originalUrl === url));
+      if (matchesTarget) {
+        await api(`/admin/photos/${p.id}`, "DELETE").catch(() => null);
+      }
+    }
+  } catch {
+    // ignore if photos list fails
+  }
+
+  // 3. Patch School scalar/array fields directly to guarantee removal on all backend versions
+  const patchBody: Record<string, unknown> =
+    target === "all"
+      ? { image: "", logo: "", gallery: [] }
+      : target === "logo"
+        ? { logo: "" }
+        : target === "image"
+          ? { image: "" }
+          : {};
+
+  if (Object.keys(patchBody).length > 0) {
+    await api(`/admin/schools/${id}`, "PUT", patchBody).catch(() => null);
+  }
+
+  // 4. Clean local storage media override if present
+  if (typeof window !== "undefined") {
+    try {
+      if (target === "all") {
+        localStorage.removeItem(`school_media_${id}`);
+      } else {
+        const rawMedia = localStorage.getItem(`school_media_${id}`);
+        if (rawMedia && url) {
+          const parsed = JSON.parse(rawMedia);
+          if (Array.isArray(parsed.photos)) {
+            parsed.photos = parsed.photos.filter((item: { url?: string }) => item.url !== url);
+            localStorage.setItem(`school_media_${id}`, JSON.stringify(parsed));
+          }
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+

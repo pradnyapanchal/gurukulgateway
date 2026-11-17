@@ -42,7 +42,7 @@ async function loadSchoolsUnsafe(): Promise<ApiSchool[]> {
       light ?
         `/schools?light=1&limit=300&sort=name&page=${page}`
       : `/schools?limit=100&sort=name&page=${page}`,
-      600, // remember for 10 minutes
+      15, // short revalidate so image/logo deletions reflect quickly
       ["schools"],
     );
 

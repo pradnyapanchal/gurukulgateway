@@ -10,7 +10,8 @@ import hashlib
 
 from django.core.cache import cache
 from django.db import connection
-from django.db.models import Case, Count, F, IntegerField, Q, When
+from django.db.models import Case, Count, ExpressionWrapper, F, FloatField, IntegerField, Q, Value, When
+from django.db.models.functions import Coalesce
 
 from . import search
 from .errors import ApiError
@@ -18,8 +19,30 @@ from .serializers import school_json
 from .views import meta, ok, published, route
 
 DEFAULT_LIMIT, MAX_LIMIT = 12, 48
+
+
+def _weighted_rank_expr():
+    """Weighted custom ranking score combining rating (60%), fee transparency & value (25%), and verification/partner status (15%)."""
+    rating_score = Coalesce(F('rating'), Value(4.0), output_field=FloatField()) * Value(12.0, output_field=FloatField())
+    verified_boost = Case(When(verified=True, then=Value(10.0)), default=Value(0.0), output_field=FloatField())
+    partner_boost = Case(When(partner=True, then=Value(8.0)), default=Value(0.0), output_field=FloatField())
+    fee_value_score = Case(
+        When(fee_min__gt=0, fee_min__lte=150000, then=Value(15.0)),
+        When(fee_min__gt=150000, fee_min__lte=350000, then=Value(12.0)),
+        When(fee_min__gt=350000, then=Value(9.0)),
+        default=Value(4.0),
+        output_field=FloatField(),
+    )
+    return ExpressionWrapper(
+        rating_score + verified_boost + partner_boost + fee_value_score,
+        output_field=FloatField(),
+    )
+
+
 SORTS = {
-    'popularity': lambda: ['-pin_recommended', F('views').desc(nulls_last=True), '-rating', 'id'],
+    'popularity': lambda: ['-pin_recommended', '-_weighted_score', F('views').desc(nulls_last=True), '-rating', 'id'],
+    'recommended': lambda: ['-pin_recommended', '-_weighted_score', '-rating', 'id'],
+    'weighted': lambda: ['-pin_recommended', '-_weighted_score', '-rating', 'id'],
     'rating': lambda: ['-rating', '-reviews', 'id'],
     'fee-low': lambda: [Case(When(fee_max=0, then=1), default=0, output_field=IntegerField()), 'fee_min', 'id'],  # undisclosed fees last
     'fee-high': lambda: ['-fee_max', 'id'],
@@ -223,7 +246,7 @@ def _browse(request):
         items = [by_id[i] for i in page_ids if i in by_id]
     else:
         total = qs.count()
-        items = list(qs.order_by(*SORTS[sort]())[start:start + limit])
+        items = list(qs.annotate(_weighted_score=_weighted_rank_expr()).order_by(*SORTS[sort]())[start:start + limit])
 
     extra = {}
     if f['q']:

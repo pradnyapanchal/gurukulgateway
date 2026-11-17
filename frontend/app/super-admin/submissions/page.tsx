@@ -593,17 +593,17 @@ export default function ApprovalsAndSubmissionsPage() {
   const infoReqCount = unifiedEdits.filter((e) => e.status === 'info_requested').length
 
   return (
-    <div className="space-y-6 pb-16 text-slate-100 max-w-[1400px] mx-auto">
+    <div className="space-y-6 pb-16 text-(--ad-ink) max-w-[1400px] mx-auto">
       {/* Top Header Bar */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Profile changes</h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-400">
-          Edits to live schools waiting for review. Appearance and theme are no longer here.
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-(--ad-ink)">Profile changes</h1>
+        <p className="mt-1 text-xs sm:text-sm text-(--ad-muted)">
+          Edits to live schools waiting for review.
         </p>
       </div>
 
-      {/* Top Navigation Tabs matching Image 2 */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#232738] pb-3 text-xs sm:text-sm font-semibold">
+      {/* Top Navigation Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-(--ad-line) pb-3 text-xs sm:text-sm font-semibold">
         <button
           type="button"
           onClick={() => {
@@ -612,12 +612,12 @@ export default function ApprovalsAndSubmissionsPage() {
           }}
           className={`flex items-center gap-2 rounded-xl px-4 py-2 transition cursor-pointer ${
             topTab === 'edits'
-              ? 'bg-[#1e293b] text-white border border-blue-500/40 shadow-xs'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#1a1f2e]'
+              ? 'bg-(--ad-primary) text-white shadow-xs'
+              : 'text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft)'
           }`}
         >
           <span>Profile changes</span>
-          <span className="rounded-full bg-blue-600/30 px-2 py-0.5 text-[11px] font-bold text-blue-300">
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${topTab === 'edits' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'}`}>
             {pendingCount || 76}
           </span>
         </button>
@@ -630,51 +630,51 @@ export default function ApprovalsAndSubmissionsPage() {
           }}
           className={`flex items-center gap-2 rounded-xl px-4 py-2 transition cursor-pointer ${
             topTab === 'submissions'
-              ? 'bg-[#1e293b] text-white border border-blue-500/40 shadow-xs'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#1a1f2e]'
+              ? 'bg-(--ad-primary) text-white shadow-xs'
+              : 'text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft)'
           }`}
         >
           <span>New schools</span>
-          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-400">14</span>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${topTab === 'submissions' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+            {submissions.length}
+          </span>
         </button>
 
         <Link
           href="/super-admin/photos"
-          className="flex items-center gap-2 rounded-xl px-4 py-2 text-slate-400 hover:text-slate-200 hover:bg-[#1a1f2e] transition"
+          className="flex items-center gap-2 rounded-xl px-4 py-2 text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft) transition"
         >
           <span>Photos &amp; media</span>
-          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-400">203</span>
         </Link>
 
         <Link
           href="/super-admin/owners"
-          className="flex items-center gap-2 rounded-xl px-4 py-2 text-slate-400 hover:text-slate-200 hover:bg-[#1a1f2e] transition"
+          className="flex items-center gap-2 rounded-xl px-4 py-2 text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft) transition"
         >
           <span>Owners</span>
-          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-400">9</span>
         </Link>
 
         <Link
           href="/super-admin/reviews"
-          className="flex items-center gap-2 rounded-xl px-4 py-2 text-slate-400 hover:text-slate-200 hover:bg-[#1a1f2e] transition"
+          className="flex items-center gap-2 rounded-xl px-4 py-2 text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft) transition"
         >
           <span>Reviews</span>
         </Link>
       </div>
 
-      {/* Sub-status Navigation Tabs matching Image 1 */}
-      <div className="flex items-center gap-6 text-sm font-semibold border-b border-[#232738]/60 pb-2">
+      {/* Sub-status Navigation Tabs */}
+      <div className="flex items-center gap-6 text-sm font-semibold border-b border-(--ad-line) pb-2">
         <button
           type="button"
           onClick={() => setSubStatus('needs_review')}
           className={`relative pb-2 cursor-pointer transition ${
-            subStatus === 'needs_review' ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200'
+            subStatus === 'needs_review' ? 'text-(--ad-primary) font-bold' : 'text-(--ad-muted) hover:text-(--ad-ink)'
           }`}
         >
           <span>Needs review</span>
-          <span className="ml-2 text-xs font-bold text-blue-300">{pendingCount || 76}</span>
+          <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700">{pendingCount || 76}</span>
           {subStatus === 'needs_review' && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-500 rounded-full" />
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
           )}
         </button>
 
@@ -682,13 +682,13 @@ export default function ApprovalsAndSubmissionsPage() {
           type="button"
           onClick={() => setSubStatus('info_requested')}
           className={`relative pb-2 cursor-pointer transition ${
-            subStatus === 'info_requested' ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200'
+            subStatus === 'info_requested' ? 'text-(--ad-primary) font-bold' : 'text-(--ad-muted) hover:text-(--ad-ink)'
           }`}
         >
           <span>Info requested</span>
-          <span className="ml-2 text-xs font-bold text-amber-300">{infoReqCount || 4}</span>
+          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{infoReqCount || 4}</span>
           {subStatus === 'info_requested' && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-500 rounded-full" />
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
           )}
         </button>
 
@@ -696,18 +696,18 @@ export default function ApprovalsAndSubmissionsPage() {
           type="button"
           onClick={() => setSubStatus('decided')}
           className={`relative pb-2 cursor-pointer transition ${
-            subStatus === 'decided' ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200'
+            subStatus === 'decided' ? 'text-(--ad-primary) font-bold' : 'text-(--ad-muted) hover:text-(--ad-ink)'
           }`}
         >
           <span>Decided</span>
           {subStatus === 'decided' && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-500 rounded-full" />
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
           )}
         </button>
       </div>
 
-      {/* Filter Toolbar matching Image 1 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#131722] p-3 rounded-2xl border border-[#232738]">
+      {/* Filter Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-(--ad-card) p-3.5 rounded-2xl border border-(--ad-line) shadow-xs">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
           {/* Search box */}
           <div className="relative min-w-[220px]">
@@ -716,13 +716,13 @@ export default function ApprovalsAndSubmissionsPage() {
               placeholder="Search school..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 rounded-xl bg-[#0b0e17] border border-[#272c3d] pl-3 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+              className="w-full h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) pl-3 pr-8 text-xs text-(--ad-ink) placeholder-(--ad-muted) focus:outline-none focus:border-(--ad-primary) transition"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-(--ad-muted) hover:text-(--ad-ink)"
               >
                 ✕
               </button>
@@ -733,7 +733,7 @@ export default function ApprovalsAndSubmissionsPage() {
           <select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value)}
-            className="h-9 rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 text-xs text-slate-300 focus:outline-none focus:border-blue-500 transition cursor-pointer"
+            className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) transition cursor-pointer"
           >
             <option value="">State ▾</option>
             <option value="Maharashtra">Maharashtra</option>
@@ -748,7 +748,7 @@ export default function ApprovalsAndSubmissionsPage() {
           <select
             value={changeTypeFilter}
             onChange={(e) => setChangeTypeFilter(e.target.value)}
-            className="h-9 rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 text-xs text-slate-300 focus:outline-none focus:border-blue-500 transition cursor-pointer"
+            className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) transition cursor-pointer"
           >
             <option value="">Change type ▾</option>
             <option value="leadership">Leadership profile</option>
@@ -761,7 +761,7 @@ export default function ApprovalsAndSubmissionsPage() {
           <select
             value={waitingFilter}
             onChange={(e) => setWaitingFilter(e.target.value as 'all' | 'over48h')}
-            className="h-9 rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 text-xs text-slate-300 focus:outline-none focus:border-blue-500 transition cursor-pointer"
+            className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) transition cursor-pointer"
           >
             <option value="all">Waiting time ▾</option>
             <option value="over48h">Waiting over 48h</option>
@@ -771,7 +771,7 @@ export default function ApprovalsAndSubmissionsPage() {
           <select
             value={reviewerFilter}
             onChange={(e) => setReviewerFilter(e.target.value as any)}
-            className="h-9 rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 text-xs text-slate-300 focus:outline-none focus:border-blue-500 transition cursor-pointer"
+            className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) transition cursor-pointer"
           >
             <option value="all">Reviewer ▾</option>
             <option value="unassigned">Unassigned</option>
@@ -780,12 +780,12 @@ export default function ApprovalsAndSubmissionsPage() {
         </div>
 
         {/* View Mode Toggle: [By school | Flat list] */}
-        <div className="flex items-center rounded-xl bg-[#0b0e17] p-1 border border-[#272c3d]">
+        <div className="flex items-center rounded-xl bg-slate-100 p-1 border border-(--ad-line)">
           <button
             type="button"
             onClick={() => setViewMode('by_school')}
             className={`px-3 py-1 text-xs font-semibold rounded-lg transition cursor-pointer ${
-              viewMode === 'by_school' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-400 hover:text-white'
+              viewMode === 'by_school' ? 'bg-(--ad-primary) text-white shadow-xs' : 'text-(--ad-muted) hover:text-(--ad-ink)'
             }`}
           >
             By school
@@ -794,7 +794,7 @@ export default function ApprovalsAndSubmissionsPage() {
             type="button"
             onClick={() => setViewMode('flat')}
             className={`px-3 py-1 text-xs font-semibold rounded-lg transition cursor-pointer ${
-              viewMode === 'flat' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-400 hover:text-white'
+              viewMode === 'flat' ? 'bg-(--ad-primary) text-white shadow-xs' : 'text-(--ad-muted) hover:text-(--ad-ink)'
             }`}
           >
             Flat list
@@ -807,21 +807,21 @@ export default function ApprovalsAndSubmissionsPage() {
         <div
           className={`flex items-center gap-2 rounded-xl p-3.5 text-xs font-semibold border ${
             msg.ok
-              ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/40 text-rose-200'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}
         >
           <span>{msg.text}</span>
         </div>
       )}
 
-      {/* Bulk Action Bar (Visible when items selected or always visible matching Image 1) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0d1527] border border-[#1e2e4f] rounded-2xl px-4 py-2.5 shadow-sm">
+      {/* Bulk Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-(--ad-card) border border-(--ad-line) rounded-2xl px-4 py-2.5 shadow-xs">
         <div className="flex items-center gap-3 text-xs">
-          <span className="font-bold text-blue-300">
+          <span className="font-bold text-(--ad-primary)">
             {selectedIds.size} selected
           </span>
-          <span className="text-slate-400">
+          <span className="text-(--ad-muted)">
             Bulk actions work for low-risk items only
           </span>
         </div>
@@ -830,7 +830,7 @@ export default function ApprovalsAndSubmissionsPage() {
             type="button"
             disabled={selectedIds.size === 0}
             onClick={() => handleBulkDecide('approved')}
-            className="rounded-xl bg-[#2563eb] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#1d4ed8] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="rounded-xl bg-(--ad-primary) px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-90 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             Approve
           </button>
@@ -838,7 +838,7 @@ export default function ApprovalsAndSubmissionsPage() {
             type="button"
             disabled={selectedIds.size === 0}
             onClick={() => handleBulkDecide('rejected')}
-            className="rounded-xl border border-rose-500/50 bg-[#251218] px-4 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-900/40 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             Reject
           </button>
@@ -848,22 +848,22 @@ export default function ApprovalsAndSubmissionsPage() {
       {/* New Schools Tab View */}
       {topTab === 'submissions' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 shadow-xl space-y-4">
-            <h2 className="text-base font-bold text-white">
+          <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-4">
+            <h2 className="text-base font-bold text-(--ad-ink)">
               New School Onboarding &amp; Submissions ({submissions.length})
             </h2>
             {loading ? (
-              <p className="text-xs text-slate-400">Loading submissions…</p>
+              <p className="text-xs text-(--ad-muted)">Loading submissions…</p>
             ) : submissions.length === 0 ? (
-              <p className="text-xs text-slate-400">No new school submissions waiting for review.</p>
+              <p className="text-xs text-(--ad-muted)">No new school submissions waiting for review.</p>
             ) : (
               submissions.map((s) => (
-                <div key={s.id} className="p-4 rounded-xl bg-[#0c0e15] border border-[#242938] space-y-2">
+                <div key={s.id} className="p-4 rounded-xl bg-slate-50/70 border border-(--ad-line) space-y-2">
                   <div className="flex justify-between items-center">
-                    <h3 className="font-bold text-white text-sm">{s.name}</h3>
-                    <span className="text-xs text-slate-400">{s.city}, {s.state}</span>
+                    <h3 className="font-bold text-(--ad-ink) text-sm">{s.name}</h3>
+                    <span className="text-xs text-(--ad-muted)">{s.city}, {s.state}</span>
                   </div>
-                  <p className="text-xs text-slate-400">{s.type} · {s.classes}</p>
+                  <p className="text-xs text-(--ad-muted)">{s.type} · {s.classes}</p>
                 </div>
               ))
             )}
@@ -871,7 +871,7 @@ export default function ApprovalsAndSubmissionsPage() {
         </div>
       )}
 
-      {/* VIEW MODE 1: School-Wise Grouping (Exact match to Image 1) */}
+      {/* VIEW MODE 1: School-Wise Grouping */}
       {topTab === 'edits' && viewMode === 'by_school' && (
         <div className="space-y-4">
           {schoolGroups.map((group) => {
@@ -879,7 +879,7 @@ export default function ApprovalsAndSubmissionsPage() {
             return (
               <div
                 key={group.schoolKey}
-                className="rounded-2xl border border-[#222634] bg-[#11141c] overflow-hidden shadow-xl"
+                className="rounded-2xl border border-(--ad-line) bg-(--ad-card) overflow-hidden shadow-xs"
               >
                 {/* School Row Accordion Header */}
                 <div
@@ -889,16 +889,16 @@ export default function ApprovalsAndSubmissionsPage() {
                       [group.schoolKey]: !isExpanded,
                     }))
                   }
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 cursor-pointer hover:bg-[#161a25] transition border-b border-[#1b202c]"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 cursor-pointer hover:bg-(--ad-primary-soft) transition border-b border-(--ad-line)"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-(--ad-muted)">
                       {isExpanded ? '▼' : '▶'}
                     </span>
-                    <span className="font-bold text-white text-base">
+                    <span className="font-bold text-(--ad-ink) text-base">
                       {group.schoolName}
                     </span>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-(--ad-muted)">
                       {group.city} · {group.items.length} {group.items.length === 1 ? 'change' : 'changes'} · oldest{' '}
                       {group.oldestHours > 24
                         ? `${Math.floor(group.oldestHours / 24)} days`
@@ -908,13 +908,13 @@ export default function ApprovalsAndSubmissionsPage() {
 
                   <div className="flex items-center gap-3">
                     {group.hasLockedField && (
-                      <span className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+                      <span className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
                         Contains locked field
                       </span>
                     )}
                     <label
                       onClick={(e) => e.stopPropagation()}
-                      className="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs text-(--ad-muted) cursor-pointer font-medium"
                     >
                       <input
                         type="checkbox"
@@ -931,7 +931,7 @@ export default function ApprovalsAndSubmissionsPage() {
                             return next
                           })
                         }}
-                        className="rounded border-slate-700 bg-slate-900 text-blue-600 focus:ring-0"
+                        className="rounded border-slate-300 text-blue-600 focus:ring-0"
                       />
                       <span>select</span>
                     </label>
@@ -944,17 +944,17 @@ export default function ApprovalsAndSubmissionsPage() {
                     {group.items.map((item) => (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-[#242938] bg-[#0c0e15] p-5 space-y-4"
+                        className="rounded-xl border border-(--ad-line) bg-slate-50/50 p-5 space-y-4"
                       >
                           {/* Card Subheader */}
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1b202e] pb-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-3">
                             <div className="flex items-center gap-2 text-xs">
-                              <span className="font-semibold text-blue-400">
+                              <span className="font-bold text-(--ad-primary)">
                                 {item.sectionTitle}
                               </span>
-                              <span className="text-slate-500">•</span>
-                              <span className="text-slate-400">
-                                by <strong className="text-slate-200">{item.authorName}</strong> · {item.submittedAt}
+                              <span className="text-(--ad-muted)">•</span>
+                              <span className="text-(--ad-muted)">
+                                by <strong className="text-(--ad-ink)">{item.authorName}</strong> · {item.submittedAt}
                               </span>
                             </div>
 
@@ -962,14 +962,14 @@ export default function ApprovalsAndSubmissionsPage() {
                               <button
                                 type="button"
                                 onClick={() => setPreviewItem(item)}
-                                className="rounded-lg border border-[#2b3245] bg-[#151924] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-[#1d2333] transition cursor-pointer"
+                                className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) transition cursor-pointer"
                               >
                                 Preview page
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setTechnicalDataItem(item)}
-                                className="rounded-lg border border-[#2b3245] bg-[#151924] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-[#1d2333] transition cursor-pointer"
+                                className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) transition cursor-pointer"
                               >
                                 Technical data
                               </button>
@@ -980,20 +980,20 @@ export default function ApprovalsAndSubmissionsPage() {
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
                               <thead>
-                                <tr className="text-slate-400 text-[11px] font-semibold">
+                                <tr className="text-(--ad-muted) text-[11px] font-semibold">
                                   <th className="py-2.5 px-3 w-1/4">Field</th>
                                   <th className="py-2.5 px-3 w-3/8">Live now</th>
                                   <th className="py-2.5 px-3 w-3/8">Proposed</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-[#181c28]">
+                              <tbody className="divide-y divide-(--ad-line)">
                                 {item.diff.map((d) => (
                                   <tr key={d.key}>
-                                    <td className="py-3 px-3 font-semibold text-slate-300 align-top">
+                                    <td className="py-3 px-3 font-semibold text-(--ad-ink) align-top">
                                       <div className="flex items-center gap-1.5">
                                         <span>{d.label}</span>
                                         {d.isLocked && (
-                                          <span className="rounded bg-amber-900/40 text-amber-300 border border-amber-500/30 px-1 py-0.2 text-[9px] uppercase font-bold">
+                                          <span className="rounded bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 text-[9px] uppercase font-bold">
                                             Locked
                                           </span>
                                         )}
@@ -1001,13 +1001,13 @@ export default function ApprovalsAndSubmissionsPage() {
                                     </td>
                                     {/* Red block for Live now */}
                                     <td className="py-3 px-3 align-top">
-                                      <div className="rounded-lg bg-[#271013] border border-[#481c22] p-2.5 text-[#f87171] font-mono text-xs leading-relaxed">
+                                      <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-rose-800 font-mono text-xs leading-relaxed">
                                         {formatVal(d.currentValue)}
                                       </div>
                                     </td>
                                     {/* Green block for Proposed */}
                                     <td className="py-3 px-3 align-top">
-                                      <div className="rounded-lg bg-[#0e2418] border border-[#19432a] p-2.5 text-[#4ade80] font-mono text-xs leading-relaxed">
+                                      <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-emerald-800 font-mono text-xs leading-relaxed">
                                         {formatVal(d.proposedValue)}
                                       </div>
                                     </td>
@@ -1019,23 +1019,22 @@ export default function ApprovalsAndSubmissionsPage() {
 
                           {/* Collapsible unchanged fields summary */}
                           {item.unchangedFields.length > 0 && (
-                            <div className="text-xs text-slate-400 flex items-center gap-1.5 pt-1">
+                            <div className="text-xs text-(--ad-muted) flex items-center gap-1.5 pt-1">
                               <span>
                                 {item.unchangedFields.length} fields unchanged ({item.unchangedFields.slice(0, 3).join(', ')})
                               </span>
-                              <span className="text-blue-400 cursor-pointer hover:underline">▸ show</span>
                             </div>
                           )}
 
-                          {/* Decision Action Bar matching Image 1 */}
-                          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#1a1f2e]">
+                          {/* Decision Action Bar */}
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-(--ad-line)">
                             <div className="flex flex-wrap items-center gap-2">
                               {/* Approve Button (Emerald Green) */}
                               <button
                                 type="button"
                                 disabled={Boolean(busyId)}
                                 onClick={() => handleDecide(item, 'approved')}
-                                className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {busyId === item.id ? 'Processing...' : 'Approve'}
                               </button>
@@ -1045,7 +1044,7 @@ export default function ApprovalsAndSubmissionsPage() {
                                 type="button"
                                 disabled={Boolean(busyId)}
                                 onClick={() => handleDecide(item, 'info_requested')}
-                                className="rounded-xl border border-[#2b3245] bg-[#151924] px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1d2333] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-4 py-2 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 Request info
                               </button>
@@ -1060,7 +1059,7 @@ export default function ApprovalsAndSubmissionsPage() {
                                     [item.id]: e.target.value,
                                   })
                                 }
-                                className="rounded-xl border border-rose-500/40 bg-[#1f1014] px-3 py-2 text-xs font-semibold text-rose-300 outline-none cursor-pointer disabled:opacity-50"
+                                className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 outline-none cursor-pointer disabled:opacity-50"
                               >
                                 {REJECT_REASONS.map((r) => (
                                   <option key={r} value={r}>
@@ -1073,7 +1072,7 @@ export default function ApprovalsAndSubmissionsPage() {
                                 type="button"
                                 disabled={Boolean(busyId)}
                                 onClick={() => handleDecide(item, 'rejected')}
-                                className="rounded-xl bg-[#e11d48] hover:bg-[#be123c] px-3 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="rounded-xl bg-rose-600 hover:bg-rose-700 px-3 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {busyId === item.id ? 'Rejecting...' : 'Confirm Reject'}
                               </button>
@@ -1091,7 +1090,7 @@ export default function ApprovalsAndSubmissionsPage() {
                                     [item.id]: e.target.value,
                                   })
                                 }
-                                className="w-full h-9 rounded-xl bg-[#080a10] border border-[#222738] px-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                                className="w-full h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs text-(--ad-ink) placeholder-(--ad-muted) focus:outline-none focus:border-(--ad-primary)"
                               />
                             </div>
                           </div>
@@ -1106,45 +1105,45 @@ export default function ApprovalsAndSubmissionsPage() {
         </div>
       )}
 
-      {/* VIEW MODE 2: Flat List Review matching Image 2 */}
+      {/* VIEW MODE 2: Flat List Review */}
       {topTab === 'edits' && viewMode === 'flat' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[#222634] bg-[#11141c] overflow-hidden divide-y divide-[#1b202c]">
+          <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) overflow-hidden divide-y divide-(--ad-line)">
             {filteredEdits.map((item) => {
               const initial = item.schoolName.charAt(0).toUpperCase()
               const isOverdue = item.submittedAgeHours > 48
               return (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-[#161a25] transition"
+                  className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-(--ad-primary-soft) transition"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#1e293b] border border-blue-500/30 text-blue-400 font-extrabold text-sm">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--ad-primary-soft) border border-(--ad-line) text-(--ad-primary) font-extrabold text-sm">
                       {initial}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-white text-sm truncate">{item.schoolName}</h3>
+                        <h3 className="font-bold text-(--ad-ink) text-sm truncate">{item.schoolName}</h3>
                         {item.diff.some((d) => d.isLocked) && (
-                          <span className="rounded bg-amber-900/40 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 text-[9px] uppercase font-bold">
+                          <span className="rounded bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 text-[9px] uppercase font-bold">
                             Locked field
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-(--ad-muted) mt-0.5">
                         {item.sectionTitle} · {item.diff.length} fields changed
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <span className={`text-xs font-semibold ${isOverdue ? 'text-rose-400' : 'text-slate-400'}`}>
+                    <span className={`text-xs font-semibold ${isOverdue ? 'text-rose-600' : 'text-(--ad-muted)'}`}>
                       {isOverdue ? `Waiting ${Math.floor(item.submittedAgeHours / 24)} days` : item.submittedAt}
                     </span>
                     <button
                       type="button"
                       onClick={() => setDetailReviewItem(item)}
-                      className="rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] px-5 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer"
+                      className="rounded-xl bg-(--ad-primary) hover:opacity-90 px-5 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer"
                     >
                       Review
                     </button>
@@ -1154,27 +1153,27 @@ export default function ApprovalsAndSubmissionsPage() {
             })}
           </div>
 
-          {/* Drawer / Split View when an item is selected for review (matching Image 2 bottom half) */}
+          {/* Drawer / Split View when an item is selected for review */}
           {detailReviewItem && (
-            <div className="rounded-2xl border border-blue-500/40 bg-[#0d1017] p-6 space-y-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#1f2433] pb-4">
+            <div className="rounded-2xl border border-(--ad-primary) bg-(--ad-card) p-6 space-y-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-(--ad-line) pb-4">
                 <div>
                   <button
                     type="button"
                     onClick={() => setDetailReviewItem(null)}
-                    className="text-xs font-bold text-blue-400 hover:underline mb-1 inline-block cursor-pointer"
+                    className="text-xs font-bold text-(--ad-primary) hover:underline mb-1 inline-block cursor-pointer"
                   >
                     ← Back to approvals
                   </button>
-                  <h2 className="text-xl font-extrabold text-white">{detailReviewItem.schoolName}</h2>
-                  <p className="text-xs text-slate-400">
+                  <h2 className="text-xl font-extrabold text-(--ad-ink)">{detailReviewItem.schoolName}</h2>
+                  <p className="text-xs text-(--ad-muted)">
                     {detailReviewItem.sectionTitle} · sent by {detailReviewItem.authorName} · {detailReviewItem.submittedAt}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPreviewItem(detailReviewItem)}
-                  className="text-xs font-bold text-blue-400 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-(--ad-primary) hover:underline cursor-pointer"
                 >
                   See how the page will look →
                 </button>
@@ -1183,13 +1182,13 @@ export default function ApprovalsAndSubmissionsPage() {
               {/* Side-by-side comparison columns */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* NOW LIVE COLUMN */}
-                <div className="rounded-xl border border-[#271013] bg-[#19090b] p-5 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-rose-400">NOW LIVE</h3>
+                <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-5 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-rose-700">NOW LIVE</h3>
                   <div className="space-y-3 font-mono text-xs">
                     {detailReviewItem.diff.map((d) => (
                       <div key={d.key}>
-                        <span className="text-slate-400 block font-sans font-semibold">{d.label}:</span>
-                        <div className="mt-1 text-rose-300 bg-[#250d10] p-2 rounded border border-[#481c22]">
+                        <span className="text-(--ad-muted) block font-sans font-semibold">{d.label}:</span>
+                        <div className="mt-1 text-rose-800 bg-white p-2 rounded border border-rose-200">
                           {formatVal(d.currentValue)}
                         </div>
                       </div>
@@ -1198,13 +1197,13 @@ export default function ApprovalsAndSubmissionsPage() {
                 </div>
 
                 {/* PROPOSED COLUMN */}
-                <div className="rounded-xl border border-[#143823] bg-[#091b12] p-5 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">PROPOSED</h3>
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-700">PROPOSED</h3>
                   <div className="space-y-3 font-mono text-xs">
                     {detailReviewItem.diff.map((d) => (
                       <div key={d.key}>
-                        <span className="text-slate-400 block font-sans font-semibold">{d.label}:</span>
-                        <div className="mt-1 text-emerald-300 bg-[#0d2a1b] p-2 rounded border border-[#1b4e31]">
+                        <span className="text-(--ad-muted) block font-sans font-semibold">{d.label}:</span>
+                        <div className="mt-1 text-emerald-800 bg-white p-2 rounded border border-emerald-200">
                           {formatVal(d.proposedValue)}
                         </div>
                       </div>
@@ -1214,12 +1213,12 @@ export default function ApprovalsAndSubmissionsPage() {
               </div>
 
               {/* Action buttons */}
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#1f2433]">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-(--ad-line)">
                 <button
                   type="button"
                   disabled={Boolean(busyId)}
                   onClick={() => handleDecide(detailReviewItem, 'rejected')}
-                  className="rounded-xl border border-rose-500/40 bg-[#221014] px-5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-900/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-xl border border-rose-300 bg-rose-50 px-5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Reject
                 </button>
@@ -1227,7 +1226,7 @@ export default function ApprovalsAndSubmissionsPage() {
                   type="button"
                   disabled={Boolean(busyId)}
                   onClick={() => handleDecide(detailReviewItem, 'info_requested')}
-                  className="rounded-xl border border-slate-700 bg-slate-800 px-5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-5 py-2 text-xs font-bold text-(--ad-ink) hover:border-(--ad-primary) cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Ask for changes
                 </button>
@@ -1235,7 +1234,7 @@ export default function ApprovalsAndSubmissionsPage() {
                   type="button"
                   disabled={Boolean(busyId)}
                   onClick={() => handleDecide(detailReviewItem, 'approved')}
-                  className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-6 py-2 text-xs font-bold text-white shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-6 py-2 text-xs font-bold text-white shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {busyId === detailReviewItem.id ? 'Processing...' : 'Approve'}
                 </button>
@@ -1246,19 +1245,19 @@ export default function ApprovalsAndSubmissionsPage() {
       )}
 
       {/* Pagination Footer */}
-      <div className="flex items-center justify-between text-xs text-slate-400 pt-4 border-t border-[#232738]">
+      <div className="flex items-center justify-between text-xs text-(--ad-muted) pt-4 border-t border-(--ad-line)">
         <span>Showing 1–{filteredEdits.length} of {unifiedEdits.length} schools</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled
-            className="rounded-lg border border-[#2b3245] bg-[#141824] px-3 py-1.5 font-semibold text-slate-500 cursor-not-allowed"
+            className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 font-semibold text-(--ad-muted) opacity-50 cursor-not-allowed"
           >
             Previous
           </button>
           <button
             type="button"
-            className="rounded-lg border border-[#2b3245] bg-[#141824] px-3 py-1.5 font-semibold text-slate-200 hover:bg-[#1c2233] cursor-pointer"
+            className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 font-semibold text-(--ad-ink) hover:border-(--ad-primary) cursor-pointer"
           >
             Next
           </button>

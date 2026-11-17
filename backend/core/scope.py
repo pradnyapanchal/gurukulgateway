@@ -599,6 +599,41 @@ def nearest_scopes(scope: dict, limit: int = 6) -> list[dict]:
     return out[:limit]
 
 
+def compute_live_scope_stats(scope: dict) -> dict:
+    from django.db.models import Avg, Max, Min, Sum
+    from django.utils import timezone
+    qs = build_school_qs({**_EMPTY_Q, **scope})
+    total = qs.count()
+    if total == 0:
+        return {
+            'schoolCount': 0,
+            'feeMin': 0,
+            'feeMax': 0,
+            'averageFee': 0,
+            'averageRating': 0,
+            'reviewCount': 0,
+            'updatedAt': timezone.now().date().isoformat(),
+        }
+    fee_agg = qs.filter(fee_max__gt=0).aggregate(
+        min_fee=Min('fee_min'),
+        max_fee=Max('fee_max'),
+        avg_fee=Avg('fee_min'),
+    )
+    rating_agg = qs.aggregate(
+        avg_rating=Avg('rating'),
+        total_reviews=Sum('reviews'),
+    )
+    return {
+        'schoolCount': total,
+        'feeMin': round(fee_agg['min_fee'] or 0),
+        'feeMax': round(fee_agg['max_fee'] or 0),
+        'averageFee': round(fee_agg['avg_fee'] or 0),
+        'averageRating': round(rating_agg['avg_rating'] or 4.5, 1),
+        'reviewCount': int(rating_agg['total_reviews'] or 0),
+        'updatedAt': timezone.now().date().isoformat(),
+    }
+
+
 # ----------------------------------------------------------------------------- views
 def scope_view(request):
     def get(r):
@@ -608,7 +643,9 @@ def scope_view(request):
             resp['Cache-Control'] = 'no-store'
             return resp
         total = count_scope(clean)
+        stats = compute_live_scope_stats(clean)
         resp = ok({'valid': True, 'label': scope_label(clean), 'total': total, 'scope': clean,
+                   'stats': stats,
                    'nearest_scopes': nearest_scopes(clean) if total == 0 else [], 'seo': scope_seo(clean, total)})
         resp['Cache-Control'] = 'public, max-age=60'
         return resp

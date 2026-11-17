@@ -218,25 +218,25 @@ export default function SuperAdminWatermarkPage() {
   const progressPercent = jobRecords.length > 0 ? Math.round((processedIndex / jobRecords.length) * 100) : 0
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16 text-slate-100">
+    <div className="space-y-6 max-w-7xl mx-auto pb-16 text-(--ad-ink)">
       {/* Page Title */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Watermark Studio &amp; Batch Engine</h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-400">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-(--ad-ink)">Watermark Studio &amp; Batch Engine</h1>
+          <p className="mt-1 text-xs sm:text-sm text-(--ad-muted)">
             Enterprise batch watermarking for thousands of schools. Configure copyright overlays, test sample previews, and run background queue jobs.
           </p>
         </div>
         <Link
           href="/super-admin"
-          className="rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white"
+          className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary)"
         >
           ← Super Admin Home
         </Link>
       </div>
 
       {configMsg && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/70 p-3.5 text-xs font-semibold text-emerald-200">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
           {configMsg}
         </div>
       )}
@@ -245,24 +245,24 @@ export default function SuperAdminWatermarkPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Platform Watermark Design */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 shadow-xl space-y-5">
-            <div className="border-b border-[#1b202c] pb-3">
-              <h2 className="text-sm font-bold text-white">Platform Standard Watermark</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+          <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-5">
+            <div className="border-b border-(--ad-line) pb-3">
+              <h2 className="text-sm font-bold text-(--ad-ink)">Platform Standard Watermark</h2>
+              <p className="text-xs text-(--ad-muted) mt-0.5">
                 Default copyright stamp applied to campus photos across the platform.
               </p>
             </div>
 
-            <div className="text-slate-800">
+            <div className="text-(--ad-ink)">
               <WatermarkControls value={wm} onChange={setWm} showCheckbox={true} />
             </div>
 
-            <div className="pt-2 border-t border-[#1b202c]">
+            <div className="pt-2 border-t border-(--ad-line)">
               <button
                 type="button"
                 onClick={handleSaveStandard}
                 disabled={savingConfig}
-                className="w-full rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-xl bg-(--ad-primary) hover:opacity-90 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
               >
                 {savingConfig ? 'Saving Platform Standard…' : 'Save as Platform Standard'}
               </button>
@@ -270,11 +270,11 @@ export default function SuperAdminWatermarkPage() {
           </div>
 
           {/* Safeguard Notice Card */}
-          <div className="rounded-2xl border border-blue-500/30 bg-blue-950/30 p-4 space-y-2 text-xs text-blue-200">
-            <h3 className="font-bold flex items-center gap-1.5 text-blue-300">
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2 text-xs text-blue-900">
+            <h3 className="font-bold flex items-center gap-1.5 text-blue-800">
               <span>🛡️</span> Protection Rules &amp; Non-Destructive Storage
             </h3>
-            <ul className="list-disc pl-4 space-y-1 text-[11px] text-blue-200/80 leading-relaxed">
+            <ul className="list-disc pl-4 space-y-1 text-[11px] text-blue-800/85 leading-relaxed">
               <li><strong>Originals Never Overwritten:</strong> Untampered original images remain permanently archived in secure storage.</li>
               <li><strong>Zero Duplicates:</strong> Applying watermarks updates the live presentation URL directly without duplicating gallery cards.</li>
               <li><strong>Undo Anytime:</strong> Batches can be restored to originals at any time with a single click.</li>
@@ -285,10 +285,10 @@ export default function SuperAdminWatermarkPage() {
         {/* Right Column: Scale Selection Modes & Background Job Runner */}
         <div className="lg:col-span-7 space-y-5">
           {/* Section 1: Four Selection Modes Card */}
-          <div className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 shadow-xl space-y-4">
-            <div className="border-b border-[#1b202c] pb-3">
-              <h2 className="text-sm font-bold text-white">1. Select Target Institutions</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+          <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-4">
+            <div className="border-b border-(--ad-line) pb-3">
+              <h2 className="text-sm font-bold text-(--ad-ink)">1. Select Target Institutions</h2>
+              <p className="text-xs text-(--ad-muted) mt-0.5">
                 Choose which schools and campus photos will be processed.
               </p>
             </div>
@@ -307,8 +307,8 @@ export default function SuperAdminWatermarkPage() {
                   onClick={() => setMode(m.id as SelectionMode)}
                   className={`rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
                     mode === m.id
-                      ? 'bg-[#2563eb] text-white shadow-xs'
-                      : 'bg-[#181d2a] text-slate-400 hover:text-white hover:bg-[#202738]'
+                      ? 'bg-(--ad-primary) text-white shadow-xs'
+                      : 'bg-slate-100 text-(--ad-muted) hover:text-(--ad-ink)'
                   }`}
                 >
                   {m.label}
@@ -322,7 +322,7 @@ export default function SuperAdminWatermarkPage() {
                 <select
                   value={filterState}
                   onChange={(e) => setFilterState(e.target.value)}
-                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none"
+                  className="rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 py-2 text-xs text-(--ad-ink) outline-none"
                 >
                   <option value="">State (All)</option>
                   <option value="Maharashtra">Maharashtra</option>
@@ -337,13 +337,13 @@ export default function SuperAdminWatermarkPage() {
                   placeholder="City (optional)"
                   value={filterCity}
                   onChange={(e) => setFilterCity(e.target.value)}
-                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none placeholder:text-slate-500"
+                  className="rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 py-2 text-xs text-(--ad-ink) outline-none placeholder:text-(--ad-muted)"
                 />
 
                 <select
                   value={filterType}
                   onChange={(e) => setFilterType(e.target.value)}
-                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none"
+                  className="rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 py-2 text-xs text-(--ad-ink) outline-none"
                 >
                   <option value="">School Type (All)</option>
                   <option value="Boarding School">Boarding School</option>
@@ -354,7 +354,7 @@ export default function SuperAdminWatermarkPage() {
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none"
+                  className="rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 py-2 text-xs text-(--ad-ink) outline-none"
                 >
                   <option value="">Status (All)</option>
                   <option value="approved">Approved &amp; Live</option>
@@ -366,21 +366,21 @@ export default function SuperAdminWatermarkPage() {
 
             {mode === 'picklist' && (
               <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between text-xs text-slate-400">
+                <div className="flex items-center justify-between text-xs text-(--ad-muted)">
                   <span>Pick from list or paste IDs:</span>
                   {selectedSchoolIds.size > 0 && (
                     <button
                       type="button"
                       onClick={() => setSelectedSchoolIds(new Set())}
-                      className="text-blue-400 hover:underline cursor-pointer"
+                      className="text-(--ad-primary) hover:underline cursor-pointer"
                     >
                       Clear {selectedSchoolIds.size} selected
                     </button>
                   )}
                 </div>
-                <div className="max-h-36 overflow-y-auto space-y-1 rounded-xl bg-[#0b0e17] border border-[#272c3d] p-2 text-xs">
+                <div className="max-h-36 overflow-y-auto space-y-1 rounded-xl bg-slate-50 border border-(--ad-line) p-2 text-xs">
                   {schools.slice(0, 30).map((s) => (
-                    <label key={s.id} className="flex items-center gap-2 text-slate-300 hover:text-white cursor-pointer px-1 py-0.5">
+                    <label key={s.id} className="flex items-center gap-2 text-(--ad-ink) cursor-pointer px-1 py-0.5">
                       <input
                         type="checkbox"
                         checked={selectedSchoolIds.has(s.id)}
@@ -396,7 +396,7 @@ export default function SuperAdminWatermarkPage() {
                     </label>
                   ))}
                 </div>
-                <label className="text-xs text-slate-400 block">
+                <label className="text-xs text-(--ad-muted) block">
                   Or paste school IDs (separated by commas or spaces):
                 </label>
                 <textarea
@@ -404,38 +404,38 @@ export default function SuperAdminWatermarkPage() {
                   onChange={(e) => setPasteSchoolIdsText(e.target.value)}
                   placeholder="e.g. 255, 256, 257, 1024..."
                   rows={2}
-                  className="w-full rounded-xl bg-[#0b0e17] border border-[#272c3d] p-2.5 text-xs text-slate-200 font-mono outline-none"
+                  className="w-full rounded-xl bg-(--ad-card) border border-(--ad-line) p-2.5 text-xs text-(--ad-ink) font-mono outline-none"
                 />
               </div>
             )}
 
             {mode === 'first_n' && (
               <div className="flex items-center gap-3 pt-2">
-                <span className="text-xs text-slate-400">Process first:</span>
+                <span className="text-xs text-(--ad-muted)">Process first:</span>
                 <input
                   type="number"
                   min={1}
                   max={schools.length || 1000}
                   value={firstNCount}
                   onChange={(e) => setFirstNCount(Number(e.target.value))}
-                  className="w-24 rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-1.5 text-xs text-white font-bold outline-none"
+                  className="w-24 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 py-1.5 text-xs text-(--ad-ink) font-bold outline-none"
                 />
-                <span className="text-xs text-slate-400">schools</span>
+                <span className="text-xs text-(--ad-muted)">schools</span>
               </div>
             )}
 
             {/* Live Impact Calculator Banner */}
-            <div className="rounded-xl bg-[#0d1527] border border-blue-500/30 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="rounded-xl bg-blue-50/70 border border-blue-200 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-blue-400 text-base">⚡</span>
-                <span className="text-slate-300">
-                  Will affect <strong className="text-white font-extrabold">{affectedSchools.length.toLocaleString()} schools</strong>, approximately <strong className="text-blue-300 font-extrabold">{estimatedPhotosCount.toLocaleString()} photos</strong>.
+                <span className="text-blue-600 text-base">⚡</span>
+                <span className="text-slate-700">
+                  Will affect <strong className="text-slate-900 font-extrabold">{affectedSchools.length.toLocaleString()} schools</strong>, approximately <strong className="text-blue-700 font-extrabold">{estimatedPhotosCount.toLocaleString()} photos</strong>.
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPreviewModal(true)}
-                className="rounded-lg border border-blue-400/40 bg-blue-500/20 px-3 py-1.5 text-xs font-bold text-blue-300 hover:bg-blue-500/30 transition cursor-pointer"
+                className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-50 transition cursor-pointer"
               >
                 Preview 3 Samples First →
               </button>
@@ -443,11 +443,11 @@ export default function SuperAdminWatermarkPage() {
           </div>
 
           {/* Section 2: Background Job Runner Card */}
-          <div className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 shadow-xl space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1b202c] pb-3">
+          <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-3">
               <div>
-                <h2 className="text-sm font-bold text-white">2. Background Execution Queue</h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <h2 className="text-sm font-bold text-(--ad-ink)">2. Background Execution Queue</h2>
+                <p className="text-xs text-(--ad-muted) mt-0.5">
                   Process large volumes safely with progress tracking, pause/resume, and instant rollback.
                 </p>
               </div>
@@ -458,7 +458,7 @@ export default function SuperAdminWatermarkPage() {
                   <button
                     type="button"
                     onClick={startBatchJob}
-                    className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
                   >
                     Start Batch Job
                   </button>
@@ -484,7 +484,7 @@ export default function SuperAdminWatermarkPage() {
                   <button
                     type="button"
                     onClick={handleUndoBatch}
-                    className="rounded-xl border border-rose-500/40 bg-[#251218] px-3.5 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-900/40 transition cursor-pointer"
+                    className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
                   >
                     Undo This Batch
                   </button>
@@ -493,7 +493,7 @@ export default function SuperAdminWatermarkPage() {
             </div>
 
             {batchActionMsg && (
-              <div className="rounded-xl border border-blue-500/40 bg-blue-950/70 p-3 text-xs font-semibold text-blue-200">
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-800">
                 {batchActionMsg}
               </div>
             )}
@@ -502,12 +502,12 @@ export default function SuperAdminWatermarkPage() {
             {jobRecords.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-300">
+                  <span className="font-semibold text-(--ad-ink)">
                     Queue Progress: {processedIndex} of {jobRecords.length} schools
                   </span>
-                  <span className="font-mono font-bold text-blue-400">{progressPercent}%</span>
+                  <span className="font-mono font-bold text-(--ad-primary)">{progressPercent}%</span>
                 </div>
-                <div className="h-2.5 w-full rounded-full bg-[#181d2a] overflow-hidden border border-[#272c3d]">
+                <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden border border-(--ad-line)">
                   <div
                     className="h-full bg-linear-to-r from-blue-600 to-emerald-500 transition-all duration-300"
                     style={{ width: `${progressPercent}%` }}
@@ -518,9 +518,9 @@ export default function SuperAdminWatermarkPage() {
 
             {/* School-by-School Results Log Table */}
             {jobRecords.length > 0 && (
-              <div className="overflow-x-auto rounded-xl border border-[#222634] max-h-60 overflow-y-auto">
+              <div className="overflow-x-auto rounded-xl border border-(--ad-line) max-h-60 overflow-y-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#181d2a] text-slate-400 text-[11px] font-semibold sticky top-0">
+                  <thead className="bg-slate-50 text-(--ad-muted) text-[11px] font-semibold sticky top-0">
                     <tr>
                       <th className="py-2.5 px-3">School</th>
                       <th className="py-2.5 px-3">City</th>
@@ -528,21 +528,21 @@ export default function SuperAdminWatermarkPage() {
                       <th className="py-2.5 px-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1e2332] text-slate-300 font-mono">
+                  <tbody className="divide-y divide-(--ad-line) text-(--ad-ink) font-mono">
                     {jobRecords.map((r) => (
                       <tr key={r.schoolId}>
-                        <td className="py-2.5 px-3 font-sans font-semibold text-white">{r.schoolName}</td>
-                        <td className="py-2.5 px-3 font-sans text-slate-400">{r.city}</td>
+                        <td className="py-2.5 px-3 font-sans font-semibold text-(--ad-ink)">{r.schoolName}</td>
+                        <td className="py-2.5 px-3 font-sans text-(--ad-muted)">{r.city}</td>
                         <td className="py-2.5 px-3">{r.photosCount}</td>
                         <td className="py-2.5 px-3 font-sans">
                           {r.status === 'done' ? (
-                            <span className="text-emerald-400 font-bold">✓ Stamped</span>
+                            <span className="text-emerald-600 font-bold">✓ Stamped</span>
                           ) : r.status === 'processing' ? (
-                            <span className="text-blue-400 font-bold animate-pulse">⚙ Running</span>
+                            <span className="text-blue-600 font-bold animate-pulse">⚙ Running</span>
                           ) : r.status === 'failed' ? (
-                            <span className="text-rose-400 font-bold">✕ Failed</span>
+                            <span className="text-rose-600 font-bold">✕ Failed</span>
                           ) : (
-                            <span className="text-slate-500">Pending</span>
+                            <span className="text-(--ad-muted)">Pending</span>
                           )}
                         </td>
                       </tr>
@@ -557,7 +557,7 @@ export default function SuperAdminWatermarkPage() {
                 <button
                   type="button"
                   onClick={handleRetryFailed}
-                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-900/40 cursor-pointer"
+                  className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
                 >
                   Retry Failed Schools
                 </button>

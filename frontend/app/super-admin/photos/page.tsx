@@ -11,7 +11,7 @@ import {
   State,
   useLoad,
 } from "@/components/admin/ui";
-import { api, thumb, type PhotoRec } from "@/lib/admin-api";
+import { api, removeSchoolImages, thumb, type PhotoRec } from "@/lib/admin-api";
 
 const PRESET_REASONS = [
   "Low quality or blurry image",
@@ -114,6 +114,29 @@ export default function PhotoQueue() {
       reload();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Failed to restore original");
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function deletePhoto(p: PhotoRec) {
+    if (!window.confirm(`Delete photo #${p.id} from "${p.school?.name || "this school"}"? This cannot be undone.`))
+      return;
+    setActionBusy(p.id);
+    setMsg(null);
+    try {
+      await api(`/admin/photos/${p.id}`, "DELETE");
+      if (p.schoolId) {
+        await removeSchoolImages(
+          p.schoolId,
+          p.role === "cover" ? "image" : p.role === "logo" ? "logo" : "gallery",
+          p.url,
+        );
+      }
+      setMsg(`Deleted photo #${p.id}.`);
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to delete photo");
     } finally {
       setActionBusy(null);
     }
@@ -334,7 +357,7 @@ export default function PhotoQueue() {
                             onClick={() => restoreWatermark(p)}
                             className="font-medium text-slate-500 hover:underline disabled:opacity-50"
                           >
-                            Remove
+                            Remove watermark
                           </button>
                         </div>
                       ) : (
@@ -353,16 +376,26 @@ export default function PhotoQueue() {
                         </div>
                       )}
 
-                      {p.originalUrl && (
-                        <a
-                          href={p.originalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[11px] text-blue-600 hover:underline"
+                      <div className="flex items-center gap-2">
+                        {p.originalUrl && (
+                          <a
+                            href={p.originalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] text-blue-600 hover:underline"
+                          >
+                            View original &rarr;
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isActing}
+                          onClick={() => deletePhoto(p)}
+                          className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
                         >
-                          View original &rarr;
-                        </a>
-                      )}
+                          🗑 Remove Image
+                        </button>
+                      </div>
                     </div>
                   </div>
 

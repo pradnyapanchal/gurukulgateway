@@ -19,8 +19,6 @@ handler500 = 'core.views.server_error'
 OPT = r'/?$'  # Express accepts an optional trailing slash
 
 urlpatterns = [
-
-
     # ---- super-admin billing, plans & subscriptions ----
     re_path(r'^api/plans' + OPT, vb.public_plans),
     re_path(r'^api/owner/plans' + OPT, vb.public_plans),
@@ -223,6 +221,8 @@ urlpatterns = [
     re_path(r'^api/admin/schools/(?P<id>[^/]+)/status' + OPT, p.admin_school_status),
     re_path(r'^api/admin/schools/(?P<id>[^/]+)/review' + OPT, p.admin_school_review),
     re_path(r'^api/admin/schools/(?P<id>[^/]+)/placement' + OPT, p.admin_school_placement),
+    re_path(r'^api/admin/schools/(?P<id>[^/]+)/image' + OPT, p.admin_school_image),
+    re_path(r'^api/super-admin/schools/(?P<id>[^/]+)/image' + OPT, p.admin_school_image),
     re_path(r'^api/admin/schools/(?P<id>[^/]+)/photos' + OPT, p.admin_school_photos),
     re_path(r'^api/admin/schools/(?P<id>[^/]+)' + OPT, p.admin_school),
     re_path(r'^api/admin/schools' + OPT, p.admin_schools),

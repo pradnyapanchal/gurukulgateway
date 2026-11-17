@@ -207,8 +207,13 @@ export default async function SchoolProfileRoute({
   if (!school) notFound();
   const extras = await loadSchoolExtras(school.slug ?? school.id);
   // DEPLOY FIX 6: the list data has no class fees / results / videos / resources. Merge the full record from the /profile
-  // endpoint over it, so everything typed or imported in the admin shows on the live profile.
-  const full = extras?.school ? { ...school, ...extras.school } : school;
+  // endpoint over it, and ensure deleted image/logo/gallery on extras.school are not overwritten by stale list cache.
+  const mergedBase = extras?.school ? { ...school, ...extras.school } : school;
+  if (extras?.school) {
+    if (!extras.school.image) delete (mergedBase as { image?: string }).image;
+    if (!extras.school.logo && school.logo) (mergedBase as { logo?: string }).logo = school.logo;
+  }
+  const full = mergedBase;
   return (
     <>
       {seo?.title ?

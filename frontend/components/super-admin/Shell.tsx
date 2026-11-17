@@ -102,6 +102,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     title: 'Content and SEO',
     items: [
       { href: '/super-admin/seo', label: 'Listing page content', Icon: IconSearch },
+      { href: '/super-admin/landing-pages', label: 'SEO Landing Pages Hub', Icon: IconLayers },
       { href: '/super-admin/news-desk', label: 'Blogs and news', Icon: IconFileText },
       { href: '/super-admin/pages', label: 'Legal pages', Icon: IconFileText },
       { href: '/super-admin/placements', label: 'Featured schools', Icon: IconStar },

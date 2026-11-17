@@ -1714,10 +1714,16 @@ function fixMediaUrl(url?: string | null): string | undefined {
 
 export function normalizeSchool(raw: ApiSchool): ApiSchool {
   const image = fixMediaUrl(raw.image);
+  const logo = fixMediaUrl(raw.logo);
   const gallery = Array.isArray(raw.gallery) ? raw.gallery.map(fixMediaUrl).filter((x): x is string => Boolean(x)) : undefined;
 
+  const { image: _rawImage, logo: _rawLogo, gallery: _rawGallery, ...restRaw } = raw;
+  void _rawImage;
+  void _rawLogo;
+  void _rawGallery;
+
   return {
-    ...raw,
+    ...restRaw,
     id:
       typeof raw.id === "number" ?
         raw.id
@@ -1745,6 +1751,7 @@ export function normalizeSchool(raw: ApiSchool): ApiSchool {
     international: raw.international ?? false,
     partner: raw.partner ?? false,
     ...(image ? { image } : {}),
+    ...(logo ? { logo } : {}),
     ...(gallery ? { gallery } : {}),
   };
 }

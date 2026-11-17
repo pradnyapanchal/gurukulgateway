@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Card, PageHeader } from '@/components/admin/ui'
 import { useOwner } from '@/components/owner/OwnerContext'
+import { api, fileToDataUrl } from '@/lib/admin-api'
 import { useSchoolSubscription } from '@/lib/subscription'
 import { submitOwnerEdit } from '@/lib/approvals'
 
@@ -49,6 +50,7 @@ export default function OwnerMediaPage() {
   const [saving, setSaving] = useState(false)
 
   // Local Media State
+  const [logoUrl, setLogoUrl] = useState<string>(primarySchool?.logo || '')
   const [photos, setPhotos] = useState<MediaPhoto[]>([])
   const [videos, setVideos] = useState<MediaVideo[]>([])
   const [resources, setResources] = useState<MediaResource[]>([])
@@ -70,6 +72,7 @@ export default function OwnerMediaPage() {
   const [resourceType, setResourceType] = useState('Prospectus')
 
   useEffect(() => {
+    if (primarySchool?.logo) setLogoUrl(primarySchool.logo)
     try {
       const saved = localStorage.getItem(`school_media_${schoolId}`)
       if (saved) {
@@ -247,6 +250,101 @@ export default function OwnerMediaPage() {
           <span className="text-[10px]">↗</span>
         </Link>
       </div>
+
+      {/* School Logo Section */}
+      <Card title="🏫 Official School Logo (Cloudinary / Direct Upload)">
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-4">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoUrl}
+                alt="School Logo"
+                className="h-16 w-16 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-xs shrink-0"
+              />
+            ) : (
+              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs font-bold text-slate-400">
+                No Logo
+              </div>
+            )}
+            <div className="space-y-1">
+              <p className="font-bold text-navy">School Brand Logo</p>
+              <p className="text-slate-500">
+                Displayed in place of the 2-letter initials on your school profile header and directory cards.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="url"
+              value={logoUrl}
+              onChange={(e) => setLogoUrl(e.target.value)}
+              placeholder="Paste Cloudinary / Logo URL..."
+              className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:w-64 w-full"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                if (!logoUrl.trim()) return
+                if (primarySchool?.id) {
+                  await api(`/owner/schools/${primarySchool.id}`, 'PATCH', { logo: logoUrl.trim() }).catch(() => null)
+                }
+                setMsg('School logo URL saved and submitted for review!')
+                setTimeout(() => setMsg(''), 4000)
+              }}
+              className="rounded-xl bg-blue-600 px-3.5 py-2 font-bold text-white hover:bg-blue-700 transition cursor-pointer"
+            >
+              Save Logo URL
+            </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-bold text-slate-700 hover:bg-slate-50 transition">
+              <span>📤 Upload File</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  try {
+                    const dataUrl = await fileToDataUrl(f)
+                    setLogoUrl(dataUrl)
+                    if (primarySchool?.id) {
+                      const res = await api<{ data: { url: string } }>(`/owner/schools/${primarySchool.id}/photos`, 'POST', {
+                        role: 'logo',
+                        fileName: f.name,
+                        data: dataUrl,
+                        watermark: false,
+                      })
+                      if (res?.data?.url) setLogoUrl(res.data.url)
+                    }
+                    setMsg('School logo uploaded successfully!')
+                    setTimeout(() => setMsg(''), 4000)
+                  } catch (err) {
+                    setMsg(err instanceof Error ? err.message : 'Logo upload failed')
+                  }
+                }}
+              />
+            </label>
+            {logoUrl && (
+              <button
+                type="button"
+                onClick={async () => {
+                  setLogoUrl('')
+                  if (primarySchool?.id) {
+                    await api(`/owner/schools/${primarySchool.id}`, 'PATCH', { logo: '' }).catch(() => null)
+                  }
+                  setMsg('School logo removed.')
+                  setTimeout(() => setMsg(''), 4000)
+                }}
+                className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+              >
+                🗑 Remove Logo
+              </button>
+            )}
+          </div>
+        </div>
+      </Card>
 
       {/* Tabs Switcher */}
       <div className="flex border-b border-slate-200 text-xs font-bold">

@@ -16,7 +16,7 @@ import {
   Table,
   useLoad,
 } from "@/components/admin/ui";
-import { api, type AdminSchool } from "@/lib/admin-api";
+import { api, removeSchoolImages, thumb, type AdminSchool } from "@/lib/admin-api";
 
 type Res = {
   data: AdminSchool[];
@@ -96,6 +96,23 @@ export default function Schools() {
     }
   }
 
+  async function removeImageForSchool(s: AdminSchool) {
+    if (
+      !confirm(
+        `Remove the cover image and photos for "${s.name}"?`,
+      )
+    )
+      return;
+    setMsg(null);
+    try {
+      await removeSchoolImages(s.id, "all", s.image);
+      setMsg(`Removed image(s) for "${s.name}".`);
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to remove image");
+    }
+  }
+
   // Selection toggle
   const toggleSelect = (id: number) => {
     setSelectedIds((prev) => {
@@ -137,6 +154,12 @@ export default function Schools() {
           ids.map((id) => api(`/admin/schools/${id}/restore`, "POST"))
         );
         setMsg(`Restored ${ids.length} school(s).`);
+      } else if (chosenAction === "remove_images") {
+        if (!confirm(`Remove cover images and photos from ${ids.length} selected school(s)?`)) {
+          return;
+        }
+        await Promise.all(ids.map((id) => removeSchoolImages(id, "all")));
+        setMsg(`Removed images from ${ids.length} school(s).`);
       } else if (chosenAction === "watermark") {
         setShowWatermarkModal(true);
         return;
@@ -262,6 +285,7 @@ export default function Schools() {
               <option value="suspended">Suspend selected schools</option>
               <option value="archive">Archive selected schools</option>
               <option value="restore">Restore selected schools</option>
+              <option value="remove_images">Remove image(s) from selected schools</option>
               <option value="watermark">Add watermark to photos (Open Watermark Tool)</option>
             </select>
             <button
@@ -299,6 +323,7 @@ export default function Schools() {
           <Table
             head={[
               "Select",
+              "Image",
               "School",
               "Location",
               "Type",
@@ -321,6 +346,28 @@ export default function Schools() {
                       onChange={() => toggleSelect(s.id)}
                       className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                     />
+                  </td>
+                  <td className="px-3 py-2 w-28">
+                    {s.image ? (
+                      <div className="flex items-center gap-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={thumb(s.image, 120)}
+                          alt={s.name}
+                          className="h-10 w-14 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0"
+                        />
+                        <button
+                          type="button"
+                          title="Remove image from this school"
+                          onClick={() => removeImageForSchool(s)}
+                          className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-400">No image</span>
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     <a
@@ -359,6 +406,15 @@ export default function Schools() {
                         >
                           Edit
                         </Link>
+                        {s.image && (
+                          <button
+                            type="button"
+                            className={`${btn} border-rose-200 text-rose-700 hover:bg-rose-50`}
+                            onClick={() => removeImageForSchool(s)}
+                          >
+                            Remove image
+                          </button>
+                        )}
                         {s.status !== "approved" && (
                           <button
                             className={btn}

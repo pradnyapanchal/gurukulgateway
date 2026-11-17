@@ -23,7 +23,7 @@ from .notify import (notify, notify_photo_submitted, notify_profile_submitted, n
                      notify_verified, send_verify_code)
 from .panel_services import (audit, check_website, content_score, decide_registration, missing_for_submit, now_iso, review_listing,
                              review_photo, todo_for, unique_slug, vget, vset)
-from .photo_service import add_photo, remove_photo
+from .photo_service import add_photo, remove_photo, remove_school_images
 from .rate import rate_limit
 from .schemas import (AdminCreateSchool, AdminPatchSchool, AdminUserPatch, BranchBody, CodeBody, EmailCode, EmailOnly, EnquiryBody, EnquiryPatch,
                       FacilitiesBody, InstitutionBody, ListItemsBody, ListingReviewBody, OptionalReasonBody, OwnerCreateSchool, OwnerPatchSchool,
@@ -111,6 +111,8 @@ def apply_school(s: School, data: dict, skip=()) -> None:
         elif k == 'ownerId':
             if v:
                 s.owner_id = oid(v)
+        elif k in ('image', 'logo') and not v:
+            setattr(s, k, None)
         else:
             setattr(s, snake(k), v)
 
@@ -981,7 +983,39 @@ def admin_school_photos(request, id):
         p = add_photo(s.pk, r.me.pk, parse(PhotoUpload, json_body(r)), True)  # admin uploads go live at once
         audit(r.me, 'admin.photo.upload', 'Photo', p.pk, {'schoolId': s.pk}, r)
         return done(photo_json(p), status=201)
-    return by_method(request, GET=get, POST=post)
+
+    def delete(r):
+        body = {}
+        try:
+            body = json_body(r) if r.body else {}
+        except Exception:
+            body = {}
+        target = r.GET.get('target') or body.get('target') or 'all'
+        url = r.GET.get('url') or body.get('url')
+        updated = remove_school_images(s.pk, target=target, url=url)
+        audit(r.me, 'admin.school.remove_image', 'School', s.pk, {'target': target, 'url': url}, r)
+        return done(school_json(updated or s))
+
+    return by_method(request, GET=get, POST=post, DELETE=delete)
+
+
+@admin_view
+def admin_school_image(request, id):
+    s = get_school(id)
+
+    def handle(r):
+        body = {}
+        try:
+            body = json_body(r) if r.body else {}
+        except Exception:
+            body = {}
+        target = r.GET.get('target') or body.get('target') or 'image'
+        url = r.GET.get('url') or body.get('url')
+        updated = remove_school_images(s.pk, target=target, url=url)
+        audit(r.me, 'admin.school.remove_image', 'School', s.pk, {'target': target, 'url': url}, r)
+        return done(school_json(updated or s))
+
+    return by_method(request, DELETE=handle, POST=handle)
 
 
 @admin_view

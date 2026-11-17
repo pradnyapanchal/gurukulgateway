@@ -110,6 +110,8 @@ export interface ListedSchool {
   readonly facilities: readonly string[];
   /** Optional photo in /public/schools/. A gradient shows until the file exists. */
   readonly image?: string;
+  /** School logo URL (from Cloudinary / CloudFront / uploads). */
+  readonly logo?: string;
   readonly verified?: boolean;
   readonly ownerId?: number | null;
 

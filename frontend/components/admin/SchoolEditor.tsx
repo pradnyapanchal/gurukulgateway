@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
-import { api, ApiFail } from "@/lib/admin-api";
+import { api, ApiFail, fileToDataUrl, removeSchoolImages, thumb } from "@/lib/admin-api";
 import {
   AreaField,
   Grid,
@@ -564,9 +564,18 @@ function Editor({ id }: Readonly<{ id: number }>) {
   const [catalog, setCatalog] = useState<Record<string, string[]>>({});
   const [groups, setGroups] = useState<string[]>([]);
   const [owner, setOwner] = useState<Owner | null>(null);
+  const [coverImage, setCoverImage] = useState<string>("");
+  const [logoImage, setLogoImage] = useState<string>("");
+  const [logoUrlInput, setLogoUrlInput] = useState<string>("");
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [removingImg, setRemovingImg] = useState<boolean>(false);
 
   const hydrate = useCallback((p: Payload) => {
     const s = p.school;
+    setCoverImage(str(s["image"]));
+    setLogoImage(str(s["logo"]));
+    setLogoUrlInput(str(s["logo"]));
+    setGalleryImages(Array.isArray(s["gallery"]) ? (s["gallery"] as string[]).filter(Boolean) : []);
     const v = (s["verification"] ?? {}) as Rec;
     const t: Text = {};
     for (const k of TEXT_KEYS) t[k] = str(s[k]);
@@ -808,12 +817,101 @@ function Editor({ id }: Readonly<{ id: number }>) {
     }
   }
 
+  const reloadEditor = useCallback(() => {
+    api<{ data: Payload }>(`/admin/schools/${id}/editor`)
+      .then((r) => hydrate(r.data))
+      .catch(() => null);
+  }, [id, hydrate]);
+
+  async function handleRemoveImage(
+    target: "image" | "logo" | "gallery" | "all",
+    url?: string,
+  ) {
+    const label =
+      target === "all"
+        ? "all images and gallery photos"
+        : target === "logo"
+          ? "the school logo"
+          : target === "gallery"
+            ? "this gallery photo"
+            : "the cover image";
+    if (!confirm(`Remove ${label} from ${T("name") || "this school"}?`)) return;
+    setRemovingImg(true);
+    setToast(null);
+    try {
+      await removeSchoolImages(id, target, url);
+      if (target === "all") {
+        setCoverImage("");
+        setLogoImage("");
+        setGalleryImages([]);
+      } else if (target === "image") {
+        setCoverImage("");
+        if (url) setGalleryImages((prev) => prev.filter((u) => u !== url));
+      } else if (target === "logo") {
+        setLogoImage("");
+      } else if (target === "gallery" && url) {
+        setGalleryImages((prev) => prev.filter((u) => u !== url));
+        if (coverImage === url) setCoverImage("");
+      }
+      reloadEditor();
+      setToast({
+        tone: "ok",
+        msg: "Image removed from school.",
+      });
+    } catch (e) {
+      setToast({ tone: "error", msg: explain(e) });
+    } finally {
+      setRemovingImg(false);
+    }
+  }
+
+  async function handleSaveLogoUrl() {
+    if (!logoUrlInput.trim()) return;
+    setRemovingImg(true);
+    setToast(null);
+    try {
+      await api(`/admin/schools/${id}`, "PUT", { logo: logoUrlInput.trim() });
+      setLogoImage(logoUrlInput.trim());
+      reloadEditor();
+      setToast({ tone: "ok", msg: "School logo updated." });
+    } catch (e) {
+      setToast({ tone: "error", msg: explain(e) });
+    } finally {
+      setRemovingImg(false);
+    }
+  }
+
+  async function handleUploadLogoFile(f: File | undefined) {
+    if (!f) return;
+    setRemovingImg(true);
+    setToast(null);
+    try {
+      const dataUrl = await fileToDataUrl(f);
+      const res = await api<{ data: { url: string } }>(`/admin/schools/${id}/photos`, "POST", {
+        role: "logo",
+        fileName: f.name,
+        data: dataUrl,
+        watermark: false,
+      });
+      if (res?.data?.url) {
+        setLogoImage(res.data.url);
+        setLogoUrlInput(res.data.url);
+      }
+      reloadEditor();
+      setToast({ tone: "ok", msg: "School logo uploaded and live." });
+    } catch (e) {
+      setToast({ tone: "error", msg: explain(e) });
+    } finally {
+      setRemovingImg(false);
+    }
+  }
+
   async function remove() {
     setConfirmDelete(false);
     try {
       await api(`/admin/schools/${id}`, "DELETE");
       setDirty(false);
-      router.replace("/admin/schools");
+      router.replace("/super-admin/schools");
     } catch (e) {
       setToast({ tone: "error", msg: explain(e) });
     }
@@ -840,6 +938,16 @@ function Editor({ id }: Readonly<{ id: number }>) {
         actions={
           <>
             {T("status") && <Badge value={T("status")} />}
+            {(coverImage || logoImage || galleryImages.length > 0) && (
+              <button
+                type="button"
+                disabled={removingImg}
+                onClick={() => handleRemoveImage("all")}
+                className={`${btn} border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold`}
+              >
+                {removingImg ? "Removing…" : "🗑 Remove image"}
+              </button>
+            )}
             {T("slug") && (
               <a
                 className={btn}
@@ -850,7 +958,7 @@ function Editor({ id }: Readonly<{ id: number }>) {
                 View on website ↗
               </a>
             )}
-            <Link className={btn} href="/admin/schools">
+            <Link className={btn} href="/super-admin/schools">
               All schools
             </Link>
           </>
@@ -870,6 +978,153 @@ function Editor({ id }: Readonly<{ id: number }>) {
           <div className="pt-6">
             {tab === "basic" && (
               <div className="space-y-6">
+                <Section
+                  title="School Logo, Cover Image & Gallery"
+                  description="Manage the school logo (fetched from Cloudinary or uploaded directly) and cover/gallery images shown in the Schools Directory and profile header."
+                >
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {/* 1. School Logo Card */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold text-slate-800">
+                          🏫 School Logo (Replaces Initials Badge)
+                        </p>
+                        {logoImage && (
+                          <button
+                            type="button"
+                            disabled={removingImg}
+                            onClick={() => handleRemoveImage("logo", logoImage)}
+                            className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
+                          >
+                            🗑 Remove Logo
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-4">
+                        {logoImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={logoImage}
+                            alt={T("name") || "School logo"}
+                            className="h-16 w-16 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-xs shrink-0"
+                          />
+                        ) : (
+                          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-slate-300 bg-white text-xs font-bold text-slate-400">
+                            No Logo
+                          </div>
+                        )}
+                        <div className="flex-1 space-y-2 min-w-0">
+                          <div className="flex gap-2">
+                            <input
+                              type="url"
+                              value={logoUrlInput}
+                              onChange={(e) => setLogoUrlInput(e.target.value)}
+                              placeholder="Paste Cloudinary or direct logo URL (https://...)"
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                            />
+                            <button
+                              type="button"
+                              disabled={removingImg || !logoUrlInput.trim()}
+                              onClick={handleSaveLogoUrl}
+                              className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 shrink-0 cursor-pointer disabled:opacity-50"
+                            >
+                              Save URL
+                            </button>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                              <span>📤 Upload Logo File</span>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                onChange={(e) => handleUploadLogoFile(e.target.files?.[0])}
+                              />
+                            </label>
+                            <span className="text-[11px] text-slate-500">
+                              Shown in the profile header &amp; listing cards
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 2. Cover Image & Gallery Card */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
+                      {coverImage ? (
+                        <div className="flex flex-wrap items-center gap-4">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={thumb(coverImage, 280)}
+                            alt={T("name") || "School cover"}
+                            className="h-20 w-32 rounded-xl object-cover border border-slate-200 bg-white shadow-xs"
+                          />
+                          <div className="space-y-2">
+                            <p className="text-xs font-bold text-slate-800">
+                              Active Cover Image
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={removingImg}
+                                onClick={() => handleRemoveImage("image", coverImage)}
+                                className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
+                              >
+                                {removingImg ? "Removing…" : "🗑 Remove Cover Image"}
+                              </button>
+                              {(galleryImages.length > 0 || logoImage) && (
+                                <button
+                                  type="button"
+                                  disabled={removingImg}
+                                  onClick={() => handleRemoveImage("all")}
+                                  className="rounded-lg border border-rose-600 bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+                                >
+                                  🗑 Remove All Images ({galleryImages.length + (coverImage ? 1 : 0)})
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setTab("photos")}
+                                className={`${btn} text-xs`}
+                              >
+                                Open Photos Tab →
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-3 w-full my-auto">
+                          <div>
+                            <p className="text-xs font-bold text-slate-800">Cover Image &amp; Gallery</p>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              No cover image set ({galleryImages.length} gallery photo{galleryImages.length === 1 ? "" : "s"}).
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {galleryImages.length > 0 && (
+                              <button
+                                type="button"
+                                disabled={removingImg}
+                                onClick={() => handleRemoveImage("all")}
+                                className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
+                              >
+                                🗑 Remove Gallery Photos ({galleryImages.length})
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setTab("photos")}
+                              className={`${btn} text-xs`}
+                            >
+                              Upload in Photos Tab →
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </Section>
+
                 <Section
                   title="School"
                   description="The name and type shown on cards and the profile header."
@@ -1385,7 +1640,49 @@ function Editor({ id }: Readonly<{ id: number }>) {
                 title="Logo, cover and gallery"
                 description="Photos upload straight away and go live at once. They are separate from the Save button."
               >
-                <PhotoManager schoolId={id} base="/admin" />
+                {(coverImage || logoImage || galleryImages.length > 0) && (
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3.5">
+                    <div className="flex items-center gap-3">
+                      {coverImage && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={thumb(coverImage, 160)}
+                          alt="Cover"
+                          className="h-12 w-18 rounded-lg object-cover border border-rose-200 bg-white"
+                        />
+                      )}
+                      <div>
+                        <p className="text-xs font-bold text-slate-800">
+                          Current Directory Cover &amp; Gallery Images
+                        </p>
+                        <p className="text-[11px] text-slate-600">
+                          {coverImage ? "Cover image active" : "No cover image"} · {galleryImages.length} gallery photo(s)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {coverImage && (
+                        <button
+                          type="button"
+                          disabled={removingImg}
+                          onClick={() => handleRemoveImage("image", coverImage)}
+                          className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
+                        >
+                          🗑 Remove Cover Image
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={removingImg}
+                        onClick={() => handleRemoveImage("all")}
+                        className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+                      >
+                        🗑 Remove All School Images
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <PhotoManager schoolId={id} base="/admin" onChanged={reloadEditor} />
               </Section>
             )}
 

@@ -53,8 +53,29 @@ export default function ListingCard({
         style={{ background }}
       >
         {!school.image && (
-          <span className="grid h-16 w-16 place-items-center rounded-xl bg-white text-[1.634rem] font-bold text-[#2a35c9] shadow-[0_10px_24px_rgba(0,0,0,.25)]">
-            {school.initials}
+          school.logo ? (
+            <span className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_10px_24px_rgba(0,0,0,.25)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={school.logo}
+                alt={`${school.name} logo`}
+                className="h-full w-full object-contain"
+              />
+            </span>
+          ) : (
+            <span className="grid h-16 w-16 place-items-center rounded-xl bg-white text-[1.634rem] font-bold text-[#2a35c9] shadow-[0_10px_24px_rgba(0,0,0,.25)]">
+              {school.initials}
+            </span>
+          )
+        )}
+        {school.image && school.logo && (
+          <span className="absolute top-3 left-3 grid h-11 w-11 place-items-center overflow-hidden rounded-xl border border-white/60 bg-white p-1 shadow-md">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={school.logo}
+              alt={`${school.name} logo`}
+              className="h-full w-full object-contain"
+            />
           </span>
         )}
         {school.admissionsOpen && (

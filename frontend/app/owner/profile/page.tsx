@@ -63,6 +63,7 @@ export default function OwnerProfilePage() {
 
   // 1. Basic Info State
   const [name, setName] = useState('')
+  const [schoolLogo, setSchoolLogo] = useState('')
   const [schoolType, setSchoolType] = useState('Day School')
   const [gender, setGender] = useState('Co-ed')
   const [classes, setClasses] = useState('Nursery - 12')
@@ -159,6 +160,7 @@ export default function OwnerProfilePage() {
   useEffect(() => {
     if (primarySchool) {
       setName(primarySchool.name || '')
+      setSchoolLogo(primarySchool.logo || '')
       setSchoolType(primarySchool.type || 'Day School')
       setGender(primarySchool.gender || 'Co-ed')
       setClasses(primarySchool.classes || 'Nursery - 12')
@@ -257,6 +259,39 @@ export default function OwnerProfilePage() {
     setMsg({ ok: true, text: 'Profile picture removed.' })
   }
 
+  // Handle School Logo File Upload (Cloudinary / Storage)
+  const handleSchoolLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 4 * 1024 * 1024) {
+      setMsg({ ok: false, text: 'Logo file must be 4 MB or smaller.' })
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = async (ev) => {
+      const dataUrl = ev.target?.result as string
+      setSchoolLogo(dataUrl)
+      if (primarySchool?.id) {
+        try {
+          const res = await api<{ data: { url: string } }>(`/owner/schools/${primarySchool.id}/photos`, 'POST', {
+            role: 'logo',
+            fileName: file.name,
+            data: dataUrl,
+            watermark: false,
+          })
+          if (res?.data?.url) setSchoolLogo(res.data.url)
+        } catch {}
+      }
+      setMsg({ ok: true, text: 'School logo uploaded and submitted for approval.' })
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleRemoveSchoolLogo = () => {
+    setSchoolLogo('')
+    setMsg({ ok: true, text: 'School logo cleared. Click Submit Basic Info to save.' })
+  }
+
   // Facility Toggle
   const toggleFacility = (item: string) => {
     setFacilities((prev) =>
@@ -335,6 +370,7 @@ export default function OwnerProfilePage() {
       'Profile Details',
       {
         name,
+        logo: schoolLogo,
         type: schoolType,
         gender,
         classes,
@@ -634,6 +670,57 @@ export default function OwnerProfilePage() {
               </button>
             </div>
 
+            {/* School Logo Section */}
+            <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                {schoolLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={schoolLogo}
+                    alt={`${name || 'School'} logo`}
+                    className="h-16 w-16 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-xs shrink-0"
+                  />
+                ) : (
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-slate-300 bg-white text-xs font-bold text-slate-400">
+                    No Logo
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <h3 className="text-xs font-bold text-navy">🏫 Official School Logo (Cloudinary / Upload)</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Replaces the letter initials badge on your public profile header and directory cards.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:w-auto w-full">
+                <input
+                  type="url"
+                  value={schoolLogo}
+                  onChange={(e) => setSchoolLogo(e.target.value)}
+                  placeholder="Paste Cloudinary / Logo URL..."
+                  className="h-9 sm:w-64 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500"
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 transition">
+                  <span>📤 Upload Logo</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleSchoolLogoFileUpload}
+                  />
+                </label>
+                {schoolLogo && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveSchoolLogo}
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                  >
+                    🗑 Remove Logo
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -846,6 +933,57 @@ export default function OwnerProfilePage() {
               >
                 {busy ? 'Saving...' : 'Submit Campus Details →'}
               </button>
+            </div>
+
+            {/* School Logo Section */}
+            <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                {schoolLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={schoolLogo}
+                    alt={`${name || 'School'} logo`}
+                    className="h-16 w-16 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-xs shrink-0"
+                  />
+                ) : (
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-slate-300 bg-white text-xs font-bold text-slate-400">
+                    No Logo
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <h3 className="text-xs font-bold text-navy">🏫 Official School Logo (Cloudinary / Upload)</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Replaces the letter initials badge on your public profile header and directory cards.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:w-auto w-full">
+                <input
+                  type="url"
+                  value={schoolLogo}
+                  onChange={(e) => setSchoolLogo(e.target.value)}
+                  placeholder="Paste Cloudinary / Logo URL..."
+                  className="h-9 sm:w-64 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500"
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 transition">
+                  <span>📤 Upload Logo</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleSchoolLogoFileUpload}
+                  />
+                </label>
+                {schoolLogo && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveSchoolLogo}
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                  >
+                    🗑 Remove Logo
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1258,6 +1396,57 @@ export default function OwnerProfilePage() {
             </div>
 
             {/* Fee Fields */}
+            {/* School Logo Section */}
+            <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                {schoolLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={schoolLogo}
+                    alt={`${name || 'School'} logo`}
+                    className="h-16 w-16 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-xs shrink-0"
+                  />
+                ) : (
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-slate-300 bg-white text-xs font-bold text-slate-400">
+                    No Logo
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <h3 className="text-xs font-bold text-navy">🏫 Official School Logo (Cloudinary / Upload)</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Replaces the letter initials badge on your public profile header and directory cards.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:w-auto w-full">
+                <input
+                  type="url"
+                  value={schoolLogo}
+                  onChange={(e) => setSchoolLogo(e.target.value)}
+                  placeholder="Paste Cloudinary / Logo URL..."
+                  className="h-9 sm:w-64 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500"
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 transition">
+                  <span>📤 Upload Logo</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleSchoolLogoFileUpload}
+                  />
+                </label>
+                {schoolLogo && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveSchoolLogo}
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                  >
+                    🗑 Remove Logo
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">

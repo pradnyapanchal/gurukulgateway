@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, fileToDataUrl, thumb, type PhotoRec } from "@/lib/admin-api";
+import { api, fileToDataUrl, removeSchoolImages, thumb, type PhotoRec } from "@/lib/admin-api";
 import { Badge, btn, btnPrimary, input, useLoad } from "./ui";
 import WatermarkControls, {
   DEFAULT_WATERMARK,
@@ -18,7 +18,8 @@ const ROLES = [
 export default function PhotoManager({
   schoolId,
   base,
-}: Readonly<{ schoolId: number; base: "/owner" | "/admin" }>) {
+  onChanged,
+}: Readonly<{ schoolId: number; base: "/owner" | "/admin"; onChanged?: () => void }>) {
   const { data, error, reload } = useLoad(
     () => api<{ data: PhotoRec[] }>(`${base}/schools/${schoolId}/photos`),
     [schoolId, base],
@@ -95,6 +96,7 @@ export default function PhotoManager({
       );
       setCaption("");
       reload();
+      onChanged?.();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -106,16 +108,82 @@ export default function PhotoManager({
   const del = async (p: PhotoRec) => {
     if (!confirm("Delete this photo and its stored copies? This cannot be undone."))
       return;
+    setActionId(p.id);
+    setMsg(null);
     try {
       await api(`${base}/photos/${p.id}`, "DELETE");
+      if (base === "/admin") {
+        await removeSchoolImages(
+          schoolId,
+          p.role === "cover" ? "image" : p.role === "logo" ? "logo" : "gallery",
+          p.url,
+        );
+      }
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(p.id);
         return next;
       });
+      setMsg("Photo removed.");
       reload();
+      onChanged?.();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Failed to delete photo");
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const bulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!confirm(`Delete ${selectedIds.size} selected photo(s) permanently?`)) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const ids = Array.from(selectedIds);
+      for (const pid of ids) {
+        const p = photos.find((x) => x.id === pid);
+        await api(`${base}/photos/${pid}`, "DELETE").catch(() => null);
+        if (base === "/admin" && p) {
+          await removeSchoolImages(
+            schoolId,
+            p.role === "cover" ? "image" : p.role === "logo" ? "logo" : "gallery",
+            p.url,
+          );
+        }
+      }
+      setSelectedIds(new Set());
+      setMsg(`Deleted ${ids.length} selected photo(s).`);
+      reload();
+      onChanged?.();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Bulk delete failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteAllForSchool = async () => {
+    if (!confirm("Remove all photos and cover/logo images for this school? This cannot be undone."))
+      return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      if (base === "/admin") {
+        await removeSchoolImages(schoolId, "all");
+      } else {
+        for (const p of photos) {
+          await api(`${base}/photos/${p.id}`, "DELETE").catch(() => null);
+        }
+      }
+      setSelectedIds(new Set());
+      setMsg("Removed all school images and photos.");
+      reload();
+      onChanged?.();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to remove all photos");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -297,14 +365,14 @@ export default function PhotoManager({
             <span>Select all ({photos.length})</span>
           </label>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={busy || selectedIds.size === 0}
               onClick={bulkApplyWatermark}
               className={`${btn} bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50`}
             >
-              Add watermark to {selectedIds.size || 0} selected
+              Add watermark ({selectedIds.size || 0})
             </button>
             <button
               type="button"
@@ -312,7 +380,23 @@ export default function PhotoManager({
               onClick={bulkRestore}
               className={`${btn} border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50`}
             >
-              Remove from selected
+              Remove watermark
+            </button>
+            <button
+              type="button"
+              disabled={busy || selectedIds.size === 0}
+              onClick={bulkDelete}
+              className={`${btn} border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold disabled:opacity-50`}
+            >
+              🗑 Delete selected ({selectedIds.size || 0})
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={deleteAllForSchool}
+              className={`${btn} border-rose-600 bg-rose-600 text-white hover:bg-rose-700 font-semibold disabled:opacity-50`}
+            >
+              🗑 Remove All Photos
             </button>
           </div>
         </div>
@@ -394,7 +478,7 @@ export default function PhotoManager({
                           onClick={() => restoreOriginal(p)}
                           className="font-medium text-slate-500 hover:text-slate-800 hover:underline disabled:opacity-50"
                         >
-                          Remove
+                          Remove watermark
                         </button>
                       </div>
 
@@ -432,13 +516,14 @@ export default function PhotoManager({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-end pt-1">
+                  <div className="flex items-center justify-end pt-1.5">
                     <button
                       type="button"
-                      className="font-semibold text-rose-600 hover:text-rose-800 hover:underline"
+                      disabled={isActing}
+                      className="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
                       onClick={() => del(p)}
                     >
-                      Delete
+                      {isActing ? "Removing…" : "🗑 Remove Image"}
                     </button>
                   </div>
                 </div>

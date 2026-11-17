@@ -1,13 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { api } from '@/lib/admin-api'
 
 interface ReviewModerationItem {
   id: string
+  dbId?: number
   schoolId: number
   schoolName: string
   schoolCity: string
+  schoolBoard: string
+  schoolType: string
   authorName: string
   authorRole: 'Parent' | 'Alumnus' | 'Student'
   isVerifiedParent: boolean
@@ -35,6 +39,8 @@ const SAMPLE_REVIEWS: ReviewModerationItem[] = [
     schoolId: 255,
     schoolName: 'Dhruv Global School',
     schoolCity: 'Pune',
+    schoolBoard: 'CBSE',
+    schoolType: 'Boarding School',
     authorName: 'Rajesh Kulkarni',
     authorRole: 'Parent',
     isVerifiedParent: true,
@@ -57,7 +63,9 @@ const SAMPLE_REVIEWS: ReviewModerationItem[] = [
     id: 'rev-2',
     schoolId: 256,
     schoolName: 'Green Valley International',
-    schoolCity: 'Pune',
+    schoolCity: 'Dehradun',
+    schoolBoard: 'ICSE',
+    schoolType: 'Boarding School',
     authorName: 'Sneha Deshmukh',
     authorRole: 'Parent',
     isVerifiedParent: false,
@@ -80,6 +88,8 @@ const SAMPLE_REVIEWS: ReviewModerationItem[] = [
     schoolId: 257,
     schoolName: 'Sunrise Public School',
     schoolCity: 'Mumbai',
+    schoolBoard: 'CBSE',
+    schoolType: 'Day School',
     authorName: 'Vikram Mehta',
     authorRole: 'Parent',
     isVerifiedParent: true,
@@ -102,9 +112,43 @@ const SAMPLE_REVIEWS: ReviewModerationItem[] = [
 export default function SuperAdminReviewsPage() {
   const [tab, setTab] = useState<'new' | 'reported' | 'removal_requested' | 'decided'>('new')
   const [reviews, setReviews] = useState<ReviewModerationItem[]>(SAMPLE_REVIEWS)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
+  const [cityFilter, setCityFilter] = useState('')
+  const [boardFilter, setBoardFilter] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
   const [starFilter, setStarFilter] = useState<number | 0>(0)
   const [msg, setMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    api<{ data: any[] }>('/reviews?status=pending&limit=50')
+      .then((res) => {
+        const rows = res?.data || []
+        if (rows.length > 0) {
+          const mapped: ReviewModerationItem[] = rows.map((r: any) => ({
+            id: `db-${r.id}`,
+            dbId: Number(r.id),
+            schoolId: Number(r.schoolId || 0),
+            schoolName: r.schoolName || `School #${r.schoolId}`,
+            schoolCity: r.city || 'India',
+            schoolBoard: Array.isArray(r.board) ? r.board[0] || 'CBSE' : r.board || 'CBSE',
+            schoolType: r.type || 'Day School',
+            authorName: r.author || 'Parent',
+            authorRole: (r.role === 'Alumnus' || r.role === 'Student' ? r.role : 'Parent') as 'Parent' | 'Alumnus' | 'Student',
+            isVerifiedParent: Boolean(r.verified),
+            overallRating: Number(r.rating || 5),
+            recommended: Number(r.rating || 5) >= 4,
+            submittedAt: r.reviewedOn ? new Date(r.reviewedOn).toLocaleDateString('en-IN') : 'Recently',
+            status: 'new',
+            text: r.text || r.title || '',
+            redactedWords: [],
+            categories: r.ratings || {},
+          }))
+          setReviews([...mapped, ...SAMPLE_REVIEWS])
+        }
+      })
+      .catch(() => null)
+  }, [])
 
   // Local word redaction toggle
   const toggleRedactWord = (reviewId: string, word: string) => {
@@ -120,16 +164,50 @@ export default function SuperAdminReviewsPage() {
     )
   }
 
-  const handleDecide = (id: string, decision: 'approve' | 'reject' | 'delete') => {
+  const handleDecide = async (id: string, decision: 'approve' | 'reject' | 'delete') => {
+    const target = reviews.find((r) => r.id === id)
+    if (target?.dbId) {
+      await api(`/reviews/${target.dbId}`, 'PATCH', {
+        status: decision === 'approve' ? 'published' : 'hidden',
+      }).catch(() => null)
+    }
     setReviews((prev) =>
       prev.map((r) => (r.id === id ? { ...r, status: decision === 'approve' ? 'approved' : 'rejected' } : r))
     )
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      next.delete(id)
+      return next
+    })
     setMsg(
       decision === 'approve'
         ? '✓ Review approved and published to school profile.'
         : decision === 'reject'
-        ? '✕ Review rejected and hidden from public profile.'
+        ? '✕ Review hidden from public profile.'
         : '🗑 Review removed from platform.'
+    )
+    setTimeout(() => setMsg(null), 4000)
+  }
+
+  const handleBulkAction = async (decision: 'approve' | 'reject') => {
+    if (selectedIds.size === 0) return
+    const ids = Array.from(selectedIds)
+    for (const id of ids) {
+      const target = reviews.find((r) => r.id === id)
+      if (target?.dbId) {
+        await api(`/reviews/${target.dbId}`, 'PATCH', {
+          status: decision === 'approve' ? 'published' : 'hidden',
+        }).catch(() => null)
+      }
+    }
+    setReviews((prev) =>
+      prev.map((r) => (selectedIds.has(r.id) ? { ...r, status: decision === 'approve' ? 'approved' : 'rejected' } : r))
+    )
+    setSelectedIds(new Set())
+    setMsg(
+      decision === 'approve'
+        ? `✓ Bulk approved ${ids.length} review(s).`
+        : `✕ Bulk hidden ${ids.length} review(s).`
     )
     setTimeout(() => setMsg(null), 4000)
   }
@@ -146,38 +224,43 @@ export default function SuperAdminReviewsPage() {
         return false
       }
     }
+    if (cityFilter && r.schoolCity.toLowerCase() !== cityFilter.toLowerCase()) return false
+    if (boardFilter && r.schoolBoard.toLowerCase() !== boardFilter.toLowerCase()) return false
+    if (typeFilter && r.schoolType.toLowerCase() !== typeFilter.toLowerCase()) return false
     if (starFilter > 0 && Math.round(r.overallRating) !== starFilter) return false
     return true
   })
 
+  const distinctCities = Array.from(new Set(reviews.map((r) => r.schoolCity).filter(Boolean)))
+
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16 text-slate-100">
+    <div className="space-y-6 max-w-6xl mx-auto pb-16 text-(--ad-ink)">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Parent Reviews Moderation</h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-400">
-            Moderate genuine parent reviews, inspect reports, enforce community standards, and redact inappropriate language.
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-(--ad-ink)">Parent Reviews Moderation</h1>
+          <p className="mt-1 text-xs sm:text-sm text-(--ad-muted)">
+            Moderate genuine parent reviews, filter by city/board/type, bulk approve or hide, and redact inappropriate words.
           </p>
         </div>
         <Link
           href="/super-admin"
-          className="rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white"
+          className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary)"
         >
           ← Super Admin Home
         </Link>
       </div>
 
       {msg && (
-        <div className="rounded-xl border border-blue-500/40 bg-blue-950/70 p-3.5 text-xs font-semibold text-blue-200">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
           {msg}
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#232738] pb-3 text-xs sm:text-sm font-semibold">
+      <div className="flex flex-wrap items-center gap-2 border-b border-(--ad-line) pb-3 text-xs sm:text-sm font-semibold">
         {[
-          { key: 'new', label: 'New Reviews', count: reviews.filter((r) => r.status === 'new').length },
+          { key: 'new', label: 'Pending Reviews', count: reviews.filter((r) => r.status === 'new').length },
           { key: 'reported', label: 'Reported by Users', count: reviews.filter((r) => r.status === 'reported').length },
           { key: 'removal_requested', label: 'Owner Removal Requests', count: reviews.filter((r) => r.status === 'removal_requested').length },
           { key: 'decided', label: 'Decided Archive', count: reviews.filter((r) => ['approved', 'rejected'].includes(r.status)).length },
@@ -185,37 +268,75 @@ export default function SuperAdminReviewsPage() {
           <button
             key={t.key}
             type="button"
-            onClick={() => setTab(t.key as any)}
+            onClick={() => {
+              setTab(t.key as any)
+              setSelectedIds(new Set())
+            }}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 transition cursor-pointer ${
               tab === t.key
-                ? 'bg-[#1e293b] text-white border border-blue-500/40 shadow-xs'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-[#1a1f2e]'
+                ? 'bg-(--ad-primary) text-white shadow-xs'
+                : 'text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft)'
             }`}
           >
             <span>{t.label}</span>
-            <span className="rounded-full bg-blue-600/30 px-2 py-0.5 text-[11px] font-bold text-blue-300">
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tab === t.key ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'}`}>
               {t.count}
             </span>
           </button>
         ))}
       </div>
 
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#131722] p-3 rounded-2xl border border-[#232738]">
-        <div className="relative flex-1 min-w-[220px]">
+      {/* Filter Bar (Search + City + Board + Type + Star Rating) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-(--ad-card) p-3.5 rounded-2xl border border-(--ad-line) shadow-xs">
+        <div className="relative flex-1 min-w-[200px]">
           <input
             type="text"
             placeholder="Search school, parent name, or review content..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-9 rounded-xl bg-[#0b0e17] border border-[#272c3d] pl-3 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            className="w-full h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) pl-3 pr-8 text-xs text-(--ad-ink) placeholder-(--ad-muted) focus:outline-none focus:border-(--ad-primary)"
           />
         </div>
 
         <select
+          value={cityFilter}
+          onChange={(e) => setCityFilter(e.target.value)}
+          className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) cursor-pointer"
+        >
+          <option value="">All Cities ▾</option>
+          {distinctCities.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+
+        <select
+          value={boardFilter}
+          onChange={(e) => setBoardFilter(e.target.value)}
+          className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) cursor-pointer"
+        >
+          <option value="">All Boards ▾</option>
+          <option value="CBSE">CBSE</option>
+          <option value="ICSE">ICSE</option>
+          <option value="IB">IB</option>
+          <option value="IGCSE">IGCSE</option>
+          <option value="State Board">State Board</option>
+        </select>
+
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) cursor-pointer"
+        >
+          <option value="">All School Types ▾</option>
+          <option value="Boarding School">Boarding School</option>
+          <option value="Day School">Day School</option>
+          <option value="Play School">Play School</option>
+        </select>
+
+        <select
           value={starFilter}
           onChange={(e) => setStarFilter(Number(e.target.value))}
-          className="h-9 rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 text-xs text-slate-300 focus:outline-none focus:border-blue-500 cursor-pointer"
+          className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) cursor-pointer"
         >
           <option value={0}>All Star Ratings ▾</option>
           <option value={5}>5 Stars (Exceptional)</option>
@@ -226,50 +347,107 @@ export default function SuperAdminReviewsPage() {
         </select>
       </div>
 
+      {/* Bulk Moderation Toolbar */}
+      {filtered.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--ad-line) bg-(--ad-card) px-4 py-2.5 shadow-xs text-xs">
+          <label className="flex items-center gap-2 font-semibold text-(--ad-ink) cursor-pointer">
+            <input
+              type="checkbox"
+              checked={selectedIds.size > 0 && selectedIds.size === filtered.length}
+              onChange={(e) => {
+                if (e.target.checked) setSelectedIds(new Set(filtered.map((r) => r.id)))
+                else setSelectedIds(new Set())
+              }}
+              className="h-4 w-4 rounded border-slate-300 text-blue-600"
+            />
+            <span>Select all ({selectedIds.size} of {filtered.length} selected)</span>
+          </label>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={selectedIds.size === 0}
+              onClick={() => handleBulkAction('approve')}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition disabled:opacity-40 cursor-pointer"
+            >
+              ✓ Bulk Approve ({selectedIds.size})
+            </button>
+            <button
+              type="button"
+              disabled={selectedIds.size === 0}
+              onClick={() => handleBulkAction('reject')}
+              className="rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 px-4 py-1.5 text-xs font-bold text-rose-700 transition disabled:opacity-40 cursor-pointer"
+            >
+              ✕ Bulk Hide ({selectedIds.size})
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Reviews List */}
       <div className="space-y-4">
         {filtered.length === 0 ? (
-          <div className="text-center py-12 rounded-2xl border border-[#232738] bg-[#11141c] text-slate-500 text-xs">
-            No reviews found in this queue.
+          <div className="text-center py-12 rounded-2xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) text-xs">
+            No reviews found matching your filters.
           </div>
         ) : (
           filtered.map((r) => {
             const words = r.text.split(' ')
+            const isSelected = selectedIds.has(r.id)
             return (
               <div
                 key={r.id}
-                className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 space-y-4 shadow-xl"
+                className={`rounded-2xl border bg-(--ad-card) p-5 space-y-4 shadow-xs transition ${
+                  isSelected ? 'border-(--ad-primary) ring-2 ring-blue-500/15' : 'border-(--ad-line)'
+                }`}
               >
                 {/* Header */}
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1b202c] pb-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base font-bold text-white">{r.schoolName}</h2>
-                      <span className="text-xs text-slate-400">· {r.schoolCity}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-400 mt-1">
-                      <span className="text-slate-200 font-semibold">{r.authorName}</span>
-                      <span>({r.authorRole})</span>
-                      {r.isVerifiedParent && (
-                        <span className="rounded bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.2 text-[10px] font-bold">
-                          ✓ Verified Parent
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-(--ad-line) pb-3">
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => {
+                        setSelectedIds((prev) => {
+                          const next = new Set(prev)
+                          if (next.has(r.id)) next.delete(r.id)
+                          else next.add(r.id)
+                          return next
+                        })
+                      }}
+                      className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 cursor-pointer"
+                    />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-bold text-(--ad-ink)">{r.schoolName}</h2>
+                        <span className="text-xs text-(--ad-muted)">· {r.schoolCity}</span>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                          {r.schoolBoard} · {r.schoolType}
                         </span>
-                      )}
-                      <span>• {r.submittedAt}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-(--ad-muted) mt-1">
+                        <span className="text-(--ad-ink) font-semibold">{r.authorName}</span>
+                        <span>({r.authorRole})</span>
+                        {r.isVerifiedParent && (
+                          <span className="rounded bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold">
+                            ✓ Verified Parent
+                          </span>
+                        )}
+                        <span>• {r.submittedAt}</span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Stars & Recommendation */}
                   <div className="flex items-center gap-3">
-                    <span className="text-amber-400 font-bold text-sm tracking-widest">
+                    <span className="text-amber-500 font-bold text-sm tracking-widest">
                       {'★'.repeat(r.overallRating)}
-                      <span className="text-slate-600">{'★'.repeat(5 - r.overallRating)}</span>
+                      <span className="text-slate-300">{'★'.repeat(5 - r.overallRating)}</span>
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                         r.recommended
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
                       }`}
                     >
                       {r.recommended ? '✓ Recommended' : '✕ Not Recommended'}
@@ -279,8 +457,8 @@ export default function SuperAdminReviewsPage() {
 
                 {/* Reason Alert if Reported or Removal Requested */}
                 {(r.reportReason || r.removalReason) && (
-                  <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200 space-y-1">
-                    <strong className="block text-rose-300 font-bold">Flagged Reason:</strong>
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 space-y-1">
+                    <strong className="block text-rose-900 font-bold">Flagged Reason:</strong>
                     <p>{r.reportReason || r.removalReason}</p>
                   </div>
                 )}
@@ -290,7 +468,7 @@ export default function SuperAdminReviewsPage() {
                   {Object.entries(r.categories).map(([k, score]) => (
                     <span
                       key={k}
-                      className="rounded-lg bg-[#181d2a] border border-[#2b3346] px-2.5 py-1 text-slate-300 text-[11px]"
+                      className="rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-slate-700 text-[11px]"
                     >
                       <strong className="capitalize">{k}:</strong> {score}★
                     </span>
@@ -298,17 +476,17 @@ export default function SuperAdminReviewsPage() {
                 </div>
 
                 {/* Interactive Word Redaction Workspace */}
-                <div className="rounded-xl bg-[#0a0d14] border border-[#1f2433] p-4 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <div className="rounded-xl bg-slate-50 border border-(--ad-line) p-4 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-(--ad-muted) uppercase tracking-wider">
                     <span>Review Text (Click any word to redact):</span>
                     {r.redactedWords.length > 0 && (
-                      <span className="text-amber-400 font-mono">
+                      <span className="text-amber-700 font-mono">
                         {r.redactedWords.length} words redacted
                       </span>
                     )}
                   </div>
 
-                  <p className="text-sm leading-relaxed text-slate-200 flex flex-wrap gap-1.5 pt-1">
+                  <p className="text-sm leading-relaxed text-(--ad-ink) flex flex-wrap gap-1.5 pt-1">
                     {words.map((w, idx) => {
                       const cleanWord = w.replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, '').trim()
                       const isRedacted = r.redactedWords.includes(cleanWord)
@@ -319,8 +497,8 @@ export default function SuperAdminReviewsPage() {
                           title="Click to toggle word redaction"
                           className={`px-1.5 py-0.5 rounded cursor-pointer transition select-none ${
                             isRedacted
-                              ? 'bg-rose-950 text-rose-300 border border-rose-500 line-through'
-                              : 'hover:bg-blue-600/30 hover:text-white'
+                              ? 'bg-rose-100 text-rose-800 border border-rose-300 line-through'
+                              : 'hover:bg-blue-100 hover:text-blue-900'
                           }`}
                         >
                           {isRedacted ? '[Edited by moderator]' : w}
@@ -331,18 +509,18 @@ export default function SuperAdminReviewsPage() {
                 </div>
 
                 {/* Actions Footer */}
-                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#1b202c]">
+                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-(--ad-line)">
                   <button
                     type="button"
                     onClick={() => handleDecide(r.id, 'reject')}
-                    className="rounded-xl border border-rose-500/40 bg-[#251218] px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-900/40 transition cursor-pointer"
+                    className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
                   >
-                    Reject Review
+                    Hide Review
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDecide(r.id, 'approve')}
-                    className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
                   >
                     {r.redactedWords.length > 0 ? 'Redact & Approve' : 'Approve Review'}
                   </button>

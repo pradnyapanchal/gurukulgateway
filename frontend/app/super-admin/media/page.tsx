@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Card, PageHeader } from '@/components/admin/ui'
-import { api } from '@/lib/admin-api'
+import { api, fileToDataUrl, removeSchoolImages, type PhotoRec } from '@/lib/admin-api'
 
 const PHOTO_CATEGORIES = [
   'Campus Overview',
@@ -16,6 +16,8 @@ const PHOTO_CATEGORIES = [
 ]
 
 interface MediaPhoto {
+  id?: number
+  role?: 'logo' | 'cover' | 'gallery'
   url: string
   caption: string
   category: string
@@ -41,6 +43,7 @@ export default function SuperAdminMediaPage() {
   const [loading, setLoading] = useState(true)
 
   // Media state
+  const [schoolLogo, setSchoolLogo] = useState<string>('')
   const [photos, setPhotos] = useState<MediaPhoto[]>([])
   const [videos, setVideos] = useState<MediaVideo[]>([])
   const [resources, setResources] = useState<MediaResource[]>([])
@@ -60,7 +63,7 @@ export default function SuperAdminMediaPage() {
 
   useEffect(() => {
     setLoading(true)
-    api<{ data: any[] }>('/super-admin/schools')
+    api<{ data: any[] }>('/admin/schools?limit=100')
       .then((res) => {
         const raw = res?.data || (Array.isArray(res) ? res : [])
         const list = raw.map((s: any) => ({
@@ -87,22 +90,37 @@ export default function SuperAdminMediaPage() {
 
   useEffect(() => {
     if (!selectedSchoolId) return
-    try {
-      const saved = localStorage.getItem(`school_media_${selectedSchoolId}`)
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        setPhotos(Array.isArray(parsed.photos) ? parsed.photos : [])
-        setVideos(Array.isArray(parsed.videos) ? parsed.videos : [])
-        setResources(Array.isArray(parsed.resources) ? parsed.resources : [])
-      } else {
-        setPhotos([
-          { url: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80', caption: 'Campus Front View', category: 'Campus Overview' },
-          { url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80', caption: 'Interactive Classroom', category: 'Classrooms & Labs' },
-        ])
-        setVideos([])
-        setResources([])
-      }
-    } catch {}
+    let live = true
+    api<{ data: PhotoRec[] }>(`/admin/schools/${selectedSchoolId}/photos`)
+      .then((res) => {
+        if (!live) return
+        const dbPhotos: MediaPhoto[] = (res?.data ?? []).map((p) => ({
+          id: p.id,
+          role: p.role,
+          url: p.url,
+          caption: p.caption || p.category || p.role,
+          category: p.category || 'Campus Overview',
+        }))
+        setPhotos(dbPhotos)
+        const foundLogo = dbPhotos.find((p) => p.role === 'logo')
+        setSchoolLogo(foundLogo?.url || '')
+      })
+      .catch(() => {
+        try {
+          const saved = localStorage.getItem(`school_media_${selectedSchoolId}`)
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            setPhotos(Array.isArray(parsed.photos) ? parsed.photos : [])
+            setVideos(Array.isArray(parsed.videos) ? parsed.videos : [])
+            setResources(Array.isArray(parsed.resources) ? parsed.resources : [])
+          } else {
+            setPhotos([])
+          }
+        } catch {}
+      })
+    return () => {
+      live = false
+    }
   }, [selectedSchoolId])
 
   const saveMedia = (newPhotos: MediaPhoto[], newVideos: MediaVideo[], newResources: MediaResource[]) => {
@@ -199,6 +217,99 @@ export default function SuperAdminMediaPage() {
         </div>
       </Card>
 
+      {/* School Logo Card */}
+      <Card title="🏫 Official School Logo (Cloudinary / Direct Upload)">
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-4">
+            {schoolLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={schoolLogo}
+                alt="School Logo"
+                className="h-16 w-16 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-xs shrink-0"
+              />
+            ) : (
+              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs font-bold text-slate-400">
+                No Logo
+              </div>
+            )}
+            <div className="space-y-1">
+              <p className="font-bold text-[#0e1f4d]">School Logo (Replaces Initials Badge)</p>
+              <p className="text-slate-500">
+                Fetched from Cloudinary or uploaded directly. Displayed on the public profile header and directory cards.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="url"
+              value={schoolLogo}
+              onChange={(e) => setSchoolLogo(e.target.value)}
+              placeholder="Paste Cloudinary / Logo URL..."
+              className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:w-64 w-full"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                if (!selectedSchoolId || !schoolLogo.trim()) return
+                await api(`/admin/schools/${selectedSchoolId}`, 'PUT', { logo: schoolLogo.trim() }).catch(() => null)
+                setMsg('School logo URL saved!')
+                setTimeout(() => setMsg(''), 3000)
+              }}
+              className="rounded-xl bg-blue-600 px-3.5 py-2 font-bold text-white hover:bg-blue-700 transition cursor-pointer"
+            >
+              Save Logo URL
+            </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-bold text-slate-700 hover:bg-slate-50 transition">
+              <span>📤 Upload File</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0]
+                  if (!f || !selectedSchoolId) return
+                  try {
+                    const dataUrl = await fileToDataUrl(f)
+                    const res = await api<{ data: { id: number; url: string } }>(`/admin/schools/${selectedSchoolId}/photos`, 'POST', {
+                      role: 'logo',
+                      fileName: f.name,
+                      data: dataUrl,
+                      watermark: false,
+                    })
+                    if (res?.data?.url) {
+                      setSchoolLogo(res.data.url)
+                      setPhotos((prev) => [{ id: res.data.id, role: 'logo', url: res.data.url, caption: 'Logo', category: 'Logo' }, ...prev.filter((p) => p.role !== 'logo')])
+                    }
+                    setMsg('School logo uploaded and live!')
+                    setTimeout(() => setMsg(''), 3000)
+                  } catch (err) {
+                    setMsg(err instanceof Error ? err.message : 'Logo upload failed')
+                  }
+                }}
+              />
+            </label>
+            {schoolLogo && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!selectedSchoolId) return
+                  await removeSchoolImages(selectedSchoolId, 'logo', schoolLogo)
+                  setSchoolLogo('')
+                  setPhotos((prev) => prev.filter((p) => p.role !== 'logo'))
+                  setMsg('School logo removed.')
+                  setTimeout(() => setMsg(''), 3000)
+                }}
+                className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+              >
+                🗑 Remove Logo
+              </button>
+            )}
+          </div>
+        </div>
+      </Card>
+
       {/* Tabs Switcher */}
       <div className="flex border-b border-slate-200 text-xs font-bold">
         {[
@@ -286,14 +397,24 @@ export default function SuperAdminMediaPage() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
+                            if (!window.confirm('Remove this image from the school?')) return
+                            if (p.id) {
+                              await api(`/admin/photos/${p.id}`, 'DELETE').catch(() => null)
+                            }
+                            await removeSchoolImages(
+                              selectedSchoolId,
+                              p.role === 'cover' ? 'image' : p.role === 'logo' ? 'logo' : 'gallery',
+                              p.url,
+                            )
                             const updated = photos.filter((_, i) => i !== idx)
                             setPhotos(updated)
                             saveMedia(updated, videos, resources)
+                            setMsg('Image removed from school.')
                           }}
-                          className="absolute top-2 right-2 rounded-full bg-rose-600/90 text-white h-6 w-6 flex items-center justify-center text-xs font-bold hover:bg-rose-700 transition cursor-pointer"
+                          className="absolute top-2 right-2 rounded-lg bg-rose-600/95 text-white px-2.5 py-1 flex items-center justify-center text-xs font-bold hover:bg-rose-700 transition cursor-pointer shadow-sm"
                         >
-                          ✕
+                          🗑 Remove
                         </button>
                       </div>
                     ))}

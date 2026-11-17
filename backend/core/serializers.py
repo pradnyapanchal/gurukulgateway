@@ -76,7 +76,7 @@ def school_json(o): return serialize(o, SCHOOL_FIELDS)
 LIGHT_SCHOOL_FIELDS = [
     'id', 'slug', 'name', 'initials', 'city', 'state', 'area', 'type', 'boards', 'classes', 'gender', 'hostel',
     'rating', 'reviews', 'fee_min', 'fee_max', 'fee_label', 'pin_recommended', 'admissions_open', 'international',
-    'partner', 'categories', 'image', 'views', 'parent_rating', 'highlights',
+    'partner', 'categories', 'image', 'logo', 'views', 'parent_rating', 'highlights',
 ]
 
 
@@ -118,7 +118,7 @@ def user_full_json(o):
 
 
 def school_row_json(o):
-    keys = ['id', 'slug', 'name', 'city', 'state', 'type', 'status', 'verified', 'partner', 'pin_recommended', 'admissions_open', 'image',
+    keys = ['id', 'slug', 'name', 'city', 'state', 'type', 'status', 'verified', 'partner', 'pin_recommended', 'admissions_open', 'image', 'logo',
             'fee_min', 'fee_max', 'branch_name', 'owner_id', 'created_at']
     return serialize(o, keys)
 

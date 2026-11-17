@@ -16,6 +16,8 @@ import PhotoLightboxModal from './PhotoLightboxModal'
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [photoIndex, setPhotoIndex] = useState(0)
+  const [logoError, setLogoError] = useState(false)
+  const logoSrc = school.logo || school.image || school.gallery?.[0] || ''
   const fee = feeHeadline(school)
   const addr = addressOf(school)
   const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, 0)
@@ -77,11 +79,23 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
         {/* Main Details & Photo (Aligned in One Level Line on Desktop matching Reference) */}
         <div className="mt-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 xl:gap-8">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 flex-1 min-w-0 pr-0 lg:pr-2">
-            <span
-              className={`grid h-[clamp(4.2rem,6.2vw,5rem)] w-[clamp(4.2rem,6.2vw,5rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-xl ${profile.logoGradient}`}
-            >
-              {school.initials}
-            </span>
+            {logoSrc && !logoError ? (
+              <span className="grid h-[clamp(4.2rem,6.2vw,5rem)] w-[clamp(4.2rem,6.2vw,5rem)] shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white/40 bg-white p-1 shadow-xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoSrc}
+                  alt={`${school.name} logo`}
+                  className="h-full w-full rounded-xl object-contain"
+                  onError={() => setLogoError(true)}
+                />
+              </span>
+            ) : (
+              <span
+                className={`grid h-[clamp(4.2rem,6.2vw,5rem)] w-[clamp(4.2rem,6.2vw,5rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-xl ${profile.logoGradient}`}
+              >
+                {school.initials}
+              </span>
+            )}
             <div className="min-w-0 flex-1">
               <h1 className="text-[clamp(1.45rem,1rem+2vw,2.15rem)] font-extrabold leading-tight tracking-tight text-white">
                 {school.name}
@@ -142,22 +156,6 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             </div>
           )}
         </div>
-
-        {/* Unclaimed Profile Disclaimer Banner */}
-        {!school.ownerId && !school.verified && (
-          <div className="mt-4 rounded-xl border border-amber-300/40 bg-amber-500/15 backdrop-blur-md px-4 py-2.5 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-amber-300 font-bold text-sm">ℹ</span>
-              <span>Information collected from public sources. This school has not verified its profile.</span>
-            </div>
-            <Link
-              href={`/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}`}
-              className="font-bold text-amber-300 underline hover:text-white transition whitespace-nowrap"
-            >
-              Are you the owner? Claim this school →
-            </Link>
-          </div>
-        )}
 
         {/* Summary Bar - Guaranteed Safe Spacing Underneath - Never Overlaps Photo Card */}
         <div className="mt-8 relative z-10 w-full flex flex-col gap-4 rounded-2xl bg-white p-4 sm:p-5 text-[#0e1f4d] shadow-[0_12px_36px_rgba(2,10,40,.22)] lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5">
