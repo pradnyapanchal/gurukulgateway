@@ -730,7 +730,13 @@ export default function SchoolListing({
         </div>
 
         {/* Ezyschooling-style Rich Informational & SEO Content */}
-        <DirectorySeoContent />
+        <DirectorySeoContent
+          type={lockedScope?.type || sp.get('type') || 'Boarding School'}
+          city={lockedScope?.city || sp.get('city') || sp.get('location') || ''}
+          state={lockedScope?.state || sp.get('state') || ''}
+          board={lockedScope?.board || sp.get('board') || ''}
+          count={data?.total ?? 0}
+        />
       </div>
 
       {/* Compare bar and toast */}

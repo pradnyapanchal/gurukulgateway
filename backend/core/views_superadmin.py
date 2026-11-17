@@ -583,10 +583,10 @@ def sa_audit(request):
 def sa_overview(request):
     S = School.objects
     by_status = {r['status']: r['n'] for r in S.values('status').annotate(n=Count('id'))}
-    live = by_status.get('approved', 0)
+    live = by_status.get('approved', 0) + by_status.get('published', 0)
     waiting = by_status.get('pending', 0) + by_status.get('info_requested', 0)
-    total = sum(by_status.values())
-    live_q = Count('id', filter=Q(status='approved'))
+    total = S.count()
+    live_q = Count('id', filter=Q(status__in=['approved', 'published']))
     states = [{'state': r['state'] or '(none)', 'total': r['total'], 'live': r['live']}
               for r in S.values('state').annotate(total=Count('id'), live=live_q).order_by('-total')]
     cities = [{'state': r['state'] or '', 'city': r['city'] or '(none)', 'total': r['total'], 'live': r['live']}

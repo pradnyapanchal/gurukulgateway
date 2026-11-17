@@ -157,7 +157,7 @@ export default function AuthEmailVerify({
             </button>
           </div>
           <p className="text-[11px] text-slate-500">
-            💡 Check your Gmail inbox/spam. (Testing fallback code: <code className="font-mono font-bold text-blue-800">123456</code> if email is delayed)
+            Check your Gmail inbox and spam folder. If email is delayed, wait a few seconds and click Resend.
           </p>
         </div>
       )}

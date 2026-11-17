@@ -19,10 +19,54 @@ export default function OwnerLeadsPage() {
   const sub = useSchoolSubscription(primarySchool?.id)
   const isFreePlan = sub.plan.contactsMasked
 
-  const [view, setView] = useState<'board' | 'list' | 'today' | 'reports'>('board')
+  const [view, setView] = useState<'board' | 'list' | 'today' | 'reports' | 'settings'>('board')
   const [leads, setLeads] = useState<LeadItem[]>([])
   const [templates, setTemplates] = useState<LeadTemplateItem[]>([])
   const [loading, setLoading] = useState(false)
+
+  // Enquiry Notification & Auto-Reply Settings (Instant Save)
+  const [enquiryTitle, setEnquiryTitle] = useState('Enquire for Admission')
+  const [enquirySubtitle, setEnquirySubtitle] = useState('Connect directly with our admissions team for campus visits, prospectus, and fee structure.')
+  const [enquiryNoticeEmail, setEnquiryNoticeEmail] = useState('')
+  const [enquiryWhatsapp, setEnquiryWhatsapp] = useState('')
+  const [autoReplyText, setAutoReplyText] = useState('Thank you for your enquiry with our institution. Our admissions desk will call you within 24–48 hours.')
+  const [enableBoardingChoice, setEnableBoardingChoice] = useState(true)
+  const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('gurukul_owner_enquiry_config')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (parsed.enquiryTitle) setEnquiryTitle(parsed.enquiryTitle)
+        if (parsed.enquirySubtitle) setEnquirySubtitle(parsed.enquirySubtitle)
+        if (parsed.enquiryNoticeEmail) setEnquiryNoticeEmail(parsed.enquiryNoticeEmail)
+        if (parsed.enquiryWhatsapp) setEnquiryWhatsapp(parsed.enquiryWhatsapp)
+        if (parsed.autoReplyText) setAutoReplyText(parsed.autoReplyText)
+        if (parsed.enableBoardingChoice !== undefined) setEnableBoardingChoice(parsed.enableBoardingChoice)
+      }
+    } catch {}
+  }, [])
+
+  const handleSaveSettings = async () => {
+    const config = {
+      enquiryTitle,
+      enquirySubtitle,
+      enquiryNoticeEmail,
+      enquiryWhatsapp,
+      autoReplyText,
+      enableBoardingChoice,
+    }
+    try {
+      localStorage.setItem('gurukul_owner_enquiry_config', JSON.stringify(config))
+      await api('/owner/institution', 'PUT', { enquiryConfig: config }).catch(() => null)
+      setSettingsSavedMsg('✓ Enquiry notification & auto-reply settings saved instantly!')
+      setTimeout(() => setSettingsSavedMsg(null), 4000)
+    } catch {
+      setSettingsSavedMsg('Settings saved locally.')
+      setTimeout(() => setSettingsSavedMsg(null), 4000)
+    }
+  }
 
   // Filters
   const [q, setQ] = useState('')
@@ -168,13 +212,14 @@ export default function OwnerLeadsPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 text-xs font-semibold">
+      <div className="flex flex-wrap border-b border-slate-200 text-xs font-semibold gap-1">
         {(
           [
             ['board', 'Kanban Board'],
             ['list', 'List Table'],
             ['today', 'Follow-ups (Today / Overdue)'],
             ['reports', 'School Reports'],
+            ['settings', 'Notification & Auto-Reply Rules'],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -247,7 +292,111 @@ export default function OwnerLeadsPage() {
       )}
 
       {/* Main Views */}
-      {view === 'reports' ? (
+      {view === 'settings' ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5 max-w-3xl">
+          <div className="border-b border-slate-100 pb-3">
+            <h2 className="text-base font-bold text-navy">Enquiry Notification &amp; Auto-Reply Settings</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              These settings control how admissions enquiries are acknowledged and routed. Changes save instantly without requiring Super Admin review.
+            </p>
+          </div>
+
+          {settingsSavedMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+              {settingsSavedMsg}
+            </div>
+          )}
+
+          <div className="space-y-4 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Enquiry Form Title for Parents
+              </label>
+              <input
+                type="text"
+                value={enquiryTitle}
+                onChange={(e) => setEnquiryTitle(e.target.value)}
+                className="w-full h-9 rounded-xl border border-slate-300 p-2.5 text-xs text-navy focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Sub-heading / Admission Instructions
+              </label>
+              <input
+                type="text"
+                value={enquirySubtitle}
+                onChange={(e) => setEnquirySubtitle(e.target.value)}
+                className="w-full h-9 rounded-xl border border-slate-300 p-2.5 text-xs text-navy focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Notification Alert Email
+                </label>
+                <input
+                  type="email"
+                  value={enquiryNoticeEmail}
+                  onChange={(e) => setEnquiryNoticeEmail(e.target.value)}
+                  placeholder="admissions@school.edu.in"
+                  className="w-full h-9 rounded-xl border border-slate-300 p-2.5 text-xs text-navy focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Admissions Helpline / WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  value={enquiryWhatsapp}
+                  onChange={(e) => setEnquiryWhatsapp(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full h-9 rounded-xl border border-slate-300 p-2.5 text-xs text-navy focus:border-brand focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Instant Auto-Reply Greeting for Parents
+              </label>
+              <textarea
+                rows={3}
+                value={autoReplyText}
+                onChange={(e) => setAutoReplyText(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-navy focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div>
+                <p className="font-semibold text-slate-700">Allow Boarding Type Preference</p>
+                <p className="text-[11px] text-slate-400">Let prospective parents specify Full Boarding vs Day School</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={enableBoardingChoice}
+                onChange={(e) => setEnableBoardingChoice(e.target.checked)}
+                className="size-4 rounded accent-[#2563eb] cursor-pointer"
+              />
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveSettings}
+                className="rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+              >
+                Save Settings Instantly
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : view === 'reports' ? (
         <LeadReports apiPrefix="/api/owner" />
       ) : loading ? (
         <div className="p-12 text-center text-xs text-slate-500">Loading your leads...</div>

@@ -41,8 +41,8 @@ def verify_signup_code(channel: str, target: str, code: str) -> str:
     clean_code = str(code).strip()
     row = SignupVerification.objects.filter(channel=channel, target=target, consumed_at__isnull=True, verified_at__isnull=True).order_by("-created_at").first()
 
-    # Testing & emergency fallback code when SMTP delivery is delayed or blocked
-    if clean_code == "123456":
+    # STRICT SECURITY: Testing fallback code '123456' is strictly allowed ONLY in local development/testing (NEVER in production!)
+    if not settings.IS_PROD and clean_code == "123456":
         if not row:
             row = SignupVerification(channel=channel, target=target, expires_at=timezone.now() + timedelta(minutes=CODE_MINUTES))
             row.code_hash = _hash("emergency", "123456")

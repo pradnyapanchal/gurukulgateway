@@ -80,7 +80,7 @@ export default function Counselling() {
       <div className="container-x grid items-center gap-10 lg:grid-cols-2 lg:gap-16 xl:gap-24">
         <Reveal variant="left">
         <div
-          className="relative mx-auto h-[350px] w-full max-w-[540px] overflow-hidden rounded-t-full shadow-[0_30px_60px_rgba(47,86,200,.25)] sm:h-[440px] lg:h-[520px] lg:max-w-[560px] xl:h-[560px] xl:max-w-[600px]"
+          className="relative mx-auto h-[380px] w-full max-w-[560px] overflow-hidden rounded-t-full shadow-[0_30px_60px_rgba(47,86,200,.25)] sm:h-[480px] lg:h-[560px] lg:max-w-[620px] xl:h-[620px] xl:max-w-[660px]"
           role="img"
           aria-label="Students in a classroom"
         >

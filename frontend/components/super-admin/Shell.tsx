@@ -11,105 +11,136 @@ import PageLoader from '@/components/ui/Loading'
 import { api, type Stats } from '@/lib/admin-api'
 import { getThemeById, applyThemeToDom } from '@/lib/admin-theme'
 
-import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
+import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
 
 
 
 export type SaUser = { id: string; firstName: string; lastName: string; email: string; role: 'admin'; lastLoginAt: string | null; idleMinutes: number }
 
-type Counts = { pendingRegistrations: number; pendingSubmissions: number; pendingPhotos: number; newEnquiries: number }
+type Counts = {
+  pendingRegistrations: number
+  pendingSubmissions: number
+  pendingPhotos: number
+  newEnquiries: number
+  pendingOwners?: number
+  pendingEdits?: number
+  pendingReviews?: number
+}
 
 type NavItem = { href: string; label: string; Icon: ComponentType<{ className?: string }>; count?: keyof Counts }
 
+export type NavGroup = {
+  id: string
+  title: string
+  items: ReadonlyArray<NavItem>
+  defaultOpen?: boolean
+}
 
-
-const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = [
-
-  { title: 'Overview', items: [
-
-    { href: '/super-admin', label: 'Dashboard', Icon: IconDashboard },
-
-    { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },
-
-  ] },
-
-  { title: 'Review Queue', items: [
-    { href: '/super-admin/leads', label: 'Leads', Icon: IconUsers },
-    { href: '/super-admin/school-registrations', label: 'School registrations', Icon: IconClipboard, count: 'pendingRegistrations' },
-
-    { href: '/super-admin/submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
-
-    { href: '/super-admin/photos', label: 'Photo approvals', Icon: IconPhoto, count: 'pendingPhotos' },
-    { href: '/super-admin/videos', label: 'Video approvals', Icon: IconPhoto },
-    { href: '/super-admin/institutions', label: 'Institution users (All)', Icon: IconUsers },
-
-    { href: '/super-admin/enquiries', label: 'Parent enquiries', Icon: IconBell, count: 'newEnquiries' },
-
-    { href: '/super-admin/admissions', label: 'Admissions', Icon: IconClipboard },
-
-    { href: '/super-admin/support', label: 'Support tickets', Icon: IconClipboard },
-
-  ] },
-
-  { title: 'Website Content', items: [
-    { href: '/super-admin/pages', label: 'Pages & Legal', Icon: IconFileText },
-    { href: '/super-admin/media', label: 'Photos, Videos & Resources', Icon: IconPhoto },
-    { href: '/super-admin/results', label: 'School Board Results', Icon: IconStar },
-    { href: '/super-admin/faqs', label: 'FAQs Manager', Icon: IconClipboard },
-    { href: '/super-admin/why-us', label: 'Why Us & Stories', Icon: IconPhoto },
-    { href: '/super-admin/news-desk', label: 'News & Blogs (Desk)', Icon: IconFileText },
-    { href: '/super-admin/admission-dates', label: 'Admission Dates & News', Icon: IconClock },
-    { href: '/super-admin/register-prompt', label: 'Counselling Prompt', Icon: IconBell },
-    { href: '/super-admin/home-sections', label: 'Home sections', Icon: IconLayers },
-    { href: '/super-admin/placements', label: 'Featured & pinned', Icon: IconStar },
-    { href: '/super-admin/seo', label: 'SEO manager', Icon: IconSearch },
-  ] },
-
-  { title: 'Schools & Data', items: [
-    { href: '/super-admin/schools', label: 'Schools', Icon: IconSchool },
-    { href: '/super-admin/import', label: 'Import from file', Icon: IconUpload },
-    { href: '/super-admin/duplicates', label: 'Duplicate schools', Icon: IconSearch },
-  ] },
-
-  { title: 'Watermark Management', items: [
-    { href: '/super-admin/watermark', label: 'Watermark Studio & Branding', Icon: IconPhoto },
-  ] },
-
-  { title: 'People', items: [
-
-    { href: '/super-admin/users', label: 'Users & parents', Icon: IconUsers },
-
-    { href: '/super-admin/owners', label: 'School owners', Icon: IconUsers },
-
-  ] },
-
-  { title: 'Plans & Billing', items: [
-    { href: '/super-admin/plans', label: 'Plans & Subscriptions Customizer', Icon: IconStar },
-    { href: '/super-admin/subscriptions', label: 'Subscriptions', Icon: IconStar },
-    { href: '/super-admin/payments', label: 'Payments', Icon: IconClipboard },
-    { href: '/super-admin/invoices', label: 'Invoices', Icon: IconFileText },
-    { href: '/super-admin/plan-settings', label: 'Plan settings', Icon: IconSettings },
-  ] },
-
-  { title: 'System', items: [
-
-    { href: '/super-admin/broadcast', label: 'Broadcast notices', Icon: IconBell },
-
-    { href: '/super-admin/settings', label: 'Site settings & Footer', Icon: IconSettings },
-
-    { href: '/super-admin/audit', label: 'Audit log', Icon: IconFileText },
-
-    { href: '/super-admin/security', label: 'Security & auth', Icon: IconShield },
-
-    { href: '/super-admin/account', label: 'My account', Icon: IconUsers },
-
-  ] },
-
+const GROUPS: ReadonlyArray<NavGroup> = [
+  {
+    id: 'overview',
+    title: 'Overview',
+    defaultOpen: true,
+    items: [
+      { href: '/super-admin', label: 'Dashboard', Icon: IconDashboard },
+    ],
+  },
+  {
+    id: 'approvals',
+    title: 'Approvals',
+    defaultOpen: true,
+    items: [
+      { href: '/super-admin/submissions', label: 'Approval inbox', Icon: IconClipboard, count: 'pendingSubmissions' },
+      { href: '/super-admin/owners', label: 'Owners', Icon: IconUsers, count: 'pendingOwners' },
+      { href: '/super-admin/school-registrations', label: 'School registrations and claims', Icon: IconClipboard, count: 'pendingRegistrations' },
+      { href: '/super-admin/submissions?tab=submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
+      { href: '/super-admin/submissions?tab=edits', label: 'Profile changes', Icon: IconFileText, count: 'pendingEdits' },
+      { href: '/super-admin/photos', label: 'Photos and media', Icon: IconPhoto, count: 'pendingPhotos' },
+      { href: '/super-admin/reviews', label: 'Reviews', Icon: IconStar, count: 'pendingReviews' },
+    ],
+  },
+  {
+    id: 'schools',
+    title: 'Schools and people',
+    items: [
+      { href: '/super-admin/schools', label: 'Schools directory', Icon: IconSchool },
+      { href: '/super-admin/owners', label: 'Owners', Icon: IconUsers },
+      { href: '/super-admin/users', label: 'Parents and students', Icon: IconUsers },
+      { href: '/super-admin/duplicates', label: 'Duplicates', Icon: IconSearch },
+    ],
+  },
+  {
+    id: 'leads',
+    title: 'Leads and admissions',
+    items: [
+      { href: '/super-admin/enquiries', label: 'Enquiries', Icon: IconBell, count: 'newEnquiries' },
+      { href: '/super-admin/admissions', label: 'Applications', Icon: IconClipboard },
+      { href: '/super-admin/register-prompt', label: 'Counselling', Icon: IconUsers },
+    ],
+  },
+  {
+    id: 'billing',
+    title: 'Plans and billing',
+    items: [
+      { href: '/super-admin/plans', label: 'Plans', Icon: IconStar },
+      { href: '/super-admin/subscriptions', label: 'Subscriptions', Icon: IconStar },
+      { href: '/super-admin/payments', label: 'Payments', Icon: IconClipboard },
+      { href: '/super-admin/invoices', label: 'Coupons & Invoices', Icon: IconFileText },
+    ],
+  },
+  {
+    id: 'media',
+    title: 'Media and branding',
+    items: [
+      { href: '/super-admin/watermark', label: 'Watermark Studio', Icon: IconPhoto },
+      { href: '/super-admin/media', label: 'Photo library', Icon: IconPhoto },
+    ],
+  },
+  {
+    id: 'content',
+    title: 'Content and SEO',
+    items: [
+      { href: '/super-admin/seo', label: 'Listing page content', Icon: IconSearch },
+      { href: '/super-admin/news-desk', label: 'Blogs and news', Icon: IconFileText },
+      { href: '/super-admin/pages', label: 'Legal pages', Icon: IconFileText },
+      { href: '/super-admin/placements', label: 'Featured schools', Icon: IconStar },
+      { href: '/super-admin/home-sections', label: 'Locations & Home', Icon: IconLayers },
+      { href: '/super-admin/faqs', label: 'FAQs', Icon: IconClipboard },
+    ],
+  },
+  {
+    id: 'platform',
+    title: 'Platform',
+    items: [
+      { href: '/super-admin/institutions', label: 'Admin users and roles', Icon: IconUsers },
+      { href: '/super-admin/settings', label: 'Settings', Icon: IconSettings },
+      { href: '/super-admin/broadcast', label: 'Broadcast messages', Icon: IconBell },
+    ],
+  },
+  {
+    id: 'monitoring',
+    title: 'Monitoring',
+    items: [
+      { href: '/super-admin/audit', label: 'History and audit log', Icon: IconFileText },
+      { href: '/super-admin/security', label: 'Security', Icon: IconShield },
+      { href: '/super-admin/account', label: 'System health', Icon: IconClock },
+      { href: '/super-admin/import', label: 'Exports & Imports', Icon: IconUpload },
+    ],
+  },
 ]
 
-const TITLES = new Map(GROUPS.flatMap((g) => g.items.map((i) => [i.href, i.label] as const)))
+const TITLES = new Map<string, string>(
+  GROUPS.flatMap((g) => g.items.map((i) => [i.href.split('?')[0] ?? i.href, i.label] as const))
+)
 
-const titleFor = (path: string) => TITLES.get(path) ?? [...TITLES].filter(([h]) => h !== '/super-admin' && path.startsWith(h)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] ?? 'Super admin'
+const titleFor = (path: string) => {
+  const cleanPath = path.split('?')[0] ?? path
+  const match = TITLES.get(cleanPath)
+  if (match) return match
+  const matches = [...TITLES.entries()].filter(([h]) => h !== '/super-admin' && cleanPath.startsWith(h))
+  matches.sort((a, b) => b[0].length - a[0].length)
+  return matches[0]?.[1] ?? 'Super admin'
+}
 
 
 
@@ -128,6 +159,31 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [hoveredNav, setHoveredNav] = useState<{ label: string; count?: number; top: number } | null>(null)
+  const [navSearch, setNavSearch] = useState('')
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    overview: true,
+    approvals: true,
+  })
+
+  // When path changes, auto-expand the active section group
+  useEffect(() => {
+    const activeGroup = GROUPS.find((g) =>
+      g.items.some((item) => (item.href === '/super-admin' ? path === item.href : path.startsWith(item.href.split('?')[0] ?? item.href)))
+    )
+    if (activeGroup) {
+      setExpandedGroups((prev) => ({
+        ...prev,
+        [activeGroup.id]: true,
+      }))
+    }
+  }, [path])
+
+  const toggleGroup = (id: string) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }))
+  }
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -361,79 +417,121 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
           </div>
         )}
 
-        <nav aria-label="Main navigation" className={`flex-1 space-y-4 overflow-y-auto ${collapsed ? "no-scrollbar px-1" : "ad-scroll pr-1"}`}>
-
-
-          {GROUPS.map((g, gIdx) => (
-
-            <div key={g.title}>
-
-              {!collapsed ? (
-                <p className="mb-1.5 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white/40">{g.title}</p>
-              ) : (
-                gIdx > 0 && <div className="my-2 h-px bg-white/10" />
+        {/* Top search box to quickly filter any page */}
+        {!collapsed && (
+          <div className="mb-3 px-1">
+            <div className="relative">
+              <input
+                type="text"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                placeholder="Search pages…"
+                className="w-full h-8.5 rounded-xl border border-white/10 bg-white/5 pl-8 pr-7 text-xs text-white placeholder-white/40 outline-none focus:border-white/30 focus:bg-white/10 transition"
+              />
+              <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/40" />
+              {navSearch && (
+                <button
+                  type="button"
+                  onClick={() => setNavSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs font-bold"
+                >
+                  ✕
+                </button>
               )}
-
-              <div className="space-y-1">
-
-                {g.items.map(({ href, label, Icon, count }) => {
-
-                  const active = href === '/super-admin' ? path === href : path.startsWith(href)
-
-                  const n = count ? counts[count] : 0
-
-                  return (
-
-                    <div key={href} className="relative group/item flex justify-center">
-                      <Link
-                        href={href}
-                        onClick={() => { setOpen(false); setHoveredNav(null) }}
-                        aria-current={active ? 'page' : undefined}
-                        aria-label={label}
-                        title={label}
-                        onMouseEnter={(e) => {
-                          if (collapsed) {
-                            const rect = e.currentTarget.getBoundingClientRect()
-                            setHoveredNav({ label, count: n, top: rect.top + rect.height / 2 })
-                          }
-                        }}
-                        onMouseLeave={() => setHoveredNav(null)}
-                        className={`ad-nav-link flex items-center rounded-xl text-[0.9rem] font-medium transition ${
-                          collapsed ? 'h-11 w-11 justify-center' : 'gap-3 px-3 py-2.5 w-full'
-                        } ${
-                          active
-                            ? 'bg-white/12 text-white shadow-inner font-semibold'
-                            : 'text-white/70 hover:bg-white/8 hover:text-white'
-                        }`}
-                      >
-                        <div className="relative flex items-center justify-center">
-                          <Icon className={`${collapsed ? 'h-6 w-6' : 'h-5 w-5'} shrink-0`} />
-                          {collapsed && n > 0 && (
-                            <span className="absolute -top-1 -right-1.5 h-2.5 w-2.5 rounded-full bg-(--ad-rose) ring-2 ring-slate-900" />
-                          )}
-                        </div>
-                        {!collapsed && (
-                          <>
-                            <span className="truncate flex-1">{label}</span>
-                            {n > 0 && (
-                              <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white">
-                                {n}
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </Link>
-                    </div>
-
-                  )
-
-                })}
-
-              </div>
-
             </div>
+          </div>
+        )}
 
-          ))}
+        <nav aria-label="Main navigation" className={`flex-1 space-y-3 overflow-y-auto ${collapsed ? "no-scrollbar px-1" : "ad-scroll pr-1"}`}>
+
+          {GROUPS.map((g, gIdx) => {
+            const groupCountTotal = g.items.reduce((acc, item) => acc + (item.count ? (counts[item.count] ?? 0) : 0), 0)
+            const isGroupOpen = Boolean(expandedGroups[g.id] || navSearch)
+            const filteredItems = navSearch
+              ? g.items.filter((item) => item.label.toLowerCase().includes(navSearch.toLowerCase()))
+              : g.items
+
+            if (navSearch && filteredItems.length === 0) return null
+
+            return (
+              <div key={g.id || g.title} className="space-y-1">
+                {!collapsed ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(g.id)}
+                    className="w-full flex items-center justify-between px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-white/40 hover:text-white/80 transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span>{g.title}</span>
+                      {groupCountTotal > 0 && (
+                        <span className="rounded-full bg-(--ad-rose) px-1.5 py-0.2 text-[9px] font-bold text-white shadow-2xs">
+                          {groupCountTotal}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[10px] text-white/40">
+                      {isGroupOpen ? '▾' : '▸'}
+                    </span>
+                  </button>
+                ) : (
+                  gIdx > 0 && <div className="my-2 h-px bg-white/10" />
+                )}
+
+                {(isGroupOpen || collapsed) && (
+                  <div className="space-y-1 pl-0.5">
+                    {filteredItems.map(({ href, label, Icon, count }) => {
+                      const cleanHref = href.split('?')[0]
+                      const active = href === '/super-admin' ? path === href : path === cleanHref || path.startsWith(cleanHref + '/')
+                      const n = count ? (counts[count] ?? 0) : 0
+
+                      return (
+                        <div key={href} className="relative group/item flex justify-center">
+                          <Link
+                            href={href}
+                            onClick={() => { setOpen(false); setHoveredNav(null) }}
+                            aria-current={active ? 'page' : undefined}
+                            aria-label={label}
+                            title={label}
+                            onMouseEnter={(e) => {
+                              if (collapsed) {
+                                const rect = e.currentTarget.getBoundingClientRect()
+                                setHoveredNav({ label, count: n, top: rect.top + rect.height / 2 })
+                              }
+                            }}
+                            onMouseLeave={() => setHoveredNav(null)}
+                            className={`ad-nav-link flex items-center rounded-xl text-[0.88rem] font-medium transition ${
+                              collapsed ? 'h-11 w-11 justify-center' : 'gap-2.5 px-3 py-2 w-full'
+                            } ${
+                              active
+                                ? 'bg-white/14 text-white shadow-inner font-semibold'
+                                : 'text-white/70 hover:bg-white/8 hover:text-white'
+                            }`}
+                          >
+                            <div className="relative flex items-center justify-center">
+                              <Icon className={`${collapsed ? 'h-6 w-6' : 'h-4.5 w-4.5'} shrink-0`} />
+                              {collapsed && n > 0 && (
+                                <span className="absolute -top-1 -right-1.5 h-2.5 w-2.5 rounded-full bg-(--ad-rose) ring-2 ring-slate-900" />
+                              )}
+                            </div>
+                            {!collapsed && (
+                              <>
+                                <span className="truncate flex-1">{label}</span>
+                                {n > 0 && (
+                                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white shadow-2xs">
+                                    {n}
+                                  </span>
+                                )}
+                              </>
+                            )}
+                          </Link>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })}
 
         </nav>
 

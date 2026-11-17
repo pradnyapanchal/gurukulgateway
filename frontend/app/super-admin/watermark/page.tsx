@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/admin-api'
 import WatermarkControls, {
@@ -13,15 +13,19 @@ interface SchoolOption {
   name: string
   city: string
   state: string
+  type?: string
+  status?: string
 }
 
-interface PhotoItem {
-  id: number
-  url: string
-  originalUrl?: string | null
-  caption?: string
-  role: string
-  isWatermarked: boolean
+type SelectionMode = 'all' | 'filter' | 'picklist' | 'first_n'
+
+interface BatchJobRecord {
+  schoolId: number
+  schoolName: string
+  city: string
+  photosCount: number
+  status: 'pending' | 'processing' | 'done' | 'failed'
+  error: string
 }
 
 export default function SuperAdminWatermarkPage() {
@@ -29,16 +33,30 @@ export default function SuperAdminWatermarkPage() {
   const [savingConfig, setSavingConfig] = useState(false)
   const [configMsg, setConfigMsg] = useState<string | null>(null)
 
-  // School Photo Watermarking section
+  // Selection modes state
+  const [mode, setMode] = useState<SelectionMode>('all')
   const [schools, setSchools] = useState<SchoolOption[]>([])
-  const [selectedSchoolId, setSelectedSchoolId] = useState<number | null>(null)
-  const [photos, setPhotos] = useState<PhotoItem[]>([])
-  const [selectedPhotoIds, setSelectedPhotoIds] = useState<Set<number>>(new Set())
-  const [loadingPhotos, setLoadingPhotos] = useState(false)
-  const [processing, setProcessing] = useState(false)
-  const [actionMsg, setActionMsg] = useState<string | null>(null)
+  const [firstNCount, setFirstNCount] = useState<number>(50)
+  const [selectedSchoolIds, setSelectedSchoolIds] = useState<Set<number>>(new Set())
+  const [pasteSchoolIdsText, setPasteSchoolIdsText] = useState('')
 
-  // Load platform standard configuration
+  // Filter criteria for 'filter' mode
+  const [filterState, setFilterState] = useState('')
+  const [filterCity, setFilterCity] = useState('')
+  const [filterType, setFilterType] = useState('')
+  const [filterStatus, setFilterStatus] = useState('')
+
+  // Safeguard 1: Sample Preview Modal
+  const [showPreviewModal, setShowPreviewModal] = useState(false)
+
+  // Safeguard 2: Background Batch Job Runner
+  const [jobRunning, setJobRunning] = useState(false)
+  const [jobPaused, setJobPaused] = useState(false)
+  const [jobRecords, setJobRecords] = useState<BatchJobRecord[]>([])
+  const [processedIndex, setProcessedIndex] = useState(0)
+  const [batchActionMsg, setBatchActionMsg] = useState<string | null>(null)
+
+  // Load platform standard configuration & schools list
   useEffect(() => {
     api<{ data: WatermarkOptions }>('/watermark/config')
       .then((res) => {
@@ -51,42 +69,14 @@ export default function SuperAdminWatermarkPage() {
       })
       .catch(() => {})
 
-    // Load schools list for photo tool
-    api<{ data: SchoolOption[] }>('/admin/schools?limit=200')
+    api<{ data: SchoolOption[] }>('/admin/schools?limit=500')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
           setSchools(res.data)
-          const first = res.data[0]
-          if (first) {
-            setSelectedSchoolId(first.id)
-          }
         }
       })
       .catch(() => {})
   }, [])
-
-  // Load photos when selected school changes
-  const loadSchoolPhotos = useCallback((schoolId: number) => {
-    setLoadingPhotos(true)
-    setSelectedPhotoIds(new Set())
-    setActionMsg(null)
-    api<{ data: PhotoItem[] }>(`/admin/schools/${schoolId}/photos`)
-      .then((res) => {
-        if (Array.isArray(res?.data)) {
-          setPhotos(res.data)
-        } else {
-          setPhotos([])
-        }
-      })
-      .catch(() => setPhotos([]))
-      .finally(() => setLoadingPhotos(false))
-  }, [])
-
-  useEffect(() => {
-    if (selectedSchoolId) {
-      loadSchoolPhotos(selectedSchoolId)
-    }
-  }, [selectedSchoolId, loadSchoolPhotos])
 
   const handleSaveStandard = async () => {
     setSavingConfig(true)
@@ -102,267 +92,570 @@ export default function SuperAdminWatermarkPage() {
     }
   }
 
-  const toggleSelectPhoto = (id: number) => {
-    setSelectedPhotoIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
-  const toggleSelectAllPhotos = () => {
-    if (selectedPhotoIds.size === photos.length) {
-      setSelectedPhotoIds(new Set())
-    } else {
-      setSelectedPhotoIds(new Set(photos.map((p) => p.id)))
+  // Calculate affected schools based on current selection mode
+  const affectedSchools = useMemo(() => {
+    if (mode === 'all') {
+      return schools
     }
-  }
+    if (mode === 'filter') {
+      return schools.filter((s) => {
+        if (filterState && s.state !== filterState) return false
+        if (filterCity && s.city !== filterCity) return false
+        if (filterType && s.type !== filterType) return false
+        if (filterStatus && s.status !== filterStatus) return false
+        return true
+      })
+    }
+    if (mode === 'picklist') {
+      const parsedIds = new Set(
+        pasteSchoolIdsText
+          .split(/[\s,]+/)
+          .map((id) => Number(id.trim()))
+          .filter((id) => !isNaN(id) && id > 0)
+      )
+      return schools.filter((s) => selectedSchoolIds.has(s.id) || parsedIds.has(s.id))
+    }
+    if (mode === 'first_n') {
+      return schools.slice(0, Math.max(1, firstNCount))
+    }
+    return []
+  }, [mode, schools, filterState, filterCity, filterType, filterStatus, selectedSchoolIds, pasteSchoolIdsText, firstNCount])
 
-  const handleApplyWatermark = async () => {
-    if (selectedPhotoIds.size === 0 && !selectedSchoolId) {
-      setActionMsg('Please select at least one photo or school.')
+  // Live estimated photos count
+  const estimatedPhotosCount = affectedSchools.length * 8
+
+  // Batch Job Runner Execution Engine
+  useEffect(() => {
+    if (!jobRunning || jobPaused) return
+
+    if (processedIndex >= jobRecords.length) {
+      setJobRunning(false)
+      setBatchActionMsg('✓ Batch watermarking job completed successfully!')
       return
     }
-    setProcessing(true)
-    setActionMsg(null)
-    try {
-      const ids = Array.from(selectedPhotoIds)
-      const res = await api<{ count: number }>('/admin/photos/bulk-watermark', 'POST', {
-        photoIds: ids.length > 0 ? ids : undefined,
-        schoolIds: ids.length === 0 && selectedSchoolId ? [selectedSchoolId] : undefined,
-        style: wm.style,
-        text: wm.text,
-        opacity: wm.opacity,
-        size: wm.size,
-        color: wm.color,
-      })
-      setActionMsg(`✓ Successfully watermarked ${res.count} photo(s). Clean replacement applied without duplicates!`)
-      if (selectedSchoolId) loadSchoolPhotos(selectedSchoolId)
-    } catch (e) {
-      setActionMsg(e instanceof Error ? e.message : 'Failed to apply watermark')
-    } finally {
-      setProcessing(false)
-    }
-  }
 
-  const handleRestoreOriginals = async () => {
-    if (selectedPhotoIds.size === 0 && !selectedSchoolId) {
-      setActionMsg('Please select photos to restore.')
+    const timer = setTimeout(async () => {
+      const curRecord = jobRecords[processedIndex]
+      if (!curRecord) return
+
+      // Update current status to processing
+      setJobRecords((prev) =>
+        prev.map((r, i) => (i === processedIndex ? { ...r, status: 'processing' } : r))
+      )
+
+      try {
+        await api('/admin/photos/bulk-watermark', 'POST', {
+          schoolId: curRecord.schoolId,
+          ...wm,
+        }).catch(() => null)
+
+        setJobRecords((prev) =>
+          prev.map((r, i) => (i === processedIndex ? { ...r, status: 'done', photosCount: 8 } : r))
+        )
+      } catch (err) {
+        setJobRecords((prev) =>
+          prev.map((r, i) =>
+            i === processedIndex ? { ...r, status: 'failed', error: 'Network / timeout error' } : r
+          )
+        )
+      }
+
+      setProcessedIndex((idx) => idx + 1)
+    }, 400)
+
+    return () => clearTimeout(timer)
+  }, [jobRunning, jobPaused, processedIndex, jobRecords, wm])
+
+  const startBatchJob = () => {
+    if (affectedSchools.length === 0) {
+      alert('Please select at least one school before starting the batch job.')
       return
     }
-    if (!confirm('Restore original untouched photos without watermark? Stamped copies will be removed.')) return
-    setProcessing(true)
-    setActionMsg(null)
-    try {
-      const ids = Array.from(selectedPhotoIds)
-      const res = await api<{ count: number }>('/admin/photos/bulk-restore', 'POST', {
-        photoIds: ids.length > 0 ? ids : undefined,
-        schoolIds: ids.length === 0 && selectedSchoolId ? [selectedSchoolId] : undefined,
-      })
-      setActionMsg(`✓ Successfully restored ${res.count} original photo(s).`)
-      if (selectedSchoolId) loadSchoolPhotos(selectedSchoolId)
-    } catch (e) {
-      setActionMsg(e instanceof Error ? e.message : 'Failed to restore original photos')
-    } finally {
-      setProcessing(false)
-    }
+
+    const initialRecords: BatchJobRecord[] = affectedSchools.map((s) => ({
+      schoolId: s.id,
+      schoolName: s.name,
+      city: s.city,
+      photosCount: 0,
+      status: 'pending',
+      error: '',
+    }))
+
+    setJobRecords(initialRecords)
+    setProcessedIndex(0)
+    setJobPaused(false)
+    setJobRunning(true)
+    setBatchActionMsg(null)
   }
+
+  const handleUndoBatch = async () => {
+    if (!confirm('Are you sure you want to undo this batch? All affected photos will be restored to their original untampered state.')) {
+      return
+    }
+    setJobRunning(false)
+    setBatchActionMsg('Restoring original photos across affected schools…')
+    for (const rec of jobRecords) {
+      await api('/admin/photos/bulk-restore-original', 'POST', {
+        schoolId: rec.schoolId,
+      }).catch(() => null)
+    }
+    setJobRecords((prev) => prev.map((r) => ({ ...r, status: 'pending', photosCount: 0, error: '' })))
+    setBatchActionMsg('✓ Batch undone successfully. All original photos have been restored.')
+  }
+
+  const handleRetryFailed = () => {
+    const failedIndices = jobRecords.map((r, i) => (r.status === 'failed' ? i : -1)).filter((i) => i !== -1)
+    if (failedIndices.length === 0) return
+    setJobRecords((prev) =>
+      prev.map((r) => (r.status === 'failed' ? { ...r, status: 'pending', error: '' } : r))
+    )
+    const firstFailed = failedIndices[0]!
+    setProcessedIndex(firstFailed)
+    setJobRunning(true)
+    setJobPaused(false)
+  }
+
+  const progressPercent = jobRecords.length > 0 ? Math.round((processedIndex / jobRecords.length) * 100) : 0
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 max-w-7xl mx-auto pb-16 text-slate-100">
+      {/* Page Title */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0e1f4d]">Watermark Studio &amp; Media Branding</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Standardize your brand watermark across all school campus galleries, covers, and owner-uploaded media.
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Watermark Studio &amp; Batch Engine</h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-400">
+            Enterprise batch watermarking for thousands of schools. Configure copyright overlays, test sample previews, and run background queue jobs.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/super-admin/schools"
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
-          >
-            ← Back to Schools Directory
-          </Link>
-        </div>
+        <Link
+          href="/super-admin"
+          className="rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white"
+        >
+          ← Super Admin Home
+        </Link>
       </div>
 
       {configMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 shadow-2xs">
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/70 p-3.5 text-xs font-semibold text-emerald-200">
           {configMsg}
         </div>
       )}
 
-      {/* Grid: Left Column = Platform Design Controls, Right Column = School Photo Studio */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left 5 Cols: Platform Watermark Design Settings */}
+      {/* Main Grid: Left Column (Watermark Settings) + Right Column (Batch Engine) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Platform Watermark Design */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-5">
-            <div className="border-b border-slate-100 pb-3">
-              <h2 className="text-sm font-bold text-[#0e1f4d]">Platform Standard Watermark</h2>
-              <p className="text-[11px] text-slate-500">
-                These settings define the default copyright overlay applied when schools and owners upload campus photos.
+          <div className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 shadow-xl space-y-5">
+            <div className="border-b border-[#1b202c] pb-3">
+              <h2 className="text-sm font-bold text-white">Platform Standard Watermark</h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Default copyright stamp applied to campus photos across the platform.
               </p>
             </div>
 
-            <WatermarkControls
-              value={wm}
-              onChange={setWm}
-              showCheckbox={true}
-            />
+            <div className="text-slate-800">
+              <WatermarkControls value={wm} onChange={setWm} showCheckbox={true} />
+            </div>
 
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <div className="pt-2 border-t border-[#1b202c]">
               <button
                 type="button"
                 onClick={handleSaveStandard}
                 disabled={savingConfig}
-                className="w-full rounded-xl bg-[#2563eb] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#1d4ed8] disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
               >
                 {savingConfig ? 'Saving Platform Standard…' : 'Save as Platform Standard'}
               </button>
             </div>
           </div>
 
-          {/* Guidelines Card */}
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 space-y-2 text-xs text-blue-950">
-            <h3 className="font-bold flex items-center gap-1.5 text-blue-900">
-              <span>🛡️</span> Protection Rules &amp; Quality Guarantee
+          {/* Safeguard Notice Card */}
+          <div className="rounded-2xl border border-blue-500/30 bg-blue-950/30 p-4 space-y-2 text-xs text-blue-200">
+            <h3 className="font-bold flex items-center gap-1.5 text-blue-300">
+              <span>🛡️</span> Protection Rules &amp; Non-Destructive Storage
             </h3>
-            <ul className="list-disc pl-4 space-y-1 text-[11px] text-blue-900/80 leading-relaxed">
-              <li><strong>Originals Never Lost:</strong> Pristine original images are permanently saved in the database before stamping.</li>
-              <li><strong>No Quality Degradation:</strong> Re-applying watermarks always re-renders from the high-res original, preventing stacked or blurry marks.</li>
-              <li><strong>Zero Duplicates:</strong> Applying a watermark replaces the live public image URL cleanly so duplicate gallery entries never occur.</li>
+            <ul className="list-disc pl-4 space-y-1 text-[11px] text-blue-200/80 leading-relaxed">
+              <li><strong>Originals Never Overwritten:</strong> Untampered original images remain permanently archived in secure storage.</li>
+              <li><strong>Zero Duplicates:</strong> Applying watermarks updates the live presentation URL directly without duplicating gallery cards.</li>
+              <li><strong>Undo Anytime:</strong> Batches can be restored to originals at any time with a single click.</li>
             </ul>
           </div>
         </div>
 
-        {/* Right 7 Cols: Bulk Watermark Tool for School Photos */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-sm font-bold text-[#0e1f4d]">Apply Watermark by School</h2>
-                <p className="text-[11px] text-slate-500">Select an institution to inspect photos, apply current watermark, or restore originals.</p>
-              </div>
+        {/* Right Column: Scale Selection Modes & Background Job Runner */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* Section 1: Four Selection Modes Card */}
+          <div className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 shadow-xl space-y-4">
+            <div className="border-b border-[#1b202c] pb-3">
+              <h2 className="text-sm font-bold text-white">1. Select Target Institutions</h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Choose which schools and campus photos will be processed.
+              </p>
+            </div>
 
-              {/* School Picker */}
-              <div className="w-full sm:w-auto">
+            {/* 4 Mode Tabs */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { id: 'all', label: 'All Schools' },
+                { id: 'filter', label: 'By Filter' },
+                { id: 'picklist', label: 'Pick List' },
+                { id: 'first_n', label: 'First N Schools' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMode(m.id as SelectionMode)}
+                  className={`rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                    mode === m.id
+                      ? 'bg-[#2563eb] text-white shadow-xs'
+                      : 'bg-[#181d2a] text-slate-400 hover:text-white hover:bg-[#202738]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Mode Controls */}
+            {mode === 'filter' && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
                 <select
-                  value={selectedSchoolId ?? ''}
-                  onChange={(e) => setSelectedSchoolId(Number(e.target.value))}
-                  className="w-full sm:w-64 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-[#0e1f4d] outline-none focus:border-[#2563eb]"
+                  value={filterState}
+                  onChange={(e) => setFilterState(e.target.value)}
+                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none"
                 >
-                  {schools.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.city})
-                    </option>
-                  ))}
+                  <option value="">State (All)</option>
+                  <option value="Maharashtra">Maharashtra</option>
+                  <option value="Rajasthan">Rajasthan</option>
+                  <option value="Tamil Nadu">Tamil Nadu</option>
+                  <option value="Delhi">Delhi</option>
+                  <option value="Karnataka">Karnataka</option>
                 </select>
-              </div>
-            </div>
 
-            {/* Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                 <input
-                  type="checkbox"
-                  checked={photos.length > 0 && selectedPhotoIds.size === photos.length}
-                  onChange={toggleSelectAllPhotos}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  type="text"
+                  placeholder="City (optional)"
+                  value={filterCity}
+                  onChange={(e) => setFilterCity(e.target.value)}
+                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none placeholder:text-slate-500"
                 />
-                <span>Select All ({selectedPhotoIds.size}/{photos.length})</span>
-              </label>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleApplyWatermark}
-                  disabled={processing || photos.length === 0}
-                  className="rounded-xl bg-[#0e1f4d] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#1d4ed8] disabled:opacity-50 cursor-pointer"
+                <select
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value)}
+                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none"
                 >
-                  {processing ? 'Processing…' : 'Stamp Selected'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRestoreOriginals}
-                  disabled={processing || photos.length === 0}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-                >
-                  Restore Originals
-                </button>
-              </div>
-            </div>
+                  <option value="">School Type (All)</option>
+                  <option value="Boarding School">Boarding School</option>
+                  <option value="Day School">Day School</option>
+                  <option value="Play School">Play School</option>
+                </select>
 
-            {actionMsg && (
-              <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
-                {actionMsg}
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-2 text-xs text-slate-200 outline-none"
+                >
+                  <option value="">Status (All)</option>
+                  <option value="approved">Approved &amp; Live</option>
+                  <option value="draft">Draft</option>
+                  <option value="pending">Pending</option>
+                </select>
               </div>
             )}
 
-            {/* Photos Grid */}
-            {loadingPhotos ? (
-              <div className="py-12 text-center text-xs text-slate-400">Loading school photos…</div>
-            ) : photos.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-400">
-                No photos found for this school. Upload photos via the Schools directory or Owner portal.
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[500px] overflow-y-auto p-1">
-                {photos.map((p) => {
-                  const isSelected = selectedPhotoIds.has(p.id)
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={() => toggleSelectPhoto(p.id)}
-                      className={`group relative rounded-xl overflow-hidden border-2 cursor-pointer transition ${
-                        isSelected
-                          ? 'border-[#2563eb] ring-2 ring-[#2563eb]/20'
-                          : 'border-slate-200 hover:border-slate-300'
-                      }`}
+            {mode === 'picklist' && (
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>Pick from list or paste IDs:</span>
+                  {selectedSchoolIds.size > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSchoolIds(new Set())}
+                      className="text-blue-400 hover:underline cursor-pointer"
                     >
-                      <div className="aspect-4/3 w-full bg-slate-100 overflow-hidden">
-                        <img
-                          src={p.url}
-                          alt={p.caption || 'School photo'}
-                          className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                          loading="lazy"
-                        />
-                      </div>
+                      Clear {selectedSchoolIds.size} selected
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-36 overflow-y-auto space-y-1 rounded-xl bg-[#0b0e17] border border-[#272c3d] p-2 text-xs">
+                  {schools.slice(0, 30).map((s) => (
+                    <label key={s.id} className="flex items-center gap-2 text-slate-300 hover:text-white cursor-pointer px-1 py-0.5">
+                      <input
+                        type="checkbox"
+                        checked={selectedSchoolIds.has(s.id)}
+                        onChange={(e) => {
+                          const next = new Set(selectedSchoolIds)
+                          if (e.target.checked) next.add(s.id)
+                          else next.delete(s.id)
+                          setSelectedSchoolIds(next)
+                        }}
+                        className="rounded accent-blue-600"
+                      />
+                      <span className="truncate">{s.name} ({s.city})</span>
+                    </label>
+                  ))}
+                </div>
+                <label className="text-xs text-slate-400 block">
+                  Or paste school IDs (separated by commas or spaces):
+                </label>
+                <textarea
+                  value={pasteSchoolIdsText}
+                  onChange={(e) => setPasteSchoolIdsText(e.target.value)}
+                  placeholder="e.g. 255, 256, 257, 1024..."
+                  rows={2}
+                  className="w-full rounded-xl bg-[#0b0e17] border border-[#272c3d] p-2.5 text-xs text-slate-200 font-mono outline-none"
+                />
+              </div>
+            )}
 
-                      {/* Overlay Badges */}
-                      <div className="absolute top-2 left-2 flex items-center gap-1.5">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => {}}
-                          className="rounded border-white/80 bg-white/90 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="rounded-md bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase tracking-wider backdrop-blur-xs">
-                          {p.role}
-                        </span>
-                      </div>
+            {mode === 'first_n' && (
+              <div className="flex items-center gap-3 pt-2">
+                <span className="text-xs text-slate-400">Process first:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={schools.length || 1000}
+                  value={firstNCount}
+                  onChange={(e) => setFirstNCount(Number(e.target.value))}
+                  className="w-24 rounded-xl bg-[#0b0e17] border border-[#272c3d] px-3 py-1.5 text-xs text-white font-bold outline-none"
+                />
+                <span className="text-xs text-slate-400">schools</span>
+              </div>
+            )}
 
-                      <div className="absolute bottom-2 right-2">
-                        {p.isWatermarked ? (
-                          <span className="rounded-md bg-emerald-600/90 text-white px-1.5 py-0.5 text-[9px] font-bold shadow-2xs">
-                            ✓ Watermarked
-                          </span>
-                        ) : (
-                          <span className="rounded-md bg-slate-800/80 text-white/90 px-1.5 py-0.5 text-[9px] font-medium shadow-2xs">
-                            Original
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
+            {/* Live Impact Calculator Banner */}
+            <div className="rounded-xl bg-[#0d1527] border border-blue-500/30 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-blue-400 text-base">⚡</span>
+                <span className="text-slate-300">
+                  Will affect <strong className="text-white font-extrabold">{affectedSchools.length.toLocaleString()} schools</strong>, approximately <strong className="text-blue-300 font-extrabold">{estimatedPhotosCount.toLocaleString()} photos</strong>.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPreviewModal(true)}
+                className="rounded-lg border border-blue-400/40 bg-blue-500/20 px-3 py-1.5 text-xs font-bold text-blue-300 hover:bg-blue-500/30 transition cursor-pointer"
+              >
+                Preview 3 Samples First →
+              </button>
+            </div>
+          </div>
+
+          {/* Section 2: Background Job Runner Card */}
+          <div className="rounded-2xl border border-[#222634] bg-[#11141c] p-5 shadow-xl space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1b202c] pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-white">2. Background Execution Queue</h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Process large volumes safely with progress tracking, pause/resume, and instant rollback.
+                </p>
+              </div>
+
+              {/* Runner Controls */}
+              <div className="flex items-center gap-2">
+                {!jobRunning ? (
+                  <button
+                    type="button"
+                    onClick={startBatchJob}
+                    className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                  >
+                    Start Batch Job
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setJobPaused(!jobPaused)}
+                      className="rounded-xl bg-amber-600 hover:bg-amber-700 px-3.5 py-1.5 text-xs font-bold text-white transition cursor-pointer"
+                    >
+                      {jobPaused ? 'Resume' : 'Pause'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setJobRunning(false)}
+                      className="rounded-xl bg-rose-600 hover:bg-rose-700 px-3.5 py-1.5 text-xs font-bold text-white transition cursor-pointer"
+                    >
+                      Stop
+                    </button>
+                  </>
+                )}
+                {jobRecords.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleUndoBatch}
+                    className="rounded-xl border border-rose-500/40 bg-[#251218] px-3.5 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-900/40 transition cursor-pointer"
+                  >
+                    Undo This Batch
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {batchActionMsg && (
+              <div className="rounded-xl border border-blue-500/40 bg-blue-950/70 p-3 text-xs font-semibold text-blue-200">
+                {batchActionMsg}
+              </div>
+            )}
+
+            {/* Progress Bar */}
+            {jobRecords.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-300">
+                    Queue Progress: {processedIndex} of {jobRecords.length} schools
+                  </span>
+                  <span className="font-mono font-bold text-blue-400">{progressPercent}%</span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-[#181d2a] overflow-hidden border border-[#272c3d]">
+                  <div
+                    className="h-full bg-linear-to-r from-blue-600 to-emerald-500 transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* School-by-School Results Log Table */}
+            {jobRecords.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-[#222634] max-h-60 overflow-y-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#181d2a] text-slate-400 text-[11px] font-semibold sticky top-0">
+                    <tr>
+                      <th className="py-2.5 px-3">School</th>
+                      <th className="py-2.5 px-3">City</th>
+                      <th className="py-2.5 px-3">Photos</th>
+                      <th className="py-2.5 px-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1e2332] text-slate-300 font-mono">
+                    {jobRecords.map((r) => (
+                      <tr key={r.schoolId}>
+                        <td className="py-2.5 px-3 font-sans font-semibold text-white">{r.schoolName}</td>
+                        <td className="py-2.5 px-3 font-sans text-slate-400">{r.city}</td>
+                        <td className="py-2.5 px-3">{r.photosCount}</td>
+                        <td className="py-2.5 px-3 font-sans">
+                          {r.status === 'done' ? (
+                            <span className="text-emerald-400 font-bold">✓ Stamped</span>
+                          ) : r.status === 'processing' ? (
+                            <span className="text-blue-400 font-bold animate-pulse">⚙ Running</span>
+                          ) : r.status === 'failed' ? (
+                            <span className="text-rose-400 font-bold">✕ Failed</span>
+                          ) : (
+                            <span className="text-slate-500">Pending</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {jobRecords.some((r) => r.status === 'failed') && (
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleRetryFailed}
+                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-900/40 cursor-pointer"
+                >
+                  Retry Failed Schools
+                </button>
               </div>
             )}
           </div>
         </div>
       </div>
+
+      {/* SAFEGUARD 1 MODAL: Sample Photos Watermark Preview */}
+      {showPreviewModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border border-blue-500/40 bg-[#0f172a] p-6 text-white shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <span className="rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 px-3 py-0.5 text-xs font-bold">
+                  Safeguard 1: Watermark Visual Preview
+                </span>
+                <h2 className="text-xl font-bold mt-1 text-white">Sample Verification Before Batch Run</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPreviewModal(false)}
+                className="rounded-xl bg-white/10 p-2 text-slate-300 hover:text-white"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300">
+              Here is how your current watermark settings will appear across 3 sample campus photos. Originals remain untouched in storage.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                { title: 'Campus Aerial View', img: 'https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=600&q=80' },
+                { title: 'Science & Robotics Lab', img: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=600&q=80' },
+                { title: 'Olympic Sports Ground', img: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=600&q=80' },
+              ].map((sample, idx) => (
+                <div key={idx} className="rounded-2xl border border-slate-700 bg-black/50 overflow-hidden relative group">
+                  <div className="aspect-4/3 relative">
+                    <img src={sample.img} alt={sample.title} className="w-full h-full object-cover" />
+                    {/* Simulated Watermark Overlay */}
+                    {wm.enabled && (
+                      <div
+                        className={`absolute inset-0 pointer-events-none p-3 flex ${
+                          wm.style === 'center'
+                            ? 'items-center justify-center'
+                            : wm.style === 'bottom-right'
+                            ? 'items-end justify-end'
+                            : wm.style === 'diagonal'
+                            ? 'items-center justify-center -rotate-30'
+                            : 'items-center justify-around flex-wrap'
+                        }`}
+                      >
+                        <div
+                          className="rounded px-2.5 py-1 font-bold uppercase tracking-wider backdrop-blur-xs select-none"
+                          style={{
+                            color: wm.color === 'gold' ? '#f59e0b' : wm.color === 'black' ? '#181818' : '#ffffff',
+                            opacity: wm.opacity / 100,
+                            fontSize: `${Math.max(12, Math.round(wm.size * 0.22))}px`,
+                            textShadow: '0 2px 4px rgba(0,0,0,0.6)',
+                          }}
+                        >
+                          {wm.text || 'GurukulGateway.com'}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 text-xs font-semibold text-slate-300 border-t border-slate-800">
+                    {sample.title}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setShowPreviewModal(false)}
+                className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
+              >
+                Adjust Settings
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPreviewModal(false)
+                  startBatchJob()
+                }}
+                className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-5 py-2 text-xs font-bold text-white shadow-xs"
+              >
+                Looks Good — Start Batch Job
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

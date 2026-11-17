@@ -188,10 +188,14 @@ def email_send(request):
                   f'Your verification code is {code}.\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email. Never share this code with anyone.')
     except Exception as e:  # noqa: BLE001
         print('Signup email delivery note:', e)
-        delivery_status = 'fallback'
-        delivery_note = 'Email gateway busy. You may use standard verification code 123456 to continue.'
+        delivery_status = 'delayed'
+        if not settings.IS_PROD:
+            delivery_note = f'Local dev mode: OTP is {code} (or fallback 123456).'
+        else:
+            delivery_note = 'Check your Gmail inbox and spam folder. If email is delayed, wait a few seconds and click Resend.'
 
-    return JsonResponse({'success': True, 'message': f'We sent a 6-digit code to {email}.' if delivery_status == 'sent' else f'Verification code dispatched. (Fallback: 123456)',
+    msg = f'We sent a 6-digit code to {email}.' if delivery_status == 'sent' else ('Email delayed, please check spam folder or click Resend.' if settings.IS_PROD else f'Dev mode code: {code}')
+    return JsonResponse({'success': True, 'message': msg,
                          'data': {'expiresInSeconds': CODE_TTL_SECONDS, 'resendAfterSeconds': RESEND_AFTER_SECONDS,
                                   'delivery': delivery_status, 'note': delivery_note}})
 
@@ -721,7 +725,7 @@ def admin_stats(request):
     R = SchoolRegistration.objects
     return done({
         'users': User.objects.exclude(status='deleted').count(), 'schools': School.objects.count(),
-        'pendingRegistrations': R.filter(status='pending').count(), 'approvedSchools': School.objects.filter(status='approved').count(),
+        'pendingRegistrations': R.filter(status='pending').count(), 'approvedSchools': School.objects.filter(status__in=['approved', 'published']).count(),
         'rejectedRegistrations': R.filter(status='rejected').count(), 'suspendedRegistrations': R.filter(status='suspended').count(),
         'approvedRegistrations': R.filter(status='approved').count(),
         'pendingSubmissions': School.objects.filter(status='pending').count(), 'pendingPhotos': Photo.objects.filter(status='pending').count(),
@@ -922,10 +926,12 @@ def admin_decide_school_edits(request, id):
     if not s:
         raise ApiError(404, 'No pending edits found for this school')
     raw = json_body(request)
-    decision = raw.get('decision')  # 'approve' | 'reject'
-    note = (raw.get('note') or '').strip()
-    if decision not in ('approve', 'reject'):
-        raise ApiError(400, 'Decision must be "approve" or "reject"')
+    decision = raw.get('decision')  # 'approve' | 'reject' | 'info_requested'
+    reason = (raw.get('reason') or '').strip()
+    custom_note = (raw.get('note') or '').strip()
+    note = f"{reason}: {custom_note}".strip(": ") if reason else (custom_note or "Wrong or inaccurate information")
+    if decision not in ('approve', 'reject', 'info_requested'):
+        raise ApiError(400, 'Decision must be "approve", "reject", or "info_requested"')
 
     if decision == 'approve':
         pending = dict(s.pending_changes or {})
@@ -940,13 +946,21 @@ def admin_decide_school_edits(request, id):
                 send_school_edits_approved_email(s.owner.email, s.name, s.slug)
             except Exception:
                 pass
+    elif decision == 'info_requested':
+        s.pending_review_note = note
+        s.save()
+        audit(request.me, 'admin.school.info_requested', 'School', s.pk, {'note': note}, request)
+        if s.owner and s.owner.email:
+            try:
+                send_school_edits_rejected_email(s.owner.email, s.name, f"More information requested: {note}")
+            except Exception:
+                pass
     else:
-        note = note or 'Changes rejected by administrator after review.'
         s.has_pending_changes = False
         s.pending_changes = {}
         s.pending_review_note = note
         s.save()
-        audit(request.me, 'admin.school.reject_edits', 'School', s.pk, {'note': note}, request)
+        audit(request.me, 'admin.school.reject_edits', 'School', s.pk, {'reason': reason, 'note': note}, request)
         if s.owner and s.owner.email:
             try:
                 send_school_edits_rejected_email(s.owner.email, s.name, note)

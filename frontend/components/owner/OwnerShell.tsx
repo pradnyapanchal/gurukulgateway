@@ -44,7 +44,7 @@ const OWNER_GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem>
   {
     title: 'School Profile & Media',
     items: [
-      { href: '/owner/dashboard#schools', label: 'Campus Details & Verification', Icon: IconSchool },
+      { href: '/owner/dashboard#campus-details', label: 'Campus Details & Verification', Icon: IconSchool },
       { href: '/owner/profile', label: 'Principal Profile & DP', Icon: IconPhoto },
       { href: '/owner/media', label: 'Campus Photos & Gallery', Icon: IconPhoto },
       { href: '/owner/results', label: 'Board Exam Results', Icon: IconStar },

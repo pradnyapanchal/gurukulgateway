@@ -281,9 +281,12 @@ export default function OwnerDashboard() {
           <div className="mt-3 flex gap-2"><button className={btnPrimary} onClick={() => run(async () => { await api(`/owner/schools/${branchOf.id}/branch`, 'POST', Object.fromEntries(Object.entries(br).filter(([, v]) => v))); setBranchOf(null); setBr({ branchName: '', city: '', state: '', area: '', address: '' }) }, 'Branch created as a draft.')}>Create branch</button><button className={btn} onClick={() => setBranchOf(null)}>Cancel</button></div>
         </Card>)}
 
-      <div className="flex flex-wrap gap-2">
-        <input className={`${input} max-w-xs`} placeholder="Search your schools" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className={`${input} w-auto`} value={fs} onChange={(e) => setFs(e.target.value)}><option value="">All statuses</option>{['draft', 'pending', 'approved', 'rejected', 'archived', 'suspended'].map((x) => <option key={x}>{x}</option>)}</select>
+      {/* Campus Details & Verification Section Anchor */}
+      <div id="campus-details" className="scroll-mt-6">
+        <div id="schools" className="flex flex-wrap gap-2">
+          <input className={`${input} max-w-xs`} placeholder="Search your schools" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select className={`${input} w-auto`} value={fs} onChange={(e) => setFs(e.target.value)}><option value="">All statuses</option>{['draft', 'pending', 'approved', 'rejected', 'archived', 'suspended'].map((x) => <option key={x}>{x}</option>)}</select>
+        </div>
       </div>
       <State loading={schools.loading && !schools.data} error={schools.error} empty={shown.length === 0}>
         {shown.map((s) => {

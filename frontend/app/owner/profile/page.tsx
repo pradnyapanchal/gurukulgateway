@@ -21,14 +21,6 @@ export default function OwnerProfilePage() {
   const [trustName, setTrustName] = useState('')
   const [affiliationNo, setAffiliationNo] = useState('')
 
-  // Enquiry Form Customizer State
-  const [enquiryTitle, setEnquiryTitle] = useState('Enquire for Admission')
-  const [enquirySubtitle, setEnquirySubtitle] = useState('Connect directly with our admissions team for campus visits, prospectus, and fee structure.')
-  const [enquiryNoticeEmail, setEnquiryNoticeEmail] = useState('')
-  const [enquiryWhatsapp, setEnquiryWhatsapp] = useState('')
-  const [autoReplyText, setAutoReplyText] = useState('Thank you for your enquiry with our institution. Our admissions desk will call you within 24–48 hours.')
-  const [enableBoardingChoice, setEnableBoardingChoice] = useState(true)
-
   // Status message
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -39,8 +31,6 @@ export default function OwnerProfilePage() {
       setFullName([owner.firstName, owner.lastName].filter(Boolean).join(' ') || '')
       setEmail(owner.email || '')
       setPhone(owner.phone || '')
-      setEnquiryNoticeEmail(owner.email || '')
-      setEnquiryWhatsapp(owner.phone || '')
       setTrustName(owner.institutionName || '')
     }
     if (primarySchool) {
@@ -98,22 +88,16 @@ export default function OwnerProfilePage() {
         primarySchool?.id || '255',
         primarySchool?.name || owner?.institutionName || 'Your School',
         'Profile Details',
-        'Leadership Profile & Enquiry Customization Update',
-        `Updated leadership bio, designation (${designation}), trust affiliation, and enquiry preferences.`,
+        'Leadership Profile & Institutional Credentials Update',
+        `Updated leadership bio, designation (${designation}), trust affiliation (${trustName}), and contact credentials.`,
         {
           fullName,
           designation,
           bio,
           trustName,
           affiliationNo,
-          enquiryConfig: {
-            enquiryTitle,
-            enquirySubtitle,
-            enquiryNoticeEmail,
-            enquiryWhatsapp,
-            autoReplyText,
-            enableBoardingChoice,
-          },
+          phone,
+          email,
         }
       )
 
@@ -384,206 +368,83 @@ export default function OwnerProfilePage() {
           </div>
         </div>
 
-        {/* Right Column: 6 Cols - Beautiful Enquiry Form Mockup & Settings */}
+        {/* Right Column: 6 Cols - Live Leadership Preview & Settings Navigator */}
         <div className="lg:col-span-6 space-y-6">
-          {/* Card 3: Live Enquiry Form Mockup (matches Gurukul Registration style) */}
-          <div className="relative group">
-            {/* Ambient backlight glow */}
-            <div className="pointer-events-none absolute -inset-2 rounded-[28px] bg-gradient-to-tr from-blue-400/14 via-indigo-300/10 to-amber-200/14 blur-2xl opacity-75" />
-
-            <div className="relative rounded-2xl md:rounded-[24px] border border-white/95 bg-white/[0.98] ring-1 ring-slate-900/[0.045] shadow-[0_24px_64px_-16px_rgba(14,31,77,0.13),0_8px_24px_-8px_rgba(14,31,77,0.06),0_1px_2px_rgba(0,0,0,0.03)] p-4 sm:p-5 space-y-4">
-              {/* Sleek top edge ambient sheen */}
-              <div className="pointer-events-none absolute inset-x-12 top-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent rounded-t-full" />
-
-              {/* Form Card Header */}
-              <div className="text-center space-y-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50/90 px-2.5 py-0.5 border border-blue-200/70 text-[0.62rem] font-semibold tracking-wider text-blue-700 uppercase shadow-2xs">
-                  <span className="size-1.5 rounded-full bg-blue-600 animate-pulse" />
-                  <span>Verified Admissions Enquiry Form</span>
+          {/* Card 3: Live Preview of How Leadership Appears on Public School Profile */}
+          <div className="rounded-2xl border border-blue-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="rounded-full bg-blue-50 text-blue-700 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                  Live Public Preview
                 </span>
-                <h3 className="font-serif text-base sm:text-lg font-bold tracking-tight text-[#0e1f4d]">
-                  {enquiryTitle}
+                <h3 className="text-sm font-bold text-navy mt-1">
+                  How Leadership Appears to Parents
                 </h3>
-                <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-                  {enquirySubtitle}
-                </p>
-                <div className="mx-auto mt-1.5 h-px w-20 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+              </div>
+              <span className="text-xs font-semibold text-emerald-600">✓ Verified Profile View</span>
+            </div>
+
+            {/* Profile Snippet Preview */}
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-3">
+              <div className="flex items-center gap-3.5">
+                <div className="size-14 rounded-2xl overflow-hidden bg-gradient-to-tr from-[#0e1f4d] to-[#2563eb] text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
+                  {dpPhoto ? (
+                    <img src={dpPhoto} alt="DP" className="size-full object-cover" />
+                  ) : (
+                    (fullName[0] || 'P').toUpperCase()
+                  )}
+                </div>
+                <div>
+                  <h4 className="font-bold text-navy text-sm">{fullName || 'Dr. Sanjana Prajapati'}</h4>
+                  <p className="text-xs text-blue-700 font-semibold">{designation || 'Principal / Institutional Leader'}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">{primarySchool?.name || 'Gurukul Gateway Listed Institution'}</p>
+                </div>
               </div>
 
-              {/* Form Fields Simulation */}
-              <div className="space-y-2 text-xs">
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Student Name *</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value="Aarav Sharma"
-                      className="w-full h-8 rounded-lg border border-slate-200/90 bg-slate-50/40 px-2.5 text-xs text-[#0e1f4d] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Parent / Guardian Name *</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value="Vikram Sharma"
-                      className="w-full h-8 rounded-lg border border-slate-200/90 bg-slate-50/40 px-2.5 text-xs text-[#0e1f4d] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
-                    />
-                  </div>
-                </div>
+              <div className="text-xs text-slate-700 leading-relaxed italic bg-white p-3 rounded-xl border border-slate-200">
+                &ldquo;{bio}&rdquo;
+              </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Parent Mobile *</label>
-                    <div className="flex">
-                      <span className="h-8 place-items-center rounded-l-lg border border-r-0 border-slate-200/90 bg-slate-50 px-2 text-[10px] font-semibold text-slate-600 flex items-center">
-                        +91
-                      </span>
-                      <input
-                        type="text"
-                        readOnly
-                        value="98765 43210"
-                        className="w-full h-8 rounded-r-lg border border-slate-200/90 bg-slate-50/40 px-2 text-xs text-[#0e1f4d]"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Parent Email *</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value="parent@example.com"
-                      className="w-full h-8 rounded-lg border border-slate-200/90 bg-slate-50/40 px-2.5 text-xs text-[#0e1f4d]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Class Applying For *</label>
-                    <select disabled className="w-full h-8 rounded-lg border border-slate-200/90 bg-slate-50/40 px-2 text-xs text-[#0e1f4d]">
-                      <option>Class 6 (Grade VI)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Boarding / Day</label>
-                    <select disabled className="w-full h-8 rounded-lg border border-slate-200/90 bg-slate-50/40 px-2 text-xs text-[#0e1f4d]">
-                      <option>Full Boarding (Residential)</option>
-                    </select>
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 pt-1">
                 <div>
-                  <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">Parent Message (Optional)</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value="Interested in admission for academic session 2027-28."
-                    className="w-full h-8 rounded-lg border border-slate-200/90 bg-slate-50/40 px-2.5 text-xs text-[#0e1f4d]"
-                  />
+                  <strong>Trust / Society:</strong> {trustName || 'Official Society'}
                 </div>
-
-                {/* Submit button preview matching registration vibe */}
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    className="w-full h-8.5 rounded-lg bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#1e40af] text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 cursor-default"
-                  >
-                    <span>Submit Admission Enquiry →</span>
-                  </button>
+                <div>
+                  <strong>Affiliation No:</strong> {affiliationNo || 'Affiliation on File'}
                 </div>
-
-                <p className="text-[9.5px] text-center text-slate-400 italic pt-0.5">
-                  Notice on form: The platform facilitates verified enquiries and never decides admission or promises a seat.
-                </p>
               </div>
             </div>
           </div>
 
-          {/* Card 4: Enquiry Form Configuration Settings */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
-            <div>
-              <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Enquiry Notification & Auto-Reply Rules</h2>
-              <p className="text-xs text-slate-500">Configure how parent admissions enquiries are routed and acknowledged</p>
-            </div>
+          {/* Card 4: Clear Settings Guidance: Instant vs Super Admin Review */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+            <h3 className="text-sm font-bold text-navy flex items-center gap-2">
+              <span>⚙️</span>
+              <span>Settings Guidance: Instant vs Moderated</span>
+            </h3>
 
-            <div className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Custom Form Heading for Parents
-                </label>
-                <input
-                  type="text"
-                  value={enquiryTitle}
-                  onChange={(e) => setEnquiryTitle(e.target.value)}
-                  className="w-full h-8.5 rounded-xl border border-slate-200/90 bg-slate-50/40 px-3 text-xs text-[#0e1f4d] outline-none transition focus:border-[#2563eb] focus:bg-white"
-                />
+            <div className="space-y-3 text-xs">
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-1">
+                <strong className="block font-bold text-emerald-900">⚡ Instant Settings (No Waiting for Approval)</strong>
+                <p className="text-[11px] text-emerald-900/85">
+                  - <strong>Enquiry Notifications &amp; Auto-Reply:</strong> Configure official email, helpline phone, and parent greetings in{' '}
+                  <Link href="/owner/leads" className="font-bold underline hover:text-emerald-700">
+                    Leads &amp; Enquiries Settings →
+                  </Link>
+                </p>
+                <p className="text-[11px] text-emerald-900/85">
+                  - <strong>Workspace Appearance:</strong> Switch themes, accent colors, and custom card styling in{' '}
+                  <Link href="/owner/appearance" className="font-bold underline hover:text-emerald-700">
+                    Appearance &amp; Themes →
+                  </Link>
+                </p>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Sub-heading / Admission Instructions
-                </label>
-                <input
-                  type="text"
-                  value={enquirySubtitle}
-                  onChange={(e) => setEnquirySubtitle(e.target.value)}
-                  className="w-full h-8.5 rounded-xl border border-slate-200/90 bg-slate-50/40 px-3 text-xs text-[#0e1f4d] outline-none transition focus:border-[#2563eb] focus:bg-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Notification Alert Email
-                  </label>
-                  <input
-                    type="email"
-                    value={enquiryNoticeEmail}
-                    onChange={(e) => setEnquiryNoticeEmail(e.target.value)}
-                    placeholder="admissions@school.edu.in"
-                    className="w-full h-8.5 rounded-xl border border-slate-200/90 bg-slate-50/40 px-3 text-xs text-[#0e1f4d] outline-none transition focus:border-[#2563eb] focus:bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    Admissions Helpline / Contact Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={enquiryWhatsapp}
-                    onChange={(e) => setEnquiryWhatsapp(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="w-full h-8.5 rounded-xl border border-slate-200/90 bg-slate-50/40 px-3 text-xs text-[#0e1f4d] outline-none transition focus:border-[#2563eb] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Instant Auto-Reply Message for Parents
-                </label>
-                <textarea
-                  rows={2}
-                  value={autoReplyText}
-                  onChange={(e) => setAutoReplyText(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200/90 bg-slate-50/40 p-2.5 text-xs text-[#0e1f4d] outline-none transition focus:border-[#2563eb] focus:bg-white"
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                <div>
-                  <p className="text-[11px] font-semibold text-slate-700">Allow Boarding Type Preference</p>
-                  <p className="text-[10px] text-slate-400">Let parents choose between Full Boarding and Day School</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={enableBoardingChoice}
-                  onChange={(e) => setEnableBoardingChoice(e.target.checked)}
-                  className="size-4 rounded accent-[#2563eb] cursor-pointer"
-                />
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-1">
+                <strong className="block font-bold text-amber-900">🔒 Moderated Settings (Super Admin Verification)</strong>
+                <p className="text-[11px] text-amber-900/85">
+                  Public profile content, affiliation records, school contact details, and leadership changes submitted on this page are reviewed by Super Admin to ensure directory authenticity.
+                </p>
               </div>
             </div>
           </div>

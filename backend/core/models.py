@@ -20,8 +20,8 @@ from .helpers import class_levels_for, fee_label_for, initials_for, slug_for
 # Preserve additional MongoDB fields without losing their original structure.
 SCHOOL_TYPES = ['Day School', 'Boarding School', 'Play School']
 GENDERS = ['Co-ed', 'Boys', 'Girls']
-SCHOOL_STATUSES = ['draft', 'pending', 'info_requested', 'approved', 'rejected', 'suspended', 'archived']
-HIDDEN_SCHOOL_STATUSES = ['draft', 'pending', 'info_requested', 'rejected', 'suspended', 'archived']  # everything but "approved"
+SCHOOL_STATUSES = ['draft', 'pending', 'info_requested', 'approved', 'published', 'rejected', 'suspended', 'archived', 'hidden']
+HIDDEN_SCHOOL_STATUSES = ['draft', 'pending', 'info_requested', 'rejected', 'suspended', 'archived', 'hidden']  # everything but approved & published
 RATING_KEYS = ['academics', 'teachers', 'infrastructure', 'campus', 'classrooms', 'library', 'labs', 'sports',
                'extracurriculars', 'food', 'hostel', 'transport', 'safety', 'hygiene', 'communication', 'valueForMoney']
 FACILITY_GROUPS = ['Advanced Facilities', 'Boarding', 'Class', 'Disabled Friendly', 'Extra Curricular',
