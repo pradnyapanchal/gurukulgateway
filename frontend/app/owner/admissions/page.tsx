@@ -18,16 +18,27 @@ export default function OwnerAdmissions() {
   const isViewOnly = sub.plan.admissionsAccess === 'view_only'
 
   const [page, setPage] = useState(1); const [status, setStatus] = useState(''); const [msg, setMsg] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const { data, error, loading, reload } = useLoad(() => api<{ data: Adm[] }>(`/owner/admissions?page=${page}&limit=15${status ? `&status=${status}` : ''}`), [page, status], 20_000)
   const pages = (data?.meta as Page<unknown>['meta'] | undefined)?.pages ?? 1
   async function decide(a: Adm, to: 'under_review' | 'accepted' | 'rejected') {
+    if (busy) return
     if (isViewOnly) {
       alert(`Admission decision actions require a Basic or Premium plan. Your current plan (${sub.plan.name}) is in View-Only mode.`)
       return
     }
     const note = to === 'under_review' ? '' : (window.prompt(`Note for the parent (optional) - ${to === 'accepted' ? 'accepting' : 'rejecting'} ${a.studentName}`) ?? null)
     if (note === null) return
-    try { await api(`/owner/admissions/${a.id}`, 'PATCH', { status: to, note }); setMsg(`${a.studentName}: ${to.replace('_', ' ')}. The parent was emailed.`); reload() } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+    setBusy(true)
+    try {
+      await api(`/owner/admissions/${a.id}`, 'PATCH', { status: to, note })
+      setMsg(`${a.studentName}: ${to.replace('_', ' ')}. The parent was emailed.`)
+      await reload()
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Failed')
+    } finally {
+      setBusy(false)
+    }
   }
   return (
     <div className="space-y-4">
@@ -66,8 +77,8 @@ export default function OwnerAdmissions() {
             {a.files && a.files.length > 0 && <p className="mt-1 text-sm">Documents: {a.files.map((f) => <a key={f.id} className="mr-3 text-brand" target="_blank" rel="noreferrer" href={`${API_ORIGIN}${f.url}`}>{f.kind.replace(/_/g, ' ')}</a>)}</p>}
             {a.reviewNote && <p className="mt-1 text-xs text-slate-500">Your note: {a.reviewNote}</p>}
             {['submitted', 'under_review'].includes(a.status) && <div className="mt-3 flex flex-wrap gap-2">
-              {a.status === 'submitted' && <button className={btn} onClick={() => decide(a, 'under_review')}>Start review</button>}
-              <button className={btnPrimary} onClick={() => decide(a, 'accepted')}>Accept</button><button className={btn} onClick={() => decide(a, 'rejected')}>Reject</button></div>}
+              {a.status === 'submitted' && <button className={btn} disabled={busy} onClick={() => decide(a, 'under_review')}>{busy ? 'Processing...' : 'Start review'}</button>}
+              <button className={btnPrimary} disabled={busy} onClick={() => decide(a, 'accepted')}>{busy ? 'Accepting...' : 'Accept'}</button><button className={btn} disabled={busy} onClick={() => decide(a, 'rejected')}>{busy ? 'Rejecting...' : 'Reject'}</button></div>}
           </Card>))}
         <div className="flex items-center justify-between text-sm text-slate-600"><span>Page {page} of {pages}</span><span className="flex gap-2"><button className={btn} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className={btn} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></span></div>
       </State>

@@ -96,6 +96,7 @@ export default function OwnerMediaPage() {
   }, [schoolId, primarySchool?.name])
 
   const saveMedia = (newPhotos: MediaPhoto[], newVideos: MediaVideo[], newResources: MediaResource[]) => {
+    if (saving) return
     setSaving(true)
     const payload = { photos: newPhotos, videos: newVideos, resources: newResources }
     try {

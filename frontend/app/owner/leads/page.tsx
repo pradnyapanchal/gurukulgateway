@@ -32,6 +32,7 @@ export default function OwnerLeadsPage() {
   const [autoReplyText, setAutoReplyText] = useState('Thank you for your enquiry with our institution. Our admissions desk will call you within 24–48 hours.')
   const [enableBoardingChoice, setEnableBoardingChoice] = useState(true)
   const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null)
+  const [savingSettings, setSavingSettings] = useState(false)
 
   useEffect(() => {
     if (typeof window !== 'undefined' && (window.location.hash === '#auto-reply' || window.location.hash === '#settings')) {
@@ -52,6 +53,8 @@ export default function OwnerLeadsPage() {
   }, [])
 
   const handleSaveSettings = async () => {
+    if (savingSettings) return
+    setSavingSettings(true)
     const config = {
       enquiryTitle,
       enquirySubtitle,
@@ -68,6 +71,8 @@ export default function OwnerLeadsPage() {
     } catch {
       setSettingsSavedMsg('Settings saved locally.')
       setTimeout(() => setSettingsSavedMsg(null), 4000)
+    } finally {
+      setSavingSettings(false)
     }
   }
 
@@ -391,10 +396,11 @@ export default function OwnerLeadsPage() {
             <div className="pt-3 border-t border-slate-100 flex justify-end">
               <button
                 type="button"
+                disabled={savingSettings}
                 onClick={handleSaveSettings}
-                className="rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                className="rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Save Settings Instantly
+                {savingSettings ? 'Saving...' : 'Save Settings Instantly'}
               </button>
             </div>
           </div>

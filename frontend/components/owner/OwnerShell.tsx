@@ -64,14 +64,14 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
     title: 'School profile',
     allowedRoles: ['owner', 'manager', 'viewer'],
     items: [
-      { href: '/owner/profile#basic-info', label: 'Basic info', Icon: IconSchool, tag: 'approval' },
-      { href: '/owner/dashboard#campus-details', label: 'Campus & verification', Icon: IconSchool, tag: 'approval' },
-      { href: '/owner/profile#leadership', label: 'Leadership & DP', Icon: IconPhoto, tag: 'approval' },
+      { href: '/owner/profile?tab=basic', label: 'Basic info', Icon: IconSchool, tag: 'approval' },
+      { href: '/owner/profile?tab=campus', label: 'Campus & verification', Icon: IconSchool, tag: 'approval' },
+      { href: '/owner/profile?tab=leadership', label: 'Leadership & DP', Icon: IconPhoto, tag: 'approval' },
       { href: '/owner/media', label: 'Photos & gallery', Icon: IconPhoto, tag: 'approval' },
-      { href: '/owner/profile#fee-structure', label: 'Fees & admission', Icon: IconClipboard, tag: 'approval' },
-      { href: '/owner/profile#facilities', label: 'Facilities', Icon: IconLayers, tag: 'approval' },
+      { href: '/owner/profile?tab=fees', label: 'Fees & admission', Icon: IconClipboard, tag: 'approval' },
+      { href: '/owner/profile?tab=facilities', label: 'Facilities', Icon: IconLayers, tag: 'approval' },
       { href: '/owner/results', label: 'Results & announcements', Icon: IconStar, tag: 'approval' },
-      { href: '/owner/profile#faqs', label: 'FAQs', Icon: IconInfo, tag: 'approval' },
+      { href: '/owner/profile?tab=faqs', label: 'FAQs', Icon: IconInfo, tag: 'approval' },
     ],
   },
   {
@@ -109,7 +109,7 @@ const PINNED_SETTINGS_ITEMS: ReadonlyArray<NavItem> = [
   { href: '/owner/appearance', label: 'Appearance & theme', Icon: IconPalette, tag: 'instant' },
   { href: '/owner/team', label: 'Team members', Icon: IconUsers },
   { href: '/owner/team#notifications', label: 'Notifications', Icon: IconBell },
-  { href: '/owner/profile#credentials', label: 'Account & security', Icon: IconShield },
+  { href: '/owner/profile?tab=leadership#credentials', label: 'Account & security', Icon: IconShield },
   { href: '/owner/support', label: 'Help & support', Icon: IconInfo },
 ]
 
@@ -146,6 +146,39 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
     tag?: 'approval' | 'instant' | undefined
     top: number
   } | null>(null)
+
+  // Active Tab State (syncs with ?tab= and hash on /owner/profile)
+  const [currentTab, setCurrentTab] = useState('basic')
+
+  useEffect(() => {
+    const updateTab = () => {
+      if (typeof window === 'undefined') return
+      const params = new URLSearchParams(window.location.search)
+      const t = params.get('tab')
+      if (t) {
+        setCurrentTab(t)
+        return
+      }
+      const hash = window.location.hash.replace('#', '')
+      if (hash === 'basic-info') setCurrentTab('basic')
+      else if (hash === 'campus-details' || hash === 'campus') setCurrentTab('campus')
+      else if (hash === 'leadership' || hash === 'credentials') setCurrentTab('leadership')
+      else if (hash === 'fee-structure' || hash === 'fees') setCurrentTab('fees')
+      else if (hash === 'facilities') setCurrentTab('facilities')
+      else if (hash === 'faqs') setCurrentTab('faqs')
+      else setCurrentTab('basic')
+    }
+
+    updateTab()
+    window.addEventListener('popstate', updateTab)
+    window.addEventListener('hashchange', updateTab)
+    window.addEventListener('gurukul_owner_tab_changed', updateTab)
+    return () => {
+      window.removeEventListener('popstate', updateTab)
+      window.removeEventListener('hashchange', updateTab)
+      window.removeEventListener('gurukul_owner_tab_changed', updateTab)
+    }
+  }, [pathname])
 
   // Track open/closed states for collapsible groups
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
@@ -482,9 +515,20 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                   <ul className="space-y-0.5">
                     {grp.items.map((item) => {
                       const cleanHref = item.href.split(/[?#]/)[0]
-                      const active =
-                        pathname === cleanHref ||
-                        (cleanHref !== '/owner/dashboard' && pathname.startsWith(cleanHref + '/'))
+                      let active = false
+                      if (cleanHref === '/owner/profile') {
+                        if (pathname === '/owner/profile') {
+                          const tabMatch = item.href.match(/[?&]tab=([^&#]+)/)
+                          const itemTab = tabMatch ? tabMatch[1] : 'basic'
+                          active = currentTab === itemTab
+                        }
+                      } else if (cleanHref === '/owner/dashboard') {
+                        active = pathname === '/owner/dashboard'
+                      } else {
+                        active =
+                          pathname === cleanHref ||
+                          (cleanHref !== '/owner/dashboard' && pathname.startsWith(cleanHref + '/'))
+                      }
                       const ItemIcon = item.Icon
 
                       return (
@@ -589,7 +633,12 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             <ul className="space-y-0.5 text-xs max-h-52 overflow-y-auto ad-scroll pr-0.5">
               {PINNED_SETTINGS_ITEMS.map((item) => {
                 const cleanHref = item.href.split(/[?#]/)[0]
-                const active = pathname === cleanHref
+                let active = false
+                if (cleanHref === '/owner/profile') {
+                  active = pathname === '/owner/profile' && currentTab === 'leadership'
+                } else {
+                  active = pathname === cleanHref
+                }
                 const ItemIcon = item.Icon
 
                 return (

@@ -54,6 +54,7 @@ export default function OwnerResultsPage() {
   }, [schoolId])
 
   const handleSave = async (updatedShow: boolean, updatedList: ResultRecord[]) => {
+    if (saving) return
     setSaving(true)
     setMsg('')
     try {
