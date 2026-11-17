@@ -24,28 +24,25 @@ export default function Facilities({
     0,
   )
 
-  const [activeCategory, setActiveCategory] = useState<string>('ALL')
-  const [showAllItems, setShowAllItems] = useState(false)
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
 
-  const visibleGroups =
-    activeCategory === 'ALL'
-      ? groups
-      : groups.filter((g) => g.title === activeCategory)
+  const toggleGroup = (title: string) => {
+    setOpenMap((prev) => ({ ...prev, [title]: !prev[title] }))
+  }
 
-  const flatItems = visibleGroups.flatMap((g) =>
-    g.items.map((item) => ({ ...item, groupTitle: g.title })),
-  )
-  const MAX_INITIAL = 15
-  const shownItems =
-    activeCategory === 'ALL' && !showAllItems
-      ? flatItems.slice(0, MAX_INITIAL)
-      : flatItems
+  const toggleAll = (openState: boolean) => {
+    const next: Record<string, boolean> = {}
+    for (const g of groups) next[g.title] = openState
+    setOpenMap(next)
+  }
+
+  const allOpen = groups.length > 0 && groups.every((g) => Boolean(openMap[g.title]))
 
   return (
     <section id="facilities" className={SECTION}>
       <Reveal>
         <div className={PANEL}>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 pb-3">
             <div>
               <PanelHeading
                 icon={<IconShield className="h-5 w-5" />}
@@ -57,104 +54,88 @@ export default function Facilities({
                 Classrooms, labs, sports, safety and other amenities on campus.
               </p>
             </div>
+
             {total > 0 && (
-              <span className="rounded-full bg-[#eef2ff] px-3 py-1 text-xs font-bold text-[#3441d6]">
-                {total} facilities available
-              </span>
+              <button
+                type="button"
+                onClick={() => toggleAll(!allOpen)}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#0e1f4d] hover:bg-slate-100 hover:border-[#3441d6]/40 transition cursor-pointer shrink-0"
+              >
+                {allOpen ? 'Collapse All ▴' : 'Expand All ▾'}
+              </button>
             )}
           </div>
 
           {total > 0 ? (
-            <div className="mt-4 space-y-4">
-              {/* Balanced Category Filter Pills (fit naturally to text, no stretched empty boxes) */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveCategory('ALL')}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
-                    activeCategory === 'ALL'
-                      ? 'border-[#3441d6] bg-[#3441d6] text-white shadow-xs'
-                      : 'border-slate-200 bg-slate-50 text-[#0e1f4d] hover:border-[#3441d6]/50 hover:bg-white'
-                  }`}
-                >
-                  <span>All</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
-                      activeCategory === 'ALL'
-                        ? 'bg-white/20 text-white'
-                        : 'bg-white text-[#3441d6]'
-                    }`}
-                  >
-                    {total}
-                  </span>
-                </button>
-
+            <>
+              {/* Balanced 4-column responsive dropdown grid so short labels never have huge empty gaps */}
+              <div className="mt-4 grid items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {groups.map((g) => {
-                  const count = g.items.filter((i) => i.available !== false).length
-                  const active = activeCategory === g.title
+                  const availableCount = g.items.filter((i) => i.available !== false).length
+                  const isOpen = Boolean(openMap[g.title])
                   return (
-                    <button
+                    <div
                       key={g.title}
-                      type="button"
-                      onClick={() => setActiveCategory(active ? 'ALL' : g.title)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                        active
-                          ? 'border-[#3441d6] bg-[#3441d6] text-white shadow-xs'
-                          : 'border-slate-200 bg-white text-[#0e1f4d] hover:border-[#3441d6]/50 hover:bg-slate-50'
+                      className={`rounded-xl border transition-all duration-150 overflow-hidden ${
+                        isOpen
+                          ? 'border-[#3441d6]/40 bg-white shadow-xs sm:col-span-2'
+                          : 'border-slate-200 bg-slate-50/40 hover:bg-white hover:border-[#3441d6]/30'
                       }`}
                     >
-                      <span>{g.title}</span>
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                          active
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[#e8f0ff] text-[#2f45d6]'
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(g.title)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left cursor-pointer select-none"
                       >
-                        {count}
-                      </span>
-                    </button>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <h3 className="text-xs sm:text-[0.84rem] font-bold text-[#0e1f4d] truncate">
+                            {g.title}
+                          </h3>
+                          <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[#e8f0ff] px-1.5 text-[11px] font-bold text-[#2f45d6]">
+                            {availableCount}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-xs text-slate-500 transition-transform duration-200 shrink-0 ${
+                            isOpen ? 'rotate-180 text-[#3441d6]' : ''
+                          }`}
+                        >
+                          ▾
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div className="border-t border-slate-100 px-3.5 py-3 bg-white">
+                          <div className="flex flex-wrap gap-2">
+                            {g.items.map((item, idx) => (
+                              <span
+                                key={`${item.name}-${idx}`}
+                                title={item.description}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-[#0e1f4d] ${
+                                  item.available === false ? 'opacity-50' : ''
+                                }`}
+                              >
+                                <span className="grid h-4 w-4 shrink-0 place-items-center rounded bg-[#e8f0ff] text-[#2f45d6]">
+                                  {item.icon ?? <IconCheck className="h-2.5 w-2.5" />}
+                                </span>
+                                <span>
+                                  {item.available === false ? `No ${item.name}` : item.name}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   )
                 })}
               </div>
 
-              {/* Clean, Airy Facility Chips */}
-              <div className="flex flex-wrap gap-2.5">
-                {shownItems.map((item, idx) => (
-                  <div
-                    key={`${item.groupTitle}-${item.name}-${idx}`}
-                    title={item.description || item.groupTitle}
-                    className={`inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 py-2 text-xs sm:text-[0.82rem] font-medium text-[#0e1f4d] transition hover:bg-white hover:border-[#3441d6]/40 hover:shadow-2xs ${
-                      item.available === false ? 'opacity-50' : ''
-                    }`}
-                  >
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#e8f0ff] text-[#2f45d6]">
-                      {item.icon ?? <IconCheck className="h-3 w-3" />}
-                    </span>
-                    <span className="font-semibold">
-                      {item.available === false ? `No ${item.name}` : item.name}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <p className="text-xs text-slate-500">
-                  {total} facilities listed for this school. Please confirm details on a campus visit.
-                </p>
-                {activeCategory === 'ALL' && flatItems.length > MAX_INITIAL && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllItems((v) => !v)}
-                    className="text-xs font-bold text-[#3441d6] hover:underline cursor-pointer"
-                  >
-                    {showAllItems
-                      ? 'Show fewer'
-                      : `+ Show all ${flatItems.length} facilities`}
-                  </button>
-                )}
-              </div>
-            </div>
+              <p className="mt-3.5 text-xs text-slate-500">
+                {total} facilities listed for this school. Please confirm details on a campus visit.
+              </p>
+            </>
           ) : (
             <p className="mt-4 text-xs sm:text-[0.839rem] text-slate-500">
               The school has not listed its facilities yet.
