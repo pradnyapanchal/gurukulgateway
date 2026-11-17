@@ -218,6 +218,18 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         break
       }
     }
+
+    const isSettingsRoute = PINNED_SETTINGS_ITEMS.some((it) => it.href.split(/[?#]/)[0] === cleanPath)
+    if (isSettingsRoute) {
+      setOpenGroups((prev) => {
+        if (prev['settings']) return prev
+        const next = { ...prev, settings: true }
+        try {
+          localStorage.setItem('gurukul_owner_open_groups', JSON.stringify(next))
+        } catch {}
+        return next
+      })
+    }
   }, [pathname])
 
   const toggleGroup = (groupId: string) => {
@@ -549,73 +561,90 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        {/* Bottom Pinned Block 4: Settings (Separated by divider, always visible, never scrolls away) */}
-        <div className="shrink-0 pt-2.5 mt-2 border-t border-white/10 space-y-1">
-          {!collapsed && (
-            <p className="px-2.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
-              <span>Settings</span>
-              <IconSettings className="h-3 w-3 opacity-60" />
-            </p>
+        {/* Bottom Pinned Block 4: Settings (Collapsible Dropdown, separated by divider) */}
+        <div className="shrink-0 pt-2 mt-2 border-t border-white/10 space-y-1">
+          {!collapsed ? (
+            <button
+              type="button"
+              onClick={() => toggleGroup('settings')}
+              aria-expanded={Boolean(openGroups['settings'])}
+              className="w-full flex items-center justify-between px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400 hover:text-white transition cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5">
+                <IconSettings className="h-3 w-3 opacity-80" />
+                <span>Settings</span>
+                {PINNED_SETTINGS_ITEMS.some((it) => pathname === it.href.split(/[?#]/)[0]) && (
+                  <span className="size-1.5 rounded-full bg-blue-400" />
+                )}
+              </span>
+              <span className="text-[10px] text-slate-400">
+                {openGroups['settings'] ? '▾' : '▸'}
+              </span>
+            </button>
+          ) : (
+            <div className="my-1 h-px bg-white/10" />
           )}
 
-          <ul className="space-y-0.5 text-xs">
-            {PINNED_SETTINGS_ITEMS.map((item) => {
-              const cleanHref = item.href.split(/[?#]/)[0]
-              const active = pathname === cleanHref
-              const ItemIcon = item.Icon
+          {(openGroups['settings'] || collapsed) && (
+            <ul className="space-y-0.5 text-xs max-h-52 overflow-y-auto ad-scroll pr-0.5">
+              {PINNED_SETTINGS_ITEMS.map((item) => {
+                const cleanHref = item.href.split(/[?#]/)[0]
+                const active = pathname === cleanHref
+                const ItemIcon = item.Icon
 
-              return (
-                <li key={item.href} className="relative group/item flex justify-center">
-                  <Link
-                    href={item.href}
-                    onClick={() => { setOpen(false); setHoveredNav(null) }}
-                    aria-label={item.label}
-                    title={item.label}
-                    onMouseEnter={(e) => {
-                      if (collapsed) {
-                        const rect = e.currentTarget.getBoundingClientRect()
-                        setHoveredNav({
-                          label: item.label,
-                          badge: undefined,
-                          tag: item.tag,
-                          top: rect.top + rect.height / 2,
-                        })
-                      }
-                    }}
-                    onMouseLeave={() => setHoveredNav(null)}
-                    style={{
-                      backgroundColor: active ? themeConfig.accentColor : undefined,
-                    }}
-                    className={`flex items-center rounded-xl font-medium transition ${
-                      collapsed ? 'h-9 w-9 justify-center' : 'gap-2.5 px-3 py-1.5 w-full text-[11px]'
-                    } ${
-                      active
-                        ? 'font-bold text-white shadow-xs'
-                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    <div className="relative flex items-center justify-center">
-                      <ItemIcon className={`${collapsed ? 'h-4.5 w-4.5' : 'h-3.5 w-3.5'} shrink-0 opacity-85`} />
-                      {collapsed && item.tag === 'instant' && (
-                        <span className="absolute -bottom-0.5 -right-1 size-1.5 rounded-full bg-emerald-400" />
-                      )}
-                    </div>
-
-                    {!collapsed && (
-                      <>
-                        <span className="truncate flex-1">{item.label}</span>
-                        {item.tag === 'instant' && (
-                          <span className="rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1 py-0.1 text-[8px] font-bold uppercase tracking-wide">
-                            instant
-                          </span>
+                return (
+                  <li key={item.href} className="relative group/item flex justify-center">
+                    <Link
+                      href={item.href}
+                      onClick={() => { setOpen(false); setHoveredNav(null) }}
+                      aria-label={item.label}
+                      title={item.label}
+                      onMouseEnter={(e) => {
+                        if (collapsed) {
+                          const rect = e.currentTarget.getBoundingClientRect()
+                          setHoveredNav({
+                            label: item.label,
+                            badge: undefined,
+                            tag: item.tag,
+                            top: rect.top + rect.height / 2,
+                          })
+                        }
+                      }}
+                      onMouseLeave={() => setHoveredNav(null)}
+                      style={{
+                        backgroundColor: active ? themeConfig.accentColor : undefined,
+                      }}
+                      className={`flex items-center rounded-xl font-medium transition ${
+                        collapsed ? 'h-9 w-9 justify-center' : 'gap-2.5 px-3 py-1.5 w-full text-[11px]'
+                      } ${
+                        active
+                          ? 'font-bold text-white shadow-xs'
+                          : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <div className="relative flex items-center justify-center">
+                        <ItemIcon className={`${collapsed ? 'h-4.5 w-4.5' : 'h-3.5 w-3.5'} shrink-0 opacity-85`} />
+                        {collapsed && item.tag === 'instant' && (
+                          <span className="absolute -bottom-0.5 -right-1 size-1.5 rounded-full bg-emerald-400" />
                         )}
-                      </>
-                    )}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+                      </div>
+
+                      {!collapsed && (
+                        <>
+                          <span className="truncate flex-1">{item.label}</span>
+                          {item.tag === 'instant' && (
+                            <span className="rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1 py-0.1 text-[8px] font-bold uppercase tracking-wide">
+                              instant
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </div>
 
         {/* Bottom Pinned Block 5: User Sign Out Footer */}
