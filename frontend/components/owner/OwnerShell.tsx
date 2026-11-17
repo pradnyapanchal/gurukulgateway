@@ -134,10 +134,15 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
 
   // Active Tab State (syncs with ?tab= and hash on /owner/profile)
   const [currentTab, setCurrentTab] = useState('basic')
+  const [currentSearch, setCurrentSearch] = useState('')
+  const [currentHash, setCurrentHash] = useState('')
 
   useEffect(() => {
-    const updateTab = () => {
+    const syncLocation = () => {
       if (typeof window === 'undefined') return
+      setCurrentSearch(window.location.search)
+      setCurrentHash(window.location.hash)
+
       const params = new URLSearchParams(window.location.search)
       const t = params.get('tab')
       if (t) {
@@ -154,16 +159,106 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
       else setCurrentTab('basic')
     }
 
-    updateTab()
-    window.addEventListener('popstate', updateTab)
-    window.addEventListener('hashchange', updateTab)
-    window.addEventListener('gurukul_owner_tab_changed', updateTab)
+    syncLocation()
+    window.addEventListener('popstate', syncLocation)
+    window.addEventListener('hashchange', syncLocation)
+    window.addEventListener('gurukul_owner_nav_changed', syncLocation)
+    window.addEventListener('gurukul_owner_tab_changed', syncLocation)
     return () => {
-      window.removeEventListener('popstate', updateTab)
-      window.removeEventListener('hashchange', updateTab)
-      window.removeEventListener('gurukul_owner_tab_changed', updateTab)
+      window.removeEventListener('popstate', syncLocation)
+      window.removeEventListener('hashchange', syncLocation)
+      window.removeEventListener('gurukul_owner_nav_changed', syncLocation)
+      window.removeEventListener('gurukul_owner_tab_changed', syncLocation)
     }
   }, [pathname])
+
+  const handleNavClick = (href: string) => {
+    setOpen(false)
+    setHoveredNav(null)
+    if (typeof window !== 'undefined') {
+      const qIndex = href.indexOf('?')
+      const hIndex = href.indexOf('#')
+      let newSearch = ''
+      let newHash = ''
+      if (qIndex !== -1) {
+        newSearch = hIndex !== -1 && hIndex > qIndex ? href.slice(qIndex, hIndex) : href.slice(qIndex)
+      }
+      if (hIndex !== -1) {
+        newHash = href.slice(hIndex)
+      }
+      setCurrentSearch(newSearch)
+      setCurrentHash(newHash)
+      window.dispatchEvent(
+        new CustomEvent('gurukul_owner_nav_changed', {
+          detail: { href, search: newSearch, hash: newHash },
+        })
+      )
+    }
+  }
+
+  // Exact mutually-exclusive active check for every nav item
+  const isNavItemActive = (href: string): boolean => {
+    const pathPart = href.split(/[?#]/)[0]
+    const hasQuery = href.includes('?')
+    const hasHash = href.includes('#')
+
+    // 1. Dashboard
+    if (pathPart === '/owner/dashboard') {
+      return pathname === '/owner/dashboard'
+    }
+
+    // 2. School Profile
+    if (pathPart === '/owner/profile') {
+      if (pathname !== '/owner/profile') return false
+      if (href.includes('tab=leadership') || href.includes('#credentials')) {
+        return currentTab === 'leadership' && currentHash === '#credentials'
+      }
+      return currentHash !== '#credentials'
+    }
+
+    // 3. Admissions vs Visits & tests (mutually exclusive)
+    if (pathPart === '/owner/admissions') {
+      if (pathname !== '/owner/admissions') return false
+      const isVisitsTab = currentSearch.includes('tab=visits')
+      if (hasQuery && href.includes('tab=visits')) {
+        return isVisitsTab
+      }
+      return !isVisitsTab
+    }
+
+    // 4. Approvals vs School History (mutually exclusive)
+    if (pathPart === '/owner/approvals') {
+      if (pathname !== '/owner/approvals') return false
+      const isHistory = currentHash === '#history' || currentSearch.includes('tab=history')
+      if (hasHash && href.includes('#history')) {
+        return isHistory
+      }
+      return !isHistory
+    }
+
+    // 5. Leads vs Enquiry alerts & auto-reply (mutually exclusive)
+    if (pathPart === '/owner/leads') {
+      if (pathname !== '/owner/leads') return false
+      const isAutoReply = currentHash === '#auto-reply'
+      if (hasHash && href.includes('#auto-reply')) {
+        return isAutoReply
+      }
+      return !isAutoReply
+    }
+
+    // 6. Team vs Notifications (mutually exclusive)
+    if (pathPart === '/owner/team') {
+      if (pathname !== '/owner/team') return false
+      const isNotifications = currentHash === '#notifications'
+      if (hasHash && href.includes('#notifications')) {
+        return isNotifications
+      }
+      return !isNotifications
+    }
+
+    // Default route match
+    return pathname === pathPart || (pathPart !== '/owner/dashboard' && pathname.startsWith(pathPart + '/'))
+  }
 
   // Track open/closed states for collapsible groups
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
@@ -433,11 +528,11 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         {/* Top Pinned Block 3: Dashboard & School Profile links */}
         <div className="shrink-0 mb-2 space-y-1">
           {(() => {
-            const active = pathname === '/owner/dashboard'
+            const active = isNavItemActive('/owner/dashboard')
             return (
               <Link
                 href="/owner/dashboard"
-                onClick={() => { setOpen(false); setHoveredNav(null) }}
+                onClick={() => handleNavClick('/owner/dashboard')}
                 style={{ backgroundColor: active ? themeConfig.accentColor : undefined }}
                 className={`flex items-center rounded-xl font-medium transition ${
                   collapsed ? 'h-10 w-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 w-full text-xs'
@@ -454,11 +549,11 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           })()}
 
           {(() => {
-            const active = pathname === '/owner/profile' || pathname.startsWith('/owner/profile')
+            const active = isNavItemActive('/owner/profile')
             return (
               <Link
                 href="/owner/profile"
-                onClick={() => { setOpen(false); setHoveredNav(null) }}
+                onClick={() => handleNavClick('/owner/profile')}
                 style={{ backgroundColor: active ? themeConfig.accentColor : undefined }}
                 className={`flex items-center rounded-xl font-medium transition ${
                   collapsed ? 'h-10 w-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 w-full text-xs'
@@ -522,28 +617,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                 {(isOpen || collapsed) && (
                   <ul className="space-y-0.5">
                     {grp.items.map((item) => {
-                      const cleanHref = item.href.split(/[?#]/)[0]
-                      let active = false
-                      if (cleanHref === '/owner/profile') {
-                        if (pathname === '/owner/profile') {
-                          const tabMatch = item.href.match(/[?&]tab=([^&#]+)/)
-                          const itemTab = tabMatch ? tabMatch[1] : 'basic'
-                          active = currentTab === itemTab
-                        }
-                      } else if (cleanHref === '/owner/dashboard') {
-                        active = pathname === '/owner/dashboard'
-                      } else {
-                        active =
-                          pathname === cleanHref ||
-                          (cleanHref !== '/owner/dashboard' && pathname.startsWith(cleanHref + '/'))
-                      }
+                      const active = isNavItemActive(item.href)
                       const ItemIcon = item.Icon
 
                       return (
                         <li key={item.href} className="relative group/item flex justify-center">
                           <Link
                             href={item.href}
-                            onClick={() => { setOpen(false); setHoveredNav(null) }}
+                            onClick={() => handleNavClick(item.href)}
                             aria-label={item.label}
                             title={item.label}
                             onMouseEnter={(e) => {
@@ -640,20 +721,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           {(openGroups['settings'] || collapsed) && (
             <ul className="space-y-0.5 text-xs max-h-52 overflow-y-auto ad-scroll pr-0.5">
               {PINNED_SETTINGS_ITEMS.map((item) => {
-                const cleanHref = item.href.split(/[?#]/)[0]
-                let active = false
-                if (cleanHref === '/owner/profile') {
-                  active = pathname === '/owner/profile' && currentTab === 'leadership'
-                } else {
-                  active = pathname === cleanHref
-                }
+                const active = isNavItemActive(item.href)
                 const ItemIcon = item.Icon
 
                 return (
                   <li key={item.href} className="relative group/item flex justify-center">
                     <Link
                       href={item.href}
-                      onClick={() => { setOpen(false); setHoveredNav(null) }}
+                      onClick={() => handleNavClick(item.href)}
                       aria-label={item.label}
                       title={item.label}
                       onMouseEnter={(e) => {
