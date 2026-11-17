@@ -162,7 +162,6 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [hoveredNav, setHoveredNav] = useState<{ label: string; count?: number; top: number } | null>(null)
-  const [navSearch, setNavSearch] = useState('')
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     overview: true,
     approvals: true,
@@ -437,41 +436,12 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
           </div>
         )}
 
-        {/* Top search box to quickly filter any page */}
-        {!collapsed && (
-          <div className="mb-3 px-1">
-            <div className="relative">
-              <input
-                type="text"
-                value={navSearch}
-                onChange={(e) => setNavSearch(e.target.value)}
-                placeholder="Search pages…"
-                className="w-full h-8.5 rounded-xl border border-white/10 bg-white/5 pl-8 pr-7 text-xs text-white placeholder-white/40 outline-none focus:border-white/30 focus:bg-white/10 transition"
-              />
-              <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/40" />
-              {navSearch && (
-                <button
-                  type="button"
-                  onClick={() => setNavSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs font-bold"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
         <nav aria-label="Main navigation" className={`flex-1 space-y-3 overflow-y-auto ${collapsed ? "no-scrollbar px-1" : "ad-scroll pr-1"}`}>
 
           {GROUPS.map((g, gIdx) => {
             const groupCountTotal = g.items.reduce((acc, item) => acc + (item.count ? (counts[item.count] ?? 0) : 0), 0)
-            const isGroupOpen = Boolean(expandedGroups[g.id] || navSearch)
-            const filteredItems = navSearch
-              ? g.items.filter((item) => item.label.toLowerCase().includes(navSearch.toLowerCase()))
-              : g.items
-
-            if (navSearch && filteredItems.length === 0) return null
+            const isGroupOpen = Boolean(expandedGroups[g.id])
+            const filteredItems = g.items
 
             return (
               <div key={g.id || g.title} className="space-y-1">

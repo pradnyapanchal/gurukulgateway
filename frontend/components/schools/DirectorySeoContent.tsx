@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import type { ListedSchool } from './types'
 import type { DynamicLandingPage } from '@/lib/landing-cms'
+import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
@@ -196,13 +198,16 @@ export default function DirectorySeoContent({
   cmsContent = null,
   schools = [],
 }: Readonly<DirectorySeoProps>) {
+  const pathname = usePathname()
   const [digest, setDigest] = useState<SeoDigestPayload | null>(null)
+  const [relatedBlogs, setRelatedBlogs] = useState<BlogPost[]>([])
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
   const [helpfulClicked, setHelpfulClicked] = useState<Record<string, boolean>>({})
   const [reportedClicked, setReportedClicked] = useState<Record<string, boolean>>({})
   const [showAllReviews, setShowAllReviews] = useState(false)
 
   const selectedIdsKey = selectedSchoolIds?.length ? selectedSchoolIds.join(',') : ''
+  const selectedBlogIdsKey = cmsContent?.selectedBlogIds?.length ? cmsContent.selectedBlogIds.join(',') : ''
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -227,6 +232,32 @@ export default function DirectorySeoContent({
       .catch(() => {})
     return () => ctrl.abort()
   }, [type, state, city, board, gender, feeTo, international, selectedIdsKey])
+
+  // Fetch related live blogs (pinned blogs for this URL first, otherwise auto-matched by URL/city/state/type/board/lowFees)
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const qs = new URLSearchParams({ limit: '6' })
+    if (selectedBlogIdsKey) {
+      qs.set('ids', selectedBlogIdsKey)
+    } else {
+      const cleanPath = (pathname || '').replace(/^\/+|\/+$/g, '')
+      if (cleanPath) qs.set('landingUrl', cleanPath)
+      if (city) qs.set('city', city)
+      if (state) qs.set('state', state)
+      if (type) qs.set('type', type)
+      if (board) qs.set('board', board)
+      if (lowFees) qs.set('lowFees', '1')
+    }
+    fetch(`${API_URL}/blogs?${qs.toString()}`, { signal: ctrl.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (body && Array.isArray(body.data)) {
+          setRelatedBlogs(body.data as BlogPost[])
+        }
+      })
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [pathname, city, state, type, board, lowFees, selectedBlogIdsKey])
 
   const locationText = city && state ? `${city}, ${state}` : city || state || 'India'
   const shortPlace = city || state || 'India'
@@ -1097,6 +1128,85 @@ export default function DirectorySeoContent({
           </div>
         )}
       </div>
+
+      {/* 11. Related Blogs & Guides for This URL (Strictly Live Published Blogs) */}
+      {relatedBlogs.length > 0 && (
+        <div id="directory-blogs" className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3441d6]">
+                GurukulGateway Editorial · Related Reading
+              </span>
+              <h2 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0e1f4d] tracking-tight">
+                Related Blogs &amp; Guides on {pageTitle}
+              </h2>
+            </div>
+            <Link
+              href="/blogs"
+              className="text-xs font-bold text-[#3441d6] hover:underline"
+            >
+              View all blogs →
+            </Link>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedBlogs.map((post) => (
+              <article
+                key={post.id}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs hover:shadow-md transition flex flex-col"
+              >
+                <Link
+                  href={`/blogs/${encodeURIComponent(post.slug)}`}
+                  className="block h-40 bg-slate-100 overflow-hidden"
+                >
+                  {post.coverImage?.url ? (
+                    <img
+                      src={post.coverImage.url}
+                      alt={post.coverImage.alt || post.title}
+                      className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center bg-[#0e1f4d] text-white font-bold text-xs p-4 text-center">
+                      {post.categoryName}
+                    </div>
+                  )}
+                </Link>
+                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                      <span className="rounded bg-indigo-50 px-2 py-0.5 font-bold text-[#3441d6]">
+                        {post.categoryName}
+                      </span>
+                      <span>{formatIstDateShort(post.publishedAt || post.goLiveAt)}</span>
+                      <span>· {post.readingMinutes} min</span>
+                    </div>
+                    <h3 className="mt-2 text-sm font-extrabold text-[#0e1f4d] line-clamp-2 leading-snug">
+                      <Link href={`/blogs/${encodeURIComponent(post.slug)}`} className="hover:text-[#3441d6]">
+                        {post.title}
+                      </Link>
+                    </h3>
+                    {post.excerpt && (
+                      <p className="mt-1.5 text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                        {post.excerpt}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                    <span className="text-slate-500">{post.authorName}</span>
+                    <Link
+                      href={`/blogs/${encodeURIComponent(post.slug)}`}
+                      className="font-bold text-[#3441d6] hover:underline"
+                    >
+                      Read guide →
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

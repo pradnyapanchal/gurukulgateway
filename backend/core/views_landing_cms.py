@@ -97,6 +97,7 @@ def _normalize_page(raw: dict) -> dict:
         'lowFees': bool(raw.get('lowFees', False)),
         'defaultSort': str(raw.get('defaultSort') or '').strip(),
         'selectedSchoolIds': school_ids,
+        'selectedBlogIds': [str(bid) for bid in (raw.get('selectedBlogIds') or raw.get('selected_blog_ids') or []) if str(bid).strip()],
         'schoolCount': int(raw.get('schoolCount') or 0),
         'feeMin': int(raw.get('feeMin') or 0),
         'feeMax': int(raw.get('feeMax') or 0),

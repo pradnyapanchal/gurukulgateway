@@ -1,336 +1,1982 @@
-"use client";
+'use client'
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import { api, ApiFail } from '@/lib/admin-api'
 import {
-  Badge,
-  btn,
-  btnDanger,
-  btnPrimary,
-  Card,
-  input,
-  PageHeader,
-} from "@/components/admin/ui";
-import type { Article, SchoolType } from "@/components/home/types";
+  formatIstDateTime,
+  istPartsToUtcIso,
+  utcIsoToIstParts,
+  type BlogAuditEntry,
+  type BlogImage,
+  type BlogPost,
+  type BlogRevision,
+  type BlogStatus,
+  type BlogTaxonomies,
+} from '@/lib/blog-types'
 import {
-  getStoredNews,
-  saveStoredNews,
-} from "@/lib/media-content-store";
+  BulkDateModal,
+  SinglePostDateModal,
+  type BulkDateSavePayload,
+  type SingleDateSavePayload,
+} from '@/components/admin/BlogDateModal'
 
-const SCHOOL_TYPES: SchoolType[] = [
-  "Boarding School",
-  "Day School",
-  "Play School",
-];
+type TopTab = 'posts' | 'calendar' | 'images' | 'taxonomies' | 'history'
+type StatusTab = 'all' | 'draft' | 'scheduled' | 'published' | 'archived' | 'trashed'
 
-export default function NewsDeskSuperAdminPage() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [filterType, setFilterType] = useState<SchoolType | "All">("All");
-  const [msg, setMsg] = useState("");
+interface AdminBlogsBundle {
+  posts: BlogPost[]
+  counts: Record<StatusTab, number>
+  taxonomies: BlogTaxonomies
+  images: BlogImage[]
+  revisions: BlogRevision[]
+  redirects: Record<string, string>
+  auditLogs: BlogAuditEntry[]
+  canUndoBulk: boolean
+}
 
-  const refresh = () => {
-    setArticles(getStoredNews());
-  };
+function slugifyTitle(t: string): string {
+  return t
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function wordStats(html: string): { words: number; mins: number } {
+  const plain = html.replace(/<[^>]+>/g, ' ').trim()
+  const words = plain ? plain.split(/\s+/).length : 0
+  return { words, mins: Math.max(1, Math.round(words / 200)) }
+}
+
+function blankPost(tax: BlogTaxonomies): BlogPost {
+  const tomorrow = utcIsoToIstParts(new Date(Date.now() + 86_400_000).toISOString())
+  const cat = tax.categories[0] ?? { id: 'cat-boarding', name: 'Boarding Schools' }
+  const auth = tax.authors[0]?.name ?? 'GurukulGateway Team'
+  return {
+    id: '',
+    title: '',
+    slug: '',
+    excerpt: '',
+    body: '<p></p>',
+    faqs: [],
+    coverImage: { url: '', alt: '', imageId: '' },
+    socialImage: { url: '', alt: '' },
+    categoryId: cat.id,
+    categoryName: cat.name,
+    tags: [],
+    authorName: auth,
+    linkedSchoolIds: [],
+    linkedCities: [],
+    linkedLandingUrls: [],
+    seo: { metaTitle: '', metaDescription: '', canonicalUrl: '', noIndex: false },
+    status: 'draft',
+    goLiveAt: istPartsToUtcIso(tomorrow.date, '10:00'),
+    displayDate: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    version: 0,
+    wordCount: 0,
+    readingMinutes: 1,
+  }
+}
+
+export default function SuperAdminBlogsPage() {
+  const [topTab, setTopTab] = useState<TopTab>('posts')
+  const [bundle, setBundle] = useState<AdminBlogsBundle | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [toast, setToast] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  // Posts list filters & selection
+  const [statusTab, setStatusTab] = useState<StatusTab>('all')
+  const [search, setSearch] = useState('')
+  const [catFilter, setCatFilter] = useState('')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [bulkCategoryId, setBulkCategoryId] = useState('')
+  const [bulkLandingUrl, setBulkLandingUrl] = useState('')
+
+  // Editor state
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [draft, setDraft] = useState<BlogPost | null>(null)
+  const [publishChoice, setPublishChoice] = useState<'draft' | 'publish_now' | 'schedule'>('draft')
+  const [schedDate, setSchedDate] = useState('')
+  const [schedTime, setSchedTime] = useState('10:00')
+  const [useCustomDisplayDate, setUseCustomDisplayDate] = useState(false)
+  const [dispDate, setDispDate] = useState('')
+  const [dispTime, setDispTime] = useState('10:00')
+  const [tagsInput, setTagsInput] = useState('')
+  const [citiesInput, setCitiesInput] = useState('')
+  const [landingUrlsInput, setLandingUrlsInput] = useState('')
+  const [schoolIdsInput, setSchoolIdsInput] = useState('')
+  const [seoOpen, setSeoOpen] = useState(false)
+  const [previewBody, setPreviewBody] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [autosavedAt, setAutosavedAt] = useState<string>('')
+  const [concurrencyConflict, setConcurrencyConflict] = useState(false)
+  const [newFaqQ, setNewFaqQ] = useState('')
+  const [newFaqA, setNewFaqA] = useState('')
+  const [showInlineImgPicker, setShowInlineImgPicker] = useState<'cover' | 'inline' | null>(null)
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null)
+
+  // Modals
+  const [dateModalPost, setDateModalPost] = useState<BlogPost | null>(null)
+  const [bulkDateOpen, setBulkDateOpen] = useState(false)
+
+  // Calendar state
+  const [calMonth, setCalMonth] = useState(() => {
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), 1)
+  })
+  const [dragPostId, setDragPostId] = useState<string | null>(null)
+
+  // Image Library state
+  const [imgSearch, setImgSearch] = useState('')
+  const [imgUrlInput, setImgUrlInput] = useState('')
+  const [imgAltInput, setImgAltInput] = useState('')
+  const [imgCaptionInput, setImgCaptionInput] = useState('')
+  const [imgBusy, setImgBusy] = useState(false)
+
+  // Taxonomy inputs
+  const [newCatName, setNewCatName] = useState('')
+  const [newAuthorName, setNewAuthorName] = useState('')
+  const [newAuthorRole, setNewAuthorRole] = useState('')
+  const [newTagInput, setNewTagInput] = useState('')
+
+  const notify = (msg: string) => {
+    setToast(msg)
+    setTimeout(() => setToast(null), 5000)
+  }
+
+  const loadAll = useCallback(async () => {
+    try {
+      const res = await api<{ data: AdminBlogsBundle }>('/admin/blogs')
+      if (res?.data) {
+        setBundle(res.data)
+        setError(null)
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load blog system.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    refresh();
-  }, []);
+    loadAll()
+  }, [loadAll])
 
-  const notify = (text: string) => {
-    setMsg(text);
-    setTimeout(() => setMsg(""), 3000);
-  };
-
-  const [newArt, setNewArt] = useState<Partial<Article>>({
-    title: "",
-    excerpt: "",
-    tag: "Admissions",
-    tone: "blue",
-    schoolType: "Boarding School",
-    city: "",
-    href: "/news",
-    isPopular: false,
-    views: 12000,
-  });
-
-  const addArticle = () => {
-    if (!newArt.title || !newArt.excerpt) {
-      alert("Please provide title and excerpt");
-      return;
+  // Open Editor for New or Existing Post
+  const openPostEditor = (post?: BlogPost) => {
+    const tax = bundle?.taxonomies ?? {
+      categories: [{ id: 'cat-boarding', name: 'Boarding Schools', slug: 'boarding-schools' }],
+      tags: [],
+      authors: [{ id: 'auth-gg', name: 'GurukulGateway Team', role: 'Editorial', bio: '' }],
+      trashPurgeDays: 30,
     }
-    const item: Article = {
-      id: Date.now(),
-      title: newArt.title,
-      excerpt: newArt.excerpt,
-      tag: newArt.tag || "Admissions",
-      tone: newArt.tone || "blue",
-      schoolType: (newArt.schoolType as SchoolType) || "Boarding School",
-      city: newArt.city || undefined,
-      href: newArt.href || "/news",
-      fallbackColor: "#1d3fb0",
-      isPopular: Boolean(newArt.isPopular),
-      views: Number(newArt.views) || 10000,
-    };
-    const updated = [item, ...articles];
-    setArticles(updated);
-    saveStoredNews(updated);
-    setNewArt({
-      title: "",
-      excerpt: "",
-      tag: "Admissions",
-      tone: "blue",
-      schoolType: "Boarding School",
-      city: "",
-      href: "/news",
-      isPopular: false,
-      views: 12000,
-    });
-    notify("Article added to education desk!");
-  };
+    const p = post ? JSON.parse(JSON.stringify(post)) as BlogPost : blankPost(tax)
+    setDraft(p)
+    const st = p.effectiveStatus || p.status
+    setPublishChoice(st === 'published' ? 'publish_now' : st === 'scheduled' ? 'schedule' : 'draft')
+    const goParts = utcIsoToIstParts(p.goLiveAt || new Date(Date.now() + 86_400_000).toISOString())
+    setSchedDate(goParts.date)
+    setSchedTime(goParts.time)
+    setUseCustomDisplayDate(Boolean(p.displayDate))
+    const dParts = utcIsoToIstParts(p.displayDate || p.goLiveAt || new Date().toISOString())
+    setDispDate(dParts.date)
+    setDispTime(dParts.time)
+    setTagsInput((p.tags || []).join(', '))
+    setCitiesInput((p.linkedCities || []).join(', '))
+    setLandingUrlsInput((p.linkedLandingUrls || []).join(', '))
+    setSchoolIdsInput((p.linkedSchoolIds || []).join(', '))
+    setConcurrencyConflict(false)
+    setAutosavedAt('')
+    setPreviewBody(false)
+    setEditorOpen(true)
+    setTopTab('posts')
+  }
 
-  const togglePopular = (idx: number) => {
-    const target = articles[idx];
-    if (!target) return;
-    const updated = [...articles];
-    updated[idx] = { ...target, isPopular: !target.isPopular };
-    setArticles(updated);
-    saveStoredNews(updated);
-    notify("Toggled article popular badge");
-  };
+  // Local draft autosave every 15s while typing
+  useEffect(() => {
+    if (!editorOpen || !draft || !draft.title.trim()) return
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(`blog_autosave_${draft.id || 'new'}`, JSON.stringify(draft))
+        setAutosavedAt(
+          new Intl.DateTimeFormat('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          }).format(new Date()),
+        )
+      } catch {}
+    }, 8000)
+    return () => clearTimeout(t)
+  }, [editorOpen, draft])
 
-  const deleteArticle = (id: number | string) => {
-    if (!confirm("Are you sure you want to remove this article?")) return;
-    const updated = articles.filter((a) => a.id !== id);
-    setArticles(updated);
-    saveStoredNews(updated);
-    notify("Article removed");
-  };
+  // Rich Toolbar helper (wraps selection or inserts snippet at cursor)
+  const insertSnippet = (before: string, after = '', placeholder = '') => {
+    if (!draft) return
+    const el = bodyRef.current
+    if (!el) {
+      setDraft({ ...draft, body: `${draft.body}\n${before}${placeholder}${after}` })
+      return
+    }
+    const start = el.selectionStart ?? draft.body.length
+    const end = el.selectionEnd ?? draft.body.length
+    const selected = draft.body.slice(start, end) || placeholder
+    const next = draft.body.slice(0, start) + before + selected + after + draft.body.slice(end)
+    setDraft({ ...draft, body: next })
+    setTimeout(() => {
+      el.focus()
+      el.setSelectionRange(start + before.length, start + before.length + selected.length)
+    }, 10)
+  }
+
+  const insertYouTube = () => {
+    const url = prompt('Paste YouTube video URL (e.g. https://www.youtube.com/watch?v=...):')
+    if (!url) return
+    const match = url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{6,})/)
+    const vid = match?.[1]
+    if (!vid) {
+      alert('Could not detect YouTube video ID from URL.')
+      return
+    }
+    insertSnippet(
+      `\n<div class="my-6 aspect-video overflow-hidden rounded-2xl border border-slate-200"><iframe src="https://www.youtube.com/embed/${vid}" title="Campus Video" class="h-full w-full" allowfullscreen></iframe></div>\n`,
+    )
+  }
+
+  const insertTable = () => {
+    insertSnippet(
+      '\n<table><thead><tr><th>School / Parameter</th><th>Details</th><th>Approx. Fee</th></tr></thead><tbody><tr><td>Example Row</td><td>CBSE · Co-ed</td><td>₹2.4 Lakh/yr</td></tr></tbody></table>\n',
+    )
+  }
+
+  const insertLink = () => {
+    const href = prompt('Enter URL (e.g. /boarding-schools-in-india-with-low-fees or https://...):')
+    if (!href) return
+    insertSnippet(`<a href="${href}">`, '</a>', 'View schools')
+  }
+
+  const savePost = async (forceOverwrite = false) => {
+    if (!draft) return
+    if (!draft.title.trim()) {
+      notify('Please enter a post title.')
+      return
+    }
+    if (draft.coverImage.url && !draft.coverImage.alt.trim()) {
+      notify('Cover image alt text is required for accessibility & SEO.')
+      return
+    }
+
+    const nextStatus: BlogStatus =
+      publishChoice === 'publish_now'
+        ? 'published'
+        : publishChoice === 'schedule'
+          ? 'scheduled'
+          : 'draft'
+
+    const goLiveIso =
+      publishChoice === 'schedule'
+        ? istPartsToUtcIso(schedDate, schedTime)
+        : publishChoice === 'publish_now'
+          ? (draft.goLiveAt && draft.status === 'published' ? draft.goLiveAt : new Date().toISOString())
+          : draft.goLiveAt
+
+    const displayIso = useCustomDisplayDate ? istPartsToUtcIso(dispDate, dispTime) : null
+
+    const payload = {
+      ...draft,
+      slug: draft.slug.trim() || slugifyTitle(draft.title),
+      status: nextStatus,
+      goLiveAt: goLiveIso,
+      displayDate: displayIso,
+      tags: tagsInput.split(',').map((s) => s.trim()).filter(Boolean),
+      linkedCities: citiesInput.split(',').map((s) => s.trim()).filter(Boolean),
+      linkedLandingUrls: landingUrlsInput.split(',').map((s) => s.trim().toLowerCase().replace(/^\/+|\/+$/g, '')).filter(Boolean),
+      linkedSchoolIds: schoolIdsInput.split(',').map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n > 0),
+      expectedVersion: draft.id ? draft.version : undefined,
+      forceOverwrite,
+    }
+
+    setSaving(true)
+    try {
+      const res = await api<{ data: { post: BlogPost; warnings: string[] } }>('/admin/blogs', 'POST', payload)
+      if (res?.data?.post) {
+        setDraft(res.data.post)
+        setConcurrencyConflict(false)
+        await loadAll()
+        const warnTxt = res.data.warnings?.length ? ` (Warnings: ${res.data.warnings.join(' · ')})` : ''
+        notify(`✓ Saved "${res.data.post.title}" as ${res.data.post.status}.${warnTxt}`)
+      }
+    } catch (e) {
+      if (e instanceof ApiFail && e.status === 409) {
+        setConcurrencyConflict(true)
+        notify('⚠️ Concurrency conflict: this post changed in another tab since you opened it.')
+      } else {
+        notify(e instanceof Error ? e.message : 'Save failed.')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Editor live warnings
+  const editorWarnings = useMemo(() => {
+    if (!draft) return []
+    const w: string[] = []
+    if (publishChoice === 'schedule') {
+      const iso = istPartsToUtcIso(schedDate, schedTime)
+      if (iso && new Date(iso).getTime() < Date.now()) {
+        w.push('Scheduled time is in the past — saving will make it live immediately.')
+      }
+      if (iso && bundle?.posts) {
+        const minKey = iso.slice(0, 16)
+        const clash = bundle.posts.find(
+          (p) => p.id !== draft.id && p.goLiveAt && p.goLiveAt.slice(0, 16) === minKey && p.status !== 'trashed',
+        )
+        if (clash) w.push(`Same-minute clash with "${clash.title}".`)
+      }
+    }
+    if (!draft.coverImage.url) w.push('No cover image set.')
+    else if (!draft.coverImage.alt.trim()) w.push('Cover image alt text is required.')
+    if (!draft.seo.metaDescription.trim()) w.push('Missing SEO meta description.')
+    return w
+  }, [draft, publishChoice, schedDate, schedTime, bundle?.posts])
+
+  // Filtered posts for list
+  const visiblePosts = useMemo(() => {
+    const list = bundle?.posts ?? []
+    return list.filter((p) => {
+      const st = p.effectiveStatus || p.status
+      if (statusTab === 'all') {
+        if (st === 'trashed') return false
+      } else if (st !== statusTab) {
+        return false
+      }
+      if (catFilter && p.categoryId !== catFilter) return false
+      if (search.trim()) {
+        const q = search.toLowerCase()
+        return (
+          p.title.toLowerCase().includes(q) ||
+          p.slug.toLowerCase().includes(q) ||
+          p.categoryName.toLowerCase().includes(q) ||
+          p.tags.some((t) => t.toLowerCase().includes(q)) ||
+          p.linkedLandingUrls.some((u) => u.toLowerCase().includes(q))
+        )
+      }
+      return true
+    })
+  }, [bundle?.posts, statusTab, catFilter, search])
+
+  const selectedPosts = useMemo(
+    () => (bundle?.posts ?? []).filter((p) => selectedIds.includes(p.id)),
+    [bundle?.posts, selectedIds],
+  )
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const runBulkAction = async (action: string, extra: Record<string, unknown> = {}) => {
+    if (selectedIds.length === 0) return
+    await api('/admin/blogs/bulk', 'POST', { action, ids: selectedIds, ...extra })
+    setSelectedIds([])
+    await loadAll()
+    notify(`✓ Applied bulk "${action}" to ${selectedIds.length} post(s).`)
+  }
+
+  const handleUndoBulk = async () => {
+    await api('/admin/blogs/undo-bulk', 'POST', {})
+    await loadAll()
+    notify('↩ Undid last bulk action.')
+  }
+
+  const handleSingleDateSave = async (postId: string, payload: SingleDateSavePayload) => {
+    await api(`/admin/blogs/${encodeURIComponent(postId)}/dates`, 'POST', payload)
+    await loadAll()
+    notify('✓ Updated post dates & recorded in audit history.')
+  }
+
+  const handleBulkDateApply = async (payload: BulkDateSavePayload) => {
+    await runBulkAction('dates', payload as unknown as Record<string, unknown>)
+  }
+
+  const handleImportJson = async (file: File) => {
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text)
+      const list = Array.isArray(parsed) ? parsed : parsed.posts
+      if (!Array.isArray(list)) {
+        notify('JSON must be an array of posts or { "posts": [...] }.')
+        return
+      }
+      const res = await api<{ data: { imported: number } }>('/admin/blogs/import', 'POST', { posts: list })
+      await loadAll()
+      notify(`✓ Imported ${res.data.imported} blog drafts!`)
+    } catch {
+      notify('Could not parse JSON file.')
+    }
+  }
+
+  // Image Library upload / replace
+  const uploadLibraryImage = async (file?: File, replaceId = '') => {
+    setImgBusy(true)
+    try {
+      let dataUrl = ''
+      let filename = 'image.webp'
+      if (file) {
+        filename = file.name
+        dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result || ''))
+          reader.onerror = reject
+          reader.readAsDataURL(file)
+        })
+      }
+      const res = await api<{ data: { image: BlogImage; updatedPosts?: number } }>('/admin/blogs/images', 'POST', {
+        dataUrl: dataUrl || undefined,
+        filename,
+        url: !file ? imgUrlInput.trim() : undefined,
+        alt: imgAltInput.trim(),
+        caption: imgCaptionInput.trim(),
+        replaceId: replaceId || undefined,
+      })
+      setImgUrlInput('')
+      setImgAltInput('')
+      setImgCaptionInput('')
+      await loadAll()
+      if (replaceId) {
+        notify(`✓ Replaced image file across ${res.data.updatedPosts ?? 0} post(s) keeping the same ID.`)
+      } else {
+        notify('✓ Uploaded image to library (auto-resized & converted to WebP).')
+      }
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Image upload failed.')
+    } finally {
+      setImgBusy(false)
+    }
+  }
+
+  const deleteLibraryImage = async (img: BlogImage) => {
+    const res = await api<{ data: { blocked?: boolean; usedInCount?: number; usedInTitles?: string[] } }>(
+      `/admin/blogs/images/${encodeURIComponent(img.id)}`,
+      'DELETE',
+    )
+    if (res?.data?.blocked) {
+      const okForce = confirm(
+        `This image is used in ${res.data.usedInCount} post(s): ${(res.data.usedInTitles ?? []).join(', ')}.\n\nDelete anyway?`,
+      )
+      if (!okForce) return
+      await api(`/admin/blogs/images/${encodeURIComponent(img.id)}?force=1`, 'DELETE')
+    }
+    await loadAll()
+    notify('✓ Image removed from library.')
+  }
+
+  // Calendar grid generation (IST dates)
+  const calendarDays = useMemo(() => {
+    const y = calMonth.getFullYear()
+    const m = calMonth.getMonth()
+    const firstDow = new Date(y, m, 1).getDay()
+    const daysInMonth = new Date(y, m + 1, 0).getDate()
+    const cells: Array<{ dateKey: string | null; dayNum: number | null; posts: BlogPost[] }> = []
+    for (let i = 0; i < firstDow; i++) cells.push({ dateKey: null, dayNum: null, posts: [] })
+
+    const byDate = new Map<string, BlogPost[]>()
+    for (const p of bundle?.posts ?? []) {
+      if (p.status === 'trashed' || !p.goLiveAt) continue
+      const dk = utcIsoToIstParts(p.goLiveAt).date
+      if (!dk) continue
+      const arr = byDate.get(dk) ?? []
+      arr.push(p)
+      byDate.set(dk, arr)
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dk = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+      cells.push({ dateKey: dk, dayNum: d, posts: byDate.get(dk) ?? [] })
+    }
+    return cells
+  }, [calMonth, bundle?.posts])
+
+  const handleCalendarDrop = async (targetDateKey: string) => {
+    if (!dragPostId || !bundle) return
+    const post = bundle.posts.find((p) => p.id === dragPostId)
+    setDragPostId(null)
+    if (!post) return
+    const prevParts = utcIsoToIstParts(post.goLiveAt)
+    const nextUtc = istPartsToUtcIso(targetDateKey, prevParts.time || '10:00')
+    await api(`/admin/blogs/${encodeURIComponent(post.id)}/dates`, 'POST', {
+      goLiveAt: nextUtc,
+      publishedFutureMode: 'reschedule_offline',
+      reason: `Dragged in calendar to ${targetDateKey}`,
+    })
+    await loadAll()
+    notify(`📅 Rescheduled "${post.title}" to ${targetDateKey} (${prevParts.time || '10:00'} IST).`)
+  }
+
+  const tax = bundle?.taxonomies
+  const counts = bundle?.counts ?? { all: 0, draft: 0, scheduled: 0, published: 0, archived: 0, trashed: 0 }
+  const editorStats = wordStats(draft?.body || '')
+
+  if (loading) {
+    return (
+      <div className="p-6 text-sm text-(--ad-muted)">Loading Super Admin Blog System…</div>
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Latest from Education Desk (News & Blogs) Manager"
-        subtitle="Publish and manage articles, guides, and news for Boarding, Day, and Play schools."
-      />
+    <div className="space-y-6 text-(--ad-ink)">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-(--ad-ink)">
+            Blogs &amp; News (Super Admin Only)
+          </h1>
+          <p className="text-xs text-(--ad-muted) mt-1">
+            Write, schedule in IST (stored in UTC), bulk-schedule 50+ posts, manage image library &amp; link posts directly to SEO landing page URLs.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/blogs"
+            target="_blank"
+            className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-2 text-xs font-bold text-(--ad-ink) hover:bg-slate-50"
+          >
+            View Live Blog ↗
+          </Link>
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await api<{ data: { publishedCount: number; purgedTrash: number } }>('/admin/blogs/run-scheduler', 'POST', {})
+              await loadAll()
+              notify(`⏱ Scheduler sweep complete: ${res.data.publishedCount} newly published, ${res.data.purgedTrash} expired trash purged.`)
+            }}
+            className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-2 text-xs font-bold text-(--ad-ink) hover:bg-slate-50 cursor-pointer"
+          >
+            ⏱ Run Scheduler Sweep
+          </button>
+          <button
+            type="button"
+            onClick={() => openPostEditor()}
+            className="rounded-xl bg-(--ad-primary) px-4 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 cursor-pointer"
+          >
+            + New Post
+          </button>
+        </div>
+      </div>
 
-      {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
-          ✓ {msg}
+      {toast && (
+        <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900">
+          {toast}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-900">
+          {error}
         </div>
       )}
 
-      {/* Add Article Form */}
-      <Card>
-        <h3 className="font-bold text-[#0e1f4d] text-base mb-3">
-          Publish New Article / Guide
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-500 mb-1">
-              Article Title
-            </label>
-            <input
-              className={input}
-              placeholder="e.g. Boarding vs Day: Key Factors for 2027 Admissions"
-              value={newArt.title}
-              onChange={(e) => setNewArt({ ...newArt, title: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">
-              Category / Tag
-            </label>
-            <input
-              className={input}
-              placeholder="e.g. Admissions / Guides / Curriculum"
-              value={newArt.tag}
-              onChange={(e) => setNewArt({ ...newArt, tag: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">
-              Target School Type
-            </label>
-            <select
-              className={input}
-              value={newArt.schoolType}
-              onChange={(e) =>
-                setNewArt({
-                  ...newArt,
-                  schoolType: e.target.value as SchoolType,
-                })
-              }
-            >
-              {SCHOOL_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">
-              City (Optional)
-            </label>
-            <input
-              className={input}
-              placeholder="Leave blank for National"
-              value={newArt.city}
-              onChange={(e) => setNewArt({ ...newArt, city: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">
-              Article Link
-            </label>
-            <input
-              className={input}
-              placeholder="/news or external URL"
-              value={newArt.href}
-              onChange={(e) => setNewArt({ ...newArt, href: e.target.value })}
-            />
-          </div>
-          <div className="md:col-span-3">
-            <label className="block text-xs font-semibold text-slate-500 mb-1">
-              Excerpt / Brief Description
-            </label>
-            <textarea
-              className={`${input} h-20 resize-none`}
-              placeholder="Brief summary shown on the homepage card..."
-              value={newArt.excerpt}
-              onChange={(e) =>
-                setNewArt({ ...newArt, excerpt: e.target.value })
-              }
-            />
-          </div>
-          <div className="md:col-span-3 flex items-center justify-between pt-2">
-            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newArt.isPopular}
-                onChange={(e) =>
-                  setNewArt({ ...newArt, isPopular: e.target.checked })
-                }
-                className="h-4 w-4 rounded accent-[#3441d6]"
-              />
-              Mark as Popular / Trending on Homepage
-            </label>
-            <button
-              type="button"
-              onClick={addArticle}
-              className={btnPrimary}
-            >
-              Publish Article
-            </button>
+      {/* Top Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-(--ad-line) pb-3 text-xs font-bold">
+        {[
+          ['posts', `✍️ Posts & Editor (${counts.all})`],
+          ['calendar', `📅 Calendar View (${counts.scheduled} scheduled)`],
+          ['images', `🖼️ Image Library (${bundle?.images.length ?? 0})`],
+          ['taxonomies', `🏷️ Categories, Tags & Authors`],
+          ['history', `📜 Revisions, Redirects & Audit`],
+        ].map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setTopTab(k as TopTab)}
+            className={`rounded-xl px-4 py-2 transition cursor-pointer ${
+              topTab === k
+                ? 'bg-(--ad-primary) text-white shadow-xs'
+                : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) hover:text-(--ad-ink)'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* =================================================================== TAB 1: EDITOR + POSTS LIST */}
+      {topTab === 'posts' && (
+        <div className="space-y-6">
+          {/* RICH EDITOR WORKSPACE (Screenshot 1 Layout) */}
+          {editorOpen && draft && (
+            <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-5 sm:p-6 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--ad-line) pb-3">
+                <div className="text-xs font-bold text-(--ad-muted)">
+                  Blogs &amp; news › <span className="text-(--ad-ink)">{draft.id ? 'Edit post' : 'New post'}</span>
+                  {draft.id && <span className="ml-2 font-mono text-[11px]">v{draft.version}</span>}
+                </div>
+                <div className="flex items-center gap-2">
+                  {draft.slug && draft.previewToken && (
+                    <Link
+                      href={`/blogs/${encodeURIComponent(draft.slug)}?preview=${encodeURIComponent(draft.previewToken)}`}
+                      target="_blank"
+                      className="rounded-xl border border-(--ad-line) px-3 py-1.5 text-xs font-bold text-(--ad-primary) hover:bg-slate-50"
+                    >
+                      Private Preview ↗
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setEditorOpen(false)}
+                    className="rounded-xl border border-(--ad-line) px-3 py-1.5 text-xs font-bold cursor-pointer"
+                  >
+                    ✕ Close Editor
+                  </button>
+                </div>
+              </div>
+
+              {concurrencyConflict && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">
+                  <span className="font-bold">
+                    ⚠️ This post changed since you opened it (another tab saved a newer version).
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fresh = bundle?.posts.find((p) => p.id === draft.id)
+                        if (fresh) openPostEditor(fresh)
+                      }}
+                      className="rounded-lg border border-rose-300 bg-white px-3 py-1 font-bold cursor-pointer"
+                    >
+                      Reload latest
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => savePost(true)}
+                      className="rounded-lg bg-rose-600 px-3 py-1 font-bold text-white cursor-pointer"
+                    >
+                      Overwrite anyway
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
+                {/* LEFT COLUMN: Title, Slug, Rich Toolbar, Body, FAQs */}
+                <div className="space-y-4 min-w-0">
+                  <div>
+                    <input
+                      type="text"
+                      value={draft.title}
+                      onChange={(e) => {
+                        const title = e.target.value
+                        setDraft({
+                          ...draft,
+                          title,
+                          slug: draft.id ? draft.slug : slugifyTitle(title),
+                        })
+                      }}
+                      placeholder="Post title (e.g. How to choose the right boarding school for Class 6)"
+                      className="w-full rounded-xl border border-(--ad-line) px-4 py-3 text-lg font-extrabold text-(--ad-ink) outline-none focus:border-(--ad-primary)"
+                    />
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-(--ad-muted) font-semibold">Slug: /blogs/</span>
+                      <input
+                        type="text"
+                        value={draft.slug}
+                        onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
+                        placeholder="auto-generated-from-title"
+                        className="flex-1 min-w-[200px] rounded-lg border border-(--ad-line) px-2.5 py-1 font-mono text-xs"
+                      />
+                      {draft.id && (
+                        <span className="text-[11px] text-(--ad-muted)">
+                          (Old slug auto-redirects if changed)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-(--ad-muted) mb-1">
+                      Summary / Excerpt
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draft.excerpt}
+                      onChange={(e) => setDraft({ ...draft, excerpt: e.target.value })}
+                      placeholder="Short 1–2 sentence summary shown on blog cards and landing pages…"
+                      className="w-full rounded-xl border border-(--ad-line) p-3 text-xs"
+                    />
+                  </div>
+
+                  {/* Rich Formatting Toolbar */}
+                  <div className="rounded-2xl border border-(--ad-line) overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--ad-line) bg-slate-50 px-3 py-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1 font-bold">
+                        <button type="button" onClick={() => insertSnippet('<strong>', '</strong>', 'bold text')} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">B</button>
+                        <button type="button" onClick={() => insertSnippet('<em>', '</em>', 'italic text')} className="rounded px-2 py-1 italic hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">I</button>
+                        <button type="button" onClick={() => insertSnippet('\n<h2>', '</h2>\n', 'Section Heading')} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">H2</button>
+                        <button type="button" onClick={() => insertSnippet('\n<h3>', '</h3>\n', 'Subheading')} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">H3</button>
+                        <button type="button" onClick={() => insertSnippet('\n<ul>\n  <li>', '</li>\n</ul>\n', 'List item')} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">• List</button>
+                        <button type="button" onClick={() => insertSnippet('\n<ol>\n  <li>', '</li>\n</ol>\n', 'Step 1')} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">1. List</button>
+                        <button type="button" onClick={() => insertSnippet('\n<blockquote>', '</blockquote>\n', 'Key takeaway quote')} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">“ Quote</button>
+                        <button type="button" onClick={insertLink} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">🔗 Link</button>
+                        <button type="button" onClick={() => setShowInlineImgPicker('inline')} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">🖼️ Image</button>
+                        <button type="button" onClick={insertYouTube} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">▶ Video</button>
+                        <button type="button" onClick={insertTable} className="rounded px-2 py-1 hover:bg-white border border-transparent hover:border-(--ad-line) cursor-pointer">⊞ Table</button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewBody((v) => !v)}
+                        className="rounded-lg border border-(--ad-line) bg-white px-2.5 py-1 text-[11px] font-bold text-(--ad-primary) cursor-pointer"
+                      >
+                        {previewBody ? 'Edit HTML' : 'Visual Preview'}
+                      </button>
+                    </div>
+
+                    {previewBody ? (
+                      <div
+                        className="prose prose-sm max-w-none p-5 min-h-[260px] bg-white"
+                        dangerouslySetInnerHTML={{ __html: draft.body }}
+                      />
+                    ) : (
+                      <textarea
+                        ref={bodyRef}
+                        rows={13}
+                        value={draft.body}
+                        onChange={(e) => setDraft({ ...draft, body: e.target.value })}
+                        placeholder="Write your article using the formatting toolbar above…"
+                        className="w-full p-4 text-sm leading-relaxed font-mono outline-none bg-white"
+                      />
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--ad-line) bg-slate-50 px-4 py-2 text-[11px] text-(--ad-muted)">
+                      <span>
+                        {autosavedAt ? `Autosaved ${autosavedAt} IST` : 'Draft ready'} · {editorStats.words} words · {editorStats.mins} min read
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTopTab('history')}
+                        className="font-bold text-(--ad-primary) hover:underline cursor-pointer"
+                      >
+                        Revision history ({(bundle?.revisions ?? []).filter((r) => r.postId === draft.id).length})
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* FAQ Block */}
+                  <div className="rounded-2xl border border-(--ad-line) bg-slate-50/60 p-4 space-y-3 text-xs">
+                    <div className="font-extrabold text-(--ad-ink)">? FAQ Block (Outputs FAQPage JSON-LD for Google Rich Results)</div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={newFaqQ}
+                        onChange={(e) => setNewFaqQ(e.target.value)}
+                        placeholder="FAQ Question"
+                        className="rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+                      />
+                      <input
+                        type="text"
+                        value={newFaqA}
+                        onChange={(e) => setNewFaqA(e.target.value)}
+                        placeholder="FAQ Answer"
+                        className="rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newFaqQ.trim() || !newFaqA.trim()) return
+                        setDraft({ ...draft, faqs: [...draft.faqs, { question: newFaqQ.trim(), answer: newFaqA.trim() }] })
+                        setNewFaqQ('')
+                        setNewFaqA('')
+                      }}
+                      className="rounded-xl bg-(--ad-primary) px-3.5 py-1.5 font-bold text-white cursor-pointer"
+                    >
+                      + Add FAQ
+                    </button>
+                    {draft.faqs.length > 0 && (
+                      <div className="space-y-2">
+                        {draft.faqs.map((f, i) => (
+                          <div key={i} className="flex items-start justify-between gap-2 rounded-xl border border-(--ad-line) bg-white p-2.5">
+                            <div>
+                              <div className="font-bold">Q. {f.question}</div>
+                              <div className="text-(--ad-muted)">{f.answer}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setDraft({ ...draft, faqs: draft.faqs.filter((_, idx) => idx !== i) })}
+                              className="text-rose-600 font-bold cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* RIGHT COLUMN: Publish Box + Details Box */}
+                <div className="space-y-4 text-xs">
+                  {/* PUBLISH BOX */}
+                  <div className="rounded-2xl border border-(--ad-line) bg-slate-50/70 p-4 space-y-3">
+                    <div className="font-extrabold text-sm text-(--ad-ink)">Publish</div>
+
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                        <input
+                          type="radio"
+                          name="pub-choice"
+                          checked={publishChoice === 'draft'}
+                          onChange={() => setPublishChoice('draft')}
+                        />
+                        <span>Save as draft</span>
+                      </label>
+                      <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                        <input
+                          type="radio"
+                          name="pub-choice"
+                          checked={publishChoice === 'publish_now'}
+                          onChange={() => setPublishChoice('publish_now')}
+                        />
+                        <span>Publish now</span>
+                      </label>
+                      <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                        <input
+                          type="radio"
+                          name="pub-choice"
+                          checked={publishChoice === 'schedule'}
+                          onChange={() => setPublishChoice('schedule')}
+                        />
+                        <span>Schedule (India time · IST)</span>
+                      </label>
+                    </div>
+
+                    {publishChoice === 'schedule' && (
+                      <div className="space-y-2 rounded-xl border border-(--ad-line) bg-white p-3">
+                        <input
+                          type="date"
+                          value={schedDate}
+                          onChange={(e) => setSchedDate(e.target.value)}
+                          className="w-full rounded-lg border border-(--ad-line) px-2.5 py-1.5 font-semibold"
+                        />
+                        <input
+                          type="time"
+                          value={schedTime}
+                          onChange={(e) => setSchedTime(e.target.value)}
+                          className="w-full rounded-lg border border-(--ad-line) px-2.5 py-1.5 font-semibold"
+                        />
+                        <p className="text-[11px] text-(--ad-muted)">
+                          India time (IST). Stored in UTC. Goes live automatically at that exact moment.
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Date shown on the post (separate setting) */}
+                    <div className="space-y-1.5 pt-2 border-t border-(--ad-line)">
+                      <label className="block font-bold text-(--ad-muted)">Date shown on the post</label>
+                      <select
+                        value={useCustomDisplayDate ? 'custom' : 'same'}
+                        onChange={(e) => setUseCustomDisplayDate(e.target.value === 'custom')}
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2 font-semibold"
+                      >
+                        <option value="same">Same as go-live time (Default)</option>
+                        <option value="custom">Custom date &amp; time</option>
+                      </select>
+                      {useCustomDisplayDate && (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <input
+                            type="date"
+                            value={dispDate}
+                            onChange={(e) => setDispDate(e.target.value)}
+                            className="rounded-lg border border-(--ad-line) bg-white px-2 py-1.5 font-semibold"
+                          />
+                          <input
+                            type="time"
+                            value={dispTime}
+                            onChange={(e) => setDispTime(e.target.value)}
+                            className="rounded-lg border border-(--ad-line) bg-white px-2 py-1.5 font-semibold"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Warnings */}
+                    {editorWarnings.length > 0 && (
+                      <div className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-900 space-y-1">
+                        {editorWarnings.map((w, i) => (
+                          <div key={i}>⚠️ {w}</div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => savePost(false)}
+                        className="flex-1 rounded-xl bg-(--ad-primary) py-2.5 font-bold text-white hover:opacity-95 disabled:opacity-50 cursor-pointer"
+                      >
+                        {saving
+                          ? 'Saving…'
+                          : publishChoice === 'schedule'
+                            ? 'Schedule'
+                            : publishChoice === 'publish_now'
+                              ? 'Publish'
+                              : 'Save Draft'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* DETAILS BOX */}
+                  <div className="rounded-2xl border border-(--ad-line) bg-slate-50/70 p-4 space-y-3">
+                    <div className="font-extrabold text-sm text-(--ad-ink)">Details &amp; Landing Page Links</div>
+
+                    {/* Cover Image */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="font-bold">Cover image</label>
+                        <button
+                          type="button"
+                          onClick={() => setShowInlineImgPicker('cover')}
+                          className="font-bold text-(--ad-primary) hover:underline cursor-pointer"
+                        >
+                          Library / Upload
+                        </button>
+                      </div>
+                      {draft.coverImage.url && (
+                        <div className="relative overflow-hidden rounded-xl border border-(--ad-line)">
+                          <img src={draft.coverImage.url} alt={draft.coverImage.alt || 'Cover'} className="h-28 w-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setDraft({ ...draft, coverImage: { url: '', alt: '', imageId: '' } })}
+                            className="absolute top-1.5 right-1.5 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
+                      <input
+                        type="text"
+                        value={draft.coverImage.url}
+                        onChange={(e) => setDraft({ ...draft, coverImage: { ...draft.coverImage, url: e.target.value } })}
+                        placeholder="Cover image URL (Cloudinary / WebP)"
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-1.5"
+                      />
+                      <input
+                        type="text"
+                        value={draft.coverImage.alt}
+                        onChange={(e) => setDraft({ ...draft, coverImage: { ...draft.coverImage, alt: e.target.value } })}
+                        placeholder="Cover image alt text (required)"
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-1.5"
+                      />
+                      <input
+                        type="text"
+                        value={draft.socialImage.url}
+                        onChange={(e) => setDraft({ ...draft, socialImage: { ...draft.socialImage, url: e.target.value } })}
+                        placeholder="Social share image URL (optional OG image)"
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-1.5"
+                      />
+                    </div>
+
+                    {/* Category */}
+                    <div>
+                      <label className="block font-bold mb-1">Category</label>
+                      <select
+                        value={draft.categoryId}
+                        onChange={(e) => {
+                          const cat = tax?.categories.find((c) => c.id === e.target.value)
+                          setDraft({ ...draft, categoryId: e.target.value, categoryName: cat?.name || 'Uncategorised' })
+                        }}
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2 font-semibold"
+                      >
+                        {(tax?.categories ?? []).map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Tags */}
+                    <div>
+                      <label className="block font-bold mb-1">Tags (comma-separated)</label>
+                      <input
+                        type="text"
+                        value={tagsInput}
+                        onChange={(e) => setTagsInput(e.target.value)}
+                        placeholder="boarding, low fees, cbse"
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-1.5"
+                      />
+                    </div>
+
+                    {/* Author */}
+                    <div>
+                      <label className="block font-bold mb-1">Author display name</label>
+                      <input
+                        type="text"
+                        list="blog-authors-list"
+                        value={draft.authorName}
+                        onChange={(e) => setDraft({ ...draft, authorName: e.target.value })}
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-1.5 font-semibold"
+                      />
+                      <datalist id="blog-authors-list">
+                        {(tax?.authors ?? []).map((a) => (
+                          <option key={a.id} value={a.name} />
+                        ))}
+                      </datalist>
+                    </div>
+
+                    {/* Linked SEO Landing Page URLs */}
+                    <div>
+                      <label className="block font-bold mb-1 text-(--ad-primary)">
+                        Show on SEO Landing Page URLs (comma-separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={landingUrlsInput}
+                        onChange={(e) => setLandingUrlsInput(e.target.value)}
+                        placeholder="boarding-schools-in-india-with-low-fees, schools-in/maharashtra/pune/boarding"
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-1.5 font-mono text-[11px]"
+                      />
+                    </div>
+
+                    {/* Linked Cities & Schools */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block font-bold mb-1">Linked Cities</label>
+                        <input
+                          type="text"
+                          value={citiesInput}
+                          onChange={(e) => setCitiesInput(e.target.value)}
+                          placeholder="Dehradun, Pune"
+                          className="w-full rounded-xl border border-(--ad-line) bg-white px-2.5 py-1.5"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold mb-1">Linked School IDs</label>
+                        <input
+                          type="text"
+                          value={schoolIdsInput}
+                          onChange={(e) => setSchoolIdsInput(e.target.value)}
+                          placeholder="473, 184"
+                          className="w-full rounded-xl border border-(--ad-line) bg-white px-2.5 py-1.5 font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    {/* SEO Title & Description */}
+                    <div className="pt-1 border-t border-(--ad-line)">
+                      <button
+                        type="button"
+                        onClick={() => setSeoOpen((v) => !v)}
+                        className="font-bold text-(--ad-primary) hover:underline cursor-pointer"
+                      >
+                        SEO title and description {seoOpen ? '▾' : '▸'}
+                      </button>
+                      {seoOpen && (
+                        <div className="mt-2 space-y-2">
+                          <input
+                            type="text"
+                            value={draft.seo.metaTitle}
+                            onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, metaTitle: e.target.value } })}
+                            placeholder="SEO Meta Title"
+                            className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-1.5"
+                          />
+                          <textarea
+                            rows={2}
+                            value={draft.seo.metaDescription}
+                            onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, metaDescription: e.target.value } })}
+                            placeholder="SEO Meta Description (140–160 chars)"
+                            className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ALL POSTS LIST + STATUS TABS + BULK ACTIONS */}
+          <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                {(
+                  [
+                    ['all', `All ${counts.all}`],
+                    ['draft', `Drafts ${counts.draft}`],
+                    ['scheduled', `Scheduled ${counts.scheduled}`],
+                    ['published', `Published ${counts.published}`],
+                    ['archived', `Archived ${counts.archived}`],
+                    ['trashed', `Trash ${counts.trashed}`],
+                  ] as const
+                ).map(([st, label]) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => {
+                      setStatusTab(st)
+                      setSelectedIds([])
+                    }}
+                    className={`rounded-full px-3.5 py-1.5 transition cursor-pointer ${
+                      statusTab === st
+                        ? 'bg-(--ad-primary) text-white'
+                        : 'border border-(--ad-line) bg-slate-50 text-(--ad-muted) hover:text-(--ad-ink)'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter posts by title, tag, URL…"
+                  className="rounded-xl border border-(--ad-line) px-3 py-1.5 w-52"
+                />
+                <select
+                  value={catFilter}
+                  onChange={(e) => setCatFilter(e.target.value)}
+                  className="rounded-xl border border-(--ad-line) px-3 py-1.5 font-semibold"
+                >
+                  <option value="">All Categories</option>
+                  {(tax?.categories ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                <label className="rounded-xl border border-(--ad-line) bg-slate-50 px-3 py-1.5 font-bold cursor-pointer hover:bg-slate-100">
+                  📥 Import JSON
+                  <input
+                    type="file"
+                    accept=".json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) handleImportJson(f)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                {bundle?.canUndoBulk && (
+                  <button
+                    type="button"
+                    onClick={handleUndoBulk}
+                    className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 font-bold text-amber-900 cursor-pointer"
+                  >
+                    ↩ Undo Last Bulk
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Bulk Actions Bar (for 50 blogs!) */}
+            {selectedIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50/70 p-3 text-xs">
+                <span className="font-extrabold text-blue-950">
+                  {selectedIds.length} selected:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBulkDateOpen(true)}
+                  className="rounded-lg bg-(--ad-primary) px-3 py-1.5 font-bold text-white cursor-pointer"
+                >
+                  📅 Bulk Schedule / Change Dates
+                </button>
+                <div className="flex items-center gap-1">
+                  <select
+                    value={bulkCategoryId}
+                    onChange={(e) => setBulkCategoryId(e.target.value)}
+                    className="rounded-lg border border-(--ad-line) bg-white px-2 py-1 font-semibold"
+                  >
+                    <option value="">Change category…</option>
+                    {(tax?.categories ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                  {bulkCategoryId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        runBulkAction('category', { categoryId: bulkCategoryId })
+                        setBulkCategoryId('')
+                      }}
+                      className="rounded-lg bg-slate-800 px-2.5 py-1 font-bold text-white cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={bulkLandingUrl}
+                    onChange={(e) => setBulkLandingUrl(e.target.value)}
+                    placeholder="Assign to landing URL slug…"
+                    className="rounded-lg border border-(--ad-line) bg-white px-2 py-1 w-44 font-mono text-[11px]"
+                  />
+                  {bulkLandingUrl.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        runBulkAction('link_landing_url', { landingUrl: bulkLandingUrl })
+                        setBulkLandingUrl('')
+                      }}
+                      className="rounded-lg bg-emerald-700 px-2.5 py-1 font-bold text-white cursor-pointer"
+                    >
+                      Link URL
+                    </button>
+                  )}
+                </div>
+                <button type="button" onClick={() => runBulkAction('status', { status: 'draft' })} className="rounded-lg border border-(--ad-line) bg-white px-2.5 py-1 font-bold cursor-pointer">To Draft</button>
+                <button type="button" onClick={() => runBulkAction('status', { status: 'archived' })} className="rounded-lg border border-(--ad-line) bg-white px-2.5 py-1 font-bold cursor-pointer">Archive</button>
+                <button type="button" onClick={() => runBulkAction('duplicate')} className="rounded-lg border border-(--ad-line) bg-white px-2.5 py-1 font-bold cursor-pointer">Duplicate</button>
+                {statusTab === 'trashed' ? (
+                  <>
+                    <button type="button" onClick={() => runBulkAction('restore')} className="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer">Restore</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`Delete ${selectedIds.length} post(s) forever?`)) runBulkAction('delete_forever')
+                      }}
+                      className="rounded-lg bg-rose-600 px-2.5 py-1 font-bold text-white cursor-pointer"
+                    >
+                      Delete Forever
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => runBulkAction('trash')} className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 font-bold text-rose-700 cursor-pointer">Trash</button>
+                )}
+              </div>
+            )}
+
+            {/* Posts Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-(--ad-line) text-[11px] uppercase text-(--ad-muted)">
+                  <tr>
+                    <th className="py-2.5 px-2 w-8">
+                      <input
+                        type="checkbox"
+                        checked={visiblePosts.length > 0 && visiblePosts.every((p) => selectedIds.includes(p.id))}
+                        onChange={(e) => setSelectedIds(e.target.checked ? visiblePosts.map((p) => p.id) : [])}
+                      />
+                    </th>
+                    <th className="py-2.5 px-3">Title &amp; Linked URLs</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3">Go-Live &amp; Shown Date (IST · Click to Edit)</th>
+                    <th className="py-2.5 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-(--ad-line)">
+                  {visiblePosts.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-10 text-center text-(--ad-muted)">
+                        No posts in this view. Click <strong>+ New Post</strong> to write one!
+                      </td>
+                    </tr>
+                  ) : (
+                    visiblePosts.map((p) => {
+                      const st = p.effectiveStatus || p.status
+                      return (
+                        <tr key={p.id} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(p.id)}
+                              onChange={() => toggleSelect(p.id)}
+                            />
+                          </td>
+                          <td className="py-3 px-3">
+                            <button
+                              type="button"
+                              onClick={() => openPostEditor(p)}
+                              className="text-left font-bold text-(--ad-ink) hover:text-(--ad-primary) cursor-pointer"
+                            >
+                              {p.title}
+                            </button>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-(--ad-muted)">
+                              <span>{p.categoryName}</span>
+                              <span>·</span>
+                              <span>{p.authorName}</span>
+                              {p.linkedLandingUrls.slice(0, 2).map((u) => (
+                                <span key={u} className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] text-indigo-700">
+                                  /{u}
+                                </span>
+                              ))}
+                              {(p.warnings?.length ?? 0) > 0 && (
+                                <span title={p.warnings?.join(' · ')} className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                  ⚠️ {p.warnings?.length}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+                                st === 'published'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : st === 'scheduled'
+                                    ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                    : st === 'trashed'
+                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                      : 'bg-slate-100 text-slate-700'
+                              }`}
+                            >
+                              {st}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3">
+                            <button
+                              type="button"
+                              onClick={() => setDateModalPost(p)}
+                              className="text-left hover:underline cursor-pointer"
+                              title="Click to edit go-live & display dates"
+                            >
+                              <div className="font-semibold text-(--ad-ink)">
+                                {formatIstDateTime(p.goLiveAt)}
+                              </div>
+                              {p.displayDate && (
+                                <div className="text-[10px] text-(--ad-primary)">
+                                  Shown: {formatIstDateTime(p.displayDate)}
+                                </div>
+                              )}
+                            </button>
+                          </td>
+                          <td className="py-3 px-3 text-right whitespace-nowrap space-x-2">
+                            <button
+                              type="button"
+                              onClick={() => openPostEditor(p)}
+                              className="rounded-lg border border-(--ad-line) bg-white px-2.5 py-1 font-bold hover:bg-slate-50 cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            {st === 'published' && (
+                              <Link
+                                href={`/blogs/${encodeURIComponent(p.slug)}`}
+                                target="_blank"
+                                className="font-bold text-(--ad-primary) hover:underline"
+                              >
+                                Live ↗
+                              </Link>
+                            )}
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await api(`/admin/blogs/${encodeURIComponent(p.id)}/duplicate`, 'POST', {})
+                                await loadAll()
+                                notify('✓ Duplicated post as Draft.')
+                              }}
+                              className="text-(--ad-muted) hover:text-(--ad-ink) font-semibold cursor-pointer"
+                            >
+                              Duplicate
+                            </button>
+                            {st === 'trashed' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await api(`/admin/blogs/${encodeURIComponent(p.id)}/restore`, 'POST', {})
+                                    await loadAll()
+                                    notify('✓ Restored post from Trash.')
+                                  }}
+                                  className="text-emerald-700 font-bold hover:underline cursor-pointer"
+                                >
+                                  Restore
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!confirm('Delete this post permanently?')) return
+                                    await api(`/admin/blogs/${encodeURIComponent(p.id)}`, 'DELETE')
+                                    await loadAll()
+                                    notify('✓ Deleted permanently.')
+                                  }}
+                                  className="text-rose-600 font-bold hover:underline cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api(`/admin/blogs/${encodeURIComponent(p.id)}/trash`, 'POST', {})
+                                  await loadAll()
+                                  notify('Moved post to Trash (auto-purges after configured days).')
+                                }}
+                                className="text-rose-600 font-semibold hover:underline cursor-pointer"
+                              >
+                                Trash
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </Card>
+      )}
 
-      {/* Articles List */}
-      <Card>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-[#0e1f4d] text-base">
-            Education Desk Articles ({articles.length})
-          </h3>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">Filter type:</span>
-            {(["All", ...SCHOOL_TYPES] as (SchoolType | "All")[]).map((t) => (
+      {/* =================================================================== TAB 2: SCHEDULE CALENDAR (DRAG & DROP) */}
+      {topTab === 'calendar' && (
+        <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 shadow-xs space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold">Publishing Calendar (IST · Drag &amp; Drop to Reschedule)</h2>
+              <p className="text-(--ad-muted)">
+                Drag any post pill onto another day to move its go-live date. Click any post to edit its exact time.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
               <button
-                key={t}
                 type="button"
-                onClick={() => setFilterType(t)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                  filterType === t ?
-                    "bg-[#0e1f4d] text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))}
+                className="rounded-xl border border-(--ad-line) px-3 py-1.5 font-bold cursor-pointer"
+              >
+                ← Prev
+              </button>
+              <span className="font-extrabold text-sm min-w-[140px] text-center">
+                {calMonth.toLocaleString('en-IN', { month: 'long', year: 'numeric' })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))}
+                className="rounded-xl border border-(--ad-line) px-3 py-1.5 font-bold cursor-pointer"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-2">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+              <div key={d} className="text-center font-bold text-(--ad-muted) py-1">
+                {d}
+              </div>
+            ))}
+            {calendarDays.map((cell, i) => (
+              <div
+                key={i}
+                onDragOver={(e) => {
+                  if (cell.dateKey) e.preventDefault()
+                }}
+                onDrop={() => {
+                  if (cell.dateKey) handleCalendarDrop(cell.dateKey)
+                }}
+                className={`min-h-[104px] rounded-2xl border p-2 space-y-1.5 ${
+                  cell.dateKey ? 'border-(--ad-line) bg-slate-50/40' : 'border-transparent bg-transparent'
                 }`}
               >
-                {t}
-              </button>
+                {cell.dayNum && (
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-(--ad-ink)">{cell.dayNum}</span>
+                    {cell.posts.length > 1 && (
+                      <span className="rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800">
+                        {cell.posts.length} posts
+                      </span>
+                    )}
+                  </div>
+                )}
+                {cell.posts.map((p) => {
+                  const st = p.effectiveStatus || p.status
+                  return (
+                    <div
+                      key={p.id}
+                      draggable
+                      onDragStart={() => setDragPostId(p.id)}
+                      onClick={() => setDateModalPost(p)}
+                      className={`rounded-lg px-2 py-1 text-[10px] font-bold truncate cursor-grab ${
+                        st === 'published'
+                          ? 'bg-emerald-100 text-emerald-900'
+                          : 'bg-blue-100 text-blue-900'
+                      }`}
+                      title={`${p.title} (${formatIstDateTime(p.goLiveAt)})`}
+                    >
+                      {utcIsoToIstParts(p.goLiveAt).time} · {p.title}
+                    </div>
+                  )
+                })}
+              </div>
             ))}
           </div>
         </div>
+      )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <th className="pb-3">Title & Excerpt</th>
-                <th className="pb-3">Tag</th>
-                <th className="pb-3">Type</th>
-                <th className="pb-3">City</th>
-                <th className="pb-3">Status</th>
-                <th className="pb-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {articles
-                .filter(
-                  (a) =>
-                    filterType === "All" || a.schoolType === filterType,
+      {/* =================================================================== TAB 3: IMAGE LIBRARY */}
+      {topTab === 'images' && (
+        <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 shadow-xs space-y-5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-4">
+            <div>
+              <h2 className="text-lg font-extrabold">Blog Image Library (Auto-Resize &amp; WebP)</h2>
+              <p className="text-(--ad-muted)">
+                Upload images once, search by alt/caption, or replace a file keeping the same Image ID so every post updates automatically.
+              </p>
+            </div>
+            <input
+              type="text"
+              value={imgSearch}
+              onChange={(e) => setImgSearch(e.target.value)}
+              placeholder="Search image library…"
+              className="rounded-xl border border-(--ad-line) px-3 py-2 w-60"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-4 rounded-2xl border border-(--ad-line) bg-slate-50/70 p-4">
+            <input
+              type="text"
+              value={imgUrlInput}
+              onChange={(e) => setImgUrlInput(e.target.value)}
+              placeholder="Paste image URL (or upload file →)"
+              className="rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+            />
+            <input
+              type="text"
+              value={imgAltInput}
+              onChange={(e) => setImgAltInput(e.target.value)}
+              placeholder="Alt text (required for SEO)"
+              className="rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+            />
+            <input
+              type="text"
+              value={imgCaptionInput}
+              onChange={(e) => setImgCaptionInput(e.target.value)}
+              placeholder="Caption (optional)"
+              className="rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={imgBusy || !imgUrlInput.trim()}
+                onClick={() => uploadLibraryImage()}
+                className="flex-1 rounded-xl bg-(--ad-primary) px-3 py-2 font-bold text-white disabled:opacity-40 cursor-pointer"
+              >
+                Add URL
+              </button>
+              <label className="flex-1 rounded-xl border border-(--ad-primary) bg-white px-3 py-2 font-bold text-(--ad-primary) text-center cursor-pointer">
+                Upload File
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) uploadLibraryImage(f)
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {(bundle?.images ?? [])
+              .filter((img) => {
+                if (!imgSearch.trim()) return true
+                const q = imgSearch.toLowerCase()
+                return (
+                  img.alt.toLowerCase().includes(q) ||
+                  img.caption.toLowerCase().includes(q) ||
+                  img.filename.toLowerCase().includes(q)
                 )
-                .map((a, i) => (
-                  <tr key={`${a.id}-${i}`} className="hover:bg-slate-50/60">
-                    <td className="py-3 max-w-sm">
-                      <p className="font-bold text-[#0e1f4d]">{a.title}</p>
-                      <p className="text-xs text-slate-500 line-clamp-1">
-                        {a.excerpt}
-                      </p>
-                    </td>
-                    <td className="py-3">
-                      <Badge value={a.tag} />
-                    </td>
-                    <td className="py-3">
-                      <span className="text-xs font-semibold text-slate-700">
-                        {a.schoolType || "General"}
-                      </span>
-                    </td>
-                    <td className="py-3 text-xs text-slate-600">
-                      {a.city || "National"}
-                    </td>
-                    <td className="py-3">
+              })
+              .map((img) => (
+                <div key={img.id} className="overflow-hidden rounded-2xl border border-(--ad-line) bg-white flex flex-col">
+                  <img src={img.url} alt={img.alt || img.filename} className="h-36 w-full object-cover" />
+                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="font-bold truncate">{img.alt || img.filename}</div>
+                      {img.caption && <div className="text-[11px] text-(--ad-muted) truncate">{img.caption}</div>}
+                      <div className="text-[10px] font-mono text-(--ad-muted)">{img.id}</div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-(--ad-line)">
+                      <label className="font-bold text-(--ad-primary) hover:underline cursor-pointer">
+                        Replace File
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0]
+                            if (f) uploadLibraryImage(f, img.id)
+                            e.target.value = ''
+                          }}
+                        />
+                      </label>
                       <button
                         type="button"
-                        onClick={() => togglePopular(i)}
-                        className={`rounded px-2 py-0.5 text-xs font-bold cursor-pointer ${
-                          a.isPopular ?
-                            "bg-amber-100 text-amber-800"
-                          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                        }`}
-                      >
-                        {a.isPopular ? "★ Popular" : "Normal"}
-                      </button>
-                    </td>
-                    <td className="py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => deleteArticle(a.id)}
-                        className={btnDanger}
+                        onClick={() => deleteLibraryImage(img)}
+                        className="font-bold text-rose-600 hover:underline cursor-pointer"
                       >
                         Delete
                       </button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+                    </div>
+                  </div>
+                </div>
+              ))}
+          </div>
         </div>
+      )}
 
-        <div className="mt-4 pt-4 border-t border-slate-100 flex justify-end">
-          <button
-            type="button"
-            onClick={() => {
-              if (confirm("Reset news articles to system defaults?")) {
-                localStorage.removeItem("gg_media_news_v1");
-                refresh();
-                notify("Reset to default articles!");
-              }
-            }}
-            className={btn}
-          >
-            Reset to Default Articles
-          </button>
+      {/* =================================================================== TAB 4: CATEGORIES, TAGS, AUTHORS & SETTINGS */}
+      {topTab === 'taxonomies' && tax && (
+        <div className="grid gap-6 lg:grid-cols-2 text-xs">
+          {/* Categories */}
+          <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 space-y-4">
+            <h2 className="text-base font-extrabold">Categories (Rename / Delete with Reassignment)</h2>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newCatName}
+                onChange={(e) => setNewCatName(e.target.value)}
+                placeholder="New category name…"
+                className="flex-1 rounded-xl border border-(--ad-line) px-3 py-2"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!newCatName.trim()) return
+                  const nextCats = [
+                    ...tax.categories,
+                    { id: `cat-${Date.now()}`, name: newCatName.trim(), slug: slugifyTitle(newCatName) },
+                  ]
+                  await api('/admin/blogs/taxonomies', 'POST', { op: 'save', categories: nextCats })
+                  setNewCatName('')
+                  await loadAll()
+                  notify('✓ Category added.')
+                }}
+                className="rounded-xl bg-(--ad-primary) px-4 py-2 font-bold text-white cursor-pointer"
+              >
+                + Add
+              </button>
+            </div>
+            <div className="divide-y divide-(--ad-line)">
+              {tax.categories.map((c) => {
+                const usedCount = (bundle?.posts ?? []).filter((p) => p.categoryId === c.id && p.status !== 'trashed').length
+                return (
+                  <div key={c.id} className="flex items-center justify-between py-2.5">
+                    <div>
+                      <span className="font-bold">{c.name}</span>{' '}
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-(--ad-muted)">{usedCount} posts</span>
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const nm = prompt('Rename category:', c.name)
+                          if (!nm || !nm.trim()) return
+                          await api('/admin/blogs/taxonomies', 'POST', { op: 'rename_category', categoryId: c.id, name: nm.trim() })
+                          await loadAll()
+                          notify('✓ Category renamed across all posts.')
+                        }}
+                        className="font-bold text-(--ad-primary) hover:underline cursor-pointer"
+                      >
+                        Rename
+                      </button>
+                      {c.id !== 'cat-uncat' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!confirm(`Delete "${c.name}"? Its ${usedCount} post(s) will be moved to Uncategorised.`)) return
+                            await api('/admin/blogs/taxonomies', 'POST', { op: 'delete_category', categoryId: c.id, reassignTo: 'cat-uncat' })
+                            await loadAll()
+                            notify(`✓ Deleted category and moved ${usedCount} post(s) to Uncategorised.`)
+                          }}
+                          className="font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Authors, Tags & Trash Settings */}
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 space-y-3">
+              <h2 className="text-base font-extrabold">Authors (Display Names)</h2>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={newAuthorName}
+                  onChange={(e) => setNewAuthorName(e.target.value)}
+                  placeholder="Display name (e.g. GurukulGateway Team)"
+                  className="rounded-xl border border-(--ad-line) px-3 py-2"
+                />
+                <input
+                  type="text"
+                  value={newAuthorRole}
+                  onChange={(e) => setNewAuthorRole(e.target.value)}
+                  placeholder="Role (e.g. Senior Editor)"
+                  className="rounded-xl border border-(--ad-line) px-3 py-2"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!newAuthorName.trim()) return
+                  const next = [
+                    ...tax.authors,
+                    { id: `auth-${Date.now()}`, name: newAuthorName.trim(), role: newAuthorRole.trim() || 'Editorial', bio: '' },
+                  ]
+                  await api('/admin/blogs/taxonomies', 'POST', { op: 'save', authors: next })
+                  setNewAuthorName('')
+                  setNewAuthorRole('')
+                  await loadAll()
+                  notify('✓ Author added.')
+                }}
+                className="rounded-xl bg-(--ad-primary) px-4 py-1.5 font-bold text-white cursor-pointer"
+              >
+                + Add Author
+              </button>
+              <div className="divide-y divide-(--ad-line)">
+                {tax.authors.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between py-2">
+                    <div>
+                      <span className="font-bold">{a.name}</span>{' '}
+                      <span className="text-(--ad-muted)">· {a.role}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const used = (bundle?.posts ?? []).filter((p) => p.authorName === a.name).length
+                        if (!confirm(`Remove author "${a.name}" (used on ${used} posts)?`)) return
+                        const next = tax.authors.filter((x) => x.id !== a.id)
+                        await api('/admin/blogs/taxonomies', 'POST', { op: 'save', authors: next })
+                        await loadAll()
+                      }}
+                      className="font-bold text-rose-600 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 space-y-3">
+              <h2 className="text-base font-extrabold">Tags &amp; Trash Auto-Purge Setting</h2>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newTagInput}
+                  onChange={(e) => setNewTagInput(e.target.value)}
+                  placeholder="Add tag…"
+                  className="flex-1 rounded-xl border border-(--ad-line) px-3 py-1.5"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!newTagInput.trim()) return
+                    const next = [...new Set([...tax.tags, newTagInput.trim().toLowerCase()])]
+                    await api('/admin/blogs/taxonomies', 'POST', { op: 'save', tags: next })
+                    setNewTagInput('')
+                    await loadAll()
+                  }}
+                  className="rounded-xl bg-(--ad-primary) px-3.5 py-1.5 font-bold text-white cursor-pointer"
+                >
+                  + Add Tag
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {tax.tags.map((t) => (
+                  <span key={t} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 font-semibold">
+                    #{t}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api('/admin/blogs/taxonomies', 'POST', { op: 'save', tags: tax.tags.filter((x) => x !== t) })
+                        await loadAll()
+                      }}
+                      className="text-rose-600 font-bold cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-(--ad-line) flex items-center justify-between gap-3">
+                <span className="font-bold">Auto-purge Trash after (days):</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={365}
+                  defaultValue={tax.trashPurgeDays}
+                  onBlur={async (e) => {
+                    await api('/admin/blogs/taxonomies', 'POST', { op: 'save', trashPurgeDays: Number(e.target.value) || 30 })
+                    notify('✓ Updated Trash auto-purge window.')
+                  }}
+                  className="w-20 rounded-xl border border-(--ad-line) px-2.5 py-1.5 font-bold text-center"
+                />
+              </div>
+            </div>
+          </div>
         </div>
-      </Card>
+      )}
+
+      {/* =================================================================== TAB 5: REVISIONS, REDIRECTS & AUDIT LOG */}
+      {topTab === 'history' && (
+        <div className="grid gap-6 lg:grid-cols-2 text-xs">
+          {/* Revision History */}
+          <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold">Revision History (1-Click Restore)</h2>
+              <button
+                type="button"
+                onClick={async () => {
+                  await api('/admin/blogs/revisions/purge?keep=20', 'DELETE')
+                  await loadAll()
+                  notify('✓ Purged old revisions (kept latest 20).')
+                }}
+                className="rounded-lg border border-(--ad-line) px-2.5 py-1 font-bold text-(--ad-muted) hover:text-rose-600 cursor-pointer"
+              >
+                Purge Old
+              </button>
+            </div>
+            <div className="space-y-2 max-h-[420px] overflow-y-auto">
+              {(bundle?.revisions ?? []).map((r) => (
+                <div key={r.id} className="flex items-center justify-between gap-3 rounded-xl border border-(--ad-line) p-3">
+                  <div className="min-w-0">
+                    <div className="font-bold truncate">{r.title}</div>
+                    <div className="text-[11px] text-(--ad-muted)">
+                      {formatIstDateTime(r.savedAt)} · {r.actor} · {r.note}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api(`/admin/blogs/revisions/${encodeURIComponent(r.id)}/restore`, 'POST', {})
+                      await loadAll()
+                      notify(`↺ Restored revision of "${r.title}".`)
+                    }}
+                    className="shrink-0 rounded-lg bg-blue-50 border border-blue-200 px-3 py-1 font-bold text-blue-700 cursor-pointer"
+                  >
+                    ↺ Restore
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Audit Log + Slug Redirects */}
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 space-y-3">
+              <h2 className="text-base font-extrabold">Active Slug Redirects (SEO Safe Renames)</h2>
+              {Object.keys(bundle?.redirects ?? {}).length === 0 ? (
+                <p className="text-(--ad-muted)">No slug redirects recorded yet. Renaming a post slug automatically creates one here.</p>
+              ) : (
+                <div className="space-y-1.5 font-mono text-[11px]">
+                  {Object.entries(bundle?.redirects ?? {}).map(([oldS, newS]) => (
+                    <div key={oldS} className="rounded-lg bg-slate-50 px-3 py-1.5">
+                      /blogs/{oldS} → <strong className="text-emerald-700">/blogs/{newS}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 space-y-3">
+              <h2 className="text-base font-extrabold">Blog Audit Log</h2>
+              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                {(bundle?.auditLogs ?? []).map((a) => (
+                  <div key={a.id} className="rounded-xl border border-(--ad-line) p-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-(--ad-primary)">{a.action}</span>
+                      <span className="text-[10px] text-(--ad-muted)">{formatIstDateTime(a.at)}</span>
+                    </div>
+                    <div className="text-[11px] text-(--ad-muted) mt-0.5">
+                      By {a.actor} · {JSON.stringify(a.detail).slice(0, 140)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* INLINE / COVER IMAGE PICKER MODAL */}
+      {showInlineImgPicker && draft && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-2xl rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 space-y-4 text-xs max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-(--ad-line) pb-3">
+              <h3 className="text-base font-extrabold">
+                {showInlineImgPicker === 'cover' ? 'Select or Upload Cover Image' : 'Insert Inline Image with Caption & Alt'}
+              </h3>
+              <button type="button" onClick={() => setShowInlineImgPicker(null)} className="font-bold cursor-pointer">✕</button>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="rounded-xl bg-(--ad-primary) px-4 py-2 font-bold text-white cursor-pointer">
+                Upload New Image (Auto WebP)
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]
+                    if (f) await uploadLibraryImage(f)
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+              <span className="text-(--ad-muted)">Or click any image from your library below:</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {(bundle?.images ?? []).map((img) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  onClick={() => {
+                    if (showInlineImgPicker === 'cover') {
+                      setDraft({ ...draft, coverImage: { url: img.url, alt: img.alt || draft.title, imageId: img.id } })
+                    } else {
+                      const cap = img.caption || img.alt || 'Campus photo'
+                      insertSnippet(
+                        `\n<figure class="my-6"><img src="${img.url}" alt="${img.alt || cap}" class="w-full rounded-2xl" /><figcaption class="mt-2 text-xs text-slate-500">${cap}</figcaption></figure>\n`,
+                      )
+                    }
+                    setShowInlineImgPicker(null)
+                  }}
+                  className="overflow-hidden rounded-xl border border-(--ad-line) text-left hover:border-(--ad-primary) cursor-pointer"
+                >
+                  <img src={img.url} alt={img.alt} className="h-24 w-full object-cover" />
+                  <div className="p-2 truncate font-semibold">{img.alt || img.filename}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SINGLE-POST DATE EDITOR MODAL */}
+      {dateModalPost && (
+        <SinglePostDateModal
+          post={dateModalPost}
+          onClose={() => setDateModalPost(null)}
+          onSave={(payload) => handleSingleDateSave(dateModalPost.id, payload)}
+        />
+      )}
+
+      {/* BULK DATE / SCHEDULING MODAL */}
+      {bulkDateOpen && selectedPosts.length > 0 && (
+        <BulkDateModal
+          posts={selectedPosts}
+          onClose={() => setBulkDateOpen(false)}
+          onApply={handleBulkDateApply}
+        />
+      )}
     </div>
-  );
+  )
 }

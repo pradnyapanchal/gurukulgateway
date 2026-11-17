@@ -27,6 +27,7 @@ export interface LandingPageRecord {
   lowFees?: boolean
   defaultSort?: string
   selectedSchoolIds?: number[]
+  selectedBlogIds?: string[]
   schoolCount: number
   feeMin: number
   feeMax: number
@@ -355,6 +356,29 @@ export default function SuperAdminLandingPagesHub() {
   // Page-specific Custom FAQ inputs (Step 5)
   const [customFaqQ, setCustomFaqQ] = useState('')
   const [customFaqA, setCustomFaqA] = useState('')
+
+  // Available blogs from /api/admin/blogs so Super Admin can pin exact blogs to ANY landing URL
+  const [allBlogs, setAllBlogs] = useState<Array<{ id: string; title: string; slug: string; status: string; categoryName: string }>>([])
+
+  useEffect(() => {
+    api<{ data?: { posts?: Array<{ id: string; title: string; slug: string; status: string; effectiveStatus?: string; categoryName: string }> } }>('/admin/blogs')
+      .then((res) => {
+        if (Array.isArray(res?.data?.posts)) {
+          setAllBlogs(
+            res.data.posts
+              .filter((p) => (p.effectiveStatus || p.status) !== 'trashed')
+              .map((p) => ({
+                id: p.id,
+                title: p.title,
+                slug: p.slug,
+                status: p.effectiveStatus || p.status,
+                categoryName: p.categoryName,
+              })),
+          )
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   // Bulk-create state
   const [bulkMinSchools, setBulkMinSchools] = useState(5)
@@ -1667,9 +1691,61 @@ export default function SuperAdminLandingPagesHub() {
               </div>
             )}
 
-            {/* Step 5: Custom Page FAQs + Shared FAQ Library */}
+            {/* Step 5: Custom Page FAQs + Shared FAQ Library + Related Blogs Picker */}
             {wizardStep === 5 && (
               <div className="space-y-4 text-xs">
+                {/* Pin Specific Blogs for This Particular URL */}
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-extrabold text-(--ad-ink)">
+                        ✍️ Choose Which Blogs Appear on /{editingPage.urlPath}
+                      </div>
+                      <p className="text-[11px] text-(--ad-muted)">
+                        Tick specific blogs below to pin them on this URL, or leave all unchecked to auto-match live blogs relevant to this page.
+                      </p>
+                    </div>
+                    <Link
+                      href="/super-admin/news-desk"
+                      className="rounded-lg bg-(--ad-primary) px-3 py-1 font-bold text-white"
+                    >
+                      + Write / Upload Blog ↗
+                    </Link>
+                  </div>
+
+                  {allBlogs.length === 0 ? (
+                    <p className="text-[11px] text-(--ad-muted)">No blog posts found yet. Create blogs in Blogs and News.</p>
+                  ) : (
+                    <div className="max-h-40 overflow-y-auto space-y-1.5">
+                      {allBlogs.map((b) => {
+                        const checked = (editingPage.selectedBlogIds ?? []).includes(b.id)
+                        return (
+                          <label
+                            key={b.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-(--ad-line) bg-white px-3 py-2 cursor-pointer hover:bg-slate-50"
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  const cur = editingPage.selectedBlogIds ?? []
+                                  const next = e.target.checked ? [...cur, b.id] : cur.filter((x) => x !== b.id)
+                                  setEditingPage({ ...editingPage, selectedBlogIds: next })
+                                }}
+                              />
+                              <span className="font-bold text-(--ad-ink) truncate">{b.title}</span>
+                            </span>
+                            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+                              {b.status} · {b.categoryName}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 {/* Custom Page-Specific FAQs */}
                 <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
                   <div className="font-extrabold text-(--ad-ink)">Page-Specific Custom FAQs</div>

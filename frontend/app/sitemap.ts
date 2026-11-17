@@ -90,5 +90,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Sitemap: backend not reachable, serving the static pages only.', error)
   }
 
+  // Include ONLY live, indexable blog posts from /api/blogs
+  try {
+    const blogRes = await fetch(`${SERVER_API_URL}/blogs?limit=100`, { cache: 'no-store' })
+    if (blogRes.ok) {
+      const body = (await blogRes.json()) as { data?: Array<{ slug: string; updatedAt?: string; seo?: { noIndex?: boolean } }> }
+      for (const post of body.data ?? []) {
+        if (!post.slug || post.seo?.noIndex) continue
+        entries.push({
+          url: `${SITE_URL}/blogs/${encodeURIComponent(post.slug)}`,
+          ...(post.updatedAt ? { lastModified: new Date(post.updatedAt) } : {}),
+          changeFrequency: 'weekly',
+          priority: 0.75,
+        })
+      }
+    }
+  } catch {}
+
   return entries
 }

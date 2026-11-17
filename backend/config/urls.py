@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -258,6 +258,22 @@ urlpatterns = [
     re_path(r'^api/admin/landing-pages/schools-picker' + OPT, vcms.admin_schools_picker),
     re_path(r'^api/admin/landing-pages/(?P<page_id>[^/]+)' + OPT, vcms.admin_landing_page_detail),
     re_path(r'^api/admin/landing-pages' + OPT, vcms.admin_landing_pages),
+
+    # --- Super Admin Blog System (Chunks 107-113 + Public Read-Only Blog API) ---
+    re_path(r'^api/blogs/(?P<slug>[^/]+)' + OPT, vblog.public_blog_detail),
+    re_path(r'^api/blogs' + OPT, vblog.public_blogs_list),
+    re_path(r'^api/admin/blogs/bulk' + OPT, vblog.admin_blogs_bulk),
+    re_path(r'^api/admin/blogs/undo-bulk' + OPT, vblog.admin_blogs_undo_bulk),
+    re_path(r'^api/admin/blogs/import' + OPT, vblog.admin_blogs_import),
+    re_path(r'^api/admin/blogs/taxonomies' + OPT, vblog.admin_blog_taxonomies),
+    re_path(r'^api/admin/blogs/run-scheduler' + OPT, vblog.admin_blogs_run_scheduler),
+    re_path(r'^api/admin/blogs/revisions/purge' + OPT, vblog.admin_blog_revisions_purge),
+    re_path(r'^api/admin/blogs/revisions/(?P<rev_id>[^/]+)/restore' + OPT, vblog.admin_blog_revision_restore),
+    re_path(r'^api/admin/blogs/images/(?P<img_id>[^/]+)' + OPT, vblog.admin_blog_image_detail),
+    re_path(r'^api/admin/blogs/images' + OPT, vblog.admin_blog_images),
+    re_path(r'^api/admin/blogs/(?P<post_id>[^/]+)/(?P<action>duplicate|trash|restore|dates)' + OPT, vblog.admin_blog_action),
+    re_path(r'^api/admin/blogs/(?P<post_id>[^/]+)' + OPT, vblog.admin_blog_detail),
+    re_path(r'^api/admin/blogs' + OPT, vblog.admin_blogs),
 
     # --- /api/schools/:idOrSlug/{profile,reviews,facilities,photos} must come before /api/schools/:idOrSlug ---
     re_path(r'^api/schools/scope' + OPT, vscope.scope_view),   # MUST stay above api/schools/<key>

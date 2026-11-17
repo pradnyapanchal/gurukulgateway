@@ -20,6 +20,7 @@ export interface DynamicLandingPage {
   lowFees: boolean
   defaultSort: string
   selectedSchoolIds: number[]
+  selectedBlogIds?: string[]
   schoolCount: number
   feeMin: number
   feeMax: number
