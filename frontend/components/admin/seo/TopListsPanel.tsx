@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { buildScopedUrl } from '@/lib/scope'
 import {
   DEFAULT_FORMULA,
   EXPERT_AUTHORS,
@@ -322,6 +323,16 @@ export default function TopListsPanel() {
                             className="text-[#3441d6] hover:underline font-semibold"
                           >
                             Live ↗
+                          </Link>
+                          <Link
+                            href={buildScopedUrl({
+                              ...(p.placeType === 'state' ? { state: p.place } : p.placeType === 'city' ? { city: p.place } : {}),
+                              type: p.schoolType,
+                            })}
+                            target="_blank"
+                            className="text-emerald-700 hover:underline font-semibold"
+                          >
+                            Filtered ↗
                           </Link>
                           <button
                             type="button"

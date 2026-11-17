@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { getTopList, getSchoolsForTopList, TOP_LISTS, type TopListConfig } from '@/lib/top-schools-data'
+import { buildScopedUrl } from '@/lib/scope'
 import {
   getRankingPageBySlug,
   DEFAULT_RANKING_PAGES,
@@ -14,6 +15,31 @@ import {
 } from '@/lib/ranking-system'
 import { useHomeSchools } from '@/components/home/useHomeSchools'
 import type { School } from '@/components/home/types'
+
+const FEE_RANGES = [
+  { id: 'under-1.5l', label: 'Under ₹1.5 Lakh', min: 0, max: 150000 },
+  { id: '1.5l-3l', label: '₹1.5L – ₹3 Lakh', min: 150001, max: 300000 },
+  { id: '3l-5l', label: '₹3L – ₹5 Lakh', min: 300001, max: 500000 },
+  { id: 'above-5l', label: 'Above ₹5 Lakh', min: 500001, max: Number.POSITIVE_INFINITY },
+] as const
+
+function parsePlaceParts(place: string): { city: string; state: string } {
+  const parts = place
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (parts.length >= 2) {
+    return { city: parts[0]!, state: parts[parts.length - 1]! }
+  }
+  return { city: parts[0] || '', state: parts[0] || '' }
+}
+
+function parseFeeNumber(feeText?: string): number {
+  if (!feeText) return 0
+  const firstPart = feeText.split(/[–-]/)[0] || feeText
+  const num = Number(firstPart.replace(/[^0-9]/g, ''))
+  return Number.isFinite(num) ? num : 0
+}
 
 export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string }>) {
   const pageConfig: RankingPageConfig = useMemo(() => {
@@ -27,6 +53,23 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   const allSchools = useHomeSchools()
   const rankedSchools = useMemo(() => getSchoolsForTopList(fallbackTopListConfig, allSchools), [fallbackTopListConfig, allSchools])
 
+  const filteredDirectoryHref = useMemo(() => {
+    const scope: Record<string, string> = {}
+    if (fallbackTopListConfig.filterState) scope.state = fallbackTopListConfig.filterState
+    if (fallbackTopListConfig.filterCity) scope.city = fallbackTopListConfig.filterCity
+    if (fallbackTopListConfig.filterBoard) scope.board = fallbackTopListConfig.filterBoard
+    if (fallbackTopListConfig.filterType) scope.type = fallbackTopListConfig.filterType
+    if (fallbackTopListConfig.filterGender) {
+      scope.gender =
+        fallbackTopListConfig.filterGender === 'Only Boys'
+          ? 'Boys'
+          : fallbackTopListConfig.filterGender === 'Only Girls'
+            ? 'Girls'
+            : fallbackTopListConfig.filterGender
+    }
+    return buildScopedUrl(scope)
+  }, [fallbackTopListConfig])
+
   const author = useMemo(() => {
     return EXPERT_AUTHORS.find((a) => a.id === pageConfig.authorId) || EXPERT_AUTHORS[0]!
   }, [pageConfig.authorId])
@@ -34,7 +77,13 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   const [expandedIntro, setExpandedIntro] = useState(false)
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
   const [sortBy, setSortBy] = useState<'rank' | 'fee-low' | 'rating' | 'popularity'>('rank')
-  const [selectedState, setSelectedState] = useState<string>('All')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedState, setSelectedState] = useState<string>('')
+  const [selectedCity, setSelectedCity] = useState<string>('')
+  const [selectedBoards, setSelectedBoards] = useState<string[]>([])
+  const [selectedGenders, setSelectedGenders] = useState<string[]>([])
+  const [selectedFeeRange, setSelectedFeeRange] = useState<string>('')
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [expandedCards, setExpandedCards] = useState<Record<number, boolean>>({})
   const [activeSubListId, setActiveSubListId] = useState<string>(pageConfig.subLists[0]?.id || '')
 
@@ -49,13 +98,56 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   // Compare selection
   const [compared, setCompared] = useState<number[]>([])
 
-  // State counts
+  // Facet counts for sidebar filters
   const stateCounts = useMemo(() => {
     const map: Record<string, number> = {}
     rankedSchools.forEach((s) => {
-      const parts = s.place.split(',').map((p) => p.trim())
-      const state = parts[parts.length - 1] || s.place
-      map[state] = (map[state] || 0) + 1
+      const { state } = parsePlaceParts(s.place)
+      if (state) map[state] = (map[state] || 0) + 1
+    })
+    return Object.entries(map).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  }, [rankedSchools])
+
+  const cityCounts = useMemo(() => {
+    const map: Record<string, number> = {}
+    rankedSchools.forEach((s) => {
+      const { city, state } = parsePlaceParts(s.place)
+      if (selectedState && state.toLowerCase() !== selectedState.toLowerCase()) return
+      if (city) map[city] = (map[city] || 0) + 1
+    })
+    return Object.entries(map).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  }, [rankedSchools, selectedState])
+
+  const boardCounts = useMemo(() => {
+    const map: Record<string, number> = {}
+    rankedSchools.forEach((s) => {
+      const boards = (s.board || '')
+        .split(/[,/|]+/)
+        .map((b) => b.trim())
+        .filter(Boolean)
+      boards.forEach((b) => {
+        map[b] = (map[b] || 0) + 1
+      })
+    })
+    return Object.entries(map).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  }, [rankedSchools])
+
+  const genderCounts = useMemo(() => {
+    const map: Record<string, number> = {}
+    rankedSchools.forEach((s) => {
+      const g = s.gender || 'Co-ed'
+      map[g] = (map[g] || 0) + 1
+    })
+    return Object.entries(map).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  }, [rankedSchools])
+
+  const feeRangeCounts = useMemo(() => {
+    const map: Record<string, number> = {}
+    FEE_RANGES.forEach((r) => {
+      map[r.id] = rankedSchools.filter((s) => {
+        const fee = parseFeeNumber(s.feeText)
+        return fee > 0 && fee >= r.min && fee <= r.max
+      }).length
     })
     return map
   }, [rankedSchools])
@@ -70,11 +162,11 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
     const girls = rankedSchools.filter((s) => s.gender === 'Only Girls').length
     const coed = rankedSchools.filter((s) => s.gender === 'Co-ed').length
     const under3L = rankedSchools.filter((s) => {
-      const num = Number(s.feeText?.replace(/[^0-9]/g, '') || 0)
+      const num = parseFeeNumber(s.feeText)
       return num > 0 && num <= 300000
     }).length
     const above5L = rankedSchools.filter((s) => {
-      const num = Number(s.feeText?.replace(/[^0-9]/g, '') || 0)
+      const num = parseFeeNumber(s.feeText)
       return num >= 500000
     }).length
     return { total, cbse, icse, ib, boys, girls, coed, under3L, above5L }
@@ -87,25 +179,75 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       .slice(0, 5)
   }, [rankedSchools])
 
+  const toggleBoard = (board: string) => {
+    setSelectedBoards((prev) => (prev.includes(board) ? prev.filter((b) => b !== board) : [...prev, board]))
+  }
+
+  const toggleGender = (gender: string) => {
+    setSelectedGenders((prev) => (prev.includes(gender) ? prev.filter((g) => g !== gender) : [...prev, gender]))
+  }
+
+  const resetAllFilters = () => {
+    setSearchQuery('')
+    setSelectedState('')
+    setSelectedCity('')
+    setSelectedBoards([])
+    setSelectedGenders([])
+    setSelectedFeeRange('')
+  }
+
+  const activeFilterCount =
+    (searchQuery.trim() ? 1 : 0) +
+    (selectedState ? 1 : 0) +
+    (selectedCity ? 1 : 0) +
+    selectedBoards.length +
+    selectedGenders.length +
+    (selectedFeeRange ? 1 : 0)
+
   // Filtered & sorted schools for main ranking
   const displaySchools = useMemo(() => {
     let list = [...rankedSchools]
-    if (selectedState !== 'All') {
-      list = list.filter((s) => s.place.toLowerCase().includes(selectedState.toLowerCase()))
+    const q = searchQuery.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.place.toLowerCase().includes(q) ||
+          s.board.toLowerCase().includes(q),
+      )
+    }
+    if (selectedState) {
+      list = list.filter((s) => parsePlaceParts(s.place).state.toLowerCase() === selectedState.toLowerCase())
+    }
+    if (selectedCity) {
+      list = list.filter((s) => parsePlaceParts(s.place).city.toLowerCase() === selectedCity.toLowerCase())
+    }
+    if (selectedBoards.length > 0) {
+      list = list.filter((s) =>
+        selectedBoards.some((b) => s.board.toLowerCase().includes(b.toLowerCase())),
+      )
+    }
+    if (selectedGenders.length > 0) {
+      list = list.filter((s) => selectedGenders.includes(s.gender || 'Co-ed'))
+    }
+    if (selectedFeeRange) {
+      const range = FEE_RANGES.find((r) => r.id === selectedFeeRange)
+      if (range) {
+        list = list.filter((s) => {
+          const fee = parseFeeNumber(s.feeText)
+          return fee > 0 && fee >= range.min && fee <= range.max
+        })
+      }
     }
     if (sortBy === 'fee-low') {
-      list.sort((a, b) => {
-        const feeA = a.feeText?.replace(/[^0-9]/g, '') || '0'
-        const feeB = b.feeText?.replace(/[^0-9]/g, '') || '0'
-        return Number(feeA) - Number(feeB)
-      })
+      list.sort((a, b) => parseFeeNumber(a.feeText) - parseFeeNumber(b.feeText))
     } else if (sortBy === 'rating') {
       list.sort((a, b) => Number(b.rating) - Number(a.rating))
     } else if (sortBy === 'popularity') {
       list.sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0))
     }
     return list
-  }, [rankedSchools, selectedState, sortBy])
+  }, [rankedSchools, searchQuery, selectedState, selectedCity, selectedBoards, selectedGenders, selectedFeeRange, sortBy])
 
   // Sub-list filtered schools
   const activeSubListSchools = useMemo(() => {
@@ -370,95 +512,422 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
           </section>
         )}
 
-        {/* 4. Filters & Toolbar Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-bold text-slate-500">Filter Region:</span>
-            <select
-              value={selectedState}
-              onChange={(e) => setSelectedState(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#3441d6]"
-            >
-              <option value="All">All Regions ({rankedSchools.length})</option>
-              {Object.entries(stateCounts).map(([st, cnt]) => (
-                <option key={st} value={st}>
-                  {st} ({cnt})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="font-bold text-slate-500">Sort by:</span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#3441d6]"
-              >
-                <option value="rank">Rank (High to Low)</option>
-                <option value="fee-low">Fees (Low to High)</option>
-                <option value="rating">Rating (Highest)</option>
-                <option value="popularity">Popularity (Most Reviewed)</option>
-              </select>
-            </div>
-
-            {/* List / Grid Toggle */}
-            <div className="flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
-              <button
-                type="button"
-                aria-label="List view"
-                onClick={() => setViewMode('list')}
-                className={`rounded px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'list' ? 'bg-white shadow-xs text-[#0e1f4d]' : 'text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                List
-              </button>
-              <button
-                type="button"
-                aria-label="Grid view"
-                onClick={() => setViewMode('grid')}
-                className={`rounded px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'grid' ? 'bg-white shadow-xs text-[#0e1f4d]' : 'text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                Grid
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* 5. Main Ranked School Cards (Picture 2 Architecture) */}
+        {/* 4 & 5. Filtered Listing Sidebar + Main Ranked School Cards */}
         {pageConfig.blocks.showRankedCards && (
-          <div className={viewMode === 'grid' ? 'grid gap-6 sm:grid-cols-2' : 'space-y-6'}>
-            {displaySchools.map((s, idx) => {
-              const isExpanded = !!expandedCards[s.id]
-              const isCompared = compared.includes(s.id)
-              const profileSlug = s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-              const specificBlurb = pageConfig.schoolBlurbs[s.id]
+          <section className="grid items-start gap-6 lg:grid-cols-[290px_1fr]">
+            {/* Mobile Filter Toggle */}
+            <div className="lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-[#0e1f4d] shadow-xs cursor-pointer"
+              >
+                <span>
+                  Filters {activeFilterCount > 0 ? `(${activeFilterCount} active)` : ''}
+                </span>
+                <span className="text-[#3441d6]">{mobileFiltersOpen ? 'Hide ▲' : 'Show ▼'}</span>
+              </button>
+            </div>
 
-              return (
-                <article
-                  key={s.id}
-                  id={`card-${s.id}`}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs hover:shadow-md transition-shadow"
+            {/* Left Sticky Filter Sidebar */}
+            <aside
+              aria-label="Filter ranked schools"
+              className={`${mobileFiltersOpen ? 'block' : 'hidden'} lg:block lg:sticky lg:top-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-5`}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h2 className="text-sm font-bold text-[#0e1f4d]">Filters</h2>
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="text-xs font-semibold text-[#3441d6] hover:underline cursor-pointer"
+                  >
+                    Reset all ({activeFilterCount})
+                  </button>
+                )}
+              </div>
+
+              {/* Search box */}
+              <div>
+                <label className="block text-[0.72rem] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Search in list
+                </label>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="School name, city, board..."
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-[#0e1f4d] placeholder:text-slate-400 focus:border-[#3441d6] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              {/* State (Single-select Radio) */}
+              {stateCounts.length > 0 && (
+                <div className="border-t border-slate-100 pt-4">
+                  <h3 className="text-xs font-bold text-[#0e1f4d] mb-2.5">State (Select 1)</h3>
+                  <ul className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    {stateCounts.map(([st, cnt]) => {
+                      const checked = selectedState === st
+                      return (
+                        <li key={st}>
+                          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 hover:text-[#3441d6]">
+                            <input
+                              type="radio"
+                              name="top-filter-state"
+                              checked={checked}
+                              onChange={() => {
+                                setSelectedState(st)
+                                setSelectedCity('')
+                              }}
+                              onClick={() => {
+                                if (checked) {
+                                  setSelectedState('')
+                                  setSelectedCity('')
+                                }
+                              }}
+                              className="h-4 w-4 accent-[#3441d6] cursor-pointer"
+                            />
+                            <span className="truncate">{st}</span>
+                            <span className="ml-auto rounded bg-slate-100 px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-500">
+                              {cnt}
+                            </span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {/* City (Single-select Radio) */}
+              {cityCounts.length > 0 && (
+                <div className="border-t border-slate-100 pt-4">
+                  <h3 className="text-xs font-bold text-[#0e1f4d] mb-2.5">City (Select 1)</h3>
+                  <ul className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    {cityCounts.map(([ct, cnt]) => {
+                      const checked = selectedCity === ct
+                      return (
+                        <li key={ct}>
+                          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 hover:text-[#3441d6]">
+                            <input
+                              type="radio"
+                              name="top-filter-city"
+                              checked={checked}
+                              onChange={() => setSelectedCity(ct)}
+                              onClick={() => {
+                                if (checked) setSelectedCity('')
+                              }}
+                              className="h-4 w-4 accent-[#3441d6] cursor-pointer"
+                            />
+                            <span className="truncate">{ct}</span>
+                            <span className="ml-auto rounded bg-slate-100 px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-500">
+                              {cnt}
+                            </span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {/* Board (Multi-select Checkbox) */}
+              {boardCounts.length > 0 && (
+                <div className="border-t border-slate-100 pt-4">
+                  <h3 className="text-xs font-bold text-[#0e1f4d] mb-2.5">Board</h3>
+                  <ul className="space-y-2">
+                    {boardCounts.map(([b, cnt]) => (
+                      <li key={b}>
+                        <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 hover:text-[#3441d6]">
+                          <input
+                            type="checkbox"
+                            checked={selectedBoards.includes(b)}
+                            onChange={() => toggleBoard(b)}
+                            className="h-4 w-4 rounded accent-[#3441d6] cursor-pointer"
+                          />
+                          <span className="truncate">{b}</span>
+                          <span className="ml-auto rounded bg-slate-100 px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-500">
+                            {cnt}
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Gender */}
+              {genderCounts.length > 0 && (
+                <div className="border-t border-slate-100 pt-4">
+                  <h3 className="text-xs font-bold text-[#0e1f4d] mb-2.5">Gender</h3>
+                  <ul className="space-y-2">
+                    {genderCounts.map(([g, cnt]) => (
+                      <li key={g}>
+                        <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 hover:text-[#3441d6]">
+                          <input
+                            type="checkbox"
+                            checked={selectedGenders.includes(g)}
+                            onChange={() => toggleGender(g)}
+                            className="h-4 w-4 rounded accent-[#3441d6] cursor-pointer"
+                          />
+                          <span>{g}</span>
+                          <span className="ml-auto rounded bg-slate-100 px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-500">
+                            {cnt}
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Annual Fee Range */}
+              <div className="border-t border-slate-100 pt-4">
+                <h3 className="text-xs font-bold text-[#0e1f4d] mb-2.5">Annual Fee</h3>
+                <ul className="space-y-2">
+                  {FEE_RANGES.map((r) => {
+                    const checked = selectedFeeRange === r.id
+                    const cnt = feeRangeCounts[r.id] ?? 0
+                    return (
+                      <li key={r.id}>
+                        <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 hover:text-[#3441d6]">
+                          <input
+                            type="radio"
+                            name="top-filter-fee"
+                            checked={checked}
+                            onChange={() => setSelectedFeeRange(r.id)}
+                            onClick={() => {
+                              if (checked) setSelectedFeeRange('')
+                            }}
+                            className="h-4 w-4 accent-[#3441d6] cursor-pointer"
+                          />
+                          <span>{r.label}</span>
+                          <span className="ml-auto rounded bg-slate-100 px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-500">
+                            {cnt}
+                          </span>
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+
+              {/* Direct Link to Full Scoped Filtered Directory */}
+              <div className="border-t border-slate-100 pt-4">
+                <Link
+                  href={filteredDirectoryHref}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#eef0ff] border border-[#c9d0ff] px-3 py-2.5 text-xs font-bold text-[#3441d6] hover:bg-[#3441d6] hover:text-white transition-colors text-center"
                 >
-                  <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1' : 'md:grid-cols-[280px_1fr]'}`}>
-                    {/* Left Photo & Rank Panel */}
-                    <div className="relative min-h-[220px] bg-slate-800">
-                      {s.image ? (
-                        <img
-                          src={s.image}
-                          alt={s.name}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-800 to-indigo-950 text-white font-extrabold text-3xl">
-                          {s.logo || s.name.substring(0, 2)}
-                        </div>
-                      )}
+                  Open Full Filtered Directory →
+                </Link>
+              </div>
+            </aside>
+
+            {/* Right Column: Toolbar + Active Chips + Cards */}
+            <div className="min-w-0 space-y-5">
+              {/* Toolbar Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <div className="text-xs text-slate-600">
+                  Showing <strong className="text-[#0e1f4d]">{displaySchools.length}</strong> of{' '}
+                  <strong className="text-[#0e1f4d]">{rankedSchools.length}</strong> ranked schools
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <span className="font-bold text-slate-500">Sort by:</span>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#3441d6]"
+                    >
+                      <option value="rank">Rank (High to Low)</option>
+                      <option value="fee-low">Fees (Low to High)</option>
+                      <option value="rating">Rating (Highest)</option>
+                      <option value="popularity">Popularity (Most Reviewed)</option>
+                    </select>
+                  </div>
+
+                  {/* List / Grid Toggle */}
+                  <div className="flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                    <button
+                      type="button"
+                      aria-label="List view"
+                      onClick={() => setViewMode('list')}
+                      className={`rounded px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                        viewMode === 'list' ? 'bg-white shadow-xs text-[#0e1f4d]' : 'text-slate-400 hover:text-slate-600'
+                      }`}
+                    >
+                      List
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Grid view"
+                      onClick={() => setViewMode('grid')}
+                      className={`rounded px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                        viewMode === 'grid' ? 'bg-white shadow-xs text-[#0e1f4d]' : 'text-slate-400 hover:text-slate-600'
+                      }`}
+                    >
+                      Grid
+                    </button>
+                  </div>
+
+                  <Link
+                    href={filteredDirectoryHref}
+                    className="rounded-lg border border-[#3441d6]/30 bg-[#eef0ff] px-3 py-1.5 text-xs font-bold text-[#3441d6] hover:bg-[#3441d6] hover:text-white transition-colors"
+                  >
+                    Full Filtered Listing →
+                  </Link>
+                </div>
+              </div>
+
+              {/* Active Filter Chips */}
+              {activeFilterCount > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedState && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9d0ff] bg-[#eef0ff] px-2.5 py-1 text-xs font-semibold text-[#2f3fc4]">
+                      State: {selectedState}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedState('')
+                          setSelectedCity('')
+                        }}
+                        className="hover:text-rose-600 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                  {selectedCity && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9d0ff] bg-[#eef0ff] px-2.5 py-1 text-xs font-semibold text-[#2f3fc4]">
+                      City: {selectedCity}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCity('')}
+                        className="hover:text-rose-600 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                  {selectedBoards.map((b) => (
+                    <span
+                      key={b}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9d0ff] bg-[#eef0ff] px-2.5 py-1 text-xs font-semibold text-[#2f3fc4]"
+                    >
+                      Board: {b}
+                      <button
+                        type="button"
+                        onClick={() => toggleBoard(b)}
+                        className="hover:text-rose-600 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  {selectedGenders.map((g) => (
+                    <span
+                      key={g}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9d0ff] bg-[#eef0ff] px-2.5 py-1 text-xs font-semibold text-[#2f3fc4]"
+                    >
+                      Gender: {g}
+                      <button
+                        type="button"
+                        onClick={() => toggleGender(g)}
+                        className="hover:text-rose-600 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  {selectedFeeRange && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9d0ff] bg-[#eef0ff] px-2.5 py-1 text-xs font-semibold text-[#2f3fc4]">
+                      Fee: {FEE_RANGES.find((r) => r.id === selectedFeeRange)?.label}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedFeeRange('')}
+                        className="hover:text-rose-600 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                  {searchQuery.trim() && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9d0ff] bg-[#eef0ff] px-2.5 py-1 text-xs font-semibold text-[#2f3fc4]">
+                      Search: {searchQuery.trim()}
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="hover:text-rose-600 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* School Cards or Empty State */}
+              {displaySchools.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
+                  <p className="text-sm font-bold text-[#0e1f4d]">No ranked schools match your selected filters</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Try clearing one or more filters, or browse the complete filtered directory.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="rounded-xl bg-[#3441d6] px-4 py-2 text-xs font-bold text-white hover:bg-[#2732ba] cursor-pointer"
+                    >
+                      Reset all filters
+                    </button>
+                    <Link
+                      href={filteredDirectoryHref}
+                      className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-[#0e1f4d] hover:bg-slate-50"
+                    >
+                      Open Full Filtered Directory →
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className={viewMode === 'grid' ? 'grid gap-6 sm:grid-cols-2' : 'space-y-6'}>
+                  {displaySchools.map((s, idx) => {
+                    const isExpanded = !!expandedCards[s.id]
+                    const isCompared = compared.includes(s.id)
+                    const profileSlug = s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+                    const specificBlurb = pageConfig.schoolBlurbs[s.id]
+
+                    return (
+                      <article
+                        key={s.id}
+                        id={`card-${s.id}`}
+                        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs hover:shadow-md transition-shadow"
+                      >
+                        <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1' : 'md:grid-cols-[280px_1fr]'}`}>
+                          {/* Left Photo & Rank Panel */}
+                          <div className="relative min-h-[220px] bg-slate-800">
+                            {s.image ? (
+                              <img
+                                src={s.image}
+                                alt={s.name}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                            ) : s.logo && /^(https?:\/\/|\/|data:)/i.test(s.logo) ? (
+                              <div className="flex h-full w-full items-center justify-center bg-white p-6">
+                                <img
+                                  src={s.logo}
+                                  alt={`${s.name} logo`}
+                                  className="max-h-32 max-w-full object-contain"
+                                  loading="lazy"
+                                />
+                              </div>
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-800 to-indigo-950 text-white font-extrabold text-3xl">
+                                {s.name.substring(0, 2).toUpperCase()}
+                              </div>
+                            )}
 
                       {/* Rank Badge */}
                       <span className="absolute top-3 left-3 rounded-md bg-amber-500 px-2.5 py-1 text-xs font-black text-white shadow-md">
@@ -607,7 +1076,10 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                 </article>
               )
             })}
-          </div>
+                </div>
+              )}
+            </div>
+          </section>
         )}
 
         {/* 6. Sub-Lists Tables (Girls, Boys, Co-ed, Affordable Under 3L, International) */}
