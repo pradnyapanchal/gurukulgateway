@@ -44,11 +44,10 @@ export const NAV: readonly NavItemData[] = [
     label: 'Resources',
     href: '/news',
     menu: [
-      { label: 'Education News', href: '/news', description: 'Latest news & updates' },
+      { label: 'Education News & Press', href: '/news', description: 'Latest news, updates & press coverage' },
       { label: 'Parenting Blogs', href: '/blogs', description: 'Guides & insights' },
       { label: 'Campus Videos', href: '/videos', description: 'Walkthroughs & tours' },
       { label: 'Parent Stories', href: '/stories', description: 'Verified experiences' },
-      { label: 'Press Coverage', href: '/press', description: 'Media reports & features' },
       { label: 'FAQs', href: '/faq', description: 'Quick answers' },
     ],
   },

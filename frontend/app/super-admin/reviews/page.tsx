@@ -119,6 +119,26 @@ export default function SuperAdminReviewsPage() {
   const [typeFilter, setTypeFilter] = useState('')
   const [starFilter, setStarFilter] = useState<number | 0>(0)
   const [msg, setMsg] = useState<string | null>(null)
+  const [reviewCats, setReviewCats] = useState<Array<{ key: string; label: string; description?: string }>>([])
+  const [newCatLabel, setNewCatLabel] = useState('')
+  const [showCatEditor, setShowCatEditor] = useState(false)
+
+  useEffect(() => {
+    api<{ data?: Array<{ key: string; label: string; description?: string }> }>('/admin/site/review-categories')
+      .then((res) => {
+        if (Array.isArray(res?.data)) setReviewCats(res.data)
+      })
+      .catch(() => {})
+  }, [])
+
+  const saveReviewCats = async (next: Array<{ key: string; label: string; description?: string }>) => {
+    setReviewCats(next)
+    try {
+      await api('/admin/site/review-categories', 'POST', { categories: next })
+      setMsg('✓ Saved Review Categories live for all school profiles & SEO landing pages!')
+      setTimeout(() => setMsg(null), 4000)
+    } catch {}
+  }
 
   useEffect(() => {
     api<{ data: any[] }>('/reviews?status=pending&limit=50')
@@ -256,6 +276,73 @@ export default function SuperAdminReviewsPage() {
           {msg}
         </div>
       )}
+
+      {/* Configurable Review Categories Manager (Synced to Profile Review Form & SEO Landing Pages) */}
+      <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-4 shadow-xs space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-extrabold text-(--ad-ink)">
+              🏷️ Review Categories ({reviewCats.length})
+            </span>
+            <span className="ml-2 text-(--ad-muted)">
+              Controls the optional category fields shown on all school profiles &amp; SEO landing pages.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCatEditor((v) => !v)}
+            className="rounded-lg border border-(--ad-line) px-3 py-1 font-bold text-(--ad-primary) hover:bg-slate-50 cursor-pointer"
+          >
+            {showCatEditor ? 'Hide Manager' : 'Manage Categories'}
+          </button>
+        </div>
+
+        {showCatEditor && (
+          <div className="space-y-3 border-t border-(--ad-line) pt-3">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newCatLabel}
+                onChange={(e) => setNewCatLabel(e.target.value)}
+                placeholder="Add new review category (e.g. Infrastructure, Transport, Mess Food)…"
+                className="flex-1 rounded-xl border border-(--ad-line) bg-(--ad-card) px-3 py-2 text-(--ad-ink)"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const lbl = newCatLabel.trim()
+                  if (!lbl) return
+                  const key = lbl.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+                  if (reviewCats.some((c) => c.key === key)) return
+                  saveReviewCats([...reviewCats, { key, label: lbl }])
+                  setNewCatLabel('')
+                }}
+                className="rounded-xl bg-(--ad-primary) px-4 py-2 font-bold text-white cursor-pointer"
+              >
+                + Add Category
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {reviewCats.map((c) => (
+                <span
+                  key={c.key}
+                  className="inline-flex items-center gap-2 rounded-full border border-(--ad-line) bg-slate-50 px-3 py-1 font-bold text-(--ad-ink)"
+                >
+                  {c.label}
+                  <button
+                    type="button"
+                    onClick={() => saveReviewCats(reviewCats.filter((x) => x.key !== c.key))}
+                    className="text-rose-600 hover:underline cursor-pointer"
+                    title="Remove category"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-(--ad-line) pb-3 text-xs sm:text-sm font-semibold">

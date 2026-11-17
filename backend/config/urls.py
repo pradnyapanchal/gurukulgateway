@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -274,6 +274,14 @@ urlpatterns = [
     re_path(r'^api/admin/blogs/(?P<post_id>[^/]+)/(?P<action>duplicate|trash|restore|dates)' + OPT, vblog.admin_blog_action),
     re_path(r'^api/admin/blogs/(?P<post_id>[^/]+)' + OPT, vblog.admin_blog_detail),
     re_path(r'^api/admin/blogs' + OPT, vblog.admin_blogs),
+
+    # --- Site Extras: Home FAQs, Configurable Review Categories & Custom 6 Related Schools ---
+    re_path(r'^api/site/faqs' + OPT, vext.public_site_faqs),
+    re_path(r'^api/admin/site/faqs' + OPT, vext.admin_site_faqs),
+    re_path(r'^api/site/review-categories' + OPT, vext.public_review_categories),
+    re_path(r'^api/admin/site/review-categories' + OPT, vext.admin_review_categories),
+    re_path(r'^api/admin/schools/(?P<school_id>[^/]+)/related-picks' + OPT, vext.admin_school_related_picks),
+    re_path(r'^api/schools/(?P<school_id>[^/]+)/related-picks' + OPT, vext.public_school_related_picks),
 
     # --- /api/schools/:idOrSlug/{profile,reviews,facilities,photos} must come before /api/schools/:idOrSlug ---
     re_path(r'^api/schools/scope' + OPT, vscope.scope_view),   # MUST stay above api/schools/<key>

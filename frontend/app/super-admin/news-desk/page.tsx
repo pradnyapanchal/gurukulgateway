@@ -6,6 +6,7 @@ import { api, ApiFail } from '@/lib/admin-api'
 import {
   formatIstDateTime,
   istPartsToUtcIso,
+  POST_TYPE_LABELS,
   utcIsoToIstParts,
   type BlogAuditEntry,
   type BlogImage,
@@ -13,6 +14,7 @@ import {
   type BlogRevision,
   type BlogStatus,
   type BlogTaxonomies,
+  type PostContentType,
 } from '@/lib/blog-types'
 import {
   BulkDateModal,
@@ -27,6 +29,7 @@ type StatusTab = 'all' | 'draft' | 'scheduled' | 'published' | 'archived' | 'tra
 interface AdminBlogsBundle {
   posts: BlogPost[]
   counts: Record<StatusTab, number>
+  typeCounts?: Record<'all' | PostContentType, number>
   taxonomies: BlogTaxonomies
   images: BlogImage[]
   revisions: BlogRevision[]
@@ -55,6 +58,7 @@ function blankPost(tax: BlogTaxonomies): BlogPost {
   const auth = tax.authors[0]?.name ?? 'GurukulGateway Team'
   return {
     id: '',
+    postType: 'blog',
     title: '',
     slug: '',
     excerpt: '',
@@ -90,6 +94,7 @@ export default function SuperAdminBlogsPage() {
 
   // Posts list filters & selection
   const [statusTab, setStatusTab] = useState<StatusTab>('all')
+  const [typeTab, setTypeTab] = useState<'all' | PostContentType>('all')
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -351,11 +356,13 @@ export default function SuperAdminBlogsPage() {
     const list = bundle?.posts ?? []
     return list.filter((p) => {
       const st = p.effectiveStatus || p.status
+      const pt = p.postType || 'blog'
       if (statusTab === 'all') {
         if (st === 'trashed') return false
       } else if (st !== statusTab) {
         return false
       }
+      if (typeTab !== 'all' && pt !== typeTab) return false
       if (catFilter && p.categoryId !== catFilter) return false
       if (search.trim()) {
         const q = search.toLowerCase()
@@ -369,7 +376,7 @@ export default function SuperAdminBlogsPage() {
       }
       return true
     })
-  }, [bundle?.posts, statusTab, catFilter, search])
+  }, [bundle?.posts, statusTab, typeTab, catFilter, search])
 
   const selectedPosts = useMemo(
     () => (bundle?.posts ?? []).filter((p) => selectedIds.includes(p.id)),
@@ -534,7 +541,7 @@ export default function SuperAdminBlogsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-(--ad-ink)">
-            Blogs &amp; News (Super Admin Only)
+            Blogs, News and Updates (Super Admin Only)
           </h1>
           <p className="text-xs text-(--ad-muted) mt-1">
             Write, schedule in IST (stored in UTC), bulk-schedule 50+ posts, manage image library &amp; link posts directly to SEO landing page URLs.
@@ -934,6 +941,21 @@ export default function SuperAdminBlogsPage() {
                   <div className="rounded-2xl border border-(--ad-line) bg-slate-50/70 p-4 space-y-3">
                     <div className="font-extrabold text-sm text-(--ad-ink)">Details &amp; Landing Page Links</div>
 
+                    {/* Content Type (blog | news | announcement | admission_update) */}
+                    <div>
+                      <label className="block font-bold mb-1">Content Type</label>
+                      <select
+                        value={draft.postType || 'blog'}
+                        onChange={(e) => setDraft({ ...draft, postType: e.target.value as PostContentType })}
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2 font-bold"
+                      >
+                        <option value="blog">Blog</option>
+                        <option value="news">News</option>
+                        <option value="announcement">Announcement</option>
+                        <option value="admission_update">Admission Update</option>
+                      </select>
+                    </div>
+
                     {/* Cover Image */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
@@ -1099,8 +1121,37 @@ export default function SuperAdminBlogsPage() {
             </div>
           )}
 
-          {/* ALL POSTS LIST + STATUS TABS + BULK ACTIONS */}
+          {/* ALL POSTS LIST + TYPE TABS + STATUS TABS + BULK ACTIONS */}
           <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-4">
+            {/* Content Type Tabs */}
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-(--ad-line) pb-3 text-xs font-bold">
+              {(
+                [
+                  ['all', `All Types (${bundle?.typeCounts?.all ?? counts.all})`],
+                  ['blog', `Blogs (${bundle?.typeCounts?.blog ?? 0})`],
+                  ['news', `News (${bundle?.typeCounts?.news ?? 0})`],
+                  ['announcement', `Announcements (${bundle?.typeCounts?.announcement ?? 0})`],
+                  ['admission_update', `Admission Updates (${bundle?.typeCounts?.admission_update ?? 0})`],
+                ] as const
+              ).map(([tk, label]) => (
+                <button
+                  key={tk}
+                  type="button"
+                  onClick={() => {
+                    setTypeTab(tk)
+                    setSelectedIds([])
+                  }}
+                  className={`rounded-xl px-3 py-1.5 transition cursor-pointer ${
+                    typeTab === tk
+                      ? 'bg-slate-900 text-white'
+                      : 'border border-(--ad-line) bg-slate-50 text-(--ad-muted) hover:text-(--ad-ink)'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                 {(
@@ -1300,6 +1351,9 @@ export default function SuperAdminBlogsPage() {
                               {p.title}
                             </button>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-(--ad-muted)">
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                {POST_TYPE_LABELS[p.postType || 'blog']}
+                              </span>
                               <span>{p.categoryName}</span>
                               <span>·</span>
                               <span>{p.authorName}</span>

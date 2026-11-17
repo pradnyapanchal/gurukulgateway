@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useActiveSection } from '@/hooks/useActiveSection'
 import { JUMP } from './data'
 import { isHomePath } from '@/lib/sections'
@@ -12,6 +13,7 @@ interface JumpBarProps {
 }
 
 export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
+  const router = useRouter()
   const scrolled = useActiveSection(IDS)
   // After a click the clicked chip stays selected until the page stops scrolling,
   // so the highlight does not flicker across every section the page passes.
@@ -56,8 +58,9 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
     const sync = () => {
       frame = 0
       const current = window.location.pathname
-      if (!isHomePath(current) || current.startsWith('/explore-schools')) return
-      const target = window.scrollY < 120 ? '/home' : scrolled ? `/${scrolled}` : null
+      // Only sync address bar when actually on the HomePage (verify #search exists in DOM)
+      if (!isHomePath(current) || !document.getElementById('search')) return
+      const target = window.scrollY < 120 ? '/home' : scrolled && !['news', 'counselling', 'faq'].includes(scrolled) ? `/${scrolled}` : null
       if (target && current !== target) window.history.replaceState(null, '', target)
     }
     const onScroll = () => {
@@ -102,17 +105,29 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
           e.currentTarget.dataset.hover = 'false'
           centreActive(active)
         }}
-        className="jump-bar container-x relative flex h-[3.4rem] items-center gap-2.5 overflow-x-auto [scrollbar-width:none]"
+        className="jump-bar w-full px-4 sm:px-6 lg:px-8 xl:px-12 relative flex h-12 sm:h-[3.25rem] items-center gap-2 overflow-x-auto [scrollbar-width:none]"
       >
-        <span className="mr-1 shrink-0 text-[0.84rem] font-medium text-slate-500">Jump to</span>
+        <span className="mr-1 shrink-0 text-xs sm:text-[0.82rem] font-medium text-slate-500">Jump to</span>
         {JUMP.map(([label, id]) => (
           <a
             key={id}
-            href={`/${id}`}
+            href={`#${id}`}
             data-id={id}
             aria-current={active === id ? 'location' : undefined}
-            onClick={() => setClicked(id)}
-            className="pill shrink-0 px-4 py-[0.4rem] text-[0.78rem] font-medium"
+            onClick={(e) => {
+              const targetEl = document.getElementById(id)
+              if (targetEl) {
+                e.preventDefault()
+                setClicked(id)
+                const headerH = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 110
+                const top = targetEl.getBoundingClientRect().top + window.scrollY - headerH - 8
+                window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+              } else {
+                e.preventDefault()
+                router.push(`/home#${id}`)
+              }
+            }}
+            className="pill shrink-0 px-3 sm:px-4 py-1.5 text-xs sm:text-[0.78rem] font-medium cursor-pointer"
           >
             {label}
           </a>

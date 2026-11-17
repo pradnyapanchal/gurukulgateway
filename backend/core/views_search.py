@@ -409,6 +409,7 @@ def _seo_digest(request):
             'rating': round(float(r.rating or 4.0), 1),
             'title': r.title or '',
             'text': r.text or '',
+            'ratings': r.ratings or {},
             'helpful': int(r.helpful or 0),
             'reviewedOn': r.reviewed_on.isoformat() if r.reviewed_on else '',
             'schoolId': r.school_id,

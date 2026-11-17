@@ -564,23 +564,62 @@ def json_body(request) -> dict:
 
 
 def public_review_body(body: dict) -> dict:
-    """createReviewSchema + the publicReview step: parents can only send these fields; the review is held as 'pending'."""
+    """Flexible parent review submission: supports rating-only, text-only, category-only (e.g. only Infrastructure), or full reviews."""
     e = Errors()
-    author = body.get('author')
+    author = (body.get('author') or 'Anonymous Parent')
     if not isinstance(author, str) or not 1 <= len(author.strip()) <= 120:
         e.add('author', 'Enter your name (1-120 characters)')
+
+    raw_ratings = body.get('ratings')
+    clean_ratings = {}
+    numeric_scores = []
+    if isinstance(raw_ratings, dict):
+        for k, v in raw_ratings.items():
+            key = str(k).strip()[:60]
+            if not key:
+                continue
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and 1 <= v <= 5:
+                clean_ratings[key] = round(float(v), 1)
+                numeric_scores.append(float(v))
+            elif isinstance(v, dict):
+                entry = {}
+                rv = v.get('rating')
+                cv = v.get('comment')
+                if isinstance(rv, (int, float)) and not isinstance(rv, bool) and 1 <= rv <= 5:
+                    entry['rating'] = round(float(rv), 1)
+                    numeric_scores.append(float(rv))
+                if isinstance(cv, str) and cv.strip():
+                    entry['comment'] = cv.strip()[:600]
+                if entry:
+                    clean_ratings[key] = entry
+
+    text_val = (body.get('text') or '').strip() if isinstance(body.get('text'), str) else ''
     rating = body.get('rating')
-    if isinstance(rating, bool) or not isinstance(rating, (int, float)) or not 1 <= rating <= 5:
+    if rating is None or rating == 0:
+        if numeric_scores:
+            rating = round(sum(numeric_scores) / len(numeric_scores), 1)
+        elif text_val or clean_ratings:
+            rating = 4.0
+        else:
+            e.add('rating', 'Provide an overall rating, a category rating/comment, or a written review')
+    elif isinstance(rating, bool) or not isinstance(rating, (int, float)) or not 1 <= rating <= 5:
         e.add('rating', 'Rating must be a number from 1 to 5')
+
     for name, mx in (('role', 40), ('title', 200), ('text', 3000)):
         v = body.get(name)
         if v is not None and (not isinstance(v, str) or len(v.strip()) > mx):
             e.add(name, f'Must be text of at most {mx} characters')
     e.raise_if_any()
     return {
-        'author': author.strip(), 'rating': rating,
-        'role': (body.get('role') or 'Parent').strip(), 'title': (body.get('title') or '').strip() or None,
-        'text': (body.get('text') or '').strip(), 'status': 'pending', 'verified': False, 'helpful': 0,
+        'author': author.strip(),
+        'rating': float(rating),
+        'role': (body.get('role') or 'Parent').strip(),
+        'title': (body.get('title') or '').strip() or None,
+        'text': text_val,
+        'ratings': clean_ratings or None,
+        'status': 'pending',
+        'verified': False,
+        'helpful': 0,
     }
 
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Card, PageHeader } from '@/components/admin/ui'
+import { api } from '@/lib/admin-api'
 import {
   getStoredFaqs,
   saveStoredFaqs,
@@ -62,6 +63,12 @@ export default function SuperAdminFaqsPage() {
     setFaqs(getStoredFaqs())
     setAboutForm(getAboutBesideFaqContent())
     setImagesConfig(getHomepageImagesConfig())
+    api<{ data?: { faqs?: FaqItem[]; about?: AboutBesideFaqContent } }>('/admin/site/faqs')
+      .then((res) => {
+        if (res?.data?.faqs && res.data.faqs.length > 0) setFaqs(res.data.faqs)
+        if (res?.data?.about && res.data.about.title) setAboutForm(res.data.about)
+      })
+      .catch(() => {})
   }, [])
 
   const notify = (text: string) => {
@@ -103,6 +110,7 @@ export default function SuperAdminFaqsPage() {
 
     setFaqs(updated)
     saveStoredFaqs(updated)
+    api('/admin/site/faqs', 'POST', { faqs: updated }).catch(() => {})
     setEditingFaq(null)
   }
 
@@ -111,12 +119,14 @@ export default function SuperAdminFaqsPage() {
     const updated = faqs.filter((f) => f.id !== id)
     setFaqs(updated)
     saveStoredFaqs(updated)
-    notify('FAQ removed.')
+    api('/admin/site/faqs', 'POST', { faqs: updated }).catch(() => {})
+    notify('FAQ removed from live Home Page.')
   }
 
   const handleSaveAbout = (e: React.FormEvent) => {
     e.preventDefault()
     saveAboutBesideFaqContent(aboutForm)
+    api('/admin/site/faqs', 'POST', { about: aboutForm }).catch(() => {})
     notify('About Section beside FAQ updated live!')
   }
 

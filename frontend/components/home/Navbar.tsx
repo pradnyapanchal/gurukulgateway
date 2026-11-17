@@ -275,10 +275,31 @@ export default function Navbar() {
         }`}
       />
 
-      {isHomePath(pathname) && (
+      {isHomePath(pathname) ? (
         <div className={menuOpen ? 'hidden lg:block' : 'block'}>
           <JumpBar menuOpen={menuOpen} />
         </div>
+      ) : (
+        !pathname.startsWith('/schools/') && (
+          <div className="border-t border-slate-100 bg-white/95">
+            <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 flex items-center justify-between h-9 sm:h-10">
+              <button
+                type="button"
+                onClick={() => window.history.back()}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] sm:text-xs font-bold text-[#0e1f4d] hover:border-[#3441d6] hover:text-[#3441d6] transition cursor-pointer"
+                aria-label="Go back"
+              >
+                ← Back
+              </button>
+              <Link
+                href="/home"
+                className="text-[11px] sm:text-xs font-semibold text-slate-500 hover:text-[#3441d6]"
+              >
+                Home
+              </Link>
+            </div>
+          </div>
+        )
       )}
     </header>
   )

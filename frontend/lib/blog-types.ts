@@ -1,4 +1,12 @@
 export type BlogStatus = 'draft' | 'scheduled' | 'published' | 'archived' | 'trashed'
+export type PostContentType = 'blog' | 'news' | 'announcement' | 'admission_update'
+
+export const POST_TYPE_LABELS: Record<PostContentType, string> = {
+  blog: 'Blog',
+  news: 'News',
+  announcement: 'Announcement',
+  admission_update: 'Admission Update',
+}
 
 export interface BlogFaq {
   question: string
@@ -40,6 +48,7 @@ export interface BlogTaxonomies {
 
 export interface BlogPost {
   id: string
+  postType?: PostContentType
   title: string
   slug: string
   excerpt: string

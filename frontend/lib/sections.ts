@@ -17,7 +17,12 @@ export function sectionFromPath(pathname: string): SectionSlug | 'home' | null {
   return (SECTION_SLUGS as readonly string[]).includes(slug) ? (slug as SectionSlug) : null
 }
 
-/** True for every URL that shows the home page: /, /home and /<section>. */
+/** Standalone routes that have their own dedicated page (not HomePage) so JumpBar must NOT hijack them. */
+const STANDALONE_ROUTES = new Set(['news', 'counselling', 'faq', 'list-your-school'])
+
+/** True ONLY for URLs that actually render the HomePage: /, /home, and in-page section routes. */
 export function isHomePath(pathname: string): boolean {
+  const slug = pathname.replace(/^\/+|\/+$/g, '')
+  if (STANDALONE_ROUTES.has(slug)) return false
   return sectionFromPath(pathname) !== null
 }

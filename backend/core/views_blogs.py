@@ -325,10 +325,15 @@ def _compute_warnings(post: dict, all_posts: list) -> list:
     return warnings
 
 
+POST_TYPES = ('blog', 'news', 'announcement', 'admission_update')
+
+
 def _public_post_json(post: dict) -> dict:
     shown = post.get('displayDate') or post.get('goLiveAt') or post.get('createdAt')
+    post_type = post.get('postType') if post.get('postType') in POST_TYPES else 'blog'
     return {
         'id': post['id'],
+        'postType': post_type,
         'title': post['title'],
         'slug': post['slug'],
         'excerpt': post.get('excerpt') or '',
@@ -374,6 +379,7 @@ def _public_blogs_list(request):
         return resp
 
     category = (p.get('category') or '').strip().lower()
+    post_type = (p.get('postType') or p.get('type') or '').strip().lower()
     tag = (p.get('tag') or '').strip().lower()
     q = (p.get('q') or '').strip().lower()
     landing_url = (p.get('landingUrl') or '').strip().lower().strip('/')
@@ -385,6 +391,8 @@ def _public_blogs_list(request):
 
     # Sort live posts newest shown-date first
     live.sort(key=lambda x: _parse_iso(x.get('displayDate') or x.get('goLiveAt')) or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+    if post_type in POST_TYPES:
+        live = [x for x in live if (x.get('postType') or 'blog') == post_type]
 
     # Landing page relevance matching (exact linkedLandingUrls first, then matching city/type/board/lowFees/tags)
     if landing_url or city or state or school_type or board or low_fees:
@@ -548,13 +556,18 @@ def _admin_blogs_list(request):
     has_undo = bool(_load_json(BULK_UNDO_KEY, None))
 
     counts = {'all': 0, 'draft': 0, 'scheduled': 0, 'published': 0, 'archived': 0, 'trashed': 0}
+    type_counts = {'all': 0, 'blog': 0, 'news': 0, 'announcement': 0, 'admission_update': 0}
     enriched = []
     for post in posts:
         st = _effective_status(post, now)
+        pt = post.get('postType') if post.get('postType') in POST_TYPES else 'blog'
         if st != 'trashed':
             counts['all'] += 1
+            type_counts['all'] += 1
+            type_counts[pt] = type_counts.get(pt, 0) + 1
         counts[st] = counts.get(st, 0) + 1
         item = dict(post)
+        item['postType'] = pt
         item['effectiveStatus'] = st
         item['warnings'] = _compute_warnings(post, posts)
         enriched.append(item)
@@ -562,6 +575,7 @@ def _admin_blogs_list(request):
     return ok({
         'posts': enriched,
         'counts': counts,
+        'typeCounts': type_counts,
         'taxonomies': tax,
         'images': images,
         'revisions': revisions[:100],
@@ -657,8 +671,13 @@ def _admin_blog_upsert(request):
     social_in = body.get('socialImage') or {}
     seo_in = body.get('seo') or {}
 
+    post_type = str(body.get('postType') or (existing.get('postType') if existing else 'blog')).strip().lower()
+    if post_type not in POST_TYPES:
+        post_type = 'blog'
+
     saved = {
         'id': existing['id'] if existing else f'blog-{int(_now_utc().timestamp() * 1000)}',
+        'postType': post_type,
         'title': title,
         'slug': slug,
         'excerpt': str(body.get('excerpt') or '').strip(),
@@ -962,6 +981,16 @@ def _admin_blogs_bulk(request):
                 new_copies.append(c)
                 updated_count += 1
         posts = new_copies + posts
+
+    elif action == 'post_type':
+        pt = str(body.get('postType') or 'blog').strip().lower()
+        if pt not in POST_TYPES:
+            raise ApiError(400, 'Invalid postType.')
+        for p in posts:
+            if p['id'] in id_set:
+                p['postType'] = pt
+                p['updatedAt'] = now_iso
+                updated_count += 1
 
     elif action == 'link_landing_url':
         url_slug = str(body.get('landingUrl') or '').strip().lower().strip('/')

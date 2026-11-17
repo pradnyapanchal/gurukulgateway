@@ -1,15 +1,44 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import Reveal from '@/components/home/Reveal'
 import { addReview, type ApiReview, type ReviewSummary } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
-import { categoryScores, parameterScores, RATING_PARAMS, ratingWord, reviewFromDb, sentimentOf, type Review, type Sentiment } from './data'
+import { categoryScores, parameterScores, ratingWord, reviewFromDb, sentimentOf, type Review, type Sentiment } from './data'
 import { IconPlus, IconStar, IconStarOutline } from './ProfileIcons'
 import { useToast } from './Toast'
 import { PANEL, PanelHeading, SECTION, SUBTITLE_TOP } from './ui'
 
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ??
+  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+    ? 'https://gurukul-backend-0scx.onrender.com/api'
+    : process.env.NODE_ENV === 'production'
+      ? 'https://gurukul-backend-0scx.onrender.com/api'
+      : 'http://localhost:8000/api')
+)
+  .replace('gurukul-backend.onrender.com', 'gurukul-backend-0scx.onrender.com')
+  .replace(/\/+$/, '')
+
+interface ReviewCategoryDef {
+  key: string
+  label: string
+  description?: string
+}
+
+const DEFAULT_CATEGORIES: ReviewCategoryDef[] = [
+  { key: 'infrastructure', label: 'Infrastructure', description: 'Classrooms, labs, campus & grounds' },
+  { key: 'academics', label: 'Academics', description: 'Curriculum & board results' },
+  { key: 'hostel_food', label: 'Hostel & Food', description: 'Dormitories, hygiene & meals' },
+  { key: 'safety', label: 'Safety & Security', description: 'Gate security, CCTV & wardens' },
+  { key: 'faculty', label: 'Faculty & Teaching', description: 'Teachers & mentorship' },
+  { key: 'value', label: 'Value for Money', description: 'Fee transparency & ROI' },
+  { key: 'sports', label: 'Sports & Activities', description: 'Athletics, arts & clubs' },
+]
+
 type Filter = 'all' | Sentiment
+type CategoryEntry = { rating?: number; comment?: string }
+type CategoryPayload = Record<string, CategoryEntry | number>
 
 const SENTIMENT: Record<Sentiment, { label: string; emoji: string; pill: string }> = {
   good: { label: 'Good', emoji: '👍', pill: 'bg-[#dcf5e6] text-[#17775a]' },
@@ -18,87 +47,226 @@ const SENTIMENT: Record<Sentiment, { label: string; emoji: string; pill: string 
 }
 const AVATAR_COLORS = ['#2f7f9a', '#5b3fc4', '#a8772a', '#9b2c55', '#2a8a5b'] as const
 
-/** Small five-star row, filled to the nearest whole star. */
 function MiniStars({ rating }: Readonly<{ rating: number }>) {
   return (
     <span className="inline-flex gap-px text-[#f59e0b]" role="img" aria-label={`${rating} out of 5`}>
       {Array.from({ length: 5 }, (_, i) => (
-        <span key={i} className={i < Math.round(rating) ? '' : 'text-slate-300'}><IconStar className="h-3 w-3" /></span>
+        <span key={i} className={i < Math.round(rating) ? '' : 'text-slate-300'}>
+          <IconStar className="h-3 w-3" />
+        </span>
       ))}
     </span>
   )
 }
 
-type Ratings = Readonly<Record<string, number>>
-
-function WriteReview({ onSubmit }: Readonly<{ onSubmit: (rating: number, text: string, name: string, ratings: Ratings) => void }>) {
+function WriteReview({
+  categories,
+  onSubmit,
+}: Readonly<{
+  categories: readonly ReviewCategoryDef[]
+  onSubmit: (rating: number, text: string, name: string, ratings: CategoryPayload) => void
+}>) {
   const [open, setOpen] = useState(false)
   const [rating, setRating] = useState(0)
   const [text, setText] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
-  const [ratings, setRatings] = useState<Ratings>({})
-  const [showFac, setShowFac] = useState(false)
-  const rated = Object.values(ratings)
-  const facAvg = rated.length > 0 ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length) : 0
+  const [catEntries, setCatEntries] = useState<Record<string, CategoryEntry>>({})
+  const [showCats, setShowCats] = useState(true)
+
+  const filledCatKeys = Object.keys(catEntries).filter(
+    (k) => (catEntries[k]?.rating ?? 0) > 0 || Boolean(catEntries[k]?.comment?.trim()),
+  )
+  const catStarNums = filledCatKeys
+    .map((k) => catEntries[k]?.rating ?? 0)
+    .filter((n) => n > 0)
+  const catAvg =
+    catStarNums.length > 0
+      ? Number((catStarNums.reduce((a, b) => a + b, 0) / catStarNums.length).toFixed(1))
+      : 0
+
+  const setCatStar = (key: string, star: number) => {
+    setCatEntries((prev) => {
+      const cur = prev[key] ?? {}
+      const nextRating = cur.rating === star ? 0 : star
+      return { ...prev, [key]: { ...cur, rating: nextRating } }
+    })
+  }
+
+  const setCatComment = (key: string, comment: string) => {
+    setCatEntries((prev) => ({
+      ...prev,
+      [key]: { ...(prev[key] ?? {}), comment },
+    }))
+  }
 
   const submit = () => {
-    // Overall stars are optional when facilities are rated: the average is used.
-    const overall = rating || facAvg
-    if (overall === 0) {
-      setError('Please choose a star rating or rate at least one facility.')
+    const cleanText = text.trim()
+    const cleanRatings: CategoryPayload = {}
+    for (const key of filledCatKeys) {
+      const entry = catEntries[key]
+      if (!entry) continue
+      const r = entry.rating ?? 0
+      const c = (entry.comment ?? '').trim()
+      if (r > 0 && c) cleanRatings[key] = { rating: r, comment: c }
+      else if (r > 0) cleanRatings[key] = r
+      else if (c) cleanRatings[key] = { comment: c }
+    }
+
+    // Flexible rule: allow Rating-only, Written-review-only, OR Category-only (e.g. ONLY Infrastructure)!
+    if (rating === 0 && filledCatKeys.length === 0 && cleanText.length === 0) {
+      setError('Give an overall star rating, write a review, OR rate/comment on any category below.')
       return
     }
-    if (rated.length === 0 && text.trim().length < 10) {
-      setError('Please write at least a short sentence (10 characters).')
-      return
-    }
-    onSubmit(overall, text.trim(), name.trim(), ratings)
-    setRating(0); setText(''); setName(''); setError(''); setRatings({}); setShowFac(false); setOpen(false)
+
+    const finalRating = rating || catAvg || 4
+    onSubmit(finalRating, cleanText, name.trim(), cleanRatings)
+    setRating(0)
+    setText('')
+    setName('')
+    setError('')
+    setCatEntries({})
+    setOpen(false)
   }
 
   return (
     <div className="rounded-xl border border-slate-200 bg-[#fbfcff] transition-shadow duration-300 hover:shadow-[0_6px_18px_rgba(14,34,80,.06)]">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left">
-        <span className="flex items-center gap-3 text-[0.989rem] font-bold text-slate-600"><span className="text-[#d98a0b]"><IconStarOutline className="h-5 w-5" /></span>Write a review</span>
-        <span className="flex items-center gap-3 text-[0.791rem] text-slate-400">Share your experience<IconPlus className={`h-4 w-4 text-[#3441d6] transition-transform duration-300 ${open ? 'rotate-45' : ''}`} /></span>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
+      >
+        <span className="flex items-center gap-3 text-sm sm:text-[0.989rem] font-bold text-[#0e1f4d]">
+          <span className="text-[#d98a0b]">
+            <IconStarOutline className="h-5 w-5" />
+          </span>
+          Write a review or rate any category
+        </span>
+        <span className="flex items-center gap-2 text-xs text-slate-500">
+          Share your experience
+          <IconPlus className={`h-4 w-4 text-[#3441d6] transition-transform duration-300 ${open ? 'rotate-45' : ''}`} />
+        </span>
       </button>
+
       <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="min-h-0 overflow-hidden">
-          <div className="space-y-4 border-t border-slate-200 px-5 py-5">
-            <div role="radiogroup" aria-label="Your rating" className="flex items-center gap-1.5">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} tabIndex={open ? 0 : -1} onClick={() => setRating(n)} className={`transition duration-150 hover:scale-125 active:scale-90 ${n <= rating ? 'text-[#f59e0b]' : 'text-slate-300'}`}>
-                  <IconStar className="h-7 w-7" />
-                </button>
-              ))}
+          <div className="space-y-4 border-t border-slate-200 px-4 sm:px-5 py-5">
+            <p className="text-xs text-slate-500">
+              Submit <b>only a star rating</b>, <b>only a written review</b>, or <b>rate/review specific categories</b> (e.g. only Infrastructure)—every field is flexible!
+            </p>
+
+            {/* Overall Star Rating (Optional) */}
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-[#0e1f4d]">Overall Rating (Optional)</div>
+              <div role="radiogroup" aria-label="Your overall rating" className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={rating === n}
+                    aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                    tabIndex={open ? 0 : -1}
+                    onClick={() => setRating(rating === n ? 0 : n)}
+                    className={`transition duration-150 hover:scale-125 active:scale-90 cursor-pointer ${
+                      n <= rating ? 'text-[#f59e0b]' : 'text-slate-300'
+                    }`}
+                  >
+                    <IconStar className="h-7 w-7" />
+                  </button>
+                ))}
+                {rating > 0 && <span className="ml-2 text-xs font-bold text-[#0e1f4d]">{rating} / 5</span>}
+              </div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white">
-              <button type="button" aria-expanded={showFac} tabIndex={open ? 0 : -1} onClick={() => setShowFac((o) => !o)} className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-[0.8rem] font-semibold text-[#0e1f4d]">
-                <span>Rate facilities <span className="font-normal text-slate-500">(campus, food, library…)</span></span>
-                <span className="text-[0.74rem] font-medium text-[#3441d6]">{rated.length > 0 ? `${rated.length} rated` : showFac ? 'Hide' : 'Optional'}</span>
+
+            {/* Category-Wise Optional Rating + Input Field */}
+            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={showCats}
+                tabIndex={open ? 0 : -1}
+                onClick={() => setShowCats((o) => !o)}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-bold text-[#0e1f4d] bg-slate-50/70 cursor-pointer"
+              >
+                <span>
+                  Rate or Review Specific Categories{' '}
+                  <span className="font-normal text-slate-500">(Pick 1, several, or skip completely)</span>
+                </span>
+                <span className="text-[11px] font-bold text-[#3441d6]">
+                  {filledCatKeys.length > 0 ? `${filledCatKeys.length} filled` : showCats ? 'Hide' : 'Show'}
+                </span>
               </button>
-              {showFac && (
-                <ul className="grid gap-x-6 gap-y-1 border-t border-slate-200 px-3.5 py-2 sm:grid-cols-2">
-                  {RATING_PARAMS.map(([key, label]) => (
-                    <li key={key} className="flex items-center justify-between gap-3 py-1 text-[0.78rem] text-slate-700">
-                      <span className="min-w-0 truncate">{label}</span>
-                      <span role="radiogroup" aria-label={`${label} rating`} className="flex shrink-0 items-center">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <button key={n} type="button" role="radio" aria-checked={ratings[key] === n} aria-label={`${label}: ${n} star${n > 1 ? 's' : ''}`} onClick={() => setRatings((r) => (r[key] === n ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== key)) : { ...r, [key]: n }))} className={`p-0.5 transition hover:scale-110 ${n <= (ratings[key] ?? 0) ? 'text-[#f59e0b]' : 'text-slate-300'}`}>
-                            <IconStar className="h-4 w-4" />
-                          </button>
-                        ))}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+
+              {showCats && (
+                <div className="grid gap-3 border-t border-slate-200 p-3.5 sm:grid-cols-2">
+                  {categories.map((cat) => {
+                    const entry = catEntries[cat.key] ?? {}
+                    const stars = entry.rating ?? 0
+                    return (
+                      <div key={cat.key} className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#0e1f4d] truncate">{cat.label}</span>
+                          <span role="radiogroup" aria-label={`${cat.label} rating`} className="flex shrink-0 items-center">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <button
+                                key={n}
+                                type="button"
+                                role="radio"
+                                aria-checked={stars === n}
+                                aria-label={`${cat.label}: ${n} star${n > 1 ? 's' : ''}`}
+                                onClick={() => setCatStar(cat.key, n)}
+                                className={`p-0.5 transition hover:scale-110 cursor-pointer ${
+                                  n <= stars ? 'text-[#f59e0b]' : 'text-slate-300'
+                                }`}
+                              >
+                                <IconStar className="h-4 w-4" />
+                              </button>
+                            ))}
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={entry.comment ?? ''}
+                          onChange={(e) => setCatComment(cat.key, e.target.value)}
+                          placeholder={`Optional note on ${cat.label.toLowerCase()}…`}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:border-[#3441d6] focus:outline-none"
+                        />
+                      </div>
+                    )
+                  })}
+                </div>
               )}
             </div>
-            <input value={name} onChange={(e) => setName(e.target.value)} tabIndex={open ? 0 : -1} placeholder="Your name (optional)" className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[0.839rem] transition focus:border-[#3441d6] focus:outline-none focus:ring-4 focus:ring-[#3441d6]/15" />
-            <textarea value={text} onChange={(e) => setText(e.target.value)} tabIndex={open ? 0 : -1} rows={3} placeholder="What was your experience like?" className="w-full resize-y rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[0.839rem] transition focus:border-[#3441d6] focus:outline-none focus:ring-4 focus:ring-[#3441d6]/15" />
-            {error && <p role="alert" className="animate-dropdown text-[0.83rem] text-red-600">{error}</p>}
-            <button type="button" tabIndex={open ? 0 : -1} onClick={submit} className="btn-shine rounded-lg bg-[#3441d6] px-6 py-2.5 text-[0.839rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] hover:shadow-lg hover:shadow-indigo-600/25 active:scale-95">Submit review</button>
+
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              tabIndex={open ? 0 : -1}
+              placeholder="Your name (optional)"
+              className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-[0.839rem] transition focus:border-[#3441d6] focus:outline-none focus:ring-4 focus:ring-[#3441d6]/15"
+            />
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              tabIndex={open ? 0 : -1}
+              rows={3}
+              placeholder="Overall written review (optional — you can submit just stars or just a category review)…"
+              className="w-full resize-y rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-[0.839rem] transition focus:border-[#3441d6] focus:outline-none focus:ring-4 focus:ring-[#3441d6]/15"
+            />
+            {error && (
+              <p role="alert" className="text-xs font-semibold text-red-600">
+                {error}
+              </p>
+            )}
+            <button
+              type="button"
+              tabIndex={open ? 0 : -1}
+              onClick={submit}
+              className="btn-shine rounded-lg bg-[#3441d6] px-6 py-2.5 text-xs sm:text-[0.839rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] active:scale-95 cursor-pointer"
+            >
+              Submit review
+            </button>
           </div>
         </div>
       </div>
@@ -106,45 +274,111 @@ function WriteReview({ onSubmit }: Readonly<{ onSubmit: (rating: number, text: s
   )
 }
 
-export default function Reviews({ school, reviews: saved, summary }: Readonly<{ school: ListedSchool; reviews?: readonly ApiReview[] | undefined; summary?: ReviewSummary | undefined }>) {
+interface ExtendedReview extends Review {
+  categoryRatings?: CategoryPayload | undefined
+}
+
+export default function Reviews({
+  school,
+  reviews: saved,
+  summary,
+}: Readonly<{
+  school: ListedSchool
+  reviews?: readonly ApiReview[] | undefined
+  summary?: ReviewSummary | undefined
+}>) {
   const say = useToast()
-  // Reviews saved in the database win. When no genuine reviews exist, mark as 'New' with zero fake reviews.
-  const real = (saved ?? []).map(reviewFromDb)
-  const [reviews, setReviews] = useState<readonly Review[]>(real)
+  const [categories, setCategories] = useState<ReviewCategoryDef[]>(DEFAULT_CATEGORIES)
+
+  useEffect(() => {
+    fetch(`${API_URL}/site/review-categories`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (body && Array.isArray(body.data) && body.data.length > 0) {
+          setCategories(body.data as ReviewCategoryDef[])
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const real: ExtendedReview[] = (saved ?? []).map((r, idx) => ({
+    ...reviewFromDb(r, idx),
+    categoryRatings: (r as unknown as { ratings?: CategoryPayload }).ratings,
+  }))
+  const [reviews, setReviews] = useState<readonly ExtendedReview[]>(real)
   const [filter, setFilter] = useState<Filter>('all')
+  const [catFilter, setCatFilter] = useState<string>('all')
+
   const hasReal = reviews.length > 0
-  // Headline score: average of the saved reviews, or 'New' if 0 reviews
-  const headline = hasReal && summary && summary.count > 0 ? summary.average : hasReal ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length) : 0
+  const headline =
+    hasReal && summary && summary.count > 0
+      ? summary.average
+      : hasReal
+        ? reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length
+        : 0
   const fromParams = parameterScores({ ...(school.ratingParameters ?? {}), ...(summary?.parameters ?? {}) })
   const scores = fromParams.length > 0 ? fromParams : hasReal ? categoryScores(headline) : []
-  const count = (f: Filter) => (f === 'all' ? reviews.length : reviews.filter((r) => sentimentOf(r.rating) === f).length)
-  const shown = filter === 'all' ? reviews : reviews.filter((r) => sentimentOf(r.rating) === filter)
 
-  const add = (rating: number, text: string, name: string, ratings: Ratings) => {
-    // Shown straight away; also saved to the database so it is there on the next visit.
-    setReviews((prev) => [{ id: `u${prev.length}`, who: name || 'You', rating, when: 'Just now', text, sample: false, color: AVATAR_COLORS[prev.length % AVATAR_COLORS.length] ?? '#2f7f9a' }, ...prev])
+  const count = (f: Filter) => (f === 'all' ? reviews.length : reviews.filter((r) => sentimentOf(r.rating) === f).length)
+  const shown = reviews.filter((r) => {
+    if (filter !== 'all' && sentimentOf(r.rating) !== filter) return false
+    if (catFilter !== 'all') {
+      const cr = r.categoryRatings
+      if (!cr || !(catFilter in cr)) return false
+    }
+    return true
+  })
+
+  const add = (rating: number, text: string, name: string, ratings: CategoryPayload) => {
+    setReviews((prev) => [
+      {
+        id: `u${prev.length}`,
+        who: name || 'You',
+        rating,
+        when: 'Just now',
+        text,
+        sample: false,
+        color: AVATAR_COLORS[prev.length % AVATAR_COLORS.length] ?? '#2f7f9a',
+        categoryRatings: ratings,
+      },
+      ...prev,
+    ])
     setFilter('all')
-    addReview(school.slug ?? school.id, { author: name || 'Anonymous parent', rating, text, role: 'Parent', ...(Object.keys(ratings).length > 0 ? { ratings } : {}) })
-      .then(() => say('Thanks! Your review has been saved.'))
+    setCatFilter('all')
+    addReview(school.slug ?? school.id, {
+      author: name || 'Anonymous Parent',
+      rating,
+      text,
+      role: 'Parent',
+      ...(Object.keys(ratings).length > 0 ? { ratings: ratings as unknown as Record<string, number> } : {}),
+    })
+      .then(() => say('Thanks! Your review has been submitted for approval.'))
       .catch(() => say('Your review is shown on this page, but could not be saved right now.'))
   }
 
-  const filters: readonly [Filter, string][] = [['all', 'All'], ['good', '👍 Good'], ['average', '😐 Average'], ['bad', '👎 Bad']]
+  const filters: readonly [Filter, string][] = [
+    ['all', 'All'],
+    ['good', '👍 Good'],
+    ['average', '😐 Average'],
+    ['bad', '👎 Bad'],
+  ]
+
+  const catLabelMap = new Map(categories.map((c) => [c.key, c.label]))
 
   return (
     <section id="reviews" className={SECTION}>
       <Reveal>
         <div className={PANEL}>
           <PanelHeading icon={<IconStarOutline className="h-5 w-5" />} title="Parent Ratings & Reviews" tint="#fdf1d2" color="#d98a0b" />
-          <p className={SUBTITLE_TOP}>Verified parent experiences and ratings.</p>
+          <p className={SUBTITLE_TOP}>Verified parent experiences, overall ratings &amp; category-wise feedback.</p>
 
-          <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(17rem,23.5rem)_1fr]">
+          <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(17rem,22rem)_1fr]">
             <Reveal variant="left">
               <div className="rounded-xl border border-slate-200 bg-[#fffdf6] px-6 py-5">
                 <div className="flex items-center gap-5">
                   {hasReal ? (
                     <>
-                      <p className="text-[2.848rem] font-bold leading-none text-[#0e1f4d]">{headline.toFixed(1)}</p>
+                      <p className="text-[2.6rem] font-bold leading-none text-[#0e1f4d]">{headline.toFixed(1)}</p>
                       <div>
                         <span className="flex gap-0.5 text-[#f59e0b]" aria-hidden="true">
                           {Array.from({ length: 5 }, (_, i) => (
@@ -156,21 +390,19 @@ export default function Reviews({ school, reviews: saved, summary }: Readonly<{ 
                         <p className="mt-1.5 text-[0.807rem] text-slate-500">
                           {reviews.length} parent review{reviews.length > 1 ? 's' : ''}
                         </p>
-                        <span className="mt-2 inline-block rounded-full border border-[#a5dfc6] bg-[#e1f6ec] px-3 py-0.5 text-[0.83rem] font-semibold text-[#17775a]">
+                        <span className="mt-2 inline-block rounded-full border border-[#a5dfc6] bg-[#e1f6ec] px-3 py-0.5 text-xs font-semibold text-[#17775a]">
                           {ratingWord(headline)}
                         </span>
                       </div>
                     </>
                   ) : (
                     <div>
-                      <span className="inline-block rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-sm font-extrabold text-emerald-700 uppercase tracking-wider">
+                      <span className="inline-block rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-extrabold text-emerald-700 uppercase tracking-wider">
                         New Listing
                       </span>
-                      <p className="mt-2 text-sm font-semibold text-[#0e1f4d]">
-                        No parent reviews yet
-                      </p>
+                      <p className="mt-2 text-sm font-semibold text-[#0e1f4d]">No parent reviews yet</p>
                       <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                        Be the first verified parent to submit a review for {school.name}.
+                        Be the first verified parent to rate or review {school.name}.
                       </p>
                     </div>
                   )}
@@ -180,8 +412,8 @@ export default function Reviews({ school, reviews: saved, summary }: Readonly<{ 
               {scores.length > 0 && (
                 <ul className="mt-5 space-y-3">
                   {scores.map(([label, score]) => (
-                    <li key={label} className="flex items-center gap-4 text-[0.87rem]">
-                      <span className="w-[8.2rem] shrink-0 font-medium text-[#0e1f4d]">{label}</span>
+                    <li key={label} className="flex items-center gap-4 text-xs sm:text-[0.85rem]">
+                      <span className="w-[8rem] shrink-0 font-medium text-[#0e1f4d]">{label}</span>
                       <span className="h-[0.4rem] flex-1 overflow-hidden rounded-full bg-slate-200">
                         <span className="grow-x block h-full rounded-full bg-linear-to-r from-[#2563eb] to-[#14b8a6]" style={{ width: `${(score / 5) * 100}%` }} />
                       </span>
@@ -195,7 +427,7 @@ export default function Reviews({ school, reviews: saved, summary }: Readonly<{ 
             <Reveal variant="right" delay={100}>
               {hasReal ? (
                 <>
-                  <div role="tablist" aria-label="Filter reviews" className="flex flex-wrap gap-2.5">
+                  <div role="tablist" aria-label="Filter reviews" className="flex flex-wrap gap-2">
                     {filters.map(([f, label]) => (
                       <button
                         key={f}
@@ -203,10 +435,10 @@ export default function Reviews({ school, reviews: saved, summary }: Readonly<{ 
                         role="tab"
                         aria-selected={filter === f}
                         onClick={() => setFilter(f)}
-                        className={`rounded-full border px-4 py-1.5 text-[0.839rem] font-semibold transition duration-200 active:scale-95 ${
+                        className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                           filter === f
-                            ? 'border-[#2747e0] bg-[#2747e0] text-white shadow-md shadow-blue-600/25'
-                            : 'border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-[#2747e0] hover:text-[#2747e0]'
+                            ? 'border-[#2747e0] bg-[#2747e0] text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-[#2747e0] hover:text-[#2747e0]'
                         }`}
                       >
                         {label} ({count(f)})
@@ -214,29 +446,83 @@ export default function Reviews({ school, reviews: saved, summary }: Readonly<{ 
                     ))}
                   </div>
 
-                  <ul key={filter} className="mt-3 max-h-[23.5rem] overflow-y-auto pr-2 [scrollbar-width:thin]">
+                  {/* Category filter pills */}
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCatFilter('all')}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                        catFilter === 'all' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      All Categories
+                    </button>
+                    {categories.map((c) => (
+                      <button
+                        key={c.key}
+                        type="button"
+                        onClick={() => setCatFilter(c.key)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          catFilter === c.key ? 'bg-[#3441d6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <ul key={`${filter}-${catFilter}`} className="mt-3 max-h-[25rem] overflow-y-auto pr-2 [scrollbar-width:thin]">
                     {shown.map((r, i) => {
                       const sent = SENTIMENT[sentimentOf(r.rating)]
+                      const crEntries = r.categoryRatings ? Object.entries(r.categoryRatings) : []
                       return (
                         <li key={r.id} className="anim-row border-t border-slate-200 py-4 first:border-t-0" style={{ '--row-delay': `${i * 70}ms` } as CSSProperties}>
-                          <div className="flex items-start gap-4">
-                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[0.91rem] font-bold text-white" style={{ background: r.color }}>{r.who.charAt(0)}</span>
+                          <div className="flex items-start gap-3.5">
+                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={{ background: r.color }}>
+                              {r.who.charAt(0)}
+                            </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="flex flex-wrap items-center gap-2.5 text-[0.934rem] font-bold text-[#0e1f4d]">
+                                <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#0e1f4d]">
                                   {r.who}
-                                  {r.topic && <span className="rounded-full bg-[#e8f0ff] px-2.5 py-0.5 text-[0.7rem] font-semibold text-[#2f45d6]">{r.topic}</span>}
+                                  {r.topic && <span className="rounded-full bg-[#e8f0ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#2f45d6]">{r.topic}</span>}
                                 </p>
-                                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[0.804rem] font-semibold ${sent.pill}`}>{sent.emoji} {sent.label}</span>
+                                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${sent.pill}`}>
+                                  {sent.emoji} {sent.label}
+                                </span>
                               </div>
-                              <p className="mt-0.5 flex items-center gap-2 text-[0.83rem] text-slate-500"><MiniStars rating={r.rating} />{r.rating.toFixed(1)} · {r.when}</p>
-                              {r.text && <p className="mt-2 text-[0.886rem] leading-relaxed text-slate-700">{r.text}</p>}
+                              <p className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
+                                <MiniStars rating={r.rating} />
+                                {r.rating.toFixed(1)} · {r.when}
+                              </p>
+                              {r.text && <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-700">{r.text}</p>}
+                              {crEntries.length > 0 && (
+                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                  {crEntries.map(([k, v]) => {
+                                    const label = catLabelMap.get(k) || k.replace(/_/g, ' ')
+                                    const num = typeof v === 'number' ? v : v?.rating
+                                    const note = typeof v === 'object' ? v?.comment : ''
+                                    return (
+                                      <span
+                                        key={k}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-100 bg-indigo-50/70 px-2.5 py-1 text-[11px] text-[#0e1f4d]"
+                                      >
+                                        <strong className="capitalize">{label}:</strong>
+                                        {num ? <span className="font-bold text-amber-600">★ {num}</span> : null}
+                                        {note ? <span className="text-slate-600">— {note}</span> : null}
+                                      </span>
+                                    )
+                                  })}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </li>
                       )
                     })}
-                    {shown.length === 0 && <li className="py-6 text-[0.839rem] text-slate-500">No reviews in this group yet.</li>}
+                    {shown.length === 0 && (
+                      <li className="py-6 text-xs text-slate-500">No reviews match this category filter yet.</li>
+                    )}
                   </ul>
                 </>
               ) : (
@@ -244,12 +530,14 @@ export default function Reviews({ school, reviews: saved, summary }: Readonly<{ 
                   <span className="text-3xl">📝</span>
                   <h4 className="mt-2 text-sm font-bold text-[#0e1f4d]">Are you a parent with a child at this school?</h4>
                   <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
-                    Help other parents by sharing honest insights about academics, facilities, teachers, and student care.
+                    Rate overall, write a quick review, or share feedback on a single category like Infrastructure or Hostel &amp; Food.
                   </p>
                 </div>
               )}
 
-              <div className="mt-4"><WriteReview onSubmit={add} /></div>
+              <div className="mt-4">
+                <WriteReview categories={categories} onSubmit={add} />
+              </div>
             </Reveal>
           </div>
         </div>

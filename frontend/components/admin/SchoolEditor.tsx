@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
 import { api, ApiFail, fileToDataUrl, removeSchoolImages, thumb } from "@/lib/admin-api";
+import RelatedPicksEditor from "./RelatedPicksEditor";
 import {
   AreaField,
   Grid,
@@ -530,6 +531,7 @@ const TABS = [
   { id: "fees", label: "Fees" },
   { id: "results", label: "Results, videos & resources" },
   { id: "photos", label: "Photos" },
+  { id: "related", label: "Related schools (6+6)" },
   { id: "advanced", label: "Admin & advanced" },
 ] as const;
 
@@ -1683,6 +1685,12 @@ function Editor({ id }: Readonly<{ id: number }>) {
                   </div>
                 )}
                 <PhotoManager schoolId={id} base="/admin" onChanged={reloadEditor} />
+              </Section>
+            )}
+
+            {tab === "related" && (
+              <Section title="Parents also applied to & Similar schools">
+                <RelatedPicksEditor schoolId={id} schoolName={T("name") || `School #${id}`} />
               </Section>
             )}
 

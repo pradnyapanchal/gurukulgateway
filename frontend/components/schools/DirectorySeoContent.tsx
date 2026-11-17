@@ -66,6 +66,7 @@ interface DigestReview {
   rating: number
   title: string
   text: string
+  ratings?: Record<string, number | { rating?: number; comment?: string }>
   helpful: number
   reviewedOn: string
   schoolId: number
@@ -201,6 +202,8 @@ export default function DirectorySeoContent({
   const pathname = usePathname()
   const [digest, setDigest] = useState<SeoDigestPayload | null>(null)
   const [relatedBlogs, setRelatedBlogs] = useState<BlogPost[]>([])
+  const [reviewCategories, setReviewCategories] = useState<Array<{ key: string; label: string }>>([])
+  const [activeReviewCategory, setActiveReviewCategory] = useState<string>('all')
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
   const [helpfulClicked, setHelpfulClicked] = useState<Record<string, boolean>>({})
   const [reportedClicked, setReportedClicked] = useState<Record<string, boolean>>({})
@@ -232,6 +235,18 @@ export default function DirectorySeoContent({
       .catch(() => {})
     return () => ctrl.abort()
   }, [type, state, city, board, gender, feeTo, international, selectedIdsKey])
+
+  // Fetch Super Admin configurable review categories for category-wise review filtering
+  useEffect(() => {
+    fetch(`${API_URL}/site/review-categories`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (body && Array.isArray(body.data)) {
+          setReviewCategories(body.data)
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   // Fetch related live blogs (pinned blogs for this URL first, otherwise auto-matched by URL/city/state/type/board/lowFees)
   useEffect(() => {
@@ -321,8 +336,10 @@ export default function DirectorySeoContent({
 
   // Strictly REAL published database reviews matching the selected schools or active page filter (never generated/fake reviews)
   const scopedReviews: DigestReview[] = useMemo(() => {
-    return digest?.reviews ?? []
-  }, [digest?.reviews])
+    const all = digest?.reviews ?? []
+    if (activeReviewCategory === 'all') return all
+    return all.filter((r) => Boolean(r.ratings && activeReviewCategory in r.ratings))
+  }, [digest?.reviews, activeReviewCategory])
 
   const visibleReviews = showAllReviews ? scopedReviews : scopedReviews.slice(0, 6)
 
@@ -996,6 +1013,37 @@ export default function DirectorySeoContent({
           </span>
         </div>
 
+        {/* Category-Wise Review Filter Chips (Controlled by Super Admin) */}
+        {reviewCategories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveReviewCategory('all')}
+              className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${
+                activeReviewCategory === 'all'
+                  ? 'bg-[#0e1f4d] text-white'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3441d6]'
+              }`}
+            >
+              All Categories
+            </button>
+            {reviewCategories.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => setActiveReviewCategory(c.key)}
+                className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${
+                  activeReviewCategory === c.key
+                    ? 'bg-[#3441d6] text-white'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3441d6]'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {visibleReviews.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {visibleReviews.map((rev) => {
@@ -1054,6 +1102,26 @@ export default function DirectorySeoContent({
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                       {rev.text}
                     </p>
+
+                    {rev.ratings && Object.keys(rev.ratings).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {Object.entries(rev.ratings).map(([k, v]) => {
+                          const catLabel = reviewCategories.find((c) => c.key === k)?.label || k.replace(/_/g, ' ')
+                          const num = typeof v === 'number' ? v : v?.rating
+                          const note = typeof v === 'object' ? v?.comment : ''
+                          return (
+                            <span
+                              key={k}
+                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-100 bg-indigo-50/70 px-2 py-0.5 text-[11px] text-[#0e1f4d]"
+                            >
+                              <strong className="capitalize">{catLabel}:</strong>
+                              {num ? <span className="font-bold text-amber-600">★ {num}</span> : null}
+                              {note ? <span className="text-slate-600">— {note}</span> : null}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">

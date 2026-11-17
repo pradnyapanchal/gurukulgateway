@@ -4,8 +4,20 @@ import { useState, useEffect, type ReactNode } from 'react'
 import Reveal from '@/components/home/Reveal'
 import { useSchools } from '@/components/schools/SchoolsContext'
 import type { ListedSchool } from '@/components/schools/types'
+import { normalizeSchool, type ApiSchool } from '@/lib/api'
 import SchoolCard from '@/components/home/SchoolCard'
 import { toHomeSchool } from '@/components/home/live'
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ??
+  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+    ? 'https://gurukul-backend-0scx.onrender.com/api'
+    : process.env.NODE_ENV === 'production'
+      ? 'https://gurukul-backend-0scx.onrender.com/api'
+      : 'http://localhost:8000/api')
+)
+  .replace('gurukul-backend.onrender.com', 'gurukul-backend-0scx.onrender.com')
+  .replace(/\/+$/, '')
 import { parentsAlsoApplied, similarTo } from './data'
 import { addressOf, resultsOf } from './extras'
 import { IconDoc, IconDownload, IconMic, IconPin, IconSchool, IconTrend, IconUser } from './ProfileIcons'
@@ -48,8 +60,29 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
   const say = useToast()
   const { openCounselling } = useAdmissionsModal()
   const schools = useSchools()
-  const also = parentsAlsoApplied(schools, school)
-  const similar = similarTo(schools, school)
+  const [customAlso, setCustomAlso] = useState<ListedSchool[] | null>(null)
+  const [customSimilar, setCustomSimilar] = useState<ListedSchool[] | null>(null)
+
+  useEffect(() => {
+    if (!school.id) return
+    const ctrl = new AbortController()
+    fetch(`${API_URL}/schools/${school.id}/related-picks`, { signal: ctrl.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (!body?.data) return
+        if (Array.isArray(body.data.alsoApplied) && body.data.alsoApplied.length > 0) {
+          setCustomAlso((body.data.alsoApplied as ApiSchool[]).map(normalizeSchool))
+        }
+        if (Array.isArray(body.data.similar) && body.data.similar.length > 0) {
+          setCustomSimilar((body.data.similar as ApiSchool[]).map(normalizeSchool))
+        }
+      })
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [school.id])
+
+  const also = customAlso ?? parentsAlsoApplied(schools, school)
+  const similar = customSimilar ?? similarTo(schools, school)
   const addr = addressOf(school)
   const mapsHref = addr.mapsHref
 

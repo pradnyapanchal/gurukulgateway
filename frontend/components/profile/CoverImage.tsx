@@ -8,11 +8,9 @@ interface CoverImageProps {
 }
 
 /**
- * High-fidelity cover banner backdrop handler matching Mount Carmel School reference.
- * If the cover image is smaller than the screen or viewport, it blends an edge-to-edge
- * ambient blur backdrop with warm natural lighting and balanced scrims.
- * Preserves the actual photo colors (campus greenery, architecture, sunlight) without
- * artificial navy/black tints or letterboxing under any resolution.
+ * Bright, crisp campus cover banner backdrop.
+ * Preserves the natural brightness and colors of the school photo with a light,
+ * balanced contrast scrim only where white text sits — never muddy or overly dark.
  */
 export default function CoverImage({ src }: CoverImageProps) {
   const [loaded, setLoaded] = useState(false)
@@ -28,38 +26,34 @@ export default function CoverImage({ src }: CoverImageProps) {
     return (
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-slate-900"
+        className="absolute inset-0 -z-10 bg-linear-to-br from-[#1b3678] via-[#254799] to-[#17306b]"
       />
     )
   }
 
   return (
-    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden select-none pointer-events-none bg-slate-900">
-      {/* Ambient Blurred Backdrop - Real campus photo blurred naturally with vivid colors */}
+    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden select-none pointer-events-none bg-[#1d356b]">
+      {/* Bright crisp campus photo layer */}
       <div
-        className="absolute -inset-8 bg-cover bg-center filter blur-xl scale-125 opacity-90 transition-opacity duration-700"
-        style={{ backgroundImage: `url(${src})` }}
-      />
-
-      {/* Natural sharp photo texture layer */}
-      <div
-        className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ${
-          loaded ? 'opacity-40' : 'opacity-25'
+        className={`absolute inset-0 bg-cover bg-center brightness-105 contrast-105 transition-opacity duration-500 ${
+          loaded ? 'opacity-100' : 'opacity-80'
         }`}
         style={{ backgroundImage: `url(${src})` }}
       />
 
-      {/* Balanced neutral scrims for contrast without turning dark black */}
+      {/* Light, clean directional scrim ONLY for legible white hero text — keeps the right/center campus bright */}
       <div
         className="absolute inset-0"
         style={{
-          background: 'linear-gradient(to top, rgba(15, 23, 42, 0.62) 0%, rgba(15, 23, 42, 0.28) 50%, rgba(15, 23, 42, 0.15) 100%)',
+          background:
+            'linear-gradient(95deg, rgba(15, 29, 64, 0.56) 0%, rgba(15, 29, 64, 0.34) 48%, rgba(15, 29, 64, 0.14) 100%)',
         }}
       />
       <div
         className="absolute inset-0"
         style={{
-          background: 'linear-gradient(to right, rgba(15, 23, 42, 0.68) 0%, rgba(15, 23, 42, 0.32) 55%, transparent 100%)',
+          background:
+            'linear-gradient(to top, rgba(15, 29, 64, 0.42) 0%, rgba(15, 29, 64, 0.08) 55%, rgba(15, 29, 64, 0.22) 100%)',
         }}
       />
     </div>
