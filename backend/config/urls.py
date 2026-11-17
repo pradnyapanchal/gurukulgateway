@@ -258,6 +258,7 @@ urlpatterns = [
     re_path(r'^api/seo/sitemap' + OPT, views_seo.seo_sitemap),
     re_path(r'^api/seo/scopes' + OPT, vscope.seo_scopes_view),
     re_path(r'^api/search/suggest' + OPT, views_search.suggest),      # smart search box
+    re_path(r'^api/schools/seo-digest' + OPT, views_search.seo_digest),  # live SEO tables, highlights & scoped reviews
     re_path(r'^api/schools/browse' + OPT, views_search.browse),       # paginated listing (MUST stay above api/schools/<key>)
     re_path(r'^api/schools/(?P<key>[^/]+)/seo' + OPT, views_seo.school_seo),
     re_path(r'^api/schools/(?P<key>[^/]+)/reviews' + OPT, views.school_reviews),

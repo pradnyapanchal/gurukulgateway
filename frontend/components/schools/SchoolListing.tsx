@@ -33,8 +33,20 @@ interface Props {
   initialKey: string;
   /** Pre-selected scope filters that are locked on scoped pages (e.g. { state: 'Tamil Nadu', type: 'Boarding School' }). */
   lockedScope?: Scope | undefined;
-  /** Custom H1 title for scoped pages (e.g. "Boarding Schools in Tamil Nadu"). */
+  /** Optional pre-applied fee cap (e.g. '300000' for low-fee SEO URLs). */
+  lockedFeeTo?: string | undefined;
+  /** Optional pre-applied international flag for international SEO URLs. */
+  lockedInternational?: boolean | undefined;
+  /** Whether this SEO URL specifically targets low-fee / affordable schools. */
+  lowFees?: boolean | undefined;
+  /** Optional default sort order (e.g. 'fee-low' on low-fee URLs). */
+  defaultSort?: SortKey | "" | undefined;
+  /** Custom H1 title for scoped pages (e.g. "Best Boarding Schools in India with Low Fees 2027-28"). */
   pageTitle?: string | undefined;
+  /** Short editorial intro displayed immediately below the H1 (Ezyschooling-style). */
+  pageIntro?: string | undefined;
+  /** Clean title label used for headings in the SEO guide & reviews section below the cards. */
+  seoTitle?: string | undefined;
   /** Custom breadcrumbs for scoped pages. */
   breadcrumbs?: Array<{ label: string; href?: string | undefined }> | undefined;
   /** Whether this is a scoped listing (lock system active) or general search (no lock system). */
@@ -61,7 +73,13 @@ export default function SchoolListing({
   initial,
   initialKey,
   lockedScope,
+  lockedFeeTo,
+  lockedInternational = false,
+  lowFees = false,
+  defaultSort = "",
   pageTitle,
+  pageIntro,
+  seoTitle,
   breadcrumbs,
   isScoped = false,
 }: Readonly<Props>) {
@@ -91,9 +109,12 @@ export default function SchoolListing({
     return {
       ...fromParams,
       groups: mergedGroups,
+      feeTo: fromParams.feeTo || lockedFeeTo || "",
+      international: fromParams.international || lockedInternational,
+      sort: fromParams.sort || defaultSort || "",
       saved: savedOnly,
     };
-  }, [spText, savedOnly, lockedScope]);
+  }, [spText, savedOnly, lockedScope, lockedFeeTo, lockedInternational, defaultSort]);
 
   const page = Math.max(1, Number(sp.get("page")) || 1);
   const key = apiQuery(f, { page, limit: PAGE_SIZE, savedIds });
@@ -463,9 +484,14 @@ export default function SchoolListing({
         <h1 className="mt-6 text-[clamp(1.505rem,1.204rem+1.2vw,2.064rem)] font-bold leading-tight tracking-tight text-[#0e1f4d]">
           {pageTitle || "Schools that fit your child"}
         </h1>
+        {pageIntro && (
+          <p className="mt-3 max-w-5xl text-[0.9rem] leading-relaxed text-slate-600">
+            {pageIntro}
+          </p>
+        )}
         <p
           id="results-top"
-          className="mt-2 scroll-mt-28 text-[0.903rem] text-slate-600"
+          className="mt-2.5 scroll-mt-28 text-[0.903rem] text-slate-600"
           aria-live="polite"
         >
           <b className="text-[#0e1f4d]">{total}</b>{" "}
@@ -733,13 +759,19 @@ export default function SchoolListing({
           </section>
         </div>
 
-        {/* Ezyschooling-style Rich Informational & SEO Content */}
+        {/* Ezyschooling-style Rich Informational, Fee Tables, FAQs & Matching Parent Reviews */}
         <DirectorySeoContent
-          type={lockedScope?.type || sp.get('type') || 'Boarding School'}
-          city={lockedScope?.city || sp.get('city') || sp.get('location') || ''}
-          state={lockedScope?.state || sp.get('state') || ''}
-          board={lockedScope?.board || sp.get('board') || ''}
+          type={lockedScope?.type || f.groups["type"]?.[0] || ""}
+          city={lockedScope?.city || f.groups["city"]?.[0] || sp.get("location") || ""}
+          state={lockedScope?.state || f.groups["state"]?.[0] || ""}
+          board={lockedScope?.board || f.groups["board"]?.[0] || ""}
+          gender={lockedScope?.gender || f.groups["gender"]?.[0] || ""}
+          feeTo={f.feeTo || lockedFeeTo || ""}
+          international={f.international || lockedInternational}
+          lowFees={lowFees || Boolean(f.feeTo && Number(f.feeTo) <= 300000)}
+          seoTitle={seoTitle}
           count={data?.total ?? 0}
+          schools={schools}
         />
       </div>
 

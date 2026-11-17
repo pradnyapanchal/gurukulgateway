@@ -67,6 +67,9 @@ export default async function ScopedListing({
     console.error("Could not load scoped schools from browse API:", error);
   }
 
+  const subject = (locked.type ?? "school").toLowerCase();
+  const pageIntro = `Choosing the best ${subject} is a big decision for any parent, especially as the definition of "best" varies by family needs. To help parents out, we have curated this verified directory of ${seo.h1.replace(/\s*\(\d+\)\s*$/, "")}, evaluated on academic excellence, infrastructure, safety, verified fees, parent ratings, and reviews. Scroll down to compare schools, inspect fee structures, read authentic parent reviews, and connect directly with schools via GurukulGateway.`;
+
   return (
     <Suspense fallback={<PageLoader label="Searching schools" />}>
       <SchoolListing
@@ -74,6 +77,8 @@ export default async function ScopedListing({
         initialKey={initialKey}
         lockedScope={locked}
         pageTitle={seo.h1}
+        pageIntro={pageIntro}
+        seoTitle={seo.h1.replace(/\s*\(\d+\)\s*$/, "")}
         breadcrumbs={crumbs}
         isScoped={true}
       />

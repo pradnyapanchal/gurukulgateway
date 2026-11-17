@@ -15,6 +15,7 @@ from django.db.models.functions import Coalesce
 
 from . import search
 from .errors import ApiError
+from .models import Review
 from .serializers import school_json
 from .views import meta, ok, published, route
 
@@ -263,4 +264,182 @@ def _browse(request):
         extra['facets'] = facets
     resp = ok([school_json(s) for s in items], meta=meta(total, page, limit), **extra)
     resp['Cache-Control'] = 'public, max-age=1'
+    return resp
+
+
+def _digest_school_row(s):
+    return {
+        'id': s.id,
+        'slug': s.slug,
+        'name': s.name,
+        'city': s.city or '',
+        'state': s.state or '',
+        'boards': list(s.boards or []),
+        'gender': s.gender or 'Co-ed',
+        'type': s.type or '',
+        'boardingType': s.boarding_type or '',
+        'feeMin': int(s.fee_min or 0),
+        'feeMax': int(s.fee_max or 0),
+        'feeLabel': s.fee_label or '',
+        'studentTeacherRatio': s.student_teacher_ratio or '',
+        'founded': s.founded,
+        'rating': float(s.rating or 0),
+        'reviews': int(s.reviews or 0),
+        'views': int(s.views or 0),
+        'international': bool(s.international),
+    }
+
+
+def _author_initials(name):
+    parts = [p for p in (name or 'Parent').strip().split() if p]
+    if not parts:
+        return 'PR'
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
+
+
+def seo_digest(request):
+    """GET /api/schools/seo-digest?... — live SEO stats, Top 10 fee table, sub-tables & scoped reviews for any listing page."""
+    return route(request, {'GET': _seo_digest})
+
+
+def _seo_digest(request):
+    p = request.GET
+    idx = search.get_index()
+    f = parse_filters(p, idx)
+    ranked = idx.rank(f['q']) if f['q'] else None
+    ranked_ids = ranked['ids'] if ranked else []
+
+    base = published()
+    qs = apply_filters(base, f, ranked_ids)
+
+    # Broader location+type scope (ignoring gender/board/fee filters) so sub-tables like Girls/Boys/CBSE/IB still populate nicely
+    broad_qs = apply_filters(base, f, ranked_ids, skip=('gender', 'board', 'fee', 'intl'))
+
+    total = qs.count()
+    agg = qs.aggregate(
+        coed=Count('id', filter=Q(gender__iexact='Co-ed')),
+        boys=Count('id', filter=Q(gender__iexact='Boys')),
+        girls=Count('id', filter=Q(gender__iexact='Girls')),
+        international=Count('id', filter=Q(international=True)),
+        fee_under_1l=Count('id', filter=Q(fee_max__gt=0, fee_min__lt=100000)),
+        fee_1_2l=Count('id', filter=Q(fee_max__gt=0, fee_min__gte=100000, fee_min__lt=200000)),
+        fee_2_3l=Count('id', filter=Q(fee_max__gt=0, fee_min__gte=200000, fee_min__lt=300000)),
+        fee_3_5l=Count('id', filter=Q(fee_max__gt=0, fee_min__gte=300000, fee_min__lt=500000)),
+        fee_5_8l=Count('id', filter=Q(fee_max__gt=0, fee_min__gte=500000, fee_min__lt=800000)),
+        fee_8_10l=Count('id', filter=Q(fee_max__gt=0, fee_min__gte=800000, fee_min__lt=1000000)),
+        fee_above_10l=Count('id', filter=Q(fee_max__gt=0, fee_min__gte=1000000)),
+        full_boarding=Count('id', filter=Q(boarding_type__icontains='Full')),
+        day_boarding=Count('id', filter=Q(boarding_type__icontains='Day Boarding')),
+        day_cum_boarding=Count('id', filter=Q(boarding_type__icontains='Cum')),
+    )
+
+    board_counts = {}
+    for b_name, b_cnt in _array_counts(qs, 'boards'):
+        board_counts[b_name] = b_cnt
+
+    # Top 10 schools for this exact page (sorted by fee-low if feeTo is set, otherwise weighted ranking)
+    is_low_fee = f['feeTo'] is not None
+    if is_low_fee:
+        top10_qs = qs.annotate(_weighted_score=_weighted_rank_expr()).order_by(
+            Case(When(fee_min__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField()),
+            'fee_min',
+            '-_weighted_score',
+            'id',
+        )[:10]
+    else:
+        top10_qs = qs.annotate(_weighted_score=_weighted_rank_expr()).order_by(*SORTS['popularity']())[:10]
+    top10 = [_digest_school_row(s) for s in top10_qs]
+
+    # Top 5 by popularity / search engagement
+    top_search_qs = qs.annotate(_weighted_score=_weighted_rank_expr()).order_by(
+        F('views').desc(nulls_last=True), '-reviews', '-rating', '-_weighted_score', 'id'
+    )[:5]
+    top_by_search = [_digest_school_row(s) for s in top_search_qs]
+
+    # Category sub-tables within this location/type scope
+    def _sub5(sub_qs, order_by=None):
+        q2 = sub_qs.annotate(_weighted_score=_weighted_rank_expr())
+        if order_by:
+            q2 = q2.order_by(*order_by)
+        else:
+            q2 = q2.order_by(*SORTS['popularity']())
+        return [_digest_school_row(s) for s in q2[:5]]
+
+    sub_tables = {
+        'girls': _sub5(broad_qs.filter(gender__iexact='Girls')),
+        'boys': _sub5(broad_qs.filter(gender__iexact='Boys')),
+        'coed': _sub5(broad_qs.filter(gender__iexact='Co-ed')),
+        'affordable': _sub5(
+            broad_qs.filter(fee_max__gt=0, fee_min__lte=500000),
+            order_by=['fee_min', '-_weighted_score', 'id'],
+        ),
+        'cbse': _sub5(broad_qs.filter(boards__contains=['CBSE'])),
+        'ib': _sub5(broad_qs.filter(boards__contains=['IB'])),
+        'international': _sub5(
+            broad_qs.filter(Q(international=True) | Q(boards__contains=['IB']) | Q(boards__contains=['IGCSE']) | Q(boards__contains=['Cambridge']))
+        ),
+    }
+
+    # Real scoped published reviews strictly matching the current filtered schools
+    review_qs = (
+        Review.objects.select_related('school')
+        .filter(school__in=qs, status='published')
+        .order_by('-reviewed_on', '-helpful', '-id')[:24]
+    )
+    reviews = [
+        {
+            'id': r.id,
+            'author': r.author or 'Verified Parent',
+            'initials': _author_initials(r.author),
+            'role': r.role or 'Parent',
+            'rating': round(float(r.rating or 4.0), 1),
+            'title': r.title or '',
+            'text': r.text or '',
+            'helpful': int(r.helpful or 0),
+            'reviewedOn': r.reviewed_on.isoformat() if r.reviewed_on else '',
+            'schoolId': r.school_id,
+            'schoolName': r.school.name,
+            'schoolSlug': r.school.slug,
+            'schoolCity': r.school.city or '',
+            'schoolFeeLabel': r.school.fee_label or '',
+            'schoolType': r.school.type or '',
+            'schoolGender': r.school.gender or '',
+        }
+        for r in review_qs
+    ]
+
+    payload = {
+        'stats': {
+            'total': total,
+            'boards': board_counts,
+            'genderCounts': {
+                'coed': agg['coed'],
+                'boys': agg['boys'],
+                'girls': agg['girls'],
+            },
+            'internationalCount': agg['international'],
+            'boardingTypes': {
+                'fullBoarding': agg['full_boarding'],
+                'dayBoarding': agg['day_boarding'],
+                'dayCumBoarding': agg['day_cum_boarding'],
+            },
+            'feeBrackets': {
+                'below1L': agg['fee_under_1l'],
+                '1to2L': agg['fee_1_2l'],
+                '2to3L': agg['fee_2_3l'],
+                '3to5L': agg['fee_3_5l'],
+                '5to8L': agg['fee_5_8l'],
+                '8to10L': agg['fee_8_10l'],
+                'above10L': agg['fee_above_10l'],
+            },
+        },
+        'top10': top10,
+        'topBySearch': top_by_search,
+        'subTables': sub_tables,
+        'reviews': reviews,
+    }
+    resp = ok(payload)
+    resp['Cache-Control'] = 'public, max-age=30'
     return resp
