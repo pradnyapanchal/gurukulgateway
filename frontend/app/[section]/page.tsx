@@ -10,15 +10,18 @@ import {
   paramsFromRecord,
   stateFromParams,
   type FilterState,
+  type SortKey,
 } from "@/components/schools/filters";
+import type { Scope } from "@/lib/scope";
+import { resolveLandingPageBySlug } from "@/lib/landing-cms";
 import { browseSchools, type BrowseResult } from "@/lib/search";
 import { SECTION_SLUGS, type SectionSlug } from "@/lib/sections";
 import { parseSeoListingSlug } from "@/lib/seo-slug-parser";
 import { SITE_URL } from "@/lib/seo";
 
-// Allow both homepage section slugs AND dynamic root-level SEO listing URLs (e.g. /boarding-schools-in-india-with-low-fees)
+// Allow homepage section slugs, DB-created custom landing pages, AND automatic root-level SEO listing URLs
 export const dynamicParams = true;
-export const revalidate = 60;
+export const revalidate = 15;
 
 export function generateStaticParams() {
   return SECTION_SLUGS.map((section) => ({ section }));
@@ -35,28 +38,48 @@ export async function generateMetadata({
     return {};
   }
 
-  const parsed = parseSeoListingSlug(section);
-  if (!parsed) {
+  const [cmsPage, parsed] = await Promise.all([
+    resolveLandingPageBySlug(section),
+    Promise.resolve(parseSeoListingSlug(section)),
+  ]);
+
+  if (!cmsPage && !parsed) {
     return { title: "Page Not Found | GurukulGateway" };
   }
 
-  const canonical = `${SITE_URL.replace(/\/+$/, "")}/${encodeURIComponent(parsed.slug)}`;
+  const slug = cmsPage?.urlPath || parsed?.slug || section;
+  const title =
+    cmsPage?.metaTitle ||
+    (cmsPage?.h1 ? `${cmsPage.h1} | GurukulGateway` : "") ||
+    parsed?.metaTitle ||
+    "Schools in India | GurukulGateway";
+  const description =
+    cmsPage?.metaDescription ||
+    cmsPage?.introText?.slice(0, 160) ||
+    parsed?.metaDescription ||
+    "Compare verified schools, fees, boards, and genuine parent reviews on GurukulGateway.";
+  const canonical =
+    cmsPage?.canonicalUrl ||
+    `${SITE_URL.replace(/\/+$/, "")}/${encodeURIComponent(slug)}`;
+
   return {
-    title: { absolute: parsed.metaTitle },
-    description: parsed.metaDescription,
+    title: { absolute: title },
+    description,
     alternates: { canonical },
-    robots: { index: true, follow: true },
+    robots: cmsPage?.noIndex
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
     openGraph: {
-      title: parsed.metaTitle,
-      description: parsed.metaDescription,
+      title,
+      description,
       url: canonical,
       siteName: "GurukulGateway",
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: parsed.metaTitle,
-      description: parsed.metaDescription,
+      title,
+      description,
     },
   };
 }
@@ -79,9 +102,39 @@ export default async function SectionOrSeoListingPage({
     );
   }
 
-  // 2. Dynamic root-level SEO filtered listing URLs (/boarding-schools-in-india-with-low-fees, /top-10-schools-in-mumbai, ...)
-  const parsed = parseSeoListingSlug(section);
-  if (!parsed) notFound();
+  // 2. Check Database Custom Landing Page FIRST, then automatic root-level SEO URL parser
+  const [cmsPage, parsed] = await Promise.all([
+    resolveLandingPageBySlug(section),
+    Promise.resolve(parseSeoListingSlug(section)),
+  ]);
+
+  if (!cmsPage && !parsed) notFound();
+
+  const lockedScope: Scope = { ...(parsed?.lockedScope ?? {}) };
+  if (cmsPage) {
+    if (cmsPage.type) lockedScope.type = cmsPage.type;
+    if (cmsPage.state) lockedScope.state = cmsPage.state;
+    if (cmsPage.city) lockedScope.city = cmsPage.city;
+    if (cmsPage.board) lockedScope.board = cmsPage.board;
+    if (cmsPage.gender) lockedScope.gender = cmsPage.gender;
+  }
+
+  const lockedSchoolIds =
+    cmsPage?.selectedSchoolIds && cmsPage.selectedSchoolIds.length > 0
+      ? cmsPage.selectedSchoolIds
+      : undefined;
+  const lockedFeeTo = cmsPage?.feeTo || parsed?.feeTo || "";
+  const lockedInternational = Boolean(
+    cmsPage?.international || parsed?.international,
+  );
+  const lowFees = Boolean(
+    cmsPage?.lowFees ||
+      parsed?.lowFees ||
+      (lockedFeeTo && Number(lockedFeeTo) <= 300000),
+  );
+  const defaultSort = (cmsPage?.defaultSort ||
+    parsed?.defaultSort ||
+    "") as SortKey | "";
 
   const sp = await searchParams;
   const spObj = paramsFromRecord(sp);
@@ -89,27 +142,48 @@ export default async function SectionOrSeoListingPage({
   const page = Math.max(1, Number(spObj.get("page")) || 1);
 
   const mergedGroups: Record<string, readonly string[]> = { ...f.groups };
-  for (const [k, v] of Object.entries(parsed.lockedScope)) {
-    if (v) mergedGroups[k] = [v];
+  if (!lockedSchoolIds) {
+    for (const [k, v] of Object.entries(lockedScope)) {
+      if (v) mergedGroups[k] = [v];
+    }
   }
 
   const queryFilter: FilterState = {
     ...f,
     groups: mergedGroups,
-    feeTo: f.feeTo || parsed.feeTo || "",
-    international: f.international || parsed.international,
-    sort: f.sort || parsed.defaultSort || "",
+    feeTo: lockedSchoolIds ? f.feeTo : f.feeTo || lockedFeeTo,
+    international: lockedSchoolIds
+      ? f.international
+      : f.international || lockedInternational,
+    sort: f.sort || defaultSort,
   };
 
-  const initialKey = apiQuery(queryFilter, { page, limit: PAGE_SIZE });
+  const initialKey = apiQuery(queryFilter, {
+    page,
+    limit: PAGE_SIZE,
+    fixedIds: lockedSchoolIds,
+  });
   let initial: BrowseResult | null = null;
   try {
     initial = await browseSchools(
-      apiQuery(queryFilter, { page, limit: PAGE_SIZE, facets: true }),
+      apiQuery(queryFilter, {
+        page,
+        limit: PAGE_SIZE,
+        facets: true,
+        fixedIds: lockedSchoolIds,
+      }),
     );
   } catch (error) {
     console.error("Could not load SEO listing schools:", error);
   }
+
+  const breadcrumbLabel =
+    cmsPage?.breadcrumbLabel ||
+    cmsPage?.h1 ||
+    parsed?.breadcrumbLabel ||
+    section;
+  const pageTitle = cmsPage?.h1 || parsed?.h1 || breadcrumbLabel;
+  const pageIntro = cmsPage?.introText || parsed?.introParagraph || "";
 
   return (
     <Suspense fallback={<PageLoader label="Loading schools" />}>
@@ -117,20 +191,22 @@ export default async function SectionOrSeoListingPage({
         initial={initial}
         initialKey={initialKey}
         lockedScope={
-          Object.keys(parsed.lockedScope).length > 0
-            ? parsed.lockedScope
+          !lockedSchoolIds && Object.keys(lockedScope).length > 0
+            ? lockedScope
             : undefined
         }
-        lockedFeeTo={parsed.feeTo || undefined}
-        lockedInternational={parsed.international}
-        lowFees={parsed.lowFees}
-        defaultSort={parsed.defaultSort}
-        pageTitle={parsed.h1}
-        pageIntro={parsed.introParagraph}
-        seoTitle={parsed.breadcrumbLabel}
+        lockedSchoolIds={lockedSchoolIds}
+        cmsContent={cmsPage}
+        lockedFeeTo={lockedSchoolIds ? undefined : lockedFeeTo || undefined}
+        lockedInternational={lockedSchoolIds ? false : lockedInternational}
+        lowFees={lowFees}
+        defaultSort={defaultSort}
+        pageTitle={pageTitle}
+        pageIntro={pageIntro}
+        seoTitle={breadcrumbLabel}
         breadcrumbs={[
           { label: "Home", href: "/home" },
-          { label: parsed.breadcrumbLabel },
+          { label: breadcrumbLabel },
         ]}
         isScoped={true}
       />

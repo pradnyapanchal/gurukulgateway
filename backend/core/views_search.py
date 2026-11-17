@@ -238,7 +238,14 @@ def _browse(request):
     qs = apply_filters(base, f, ranked_ids)
     start = (page - 1) * limit
 
-    if sort == 'relevance':
+    if f['ids'] and not p.get('sort'):
+        allowed = set(qs.values_list('id', flat=True))
+        ordered = [i for i in f['ids'] if i in allowed]
+        total = len(ordered)
+        page_ids = ordered[start:start + limit]
+        by_id = {s.id: s for s in base.filter(id__in=page_ids)}
+        items = [by_id[i] for i in page_ids if i in by_id]
+    elif sort == 'relevance':
         allowed = set(qs.values_list('id', flat=True))
         ordered = [i for i in ranked_ids if i in allowed]
         total = len(ordered)
@@ -339,18 +346,23 @@ def _seo_digest(request):
     for b_name, b_cnt in _array_counts(qs, 'boards'):
         board_counts[b_name] = b_cnt
 
-    # Top 10 schools for this exact page (sorted by fee-low if feeTo is set, otherwise weighted ranking)
+    # Top 10 schools for this exact page (preserve exact custom order if explicit ids were picked by Super Admin)
     is_low_fee = f['feeTo'] is not None
-    if is_low_fee:
+    if f['ids']:
+        by_id = {s.id: s for s in qs}
+        ordered_chosen = [by_id[i] for i in f['ids'] if i in by_id]
+        top10 = [_digest_school_row(s) for s in ordered_chosen[:20]]
+    elif is_low_fee:
         top10_qs = qs.annotate(_weighted_score=_weighted_rank_expr()).order_by(
             Case(When(fee_min__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField()),
             'fee_min',
             '-_weighted_score',
             'id',
         )[:10]
+        top10 = [_digest_school_row(s) for s in top10_qs]
     else:
         top10_qs = qs.annotate(_weighted_score=_weighted_rank_expr()).order_by(*SORTS['popularity']())[:10]
-    top10 = [_digest_school_row(s) for s in top10_qs]
+        top10 = [_digest_school_row(s) for s in top10_qs]
 
     # Top 5 by popularity / search engagement
     top_search_qs = qs.annotate(_weighted_score=_weighted_rank_expr()).order_by(

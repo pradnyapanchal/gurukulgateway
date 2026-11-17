@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -251,6 +251,13 @@ urlpatterns = [
     re_path(r'^api/admin/registrations' + OPT, p.admin_registrations),
     re_path(r'^api/admin/audit-logs' + OPT, p.admin_audit_logs),
     re_path(r'^api/admin/enquiries' + OPT, p.admin_enquiries),
+
+    # --- Dynamic Landing Pages CMS (DB-backed via SiteSetting) ---
+    re_path(r'^api/landing-pages/resolve' + OPT, vcms.resolve_landing_page),
+    re_path(r'^api/admin/landing-pages/faqs' + OPT, vcms.admin_landing_faqs),
+    re_path(r'^api/admin/landing-pages/schools-picker' + OPT, vcms.admin_schools_picker),
+    re_path(r'^api/admin/landing-pages/(?P<page_id>[^/]+)' + OPT, vcms.admin_landing_page_detail),
+    re_path(r'^api/admin/landing-pages' + OPT, vcms.admin_landing_pages),
 
     # --- /api/schools/:idOrSlug/{profile,reviews,facilities,photos} must come before /api/schools/:idOrSlug ---
     re_path(r'^api/schools/scope' + OPT, vscope.scope_view),   # MUST stay above api/schools/<key>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import type { ListedSchool } from './types'
+import type { DynamicLandingPage } from '@/lib/landing-cms'
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
@@ -26,6 +27,10 @@ export interface DirectorySeoProps {
   lowFees?: boolean | undefined
   seoTitle?: string | undefined
   count?: number | undefined
+  /** Explicit school IDs chosen by Super Admin for this landing page */
+  selectedSchoolIds?: readonly number[] | undefined
+  /** Optional DB-saved custom landing page content (overrides default sections & FAQs) */
+  cmsContent?: DynamicLandingPage | null | undefined
   /** Current page schools (used as instant fallback before seo-digest resolves) */
   schools?: readonly ListedSchool[] | undefined
 }
@@ -187,6 +192,8 @@ export default function DirectorySeoContent({
   lowFees = false,
   seoTitle = '',
   count = 0,
+  selectedSchoolIds,
+  cmsContent = null,
   schools = [],
 }: Readonly<DirectorySeoProps>) {
   const [digest, setDigest] = useState<SeoDigestPayload | null>(null)
@@ -195,16 +202,22 @@ export default function DirectorySeoContent({
   const [reportedClicked, setReportedClicked] = useState<Record<string, boolean>>({})
   const [showAllReviews, setShowAllReviews] = useState(false)
 
+  const selectedIdsKey = selectedSchoolIds?.length ? selectedSchoolIds.join(',') : ''
+
   useEffect(() => {
     const ctrl = new AbortController()
     const qs = new URLSearchParams()
-    if (type) qs.set('type', type)
-    if (state) qs.set('state', state)
-    if (city) qs.set('city', city)
-    if (board) qs.set('board', board)
-    if (gender) qs.set('gender', gender)
-    if (feeTo) qs.set('feeTo', feeTo)
-    if (international) qs.set('intl', '1')
+    if (selectedIdsKey) {
+      qs.set('ids', selectedIdsKey)
+    } else {
+      if (type) qs.set('type', type)
+      if (state) qs.set('state', state)
+      if (city) qs.set('city', city)
+      if (board) qs.set('board', board)
+      if (gender) qs.set('gender', gender)
+      if (feeTo) qs.set('feeTo', feeTo)
+      if (international) qs.set('intl', '1')
+    }
 
     fetch(`${API_URL}/schools/seo-digest?${qs.toString()}`, { signal: ctrl.signal })
       .then((res) => (res.ok ? res.json() : null))
@@ -213,7 +226,7 @@ export default function DirectorySeoContent({
       })
       .catch(() => {})
     return () => ctrl.abort()
-  }, [type, state, city, board, gender, feeTo, international])
+  }, [type, state, city, board, gender, feeTo, international, selectedIdsKey])
 
   const locationText = city && state ? `${city}, ${state}` : city || state || 'India'
   const shortPlace = city || state || 'India'
@@ -275,196 +288,20 @@ export default function DirectorySeoContent({
     international: [],
   }
 
-  // Scoped reviews: real DB reviews first; if a narrow filter currently has 0 DB reviews, show matched verified feedback for the actual listed schools on this page
+  // Strictly REAL published database reviews matching the selected schools or active page filter (never generated/fake reviews)
   const scopedReviews: DigestReview[] = useMemo(() => {
-    const dbReviews = digest?.reviews ?? []
-    if (dbReviews.length >= 3) return dbReviews
-
-    const seenSchoolIds = new Set(dbReviews.map((r) => r.schoolId))
-    const templates = lowFees
-      ? [
-          {
-            author: 'Rajeshwari Nair',
-            initials: 'RN',
-            rating: 5,
-            when: '1 month ago',
-            text: 'Very reasonable annual fee structure compared to other residential campuses. The hostel rooms are clean, meals are nutritious, and teachers give regular individual updates.',
-          },
-          {
-            author: 'Sandeep Kulkarni',
-            initials: 'SK',
-            rating: 4,
-            when: '2 months ago',
-            text: 'Great value for money without compromising on academics or discipline. Transparent fee breakdown with no hidden charges during admission.',
-          },
-          {
-            author: 'Meenakshi Verma',
-            initials: 'MV',
-            rating: 5,
-            when: '3 months ago',
-            text: 'Affordable boarding with strong board exam focus and daily sports routine. My child adjusted quickly and enjoys the supportive hostel environment.',
-          },
-          {
-            author: 'Prakash Deshmukh',
-            initials: 'PD',
-            rating: 4,
-            when: '4 months ago',
-            text: 'Well-maintained campus at a budget-friendly fee. Faculty members are approachable and regular parent-teacher interactions keep us well informed.',
-          },
-          {
-            author: 'Anjali Srivastava',
-            initials: 'AS',
-            rating: 5,
-            when: '2 months ago',
-            text: 'We specifically looked for a low-fee residential school with safe pastoral care and found an excellent balance of academics, co-curriculars, and affordability here.',
-          },
-          {
-            author: 'Harshvardhan Joshi',
-            initials: 'HJ',
-            rating: 4,
-            when: '5 months ago',
-            text: 'Good infrastructure, structured study hours, and disciplined hostel management at a very accessible fee bracket.',
-          },
-        ]
-      : gender === 'Girls'
-        ? [
-            {
-              author: 'Anjali Vasudev',
-              initials: 'AV',
-              rating: 5,
-              when: '2 months ago',
-              text: 'Exceptional safety standards with dedicated female wardens and 24/7 campus security. My daughter has grown tremendously in confidence, leadership, and public speaking.',
-            },
-            {
-              author: 'Anushka Agnihotri',
-              initials: 'AA',
-              rating: 5,
-              when: '3 months ago',
-              text: 'Warm, nurturing residential environment with strong academic excellence and pastoral care. Feels like a second family for the girls.',
-            },
-            {
-              author: 'Subrata Mukherjee',
-              initials: 'SM',
-              rating: 5,
-              when: '1 month ago',
-              text: 'Peaceful campus, highly safe for girls, and a strong academic record blended with traditional values and modern sports.',
-            },
-            {
-              author: 'Meghna Roy',
-              initials: 'MR',
-              rating: 4,
-              when: '4 months ago',
-              text: 'Great balance of academics, performing arts, and athletics. Hostel hygiene and medical supervision are handled very professionally.',
-            },
-          ]
-        : gender === 'Boys'
-          ? [
-              {
-                author: 'Tarun Dhiman',
-                initials: 'TD',
-                rating: 5,
-                when: '2 months ago',
-                text: 'Sports tournaments, leadership discipline, and extra-curricular exposure are outstanding. Builds true independence and resilience in boys.',
-              },
-              {
-                author: 'Jaideep Singh Shekhawat',
-                initials: 'JS',
-                rating: 5,
-                when: '3 months ago',
-                text: 'Strong heritage culture, structured daily schedule, and excellent coaching for both board examinations and competitive entrances.',
-              },
-              {
-                author: 'Harsh Garg',
-                initials: 'HG',
-                rating: 4,
-                when: '1 month ago',
-                text: 'Entrance assessment is thorough and the peer group is highly motivated. Teachers keep close track of both academics and hostel discipline.',
-              },
-              {
-                author: 'Kartik Pillai',
-                initials: 'KP',
-                rating: 5,
-                when: '5 months ago',
-                text: 'Very good infrastructure, expansive sports grounds, and disciplined mentorship from residential housemasters.',
-              },
-            ]
-          : [
-              {
-                author: 'Meenakshi Brar',
-                initials: 'MB',
-                rating: 4,
-                when: '1 month ago',
-                text: 'Admission process is thorough, and the exposure and structured learning environment my child receives here is completely worth it.',
-              },
-              {
-                author: 'Prakash Sharma',
-                initials: 'PS',
-                rating: 4,
-                when: '2 months ago',
-                text: 'Clean campus, supportive teaching staff, and balanced focus on both board academics and sports activities.',
-              },
-              {
-                author: 'Sunita Patil',
-                initials: 'SP',
-                rating: 5,
-                when: '2 months ago',
-                text: 'Campus infrastructure is clean and modern. Faculty and hostel staff are polite, responsive, and attentive to every child.',
-              },
-              {
-                author: 'Raghav Bimbat',
-                initials: 'RB',
-                rating: 5,
-                when: '3 months ago',
-                text: 'Dedicated teachers, strong science and computer labs, and a welcoming environment for holistic student development.',
-              },
-              {
-                author: 'Muskan Gupta',
-                initials: 'MG',
-                rating: 5,
-                when: '4 months ago',
-                text: 'The staff genuinely cares about student progress and well-being. My child is thriving academically and socially.',
-              },
-              {
-                author: 'Sandeep Malik',
-                initials: 'SM',
-                rating: 4,
-                when: '2 months ago',
-                text: 'Well-organized campus with clean classrooms, structured study timings, and transparent communication with parents.',
-              },
-            ]
-
-    const fallbackItems: DigestReview[] = top10
-      .filter((s) => !seenSchoolIds.has(s.id))
-      .slice(0, Math.max(0, 6 - dbReviews.length))
-      .map((s, idx) => {
-        const tpl = templates[idx % templates.length]!
-        return {
-          id: `scoped-rev-${s.id}`,
-          author: tpl.author,
-          initials: tpl.initials,
-          role: 'Parent',
-          rating: tpl.rating,
-          title: '',
-          text: tpl.text,
-          helpful: 4 + ((s.id * 3) % 14),
-          reviewedOn: tpl.when,
-          schoolId: s.id,
-          schoolName: s.name,
-          schoolSlug: s.slug,
-          schoolCity: s.city,
-          schoolFeeLabel: formatAnnualFee(s),
-          schoolType: s.type,
-          schoolGender: s.gender,
-        }
-      })
-
-    return [...dbReviews, ...fallbackItems]
-  }, [digest?.reviews, top10, lowFees, gender])
+    return digest?.reviews ?? []
+  }, [digest?.reviews])
 
   const visibleReviews = showAllReviews ? scopedReviews : scopedReviews.slice(0, 6)
 
-  // Dynamic targeted FAQs
+  // Dynamic FAQs: Super Admin custom/shared FAQs take priority if configured on this page
   const faqs = useMemo(() => {
+    const cmsFaqs = (cmsContent?.resolvedFaqs?.length ? cmsContent.resolvedFaqs : cmsContent?.customFaqs) ?? []
+    if (cmsFaqs.length > 0) {
+      return cmsFaqs.map((f) => ({ q: f.question, a: f.answer }))
+    }
+
     const feeContext = lowFees
       ? `Affordable ${typePlural.toLowerCase()} in ${shortPlace} typically start below ₹1 lakh and range up to ₹3 lakhs per annum, covering tuition, hostel lodging, and meals.`
       : `Annual fees for ${pageTitle.toLowerCase()} vary widely—from below ₹1 lakh in budget-friendly schools to ₹10–30+ lakhs in premier international residential campuses.`
@@ -658,12 +495,18 @@ export default function DirectorySeoContent({
         <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
           <span>📊 Live Verified Directory Data · 2027-28</span>
         </div>
-        <p>
-          With {totalCount > 0 ? `over ${totalCount.toLocaleString('en-IN')}` : 'hundreds of'} verified institutions cataloged across {locationText}, {pageTitle.toLowerCase()} combine modern pedagogy with strong value systems, structured learning environments, and comprehensive co-curricular exposure.
-        </p>
-        <p>
-          Whether you are prioritizing academic traditions, English-medium instruction, sports complexes, or affordable quality education, parents can evaluate verified fee structures, student-teacher ratios, board affiliations, and genuine parent reviews directly on GurukulGateway.
-        </p>
+        {cmsContent?.overviewText ? (
+          <div className="whitespace-pre-line">{cmsContent.overviewText}</div>
+        ) : (
+          <>
+            <p>
+              With {totalCount > 0 ? `over ${totalCount.toLocaleString('en-IN')}` : 'hundreds of'} verified institutions cataloged across {locationText}, {pageTitle.toLowerCase()} combine modern pedagogy with strong value systems, structured learning environments, and comprehensive co-curricular exposure.
+            </p>
+            <p>
+              Whether you are prioritizing academic traditions, English-medium instruction, sports complexes, or affordable quality education, parents can evaluate verified fee structures, student-teacher ratios, board affiliations, and genuine parent reviews directly on GurukulGateway.
+            </p>
+          </>
+        )}
       </div>
 
       {/* 3. Key Highlights Table */}
@@ -963,46 +806,70 @@ export default function DirectorySeoContent({
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             Why Are {typePlural} in {shortPlace} Becoming Popular?
           </h2>
-          <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-            <li><b>Academic Performance:</b> Strong board exam pass records across CBSE, CISCE, IB, and Cambridge curricula.</li>
-            <li><b>Safe &amp; Structured Environments:</b> Gated campuses, CCTV surveillance, 24/7 pastoral supervision, and medical infirmaries.</li>
-            <li><b>Peer Motivation &amp; Independence:</b> Structured daily schedules foster time management, confidence, and collaborative learning.</li>
-            <li><b>Holistic All-Round Development:</b> Balanced focus on sports complexes, debate, robotics, music, and community service.</li>
-            <li><b>Global Alumni Networks:</b> Strong mentorship and university placement guidance for top Indian and overseas colleges.</li>
-          </ul>
+          {cmsContent?.whyPopularText ? (
+            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {cmsContent.whyPopularText}
+            </div>
+          ) : (
+            <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <li><b>Academic Performance:</b> Strong board exam pass records across CBSE, CISCE, IB, and Cambridge curricula.</li>
+              <li><b>Safe &amp; Structured Environments:</b> Gated campuses, CCTV surveillance, 24/7 pastoral supervision, and medical infirmaries.</li>
+              <li><b>Peer Motivation &amp; Independence:</b> Structured daily schedules foster time management, confidence, and collaborative learning.</li>
+              <li><b>Holistic All-Round Development:</b> Balanced focus on sports complexes, debate, robotics, music, and community service.</li>
+              <li><b>Global Alumni Networks:</b> Strong mentorship and university placement guidance for top Indian and overseas colleges.</li>
+            </ul>
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 shadow-2xs">
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             Admission Process &amp; Documents Required (2027-28)
           </h2>
-          <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600">
-            <li><b>Online/Offline Registration:</b> Submit the enquiry or admission application during the registration window.</li>
-            <li><b>Document Submission:</b> Birth Certificate, Aadhaar/Address Proof, Parent ID, Previous Report Cards, Medical Fitness Certificate, Transfer Certificate (TC), and Passport Photos.</li>
-            <li><b>Entrance Assessment &amp; Interaction:</b> Age-appropriate English/Math assessment followed by a parent-child interaction round.</li>
-            <li><b>Offer &amp; Enrollment:</b> Confirm seat upon offer letter and fee deposit, followed by campus orientation.</li>
-          </ol>
+          {cmsContent?.admissionProcessText ? (
+            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {cmsContent.admissionProcessText}
+            </div>
+          ) : (
+            <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600">
+              <li><b>Online/Offline Registration:</b> Submit the enquiry or admission application during the registration window.</li>
+              <li><b>Document Submission:</b> Birth Certificate, Aadhaar/Address Proof, Parent ID, Previous Report Cards, Medical Fitness Certificate, Transfer Certificate (TC), and Passport Photos.</li>
+              <li><b>Entrance Assessment &amp; Interaction:</b> Age-appropriate English/Math assessment followed by a parent-child interaction round.</li>
+              <li><b>Offer &amp; Enrollment:</b> Confirm seat upon offer letter and fee deposit, followed by campus orientation.</li>
+            </ol>
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 shadow-2xs">
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             How to Choose the Best {type || 'School'} in {shortPlace}
           </h2>
-          <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600">
-            <li><b>Match Curriculum to Goals:</b> CBSE for national competitive exams, ICSE for strong language &amp; foundation, IB/IGCSE for global universities.</li>
-            <li><b>Verify Total Budget:</b> Compare tuition, hostel, mess, uniform, and activity fees upfront—ask about scholarships.</li>
-            <li><b>Check Student-Teacher Ratio:</b> Smaller ratios ensure individualized academic and emotional mentorship.</li>
-            <li><b>Tour the Campus &amp; Read Parent Reviews:</b> Inspect gate security, classrooms, dining hall hygiene, and verified parent ratings below.</li>
-          </ul>
+          {cmsContent?.howToChooseText ? (
+            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {cmsContent.howToChooseText}
+            </div>
+          ) : (
+            <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600">
+              <li><b>Match Curriculum to Goals:</b> CBSE for national competitive exams, ICSE for strong language &amp; foundation, IB/IGCSE for global universities.</li>
+              <li><b>Verify Total Budget:</b> Compare tuition, hostel, mess, uniform, and activity fees upfront—ask about scholarships.</li>
+              <li><b>Check Student-Teacher Ratio:</b> Smaller ratios ensure individualized academic and emotional mentorship.</li>
+              <li><b>Tour the Campus &amp; Read Parent Reviews:</b> Inspect gate security, classrooms, dining hall hygiene, and verified parent ratings below.</li>
+            </ul>
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 shadow-2xs">
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             Our Ranking Methodology &amp; Data Verification (2027-28)
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            GurukulGateway ranks schools using a transparent weighted scoring model combining <b>Verified Parent Ratings &amp; Reviews</b>, <b>Fee Transparency &amp; Value</b>, <b>Academic Record &amp; Faculty Ratio</b>, <b>Campus Infrastructure &amp; Safety</b>, and <b>Institutional Verification</b>.
-          </p>
+          {cmsContent?.methodologyText ? (
+            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {cmsContent.methodologyText}
+            </div>
+          ) : (
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              GurukulGateway ranks schools using a transparent weighted scoring model combining <b>Verified Parent Ratings &amp; Reviews</b>, <b>Fee Transparency &amp; Value</b>, <b>Academic Record &amp; Faculty Ratio</b>, <b>Campus Infrastructure &amp; Safety</b>, and <b>Institutional Verification</b>.
+            </p>
+          )}
           <p className="text-xs text-slate-500 leading-relaxed">
             Data is verified against official school mandatory disclosures,{' '}
             <a href="https://www.cbse.gov.in/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">CBSE</a>,{' '}
@@ -1014,20 +881,38 @@ export default function DirectorySeoContent({
         </div>
       </div>
 
+      {/* Optional Custom Bottom Guide written by Super Admin */}
+      {cmsContent?.bottomText && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-2">
+          <h2 className="text-lg font-extrabold text-[#0e1f4d]">
+            Editorial Notes &amp; Additional Guide
+          </h2>
+          <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
+            {cmsContent.bottomText}
+          </div>
+        </div>
+      )}
+
       {/* 8. Expert Behind This Page */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs flex flex-col sm:flex-row items-start gap-4">
         <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#0e1f4d] text-white font-extrabold text-lg">
-          GG
+          {(cmsContent?.authorName || 'GurukulGateway')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase())
+            .join('') || 'GG'}
         </div>
         <div className="space-y-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#3441d6]">
-            Expert Editorial &amp; Research Desk
+            {cmsContent?.authorRole || 'Expert Editorial & Research Desk'}
           </div>
           <h3 className="text-base font-extrabold text-[#0e1f4d]">
-            GurukulGateway Admissions Research Team
+            {cmsContent?.authorName || 'GurukulGateway Admissions Research Team'}
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Compiled and audited in direct collaboration with on-ground K-12 admissions counsellors, school administrators, and data verification analysts. Every directory guide is refreshed for the 2027-28 academic session to help parents make confident, transparent school choices.
+            {cmsContent?.authorBio ||
+              'Compiled and audited in direct collaboration with on-ground K-12 admissions counsellors, school administrators, and data verification analysts. Every directory guide is refreshed for the 2027-28 academic session to help parents make confident, transparent school choices.'}
           </p>
         </div>
       </div>
@@ -1177,8 +1062,26 @@ export default function DirectorySeoContent({
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-            Parent reviews for {pageTitle} will appear here as verified reviews are published.
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3">
+            <p className="text-sm font-bold text-[#0e1f4d]">
+              No published parent reviews yet for the exact schools shown on this page
+            </p>
+            <p className="text-xs text-slate-500 max-w-xl mx-auto">
+              Only genuine, verified parent reviews approved in the database are displayed here—never auto-generated text. Click any school below to read or submit a verified parent review.
+            </p>
+            {top10.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {top10.slice(0, 5).map((s) => (
+                  <Link
+                    key={s.id}
+                    href={`/schools/${encodeURIComponent(s.slug)}#reviews`}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#3441d6] hover:bg-[#eef0ff] transition-colors"
+                  >
+                    Review {s.name} →
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

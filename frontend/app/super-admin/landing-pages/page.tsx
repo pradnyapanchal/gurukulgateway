@@ -21,6 +21,12 @@ export interface LandingPageRecord {
   state: string
   type: string
   board: string
+  gender?: string
+  feeTo?: string
+  international?: boolean
+  lowFees?: boolean
+  defaultSort?: string
+  selectedSchoolIds?: number[]
   schoolCount: number
   feeMin: number
   feeMax: number
@@ -34,11 +40,36 @@ export interface LandingPageRecord {
   metaDescription: string
   canonicalUrl: string
   noIndex: boolean
+  breadcrumbLabel?: string
   h1: string
   introText: string
+  overviewText?: string
+  whyPopularText?: string
+  admissionProcessText?: string
+  howToChooseText?: string
+  methodologyText?: string
   bottomText: string
+  authorName?: string
+  authorRole?: string
+  authorBio?: string
   faqIds: string[]
+  customFaqs?: Array<{ question: string; answer: string }>
   updatedAt: string
+}
+
+interface PickerSchool {
+  id: number
+  slug: string
+  name: string
+  city: string
+  state: string
+  type: string
+  gender: string
+  boards: string[]
+  feeLabel: string
+  feeMin: number
+  rating: number
+  publishedReviews: number
 }
 
 export interface LandingVersionSnapshot {
@@ -90,6 +121,73 @@ const DEFAULT_SHARED_FAQS: LandingPageFaq[] = [
 ]
 
 const INITIAL_LANDING_PAGES: LandingPageRecord[] = [
+  {
+    id: 'lp-low-fee-india',
+    urlPath: 'boarding-schools-in-india-with-low-fees',
+    liveHref: '/boarding-schools-in-india-with-low-fees',
+    status: 'published',
+    city: '',
+    state: '',
+    type: 'Boarding School',
+    board: '',
+    gender: '',
+    feeTo: '300000',
+    lowFees: true,
+    defaultSort: 'fee-low',
+    selectedSchoolIds: [],
+    schoolCount: 73,
+    feeMin: 65000,
+    feeMax: 300000,
+    avgFee: 175000,
+    avgRating: 4.5,
+    reviewCount: 10,
+    rankingMode: 'fee_asc',
+    ratingWeight: 40,
+    feeWeight: 60,
+    metaTitle: 'Best Boarding Schools in India with Low Fees 2027-28 | Fees & Reviews',
+    metaDescription: 'Compare verified boarding schools in India with low fees (under ₹3 Lakh). Check fee structures, boards, student-teacher ratio, and real parent reviews.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/boarding-schools-in-india-with-low-fees',
+    noIndex: false,
+    breadcrumbLabel: 'Boarding Schools in India with Low Fees',
+    h1: 'Best Boarding Schools in India with Low Fees 2027-28',
+    introText: 'Choosing the best boarding school is a big decision for any parent, especially as the definition of "best" can vary according to different needs. To help parents out, we have curated this list of the best boarding schools in India with low fees, based on criteria like academic excellence, quality of infrastructure, extracurricular activities, safety, security, parent ratings, reviews, and more.',
+    bottomText: '',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+    customFaqs: [],
+    updatedAt: '2026-11-18',
+  },
+  {
+    id: 'lp-girls-india',
+    urlPath: 'boarding-schools-for-girls-in-india',
+    liveHref: '/boarding-schools-for-girls-in-india',
+    status: 'published',
+    city: '',
+    state: '',
+    type: 'Boarding School',
+    board: '',
+    gender: 'Girls',
+    selectedSchoolIds: [],
+    schoolCount: 67,
+    feeMin: 125000,
+    feeMax: 1580000,
+    avgFee: 410000,
+    avgRating: 4.6,
+    reviewCount: 12,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Best Boarding Schools for Girls in India 2027-28 | Safety, Fees & Reviews',
+    metaDescription: 'Explore 67 verified boarding schools for girls in India with 24/7 pastoral care, CBSE/ICSE/IB boards, annual fees, and real parent reviews.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/boarding-schools-for-girls-in-india',
+    noIndex: false,
+    breadcrumbLabel: 'Boarding Schools for Girls in India',
+    h1: 'Best Boarding Schools for Girls in India 2027-28',
+    introText: 'Explore verified all-girls residential schools across India known for strong academics, safe gated campuses, pastoral care, and leadership programs.',
+    bottomText: '',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-4'],
+    customFaqs: [],
+    updatedAt: '2026-11-18',
+  },
   {
     id: 'lp-1',
     urlPath: 'schools-in/uttarakhand/dehradun/boarding',
@@ -246,6 +344,17 @@ export default function SuperAdminLandingPagesHub() {
   // 6-step Wizard Modal State
   const [editingPage, setEditingPage] = useState<LandingPageRecord | null>(null)
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1)
+  const [savingDb, setSavingDb] = useState(false)
+
+  // Live School Picker state (Step 2: choose specific schools whose real DB reviews appear on the page)
+  const [schoolSearch, setSchoolSearch] = useState('')
+  const [pickerResults, setPickerResults] = useState<PickerSchool[]>([])
+  const [pickedSchoolsMeta, setPickedSchoolsMeta] = useState<PickerSchool[]>([])
+  const [pickerLoading, setPickerLoading] = useState(false)
+
+  // Page-specific Custom FAQ inputs (Step 5)
+  const [customFaqQ, setCustomFaqQ] = useState('')
+  const [customFaqA, setCustomFaqA] = useState('')
 
   // Bulk-create state
   const [bulkMinSchools, setBulkMinSchools] = useState(5)
@@ -258,39 +367,76 @@ export default function SuperAdminLandingPagesHub() {
   const [newFaqCat, setNewFaqCat] = useState('Admissions')
   const [assignPageId, setAssignPageId] = useState<string>('ALL')
 
+  // Load persisted landing pages, shared FAQs & version snapshots from Django backend DB (fallback to defaults/localStorage)
   useEffect(() => {
-    try {
-      const savedPages = localStorage.getItem('gurukul_landing_pages_v2')
-      if (savedPages) setPages(JSON.parse(savedPages))
-      const savedFaqs = localStorage.getItem('gurukul_landing_faqs_v2')
-      if (savedFaqs) setFaqs(JSON.parse(savedFaqs))
-      const savedVersions = localStorage.getItem('gurukul_landing_versions_v2')
-      if (savedVersions) {
-        setVersions(JSON.parse(savedVersions))
-      } else {
-        setVersions([
-          {
-            versionId: 'v-101',
-            pageId: 'lp-1',
-            urlPath: 'schools-in/uttarakhand/dehradun/boarding',
-            savedAt: '2026-11-17 14:20',
-            author: 'Super Admin',
-            note: 'Initial published snapshot with weighted ranking (65/35)',
-            snapshot: INITIAL_LANDING_PAGES[0]!,
-          },
-          {
-            versionId: 'v-102',
-            pageId: 'lp-2',
-            urlPath: 'schools-in/maharashtra/pune/boarding',
-            savedAt: '2026-11-17 15:10',
-            author: 'Super Admin',
-            note: 'Updated meta title and ScopeStats for Pune boarding schools',
-            snapshot: INITIAL_LANDING_PAGES[1]!,
-          },
-        ])
-      }
-    } catch {}
+    let active = true
+    api<{ data: { pages?: LandingPageRecord[]; faqs?: LandingPageFaq[]; versions?: LandingVersionSnapshot[] } }>(
+      '/admin/landing-pages',
+    )
+      .then((res) => {
+        if (!active || !res?.data) return
+        if (Array.isArray(res.data.pages) && res.data.pages.length > 0) {
+          // Merge DB pages with initial starter templates if not yet customized
+          const dbSlugs = new Set(res.data.pages.map((p) => p.urlPath.toLowerCase()))
+          const missingDefaults = INITIAL_LANDING_PAGES.filter((d) => !dbSlugs.has(d.urlPath.toLowerCase()))
+          setPages([...res.data.pages, ...missingDefaults])
+        }
+        if (Array.isArray(res.data.faqs) && res.data.faqs.length > 0) {
+          setFaqs(res.data.faqs)
+        }
+        if (Array.isArray(res.data.versions) && res.data.versions.length > 0) {
+          setVersions(res.data.versions)
+        }
+      })
+      .catch(() => {
+        try {
+          const savedPages = localStorage.getItem('gurukul_landing_pages_v2')
+          if (savedPages) setPages(JSON.parse(savedPages))
+          const savedFaqs = localStorage.getItem('gurukul_landing_faqs_v2')
+          if (savedFaqs) setFaqs(JSON.parse(savedFaqs))
+          const savedVersions = localStorage.getItem('gurukul_landing_versions_v2')
+          if (savedVersions) setVersions(JSON.parse(savedVersions))
+        } catch {}
+      })
+    return () => {
+      active = false
+    }
   }, [])
+
+  // Fetch live school picker results when searching in Step 2
+  useEffect(() => {
+    if (!editingPage || wizardStep !== 2) return
+    const t = setTimeout(() => {
+      setPickerLoading(true)
+      const q = schoolSearch.trim()
+      api<{ data: PickerSchool[] }>(
+        `/admin/landing-pages/schools-picker${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+      )
+        .then((res) => {
+          if (Array.isArray(res?.data)) setPickerResults(res.data)
+        })
+        .catch(() => {})
+        .finally(() => setPickerLoading(false))
+    }, 250)
+    return () => clearTimeout(t)
+  }, [editingPage?.id, wizardStep, schoolSearch])
+
+  // Load metadata for already-selected schools when opening editor
+  useEffect(() => {
+    const ids = editingPage?.selectedSchoolIds ?? []
+    if (!editingPage || ids.length === 0) {
+      setPickedSchoolsMeta([])
+      return
+    }
+    api<{ data: PickerSchool[] }>(`/admin/landing-pages/schools-picker?ids=${ids.join(',')}`)
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          const byId = new Map(res.data.map((s) => [s.id, s]))
+          setPickedSchoolsMeta(ids.map((id) => byId.get(id)).filter((s): s is PickerSchool => Boolean(s)))
+        }
+      })
+      .catch(() => {})
+  }, [editingPage?.id, (editingPage?.selectedSchoolIds ?? []).join(',')])
 
   const persistPages = (next: LandingPageRecord[]) => {
     setPages(next)
@@ -304,6 +450,7 @@ export default function SuperAdminLandingPagesHub() {
     try {
       localStorage.setItem('gurukul_landing_faqs_v2', JSON.stringify(next))
     } catch {}
+    api('/admin/landing-pages/faqs', 'POST', { faqs: next }).catch(() => {})
   }
 
   const persistVersions = (next: LandingVersionSnapshot[]) => {
@@ -365,65 +512,126 @@ export default function SuperAdminLandingPagesHub() {
 
   // Open 6-step editor
   const openEditor = (p?: LandingPageRecord) => {
+    setSchoolSearch('')
+    setCustomFaqQ('')
+    setCustomFaqA('')
     if (p) {
-      setEditingPage({ ...p })
+      setEditingPage({
+        selectedSchoolIds: [],
+        customFaqs: [],
+        gender: '',
+        feeTo: '',
+        international: false,
+        lowFees: false,
+        defaultSort: '',
+        breadcrumbLabel: '',
+        overviewText: '',
+        whyPopularText: '',
+        admissionProcessText: '',
+        howToChooseText: '',
+        methodologyText: '',
+        authorName: '',
+        authorRole: '',
+        authorBio: '',
+        ...p,
+      })
     } else {
       setEditingPage({
         id: `lp-${Date.now()}`,
-        urlPath: 'schools-in/delhi/new-delhi',
-        liveHref: '/schools-in/delhi/new-delhi',
+        urlPath: 'boarding-schools-in-pune-with-low-fees',
+        liveHref: '/boarding-schools-in-pune-with-low-fees',
         status: 'published',
-        city: 'New Delhi',
-        state: 'Delhi',
-        type: 'Day School',
-        board: 'CBSE',
-        schoolCount: 22,
-        feeMin: 60000,
-        feeMax: 380000,
-        avgFee: 155000,
-        avgRating: 4.6,
-        reviewCount: 112,
-        rankingMode: 'weighted',
-        ratingWeight: 65,
-        feeWeight: 35,
-        metaTitle: 'Top 10 CBSE Schools in New Delhi (2026) — Fees, Rankings & Reviews',
-        metaDescription: 'Explore 22 verified CBSE Schools in New Delhi with 2026 fee structures, parent ratings, and admission dates.',
-        canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/delhi/new-delhi',
+        city: 'Pune',
+        state: 'Maharashtra',
+        type: 'Boarding School',
+        board: '',
+        gender: '',
+        feeTo: '300000',
+        international: false,
+        lowFees: true,
+        defaultSort: 'fee-low',
+        selectedSchoolIds: [],
+        schoolCount: 12,
+        feeMin: 90000,
+        feeMax: 300000,
+        avgFee: 185000,
+        avgRating: 4.5,
+        reviewCount: 0,
+        rankingMode: 'fee_asc',
+        ratingWeight: 40,
+        feeWeight: 60,
+        metaTitle: 'Best Boarding Schools in Pune with Low Fees 2027-28 | Fees & Reviews',
+        metaDescription: 'Compare verified affordable boarding schools in Pune with transparent annual fees, boards, and authentic parent reviews.',
+        canonicalUrl: 'https://gurukulgateway-bay.vercel.app/boarding-schools-in-pune-with-low-fees',
         noIndex: false,
-        h1: 'Top CBSE Schools in New Delhi (2026)',
-        introText: 'Compare New Delhi’s leading verified schools ranked by parent ratings and fee transparency.',
-        bottomText: 'Updated for the 2026–2027 academic session.',
+        breadcrumbLabel: 'Boarding Schools in Pune with Low Fees',
+        h1: 'Best Boarding Schools in Pune with Low Fees 2027-28',
+        introText: 'Compare verified low-fee boarding schools in Pune based on academic excellence, hostel safety, transparent fees, and real parent reviews.',
+        overviewText: '',
+        whyPopularText: '',
+        admissionProcessText: '',
+        howToChooseText: '',
+        methodologyText: '',
+        bottomText: '',
+        authorName: '',
+        authorRole: '',
+        authorBio: '',
         faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+        customFaqs: [],
         updatedAt: new Date().toISOString().slice(0, 10),
       })
     }
     setWizardStep(1)
   }
 
-  const saveEditorPage = () => {
+  const saveEditorPage = async () => {
     if (!editingPage) return
+    const cleanPath = editingPage.urlPath.trim().toLowerCase().replace(/^\/+|\/+$/g, '')
+    if (!cleanPath) {
+      notify('Please enter a valid URL slug / path.')
+      return
+    }
     const updatedPage: LandingPageRecord = {
       ...editingPage,
-      liveHref: `/${editingPage.urlPath.replace(/^\/+/, '')}`,
+      urlPath: cleanPath,
+      liveHref: `/${cleanPath}`,
+      canonicalUrl: editingPage.canonicalUrl?.trim() || `https://gurukulgateway-bay.vercel.app/${cleanPath}`,
       updatedAt: new Date().toISOString().slice(0, 10),
     }
-    const exists = pages.some((x) => x.id === updatedPage.id)
-    const nextPages = exists ? pages.map((x) => (x.id === updatedPage.id ? updatedPage : x)) : [updatedPage, ...pages]
-    persistPages(nextPages)
 
-    // Save version snapshot for rollback
-    const snap: LandingVersionSnapshot = {
-      versionId: `v-${Date.now().toString().slice(-4)}`,
-      pageId: updatedPage.id,
-      urlPath: updatedPage.urlPath,
-      savedAt: new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }),
-      author: 'Super Admin',
-      note: `Saved via 6-step wizard (${updatedPage.status}, ranking: ${updatedPage.rankingMode})`,
-      snapshot: updatedPage,
+    setSavingDb(true)
+    try {
+      const res = await api<{ data?: { page?: LandingPageRecord; pages?: LandingPageRecord[]; versions?: LandingVersionSnapshot[] } }>(
+        '/admin/landing-pages',
+        'POST',
+        {
+          ...updatedPage,
+          versionNote: `Saved via 6-step CMS (${updatedPage.status}, ${updatedPage.selectedSchoolIds?.length ? `${updatedPage.selectedSchoolIds.length} picked schools` : 'auto-filtered'})`,
+        },
+      )
+      if (res?.data?.pages) {
+        const dbSlugs = new Set(res.data.pages.map((p) => p.urlPath.toLowerCase()))
+        const missingDefaults = INITIAL_LANDING_PAGES.filter((d) => !dbSlugs.has(d.urlPath.toLowerCase()))
+        persistPages([...res.data.pages, ...missingDefaults])
+      } else {
+        const exists = pages.some((x) => x.id === updatedPage.id || x.urlPath === updatedPage.urlPath)
+        persistPages(exists ? pages.map((x) => (x.id === updatedPage.id || x.urlPath === updatedPage.urlPath ? updatedPage : x)) : [updatedPage, ...pages])
+      }
+      if (res?.data?.versions) {
+        persistVersions(res.data.versions)
+      }
+      setEditingPage(null)
+      notify(`✓ Published to live database! Visit /${updatedPage.urlPath} to see your updated content & real school reviews.`)
+    } catch {
+      // Fallback local save if offline
+      const exists = pages.some((x) => x.id === updatedPage.id)
+      const nextPages = exists ? pages.map((x) => (x.id === updatedPage.id ? updatedPage : x)) : [updatedPage, ...pages]
+      persistPages(nextPages)
+      setEditingPage(null)
+      notify(`Saved locally for "/${updatedPage.urlPath}" (backend sync pending).`)
+    } finally {
+      setSavingDb(false)
     }
-    persistVersions([snap, ...versions])
-    setEditingPage(null)
-    notify(`✓ Saved "/${updatedPage.urlPath}" and recorded version snapshot ${snap.versionId}.`)
   }
 
   // Run Bulk-Create Wizard (only combos with >= bulkMinSchools)
@@ -1066,65 +1274,244 @@ export default function SuperAdminLandingPagesHub() {
             {/* Step 1: URL */}
             {wizardStep === 1 && (
               <div className="space-y-3 text-xs">
-                <label className="block font-bold">Landing Page URL Path</label>
-                <input
-                  type="text"
-                  value={editingPage.urlPath}
-                  onChange={(e) => setEditingPage({ ...editingPage, urlPath: e.target.value })}
-                  className="w-full rounded-xl border border-(--ad-line) px-3 py-2 font-mono"
-                />
-                <p className="text-(--ad-muted)">
-                  Clean canonical path (e.g. <code>schools-in/uttarakhand/dehradun/boarding</code>).
-                </p>
+                <div>
+                  <label className="block font-bold mb-1">Landing Page URL Slug / Path *</label>
+                  <div className="flex items-center rounded-xl border border-(--ad-line) overflow-hidden">
+                    <span className="bg-slate-100 px-3 py-2 font-mono text-(--ad-muted) border-r border-(--ad-line)">
+                      gurukulgateway-bay.vercel.app/
+                    </span>
+                    <input
+                      type="text"
+                      value={editingPage.urlPath}
+                      onChange={(e) =>
+                        setEditingPage({
+                          ...editingPage,
+                          urlPath: e.target.value.replace(/^\/+/, ''),
+                        })
+                      }
+                      placeholder="boarding-schools-in-india-with-low-fees"
+                      className="w-full px-3 py-2 font-mono outline-none"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-(--ad-muted)">
+                    Create ANY new root URL (e.g. <code>boarding-schools-in-india-with-low-fees</code>,{' '}
+                    <code>best-budget-gurukul-schools-2027</code>) or a scoped path (<code>schools-in/maharashtra/pune/boarding</code>).
+                  </p>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Breadcrumb &amp; Short Page Label</label>
+                  <input
+                    type="text"
+                    value={editingPage.breadcrumbLabel ?? ''}
+                    onChange={(e) =>
+                      setEditingPage({ ...editingPage, breadcrumbLabel: e.target.value })
+                    }
+                    placeholder="e.g. Boarding Schools in India with Low Fees"
+                    className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                  />
+                </div>
               </div>
             )}
 
-            {/* Step 2: Filters */}
+            {/* Step 2: Filters & Specific Schools Picker */}
             {wizardStep === 2 && (
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="block font-bold mb-1">State</label>
+              <div className="space-y-5 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold mb-1">State</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Maharashtra (blank = All India)"
+                      value={editingPage.state}
+                      onChange={(e) => setEditingPage({ ...editingPage, state: e.target.value })}
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">City</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Dehradun, Mumbai, Pune"
+                      value={editingPage.city}
+                      onChange={(e) => setEditingPage({ ...editingPage, city: e.target.value })}
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">School Type</label>
+                    <select
+                      value={editingPage.type}
+                      onChange={(e) => setEditingPage({ ...editingPage, type: e.target.value })}
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    >
+                      <option value="">All Types</option>
+                      <option value="Boarding School">Boarding School</option>
+                      <option value="Day School">Day School</option>
+                      <option value="Play School">Play School</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">Board</label>
+                    <select
+                      value={editingPage.board}
+                      onChange={(e) => setEditingPage({ ...editingPage, board: e.target.value })}
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    >
+                      <option value="">All Boards</option>
+                      <option value="CBSE">CBSE</option>
+                      <option value="ICSE">ICSE</option>
+                      <option value="IB">IB</option>
+                      <option value="IGCSE">IGCSE</option>
+                      <option value="State Board">State Board</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">Gender</label>
+                    <select
+                      value={editingPage.gender ?? ''}
+                      onChange={(e) => setEditingPage({ ...editingPage, gender: e.target.value })}
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    >
+                      <option value="">All Genders</option>
+                      <option value="Co-ed">Co-ed</option>
+                      <option value="Girls">Girls Only</option>
+                      <option value="Boys">Boys Only</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">Max Annual Fee (₹)</label>
+                    <input
+                      type="number"
+                      placeholder="e.g. 300000 for Low Fees"
+                      value={editingPage.feeTo ?? ''}
+                      onChange={(e) =>
+                        setEditingPage({
+                          ...editingPage,
+                          feeTo: e.target.value,
+                          lowFees: Boolean(e.target.value && Number(e.target.value) <= 350000),
+                        })
+                      }
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-5">
+                  <label className="flex items-center gap-2 font-bold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editingPage.lowFees)}
+                      onChange={(e) => setEditingPage({ ...editingPage, lowFees: e.target.checked })}
+                    />
+                    <span>Mark as Low-Fee / Affordable Page</span>
+                  </label>
+                  <label className="flex items-center gap-2 font-bold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editingPage.international)}
+                      onChange={(e) => setEditingPage({ ...editingPage, international: e.target.checked })}
+                    />
+                    <span>International Schools Only</span>
+                  </label>
+                </div>
+
+                {/* Specific School Picker (Pulls ONLY chosen schools & ONLY their real DB reviews) */}
+                <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+                  <div>
+                    <div className="font-extrabold text-(--ad-ink)">
+                      🎯 Choose Specific Schools for This Page (Optional — Pulls ONLY Their Real Reviews)
+                    </div>
+                    <p className="text-[11px] text-(--ad-muted) mt-0.5">
+                      Leave empty to auto-filter all matching schools by the rules above, OR pick specific schools below. When you pick schools, ONLY those schools appear in the listing/table AND ONLY their real published database reviews appear below.
+                    </p>
+                  </div>
+
+                  {/* Already picked schools */}
+                  {(editingPage.selectedSchoolIds ?? []).length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-bold text-indigo-800">
+                        Selected Schools ({(editingPage.selectedSchoolIds ?? []).length}):
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(editingPage.selectedSchoolIds ?? []).map((sid, idx) => {
+                          const meta = pickedSchoolsMeta.find((m) => m.id === sid)
+                          return (
+                            <span
+                              key={sid}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-(--ad-ink)"
+                            >
+                              <span className="text-indigo-600 font-bold">#{idx + 1}</span>
+                              <span>{meta ? `${meta.name} (${meta.city})` : `School #${sid}`}</span>
+                              {meta && (
+                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                                  {meta.publishedReviews} reviews
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingPage({
+                                    ...editingPage,
+                                    selectedSchoolIds: (editingPage.selectedSchoolIds ?? []).filter((x) => x !== sid),
+                                  })
+                                }
+                                className="text-rose-600 font-bold hover:underline cursor-pointer ml-0.5"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Search schools */}
                   <input
                     type="text"
-                    value={editingPage.state}
-                    onChange={(e) => setEditingPage({ ...editingPage, state: e.target.value })}
-                    className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    value={schoolSearch}
+                    onChange={(e) => setSchoolSearch(e.target.value)}
+                    placeholder="Search live schools by name, city or state..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2"
                   />
-                </div>
-                <div>
-                  <label className="block font-bold mb-1">City</label>
-                  <input
-                    type="text"
-                    value={editingPage.city}
-                    onChange={(e) => setEditingPage({ ...editingPage, city: e.target.value })}
-                    className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold mb-1">School Type</label>
-                  <select
-                    value={editingPage.type}
-                    onChange={(e) => setEditingPage({ ...editingPage, type: e.target.value })}
-                    className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
-                  >
-                    <option value="Boarding School">Boarding School</option>
-                    <option value="Day School">Day School</option>
-                    <option value="Play School">Play School</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold mb-1">Board</label>
-                  <select
-                    value={editingPage.board}
-                    onChange={(e) => setEditingPage({ ...editingPage, board: e.target.value })}
-                    className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
-                  >
-                    <option value="CBSE">CBSE</option>
-                    <option value="ICSE">ICSE</option>
-                    <option value="IB">IB</option>
-                    <option value="IGCSE">IGCSE</option>
-                    <option value="State Board">State Board</option>
-                  </select>
+
+                  <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-(--ad-line) bg-white">
+                    {pickerLoading ? (
+                      <div className="p-3 text-center text-(--ad-muted)">Searching database schools...</div>
+                    ) : pickerResults.length === 0 ? (
+                      <div className="p-3 text-center text-(--ad-muted)">No schools matched.</div>
+                    ) : (
+                      pickerResults.map((s) => {
+                        const already = (editingPage.selectedSchoolIds ?? []).includes(s.id)
+                        return (
+                          <div key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-(--ad-ink) truncate">{s.name}</div>
+                              <div className="text-[11px] text-(--ad-muted)">
+                                {s.city}, {s.state} · {s.type} · {s.feeLabel || 'Fee on request'} ·{' '}
+                                <span className="font-bold text-emerald-700">{s.publishedReviews} real reviews</span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const cur = editingPage.selectedSchoolIds ?? []
+                                const next = already ? cur.filter((x) => x !== s.id) : [...cur, s.id]
+                                setEditingPage({ ...editingPage, selectedSchoolIds: next })
+                              }}
+                              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                                already
+                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  : 'bg-(--ad-primary) text-white'
+                              }`}
+                            >
+                              {already ? 'Remove' : '+ Add'}
+                            </button>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1163,11 +1550,11 @@ export default function SuperAdminLandingPagesHub() {
               </div>
             )}
 
-            {/* Step 4: Written Intro & Bottom Content */}
+            {/* Step 4: Full Dynamic Editorial Content */}
             {wizardStep === 4 && (
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold mb-1">Page H1 Heading</label>
+                  <label className="block font-bold mb-1">Page H1 Heading (Top of Page)</label>
                   <input
                     type="text"
                     value={editingPage.h1}
@@ -1176,7 +1563,7 @@ export default function SuperAdminLandingPagesHub() {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Written Intro Paragraph (Above School List)</label>
+                  <label className="block font-bold mb-1">Intro Paragraph (Shown Immediately Below H1)</label>
                   <textarea
                     rows={3}
                     value={editingPage.introText}
@@ -1185,7 +1572,59 @@ export default function SuperAdminLandingPagesHub() {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Bottom Editorial Note</label>
+                  <label className="block font-bold mb-1">Overview Section (Below Top 10 Fee Table — Leave blank for auto)</label>
+                  <textarea
+                    rows={3}
+                    value={editingPage.overviewText ?? ''}
+                    onChange={(e) => setEditingPage({ ...editingPage, overviewText: e.target.value })}
+                    placeholder="Custom overview paragraphs about these schools..."
+                    className="w-full rounded-xl border border-(--ad-line) p-3"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold mb-1">Why Popular Section (Optional override)</label>
+                    <textarea
+                      rows={3}
+                      value={editingPage.whyPopularText ?? ''}
+                      onChange={(e) => setEditingPage({ ...editingPage, whyPopularText: e.target.value })}
+                      placeholder="Custom bullet points or text..."
+                      className="w-full rounded-xl border border-(--ad-line) p-2.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">Admission Process &amp; Documents (Optional override)</label>
+                    <textarea
+                      rows={3}
+                      value={editingPage.admissionProcessText ?? ''}
+                      onChange={(e) => setEditingPage({ ...editingPage, admissionProcessText: e.target.value })}
+                      placeholder="Custom admission steps & required documents..."
+                      className="w-full rounded-xl border border-(--ad-line) p-2.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">How to Choose Guide (Optional override)</label>
+                    <textarea
+                      rows={3}
+                      value={editingPage.howToChooseText ?? ''}
+                      onChange={(e) => setEditingPage({ ...editingPage, howToChooseText: e.target.value })}
+                      placeholder="Custom parent buying guide..."
+                      className="w-full rounded-xl border border-(--ad-line) p-2.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">Ranking Methodology (Optional override)</label>
+                    <textarea
+                      rows={3}
+                      value={editingPage.methodologyText ?? ''}
+                      onChange={(e) => setEditingPage({ ...editingPage, methodologyText: e.target.value })}
+                      placeholder="Custom ranking methodology text..."
+                      className="w-full rounded-xl border border-(--ad-line) p-2.5"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Additional Bottom SEO Guide (Optional)</label>
                   <textarea
                     rows={2}
                     value={editingPage.bottomText}
@@ -1193,38 +1632,135 @@ export default function SuperAdminLandingPagesHub() {
                     className="w-full rounded-xl border border-(--ad-line) p-3"
                   />
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-(--ad-line)">
+                  <div>
+                    <label className="block font-bold mb-1">Expert Author Name</label>
+                    <input
+                      type="text"
+                      value={editingPage.authorName ?? ''}
+                      onChange={(e) => setEditingPage({ ...editingPage, authorName: e.target.value })}
+                      placeholder="e.g. GurukulGateway Admissions Research Team"
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">Author Role / Title</label>
+                    <input
+                      type="text"
+                      value={editingPage.authorRole ?? ''}
+                      onChange={(e) => setEditingPage({ ...editingPage, authorRole: e.target.value })}
+                      placeholder="e.g. Senior Education Analyst"
+                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Author Bio</label>
+                  <textarea
+                    rows={2}
+                    value={editingPage.authorBio ?? ''}
+                    onChange={(e) => setEditingPage({ ...editingPage, authorBio: e.target.value })}
+                    placeholder="Short bio shown under Expert Behind This Page..."
+                    className="w-full rounded-xl border border-(--ad-line) p-2.5"
+                  />
+                </div>
               </div>
             )}
 
-            {/* Step 5: FAQs Selection */}
+            {/* Step 5: Custom Page FAQs + Shared FAQ Library */}
             {wizardStep === 5 && (
-              <div className="space-y-2.5 text-xs">
-                <p className="font-bold">Select 4–5 FAQs from the Shared Library for this Page:</p>
-                {faqs.map((f) => {
-                  const checked = editingPage.faqIds.includes(f.id)
-                  return (
-                    <label
-                      key={f.id}
-                      className="flex items-start gap-2.5 rounded-xl border border-(--ad-line) p-3 cursor-pointer hover:bg-slate-50"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          const next = e.target.checked
-                            ? [...editingPage.faqIds, f.id]
-                            : editingPage.faqIds.filter((id) => id !== f.id)
-                          setEditingPage({ ...editingPage, faqIds: next })
-                        }}
-                        className="mt-0.5"
-                      />
-                      <div>
-                        <div className="font-bold text-(--ad-ink)">{f.question}</div>
-                        <div className="text-(--ad-muted) mt-0.5">{f.answer}</div>
-                      </div>
-                    </label>
-                  )
-                })}
+              <div className="space-y-4 text-xs">
+                {/* Custom Page-Specific FAQs */}
+                <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+                  <div className="font-extrabold text-(--ad-ink)">Page-Specific Custom FAQs</div>
+                  <input
+                    type="text"
+                    value={customFaqQ}
+                    onChange={(e) => setCustomFaqQ(e.target.value)}
+                    placeholder="Question (e.g. What is the lowest boarding school fee in Pune?)"
+                    className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+                  />
+                  <textarea
+                    rows={2}
+                    value={customFaqA}
+                    onChange={(e) => setCustomFaqA(e.target.value)}
+                    placeholder="Answer..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!customFaqQ.trim() || !customFaqA.trim()) return
+                      setEditingPage({
+                        ...editingPage,
+                        customFaqs: [
+                          ...(editingPage.customFaqs ?? []),
+                          { question: customFaqQ.trim(), answer: customFaqA.trim() },
+                        ],
+                      })
+                      setCustomFaqQ('')
+                      setCustomFaqA('')
+                    }}
+                    className="rounded-xl bg-(--ad-primary) px-4 py-1.5 font-bold text-white cursor-pointer"
+                  >
+                    + Add Custom FAQ to This Page
+                  </button>
+
+                  {(editingPage.customFaqs ?? []).length > 0 && (
+                    <div className="space-y-2 pt-2">
+                      {(editingPage.customFaqs ?? []).map((cf, i) => (
+                        <div key={i} className="flex items-start justify-between gap-2 rounded-xl border border-(--ad-line) bg-white p-3">
+                          <div>
+                            <div className="font-bold text-(--ad-ink)">Q. {cf.question}</div>
+                            <div className="text-(--ad-muted) mt-0.5">{cf.answer}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingPage({
+                                ...editingPage,
+                                customFaqs: (editingPage.customFaqs ?? []).filter((_, idx) => idx !== i),
+                              })
+                            }
+                            className="text-rose-600 font-bold hover:underline cursor-pointer shrink-0"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Shared FAQ Library */}
+                <div className="space-y-2">
+                  <p className="font-bold">Or attach reusable FAQs from the Shared Library:</p>
+                  {faqs.map((f) => {
+                    const checked = editingPage.faqIds.includes(f.id)
+                    return (
+                      <label
+                        key={f.id}
+                        className="flex items-start gap-2.5 rounded-xl border border-(--ad-line) p-3 cursor-pointer hover:bg-slate-50"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...editingPage.faqIds, f.id]
+                              : editingPage.faqIds.filter((id) => id !== f.id)
+                            setEditingPage({ ...editingPage, faqIds: next })
+                          }}
+                          className="mt-0.5"
+                        />
+                        <div>
+                          <div className="font-bold text-(--ad-ink)">{f.question}</div>
+                          <div className="text-(--ad-muted) mt-0.5">{f.answer}</div>
+                        </div>
+                      </label>
+                    )
+                  })}
+                </div>
               </div>
             )}
 
@@ -1305,10 +1841,11 @@ export default function SuperAdminLandingPagesHub() {
                 ) : null}
                 <button
                   type="button"
+                  disabled={savingDb}
                   onClick={saveEditorPage}
-                  className="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                  className="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                 >
-                  ✓ Save &amp; Create Snapshot
+                  {savingDb ? 'Saving to Live DB…' : '✓ Save & Publish Live'}
                 </button>
               </div>
             </div>

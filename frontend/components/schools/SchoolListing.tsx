@@ -25,6 +25,7 @@ import {
 import ListingCard from "./ListingCard";
 import Pagination from "./Pagination";
 import DirectorySeoContent from "./DirectorySeoContent";
+import type { DynamicLandingPage } from "@/lib/landing-cms";
 
 interface Props {
   /** First page, loaded on the server (so the page is not empty before the browser asks again). */
@@ -33,6 +34,10 @@ interface Props {
   initialKey: string;
   /** Pre-selected scope filters that are locked on scoped pages (e.g. { state: 'Tamil Nadu', type: 'Boarding School' }). */
   lockedScope?: Scope | undefined;
+  /** Explicit school IDs chosen by Super Admin for a curated dynamic landing page. */
+  lockedSchoolIds?: readonly number[] | undefined;
+  /** Optional DB-saved custom landing page content (overrides SEO sections, FAQs & author). */
+  cmsContent?: DynamicLandingPage | null | undefined;
   /** Optional pre-applied fee cap (e.g. '300000' for low-fee SEO URLs). */
   lockedFeeTo?: string | undefined;
   /** Optional pre-applied international flag for international SEO URLs. */
@@ -73,6 +78,8 @@ export default function SchoolListing({
   initial,
   initialKey,
   lockedScope,
+  lockedSchoolIds,
+  cmsContent = null,
   lockedFeeTo,
   lockedInternational = false,
   lowFees = false,
@@ -117,7 +124,7 @@ export default function SchoolListing({
   }, [spText, savedOnly, lockedScope, lockedFeeTo, lockedInternational, defaultSort]);
 
   const page = Math.max(1, Number(sp.get("page")) || 1);
-  const key = apiQuery(f, { page, limit: PAGE_SIZE, savedIds });
+  const key = apiQuery(f, { page, limit: PAGE_SIZE, savedIds, fixedIds: lockedSchoolIds });
   const fKey = facetKey(f);
 
   const [data, setData] = useState<BrowseResult | null>(initial);
@@ -138,7 +145,7 @@ export default function SchoolListing({
     setError("");
     const needFacets = facetsFor.current !== fKey;
     browseSchools(
-      apiQuery(f, { page, limit: PAGE_SIZE, savedIds, facets: needFacets }),
+      apiQuery(f, { page, limit: PAGE_SIZE, savedIds, fixedIds: lockedSchoolIds, facets: needFacets }),
       ctrl.signal,
     )
       .then((r) => {
@@ -759,7 +766,7 @@ export default function SchoolListing({
           </section>
         </div>
 
-        {/* Ezyschooling-style Rich Informational, Fee Tables, FAQs & Matching Parent Reviews */}
+        {/* Ezyschooling-style Rich Informational, Fee Tables, FAQs & Real Matching Parent Reviews */}
         <DirectorySeoContent
           type={lockedScope?.type || f.groups["type"]?.[0] || ""}
           city={lockedScope?.city || f.groups["city"]?.[0] || sp.get("location") || ""}
@@ -771,6 +778,8 @@ export default function SchoolListing({
           lowFees={lowFees || Boolean(f.feeTo && Number(f.feeTo) <= 300000)}
           seoTitle={seoTitle}
           count={data?.total ?? 0}
+          selectedSchoolIds={lockedSchoolIds}
+          cmsContent={cmsContent}
           schools={schools}
         />
       </div>

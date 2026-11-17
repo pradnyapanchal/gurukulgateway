@@ -315,6 +315,7 @@ export function apiQuery(
     limit?: number;
     facets?: boolean;
     savedIds?: readonly number[];
+    fixedIds?: readonly number[] | undefined;
   },
 ): string {
   const qs = addressQuery(f, 1);
@@ -324,8 +325,11 @@ export function apiQuery(
     qs.set("feeFrom", String(bucket.min));
     if (Number.isFinite(bucket.max)) qs.set("feeTo", String(bucket.max));
   }
-  if (f.saved)
+  if (f.saved) {
     qs.set("ids", (opts.savedIds?.length ? opts.savedIds : [0]).join(","));
+  } else if (opts.fixedIds && opts.fixedIds.length > 0) {
+    qs.set("ids", opts.fixedIds.join(","));
+  }
   qs.set("page", String(opts.page));
   qs.set("limit", String(opts.limit ?? 12));
   if (opts.facets) qs.set("facets", "1");
