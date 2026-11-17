@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useState, useMemo, type ComponentType, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import PageLoader from '@/components/ui/Loading'
@@ -282,6 +282,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
     inputBg: string
     inputBorder: string
     fontFamily: string
+    sidebarBg?: string
   }>({
     accentColor: '#2563eb',
     backgroundColor: '#f8fafc',
@@ -291,6 +292,69 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
     inputBorder: '#cbd5e1',
     fontFamily: 'Inter, sans-serif',
   })
+
+  // Dynamic Sidebar Theme Palette: Automatically derived from theme accent & background
+  // Engineered to match the theme harmoniously: not too dark (never pitch black #000000),
+  // not too light (font always 100% visible & crisp with AAA contrast)
+  const sidebarTheme = useMemo(() => {
+    const hex = themeConfig.accentColor || '#2563eb'
+    let clean = hex.replace('#', '').trim()
+    if (clean.length === 3) clean = clean.split('').map((c) => c + c).join('')
+    const r = parseInt(clean.substring(0, 2), 16) / 255 || 0
+    const g = parseInt(clean.substring(2, 4), 16) / 255 || 0
+    const b = parseInt(clean.substring(4, 6), 16) / 255 || 0
+
+    const max = Math.max(r, g, b)
+    const min = Math.min(r, g, b)
+    let h = 0
+    let s = 0
+    const l = (max + min) / 2
+
+    if (max !== min) {
+      const d = max - min
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0)
+          break
+        case g:
+          h = (b - r) / d + 2
+          break
+        case b:
+          h = (r - g) / d + 4
+          break
+      }
+      h = Math.round(h * 60)
+    }
+    const sat = Math.round(s * 100)
+    // Moderate saturation between 36% and 52% for a refined, non-garish premium appearance
+    const clampedS = Math.min(Math.max(sat, 36), 52)
+    // Lightness kept strictly at 14% at top, 10% at bottom:
+    // Balances depth so white typography and icons remain razor-sharp and legible
+    const topL = 14
+    const bottomL = 10
+
+    const customBg = themeConfig.sidebarBg
+    const background =
+      customBg ||
+      `linear-gradient(180deg, hsl(${h}, ${clampedS}%, ${topL}%) 0%, hsl(${h}, ${Math.max(
+        clampedS - 6,
+        26
+      )}%, ${bottomL}%) 100%)`
+    const borderRight = `hsla(${h}, ${clampedS}%, 28%, 0.45)`
+
+    return {
+      background,
+      borderRight,
+      textPrimary: '#ffffff',
+      textMuted: 'rgba(255, 255, 255, 0.72)',
+      cardBg: 'rgba(255, 255, 255, 0.08)',
+      cardBorder: 'rgba(255, 255, 255, 0.15)',
+      divider: 'rgba(255, 255, 255, 0.12)',
+      hoverBg: 'rgba(255, 255, 255, 0.12)',
+      activeItemGlow: `0 2px 10px ${hex}40`,
+    }
+  }, [themeConfig.accentColor, themeConfig.sidebarBg])
 
   useEffect(() => {
     try {
@@ -412,7 +476,11 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
 
       {/* Sidebar with pinned header, independently scrolling nav, and pinned bottom Settings block */}
       <aside
-        className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex transform flex-col overflow-hidden bg-[#0e172a] text-white transition-all duration-200 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 ${
+        style={{
+          background: sidebarTheme.background,
+          borderColor: sidebarTheme.borderRight,
+        }}
+        className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex transform flex-col overflow-hidden text-white transition-all duration-300 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 border-r ${
           open ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'md:w-[72px] p-2.5' : 'md:w-72 p-4'}`}
       >
@@ -422,14 +490,21 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-between gap-3 px-1 py-1">
               <Link href="/owner/dashboard" className="min-w-0 transition hover:opacity-90">
                 <p className="text-base font-bold text-white tracking-tight truncate">GurukulGateway</p>
-                <p className="text-[11px] text-slate-400 truncate font-medium">School Owner Portal</p>
+                <p className="text-[11px] truncate font-medium" style={{ color: sidebarTheme.textMuted }}>
+                  School Owner Portal
+                </p>
               </Link>
               <button
                 type="button"
                 onClick={toggleCollapsed}
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
-                className="hidden md:grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer"
+                style={{
+                  backgroundColor: sidebarTheme.cardBg,
+                  borderColor: sidebarTheme.cardBorder,
+                  color: sidebarTheme.textPrimary,
+                }}
+                className="hidden md:grid h-7 w-7 shrink-0 place-items-center rounded-lg border hover:bg-white/20 transition cursor-pointer"
               >
                 <IconChevronsLeft className="h-4 w-4" />
               </button>
@@ -446,7 +521,12 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                   setHoveredNav({ label: 'Expand sidebar', top: rect.top + rect.height / 2 })
                 }}
                 onMouseLeave={() => setHoveredNav(null)}
-                className="hidden md:grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                style={{
+                  backgroundColor: sidebarTheme.cardBg,
+                  borderColor: sidebarTheme.cardBorder,
+                  color: sidebarTheme.textPrimary,
+                }}
+                className="hidden md:grid h-10 w-10 shrink-0 place-items-center rounded-xl border hover:bg-white/20 transition cursor-pointer"
               >
                 <IconChevronsRight className="h-5 w-5" />
               </button>
@@ -456,9 +536,15 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
 
         {/* Top Pinned Block 2: School Switcher (Dropdown of owner's schools) */}
         {!collapsed ? (
-          <div className="shrink-0 mb-3 rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1.5">
-            <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-              <span>Active Institution</span>
+          <div
+            style={{
+              backgroundColor: sidebarTheme.cardBg,
+              borderColor: sidebarTheme.cardBorder,
+            }}
+            className="shrink-0 mb-3 rounded-xl border p-2.5 space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider">
+              <span style={{ color: sidebarTheme.textMuted }}>Active Institution</span>
               <span
                 className={`rounded-full px-1.5 py-0.2 text-[8.5px] font-bold uppercase tracking-wider ${
                   schoolStatus === 'approved'
@@ -477,7 +563,12 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                 <select
                   value={activeSchoolId || primarySchool?.id || ''}
                   onChange={(e) => setActiveSchoolId(Number(e.target.value))}
-                  className="w-full appearance-none rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 pr-7 text-xs font-bold text-white outline-none focus:border-blue-400 cursor-pointer"
+                  style={{
+                    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+                    borderColor: sidebarTheme.cardBorder,
+                    color: '#ffffff',
+                  }}
+                  className="w-full appearance-none rounded-lg border px-2.5 py-1.5 pr-7 text-xs font-bold outline-none focus:border-blue-400 cursor-pointer"
                 >
                   {schools.map((s) => (
                     <option key={s.id} value={s.id} className="bg-slate-900 text-white">
@@ -485,7 +576,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                     </option>
                   ))}
                 </select>
-                <IconChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <IconChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
               </div>
             ) : (
               <p className="text-xs font-bold text-white truncate py-0.5">
@@ -494,7 +585,10 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             )}
 
             {schoolPublicUrl && (
-              <div className="flex items-center justify-between text-[10.5px] pt-1 border-t border-white/10">
+              <div
+                style={{ borderColor: sidebarTheme.divider }}
+                className="flex items-center justify-between text-[10.5px] pt-1 border-t"
+              >
                 <Link
                   href={schoolPublicUrl}
                   target="_blank"
@@ -502,7 +596,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                 >
                   View live profile ↗
                 </Link>
-                <span className="text-slate-400 text-[9.5px]">
+                <span style={{ color: sidebarTheme.textMuted }} className="text-[9.5px]">
                   {sub.plan.name}
                 </span>
               </div>
@@ -510,7 +604,11 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           </div>
         ) : (
           <div
-            className="shrink-0 mb-3 rounded-lg bg-white/5 border border-white/10 p-2 text-center"
+            style={{
+              backgroundColor: sidebarTheme.cardBg,
+              borderColor: sidebarTheme.cardBorder,
+            }}
+            className="shrink-0 mb-3 rounded-lg border p-2 text-center"
             title={`${primarySchool?.name || 'Your School'} (${schoolStatus})`}
           >
             <span
@@ -533,13 +631,16 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
               <Link
                 href="/owner/dashboard"
                 onClick={() => handleNavClick('/owner/dashboard')}
-                style={{ backgroundColor: active ? themeConfig.accentColor : undefined }}
+                style={{
+                  backgroundColor: active ? themeConfig.accentColor : undefined,
+                  boxShadow: active ? sidebarTheme.activeItemGlow : undefined,
+                }}
                 className={`flex items-center rounded-xl font-medium transition ${
                   collapsed ? 'h-10 w-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 w-full text-xs'
                 } ${
                   active
                     ? 'font-bold text-white shadow-xs'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    : 'text-white/90 hover:bg-white/12 hover:text-white'
                 }`}
               >
                 <IconDashboard className={`${collapsed ? 'h-5 w-5' : 'h-4 w-4'} shrink-0`} />
@@ -554,13 +655,16 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
               <Link
                 href="/owner/profile"
                 onClick={() => handleNavClick('/owner/profile')}
-                style={{ backgroundColor: active ? themeConfig.accentColor : undefined }}
+                style={{
+                  backgroundColor: active ? themeConfig.accentColor : undefined,
+                  boxShadow: active ? sidebarTheme.activeItemGlow : undefined,
+                }}
                 className={`flex items-center rounded-xl font-medium transition ${
                   collapsed ? 'h-10 w-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 w-full text-xs'
                 } ${
                   active
                     ? 'font-bold text-white shadow-xs'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    : 'text-white/90 hover:bg-white/12 hover:text-white'
                 }`}
               >
                 <div className="relative flex items-center justify-center">
@@ -598,7 +702,8 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                     type="button"
                     onClick={() => toggleGroup(grp.id)}
                     aria-expanded={isOpen}
-                    className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white transition cursor-pointer"
+                    style={{ color: sidebarTheme.textMuted }}
+                    className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider hover:text-white transition cursor-pointer"
                   >
                     <span className="flex items-center gap-1.5">
                       <span>{grp.title}</span>
@@ -606,12 +711,12 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                         <span className="size-1.5 rounded-full bg-blue-400" />
                       )}
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px]">
                       {isOpen ? '▾' : '▸'}
                     </span>
                   </button>
                 ) : (
-                  <div className="my-1.5 h-px bg-white/10" />
+                  <div style={{ backgroundColor: sidebarTheme.divider }} className="my-1.5 h-px" />
                 )}
 
                 {(isOpen || collapsed) && (
@@ -631,23 +736,24 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                               if (collapsed) {
                                 const rect = e.currentTarget.getBoundingClientRect()
                                 setHoveredNav({
-                                  label: item.label,
-                                  badge: item.badge,
-                                  tag: item.tag,
-                                  top: rect.top + rect.height / 2,
-                                })
+                                   label: item.label,
+                                   badge: item.badge,
+                                   tag: item.tag,
+                                   top: rect.top + rect.height / 2,
+                                 })
                               }
                             }}
                             onMouseLeave={() => setHoveredNav(null)}
                             style={{
                               backgroundColor: active ? themeConfig.accentColor : undefined,
+                              boxShadow: active ? sidebarTheme.activeItemGlow : undefined,
                             }}
                             className={`flex items-center rounded-xl font-medium transition ${
                               collapsed ? 'h-10 w-10 justify-center' : 'gap-2.5 px-3 py-1.5 w-full text-[11.5px]'
                             } ${
                               active
                                 ? 'font-bold text-white shadow-xs'
-                                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                : 'text-white/90 hover:bg-white/12 hover:text-white'
                             }`}
                           >
                             <div className="relative flex items-center justify-center">
@@ -695,13 +801,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         </nav>
 
         {/* Bottom Pinned Block 4: Settings (Collapsible Dropdown, separated by divider) */}
-        <div className="shrink-0 pt-2 mt-2 border-t border-white/10 space-y-1">
+        <div style={{ borderColor: sidebarTheme.divider }} className="shrink-0 pt-2 mt-2 border-t space-y-1">
           {!collapsed ? (
             <button
               type="button"
               onClick={() => toggleGroup('settings')}
               aria-expanded={Boolean(openGroups['settings'])}
-              className="w-full flex items-center justify-between px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400 hover:text-white transition cursor-pointer"
+              style={{ color: sidebarTheme.textMuted }}
+              className="w-full flex items-center justify-between px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider hover:text-white transition cursor-pointer"
             >
               <span className="flex items-center gap-1.5">
                 <IconSettings className="h-3 w-3 opacity-80" />
@@ -710,12 +817,12 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                   <span className="size-1.5 rounded-full bg-blue-400" />
                 )}
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px]">
                 {openGroups['settings'] ? '▾' : '▸'}
               </span>
             </button>
           ) : (
-            <div className="my-1 h-px bg-white/10" />
+            <div style={{ backgroundColor: sidebarTheme.divider }} className="my-1 h-px" />
           )}
 
           {(openGroups['settings'] || collapsed) && (
@@ -745,13 +852,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                       onMouseLeave={() => setHoveredNav(null)}
                       style={{
                         backgroundColor: active ? themeConfig.accentColor : undefined,
+                        boxShadow: active ? sidebarTheme.activeItemGlow : undefined,
                       }}
                       className={`flex items-center rounded-xl font-medium transition ${
                         collapsed ? 'h-9 w-9 justify-center' : 'gap-2.5 px-3 py-1.5 w-full text-[11px]'
                       } ${
                         active
                           ? 'font-bold text-white shadow-xs'
-                          : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                          : 'text-white/90 hover:bg-white/12 hover:text-white'
                       }`}
                     >
                       <div className="relative flex items-center justify-center">
@@ -780,13 +888,20 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         </div>
 
         {/* Bottom Pinned Block 5: User Sign Out Footer */}
-        <div className={`shrink-0 mt-2 pt-2 border-t border-white/10 flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
+        <div
+          style={{ borderColor: sidebarTheme.divider }}
+          className={`shrink-0 mt-2 pt-2 border-t flex items-center ${
+            collapsed ? 'justify-center' : 'justify-between'
+          }`}
+        >
           {!collapsed && (
             <div className="truncate min-w-0 pr-2">
               <p className="text-[11px] font-bold text-white truncate">
                 {[owner.firstName, owner.lastName].filter(Boolean).join(' ') || owner.email}
               </p>
-              <p className="text-[9.5px] text-slate-400 truncate">{owner.email}</p>
+              <p className="text-[9.5px] truncate" style={{ color: sidebarTheme.textMuted }}>
+                {owner.email}
+              </p>
             </div>
           )}
           <button
@@ -794,7 +909,8 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             onClick={handleSignOut}
             title="Sign out"
             aria-label="Sign out"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            style={{ color: sidebarTheme.textMuted }}
+            className="p-1.5 rounded-lg hover:text-white hover:bg-white/12 transition cursor-pointer"
           >
             <IconLogout className="h-4 w-4" />
           </button>

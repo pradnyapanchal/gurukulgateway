@@ -13,6 +13,7 @@ export interface OwnerThemeConfig {
   inputBg: string
   inputBorder: string
   fontFamily: string
+  sidebarBg?: string | undefined
 }
 
 export const GURUKUL_DEFAULT_THEME: OwnerThemeConfig = {
@@ -203,6 +204,17 @@ export const QUICK_BACKGROUND_SWATCHES = [
   { hex: '#1a0f2e', label: 'Imperial Plum Night', desc: 'Rich Royal Amethyst' },
   { hex: '#061a14', label: 'Forest Pine Deep', desc: 'Academic Evergreen' },
   { hex: '#19120c', label: 'Dark Espresso', desc: 'Rich Roasted Coffee' },
+]
+
+export const SIDEBAR_TONE_SWATCHES = [
+  { hex: '', label: 'Auto Theme Match', desc: 'Harmonizes automatically with your chosen theme' },
+  { hex: '#131e33', label: 'Royal Navy', desc: 'Deep sapphire navy tone' },
+  { hex: '#2b1c10', label: 'Warm Mahogany', desc: 'Rich sandalwood mahogany tone' },
+  { hex: '#102d22', label: 'Forest Pine', desc: 'Academic Ivy League green tone' },
+  { hex: '#24143a', label: 'Imperial Amethyst', desc: 'Regal executive purple tone' },
+  { hex: '#35141c', label: 'Ruby Wine', desc: 'Deep rose coral wine tone' },
+  { hex: '#122534', label: 'Ocean Steel', desc: 'Cool oceanic sky slate tone' },
+  { hex: '#181b24', label: 'Charcoal Slate', desc: 'Balanced neutral dark tone' },
 ]
 
 export const FONT_OPTIONS = [
@@ -621,7 +633,103 @@ export default function OwnerAppearancePage() {
             </div>
           </div>
 
-          {/* Section 5: Font Family Selection */}
+          {/* Section 5: Sidebar Theme & Dynamic Tone */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3.5 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Sidebar Theme &amp; Tone</h2>
+                <p className="text-xs text-slate-500">
+                  Control the sidebar palette — automatically harmonized with your theme colors or set to a custom depth
+                </p>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-400">
+                {config.sidebarBg ? 'Custom Tone' : 'Auto Harmonized'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {SIDEBAR_TONE_SWATCHES.map((s) => {
+                const isSelected =
+                  (!config.sidebarBg && s.hex === '') ||
+                  config.sidebarBg?.toLowerCase() === s.hex.toLowerCase()
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => {
+                      applyConfig(
+                        {
+                          ...config,
+                          sidebarBg: s.hex ? s.hex : undefined,
+                        },
+                        s.hex ? `Sidebar tone set to ${s.label}` : 'Sidebar reset to auto theme matching'
+                      )
+                    }}
+                    className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                      isSelected
+                        ? 'border-[#2563eb] ring-2 ring-[#2563eb]/20 bg-blue-50/50 shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className="size-5 rounded-md border border-white/20 shadow-2xs shrink-0 flex items-center justify-center text-[10px] text-white font-bold"
+                        style={{
+                          background: s.hex
+                            ? s.hex
+                            : `linear-gradient(135deg, ${config.accentColor}, #0e1f4d)`,
+                        }}
+                      >
+                        {isSelected && '✓'}
+                      </span>
+                      <span className="text-[9.5px] font-semibold text-slate-400">
+                        {s.hex ? s.hex : 'Auto'}
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-bold text-[#0e1f4d] truncate">{s.label}</p>
+                      <p className="text-[9px] text-slate-400 truncate">{s.desc}</p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Custom Sidebar Color Picker */}
+            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-slate-600 flex items-center gap-2">
+                <span>Or pick any exact custom sidebar hex color:</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={config.sidebarBg || '#131e33'}
+                  onChange={(e) => applyConfig({ ...config, sidebarBg: e.target.value })}
+                  className="size-8 rounded-lg border border-slate-300 cursor-pointer p-0"
+                />
+                <input
+                  type="text"
+                  placeholder="e.g. #131e33"
+                  value={config.sidebarBg || ''}
+                  onChange={(e) => applyConfig({ ...config, sidebarBg: e.target.value || undefined })}
+                  className="h-8 w-32 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-mono"
+                />
+                {config.sidebarBg && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      applyConfig({ ...config, sidebarBg: undefined }, 'Sidebar reset to auto theme matching')
+                    }
+                    className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    Reset Auto
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Section 6: Font Family Selection */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3.5 shadow-2xs">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Typography Font Family</h2>
