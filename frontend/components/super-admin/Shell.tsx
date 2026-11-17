@@ -225,7 +225,24 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
         const root = document.documentElement
         const customFont = localStorage.getItem('gurukul_admin_font')
-        if (customFont) root.style.fontFamily = customFont
+        if (customFont) {
+          root.style.fontFamily = customFont
+          root.style.setProperty('--ad-font', customFont)
+          if (document.body) document.body.style.fontFamily = customFont
+
+          const gFonts = ['Inter', 'Plus Jakarta Sans', 'DM Sans', 'Roboto', 'Outfit', 'Poppins', 'Montserrat', 'Space Grotesk', 'Nunito', 'Source Serif 4', 'Playfair Display', 'Lora', 'Merriweather', 'Cinzel', 'Fira Code']
+          const found = gFonts.find((gf) => customFont.includes(gf))
+          if (found) {
+            const id = `gfont-${found.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
+            if (!document.getElementById(id)) {
+              const link = document.createElement('link')
+              link.id = id
+              link.rel = 'stylesheet'
+              link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(found)}:wght@400;500;600;700;800&display=swap`
+              document.head.appendChild(link)
+            }
+          }
+        }
 
         const customBg = localStorage.getItem('gurukul_admin_custom_bg') || undefined
         const customCard = localStorage.getItem('gurukul_admin_custom_card') || undefined

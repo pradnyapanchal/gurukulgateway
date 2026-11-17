@@ -11,6 +11,7 @@
   --ad-line: #e2e8f0;
   --ad-bg: #f8fafc;
   --ad-card: #ffffff;
+  --ad-font: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ad-radius: 0.875rem;
   --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
   --ad-green: #10b981;
@@ -24,7 +25,7 @@
 .admin-surface {
   background: var(--ad-bg);
   color: var(--ad-ink);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--ad-font);
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

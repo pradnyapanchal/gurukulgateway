@@ -20,8 +20,8 @@ export interface AdminThemeConfig {
 
 export const GURUKUL_ADMIN_DEFAULT_THEME: AdminThemeConfig = {
   presetId: 'executive-light',
-  accentColor: '#2563eb', // Royal Sapphire
-  backgroundColor: '#f4f6fa', // Executive Light
+  accentColor: '#2563eb',
+  backgroundColor: '#f4f6fa',
   cardColor: '#ffffff',
   fontColor: '#0f172a',
   inputBg: '#ffffff',
@@ -164,9 +164,17 @@ function ensureGoogleFontLoaded(fontName?: string) {
 export default function SuperAdminAppearancePage() {
   const router = useRouter()
   const [config, setConfig] = useState<AdminThemeConfig>(GURUKUL_ADMIN_DEFAULT_THEME)
+  const [saveNote, setSaveNote] = useState<string | null>(null)
+
+  // Dropdown Open States
+  const [themeDropdownOpen, setThemeDropdownOpen] = useState(false)
+  const [bgDropdownOpen, setBgDropdownOpen] = useState(false)
+  const [accentDropdownOpen, setAccentDropdownOpen] = useState(false)
+  const [fontDropdownOpen, setFontDropdownOpen] = useState(false)
+
+  // Filters within dropdowns
   const [activeBgGroup, setActiveBgGroup] = useState<'All' | 'Clean Slate' | 'Warm & Heritage' | 'Pastel & Botanical' | 'Deep Dark'>('All')
   const [activeFontCat, setActiveFontCat] = useState<'All' | 'Modern Sans' | 'Geometric Sans' | 'Editorial Serif' | 'Classical & Literary' | 'Technical & Monospace'>('All')
-  const [saveNote, setSaveNote] = useState<string | null>(null)
 
   // Load saved theme on mount
   useEffect(() => {
@@ -192,6 +200,7 @@ export default function SuperAdminAppearancePage() {
         const matchingFont = EXTENDED_FONT_OPTIONS.find((f) => f.family === savedFont)
         if (matchingFont?.googleFont) ensureGoogleFontLoaded(matchingFont.googleFont)
         document.documentElement.style.fontFamily = savedFont
+        document.documentElement.style.setProperty('--ad-font', savedFont)
       }
     } catch {}
 
@@ -209,13 +218,13 @@ export default function SuperAdminAppearancePage() {
 
   const notifySaved = (msg: string) => {
     setSaveNote(msg)
-    setTimeout(() => setSaveNote(null), 3000)
+    setTimeout(() => setSaveNote(null), 3500)
   }
 
   // Apply theme preset
   const applyPreset = (presetId: string) => {
     const matching = getThemeById(presetId)
-    const isDark = matching.id === 'midnight-navy' || matching.id === 'executive-dark'
+    const isDark = matching.id === 'midnight-navy' || matching.id === 'cyber-neon' || matching.id === 'royal-plum' || matching.id === 'emerald-twilight'
 
     const nextConfig: AdminThemeConfig = {
       presetId: matching.id,
@@ -229,6 +238,7 @@ export default function SuperAdminAppearancePage() {
     }
 
     setConfig(nextConfig)
+    setThemeDropdownOpen(false)
 
     try {
       localStorage.setItem('gurukul_admin_theme', matching.id)
@@ -249,7 +259,7 @@ export default function SuperAdminAppearancePage() {
       window.dispatchEvent(new Event('admin-theme-changed'))
     } catch {}
 
-    notifySaved(`${matching.name} theme preset applied!`)
+    notifySaved(`✓ ${matching.name} theme preset applied successfully!`)
 
     api('/super-admin/account/preferences', 'PUT', { theme: matching.id, accent: matching.accent })
       .catch(() => null)
@@ -283,7 +293,7 @@ export default function SuperAdminAppearancePage() {
       window.dispatchEvent(new Event('admin-theme-changed'))
     } catch {}
 
-    notifySaved(`Background color updated to ${hex}`)
+    notifySaved(`✓ Background color updated to ${hex}`)
   }
 
   // Apply accent color
@@ -299,7 +309,7 @@ export default function SuperAdminAppearancePage() {
       window.dispatchEvent(new Event('admin-theme-changed'))
     } catch {}
 
-    notifySaved(`Accent highlight updated to ${hex}`)
+    notifySaved(`✓ Brand accent updated to ${hex}`)
 
     api('/super-admin/account/preferences', 'PUT', { theme: config.presetId, accent: hex })
       .catch(() => null)
@@ -312,11 +322,18 @@ export default function SuperAdminAppearancePage() {
     }
 
     setConfig((prev) => ({ ...prev, fontFamily: fontOption.family }))
+    setFontDropdownOpen(false)
 
     try {
-      document.documentElement.style.fontFamily = fontOption.family
+      const root = document.documentElement
+      root.style.fontFamily = fontOption.family
+      root.style.setProperty('--ad-font', fontOption.family)
+      if (document.body) {
+        document.body.style.fontFamily = fontOption.family
+      }
       localStorage.setItem('gurukul_admin_font', fontOption.family)
-      notifySaved(`Typography updated to ${fontOption.name}`)
+      window.dispatchEvent(new Event('admin-theme-changed'))
+      notifySaved(`✓ Font typography updated to ${fontOption.name}`)
     } catch {}
   }
 
@@ -340,16 +357,18 @@ export default function SuperAdminAppearancePage() {
       root.style.removeProperty('--ad-primary')
       root.style.removeProperty('--ad-primary-dark')
       root.style.removeProperty('--ad-primary-soft')
+      root.style.removeProperty('--ad-font')
       root.style.fontFamily = 'Inter, sans-serif'
+      if (document.body) document.body.style.fontFamily = 'Inter, sans-serif'
     } catch {}
 
     const defaultTheme = getThemeById('executive-light')
     applyThemeToDom(defaultTheme)
     setConfig(GURUKUL_ADMIN_DEFAULT_THEME)
-    notifySaved('Reset to default Executive Light styling')
+    window.dispatchEvent(new Event('admin-theme-changed'))
+    notifySaved('✓ Reset to default Executive Light styling')
   }
 
-  // Helper to determine if hex color is dark
   function isColorDark(hex: string): boolean {
     const clean = hex.replace('#', '')
     if (clean.length !== 6) return false
@@ -359,6 +378,14 @@ export default function SuperAdminAppearancePage() {
     const yiq = (r * 299 + g * 587 + b * 114) / 1000
     return yiq < 128
   }
+
+  const activeThemeObj = useMemo(() => {
+    return getThemeById(config.presetId)
+  }, [config.presetId])
+
+  const activeFontObj = useMemo(() => {
+    return EXTENDED_FONT_OPTIONS.find((f) => f.family === config.fontFamily) || EXTENDED_FONT_OPTIONS[0]
+  }, [config.fontFamily])
 
   const filteredBgSwatches = useMemo(() => {
     if (activeBgGroup === 'All') return EXTENDED_BACKGROUND_SWATCHES
@@ -371,7 +398,7 @@ export default function SuperAdminAppearancePage() {
   }, [activeFontCat])
 
   return (
-    <div className="mx-auto w-full space-y-7 max-w-6xl pb-16">
+    <div className="mx-auto w-full space-y-6 max-w-6xl pb-16">
       {/* Top Banner with Studio Vibe & Actions */}
       <div className="relative overflow-hidden rounded-2xl md:rounded-3xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/50 to-indigo-50/40 p-5 sm:p-7 shadow-[0_20px_50px_-15px_rgba(14,31,77,0.08),0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-blue-400/10 blur-2xl" />
@@ -396,7 +423,7 @@ export default function SuperAdminAppearancePage() {
               Appearance &amp; Theme Studio
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-              Customize portal background colors, surface cards, typography fonts, accent highlights, and form input controls with instant zero-latency preview.
+              Use the dropdown controls below to select from 20+ curated theme modes, 30+ background shades, brand accent highlights, and 17 typography font families.
             </p>
           </div>
 
@@ -425,288 +452,405 @@ export default function SuperAdminAppearancePage() {
         )}
       </div>
 
-      {/* Section 1: Curated Theme Color Presets */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-base font-bold text-(--ad-ink)">1. Curated Theme Color Modes</h2>
-          <p className="text-xs text-(--ad-muted)">
-            Select from 8 distinct visual atmospheres. Instantly applies background tone, contrast borders, sidebar styling, and card surfaces across all pages.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {THEME_OPTIONS.map((t) => {
-            const isSelected = config.presetId === t.id
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => applyPreset(t.id)}
-                className={`group relative flex flex-col rounded-xl border p-4 text-left transition cursor-pointer ${
-                  isSelected
-                    ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/40 shadow-md bg-(--ad-card)'
-                    : 'border-(--ad-line) bg-(--ad-card) hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/20 hover:shadow-md active:bg-(--ad-primary-soft)/35 active:scale-[0.99] shadow-xs'
-                }`}
-              >
-                {/* Visual Palette Swatches */}
-                <div
-                  className="mb-3 flex h-12 w-full overflow-hidden rounded-lg border border-black/10 shadow-inner"
-                  style={{ backgroundColor: t.bg }}
-                >
-                  <div className="flex flex-1 items-center justify-center p-2" style={{ backgroundColor: t.card }}>
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: t.accent }} />
-                      <span className="h-2 w-10 rounded-full" style={{ backgroundColor: t.accent, opacity: 0.3 }} />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <p className={`text-xs font-bold transition ${isSelected ? 'text-(--ad-primary)' : 'text-(--ad-ink) group-hover:text-(--ad-primary)'}`}>
-                    {t.name}
-                  </p>
-                  <span className="rounded-md border border-(--ad-line) bg-(--ad-bg) px-1.5 py-0.5 text-[0.62rem] font-semibold text-(--ad-muted)">
-                    {t.tag}
+      {/* 4 Interactive Dropdown Selector Bars */}
+      <div className="space-y-4">
+        {/* DROPDOWN 1: Curated Theme Color Modes (20+ Modes) */}
+        <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) shadow-2xs transition">
+          <button
+            type="button"
+            onClick={() => setThemeDropdownOpen((prev) => !prev)}
+            className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="size-9 rounded-xl flex items-center justify-center bg-(--ad-primary-soft) text-(--ad-primary) font-bold text-sm shrink-0">
+                1
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
+                    Curated Theme Color Modes
+                  </h2>
+                  <span className="rounded-full bg-(--ad-primary-soft) text-(--ad-primary) px-2 py-0.5 text-[10px] font-bold">
+                    {THEME_OPTIONS.length} Modes
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-(--ad-muted) line-clamp-2">{t.desc}</p>
+                <p className="text-xs text-(--ad-muted) truncate mt-0.5">
+                  Currently active: <strong className="text-(--ad-ink)">{activeThemeObj?.name || 'Executive Light'}</strong> ({activeThemeObj?.tag})
+                </p>
+              </div>
+            </div>
 
-                {isSelected && (
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-(--ad-primary)">
-                    <IconCheck className="h-3 w-3" /> Active mode
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      </section>
+            <div className="flex items-center gap-3 shrink-0">
+              {/* Swatch mini preview of active theme */}
+              <div className="hidden sm:flex items-center h-6 w-16 rounded-md border border-black/10 overflow-hidden shadow-2xs">
+                <span className="h-full w-1/4" style={{ backgroundColor: activeThemeObj?.bg }} title="Background" />
+                <span className="h-full w-1/4" style={{ backgroundColor: activeThemeObj?.card }} title="Card Surface" />
+                <span className="h-full w-1/4" style={{ backgroundColor: activeThemeObj?.accent }} title="Accent" />
+                <span className="h-full w-1/4" style={{ backgroundColor: activeThemeObj?.ink }} title="Ink" />
+              </div>
+              <span className="text-xs font-bold text-(--ad-muted)">
+                {themeDropdownOpen ? '▲ Close' : '▼ Select Theme'}
+              </span>
+            </div>
+          </button>
 
-      {/* Section 2: Extended Background Colors Palette (More Colors for Background) */}
-      <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 sm:p-6 space-y-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-(--ad-line) pb-3.5">
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
-              2. Background Colors Palette (30+ Tones)
-            </h2>
-            <p className="text-xs text-(--ad-muted) mt-0.5">
-              Click any shade to transform the entire console atmosphere. Categorized by warmth, slate, botanical, and dark executive tones.
-            </p>
-          </div>
+          {/* Collapsible Dropdown Content: 20+ Themes List */}
+          {themeDropdownOpen && (
+            <div className="border-t border-(--ad-line) p-4 sm:p-5 bg-(--ad-bg)/40 space-y-3 animate-in fade-in duration-150">
+              <p className="text-xs text-(--ad-muted)">
+                Choose any preset to instantly apply background tone, card contrast, sidebar gradients, and brand highlights across all Super Admin views:
+              </p>
 
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(['All', 'Clean Slate', 'Warm & Heritage', 'Pastel & Botanical', 'Deep Dark'] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveBgGroup(cat)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  activeBgGroup === cat
-                    ? 'bg-(--ad-primary) text-white shadow-xs'
-                    : 'bg-(--ad-bg) text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-line)/40'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
+                {THEME_OPTIONS.map((t) => {
+                  const isSelected = config.presetId === t.id
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => applyPreset(t.id)}
+                      className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-2.5 ${
+                        isSelected
+                          ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/30 bg-(--ad-card) shadow-md'
+                          : 'border-(--ad-line) bg-(--ad-card) hover:border-(--ad-primary)/60 hover:shadow-xs'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-(--ad-ink) truncate">{t.name}</span>
+                        {isSelected ? (
+                          <span className="size-4.5 rounded-full bg-(--ad-primary) text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                            ✓
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-semibold text-(--ad-muted) px-1.5 py-0.5 rounded bg-(--ad-line)/40 shrink-0">
+                            {t.tag}
+                          </span>
+                        )}
+                      </div>
 
-        {/* Background Swatches Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
-          {filteredBgSwatches.map((b) => {
-            const isSelected = config.backgroundColor.toLowerCase() === b.hex.toLowerCase()
-            const isDark = isColorDark(b.hex)
+                      {/* 4-color strip */}
+                      <div className="flex items-center h-4 w-full rounded-md border border-black/10 overflow-hidden shadow-2xs">
+                        <span className="h-full w-1/4" style={{ backgroundColor: t.bg }} title="Background" />
+                        <span className="h-full w-1/4" style={{ backgroundColor: t.card }} title="Card Surface" />
+                        <span className="h-full w-1/4" style={{ backgroundColor: t.accent }} title="Brand Accent" />
+                        <span className="h-full w-1/4" style={{ backgroundColor: t.ink }} title="Text Ink" />
+                      </div>
 
-            return (
-              <button
-                key={b.hex}
-                type="button"
-                onClick={() => applyBackgroundColor(b.hex)}
-                className={`group relative flex flex-col rounded-xl border p-2.5 text-left transition cursor-pointer ${
-                  isSelected
-                    ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/40 shadow-md bg-(--ad-bg)'
-                    : 'border-(--ad-line) bg-(--ad-bg) hover:border-(--ad-primary)/60 hover:shadow-xs'
-                }`}
-              >
-                <div
-                  className="h-10 w-full rounded-lg border border-black/10 shadow-xs flex items-center justify-center mb-2"
-                  style={{ backgroundColor: b.hex }}
-                >
-                  {isSelected && (
-                    <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      ✓
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-bold text-(--ad-ink) truncate">{b.label}</p>
-                <p className="text-[10px] text-(--ad-muted) truncate">{b.desc}</p>
-                <span className="mt-1 font-mono text-[9px] text-(--ad-muted)/80">{b.hex}</span>
-              </button>
-            )
-          })}
+                      <p className="text-[10px] text-(--ad-muted) line-clamp-1">{t.desc}</p>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Custom Hex Background Picker */}
-        <div className="pt-2 flex flex-wrap items-center gap-3 border-t border-(--ad-line)">
-          <span className="text-xs font-semibold text-(--ad-ink)">Custom Background Color:</span>
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={config.backgroundColor}
-              onChange={(e) => applyBackgroundColor(e.target.value)}
-              className="h-7 w-8 rounded cursor-pointer border border-(--ad-line) bg-transparent"
-            />
-            <input
-              type="text"
-              value={config.backgroundColor}
-              onChange={(e) => applyBackgroundColor(e.target.value)}
-              className="h-7 w-24 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-2 text-xs font-mono text-(--ad-ink) outline-none"
-            />
-          </div>
-          <span className="text-[11px] text-(--ad-muted)">Instantly recalculates text contrast and card surface borders.</span>
-        </div>
-      </section>
-
-      {/* Section 3: Brand Accent Highlights (24 Rich Swatches) */}
-      <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 sm:p-6 space-y-4 shadow-2xs">
-        <div className="border-b border-(--ad-line) pb-3">
-          <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
-            3. Brand Accent Highlights (24 Rich Swatches)
-          </h2>
-          <p className="text-xs text-(--ad-muted) mt-0.5">
-            Select high-impact accent tones for primary buttons, active sidebar pills, badges, and focus rings.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
-          {SWATCH_COLORS_24.map((s) => {
-            const isSelected = config.accentColor.toLowerCase() === s.hex.toLowerCase()
-            return (
-              <button
-                key={s.hex}
-                type="button"
-                onClick={() => applyAccentColor(s.hex)}
-                className={`flex items-center gap-2 rounded-xl border p-2 text-left transition cursor-pointer ${
-                  isSelected
-                    ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/40 bg-(--ad-bg)'
-                    : 'border-(--ad-line) bg-(--ad-bg) hover:border-(--ad-primary)/60'
-                }`}
-              >
-                <span className="size-4.5 rounded-full border border-black/15 shadow-xs shrink-0" style={{ backgroundColor: s.hex }} />
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-(--ad-ink) truncate">{s.label}</p>
-                </div>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Custom Accent Picker */}
-        <div className="pt-2 flex flex-wrap items-center gap-3 border-t border-(--ad-line)">
-          <span className="text-xs font-semibold text-(--ad-ink)">Custom Accent Color:</span>
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={config.accentColor}
-              onChange={(e) => applyAccentColor(e.target.value)}
-              className="h-7 w-8 rounded cursor-pointer border border-(--ad-line) bg-transparent"
-            />
-            <input
-              type="text"
-              value={config.accentColor}
-              onChange={(e) => applyAccentColor(e.target.value)}
-              className="h-7 w-24 rounded-lg border border-(--ad-line) bg-(--ad-bg) px-2 text-xs font-mono text-(--ad-ink) outline-none"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Section 4: Typography Font Family Selection (17 Fonts) */}
-      <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 sm:p-6 space-y-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-(--ad-line) pb-3.5">
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
-              4. Typography Font Families (17 Curated Typefaces)
-            </h2>
-            <p className="text-xs text-(--ad-muted) mt-0.5">
-              Modern sans-serifs, editorial serifs, contemporary geometric display, and system fast typefaces.
-            </p>
-          </div>
-
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(['All', 'Modern Sans', 'Geometric Sans', 'Editorial Serif', 'Classical & Literary', 'Technical & Monospace'] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveFontCat(cat)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  activeFontCat === cat
-                    ? 'bg-(--ad-primary) text-white shadow-xs'
-                    : 'bg-(--ad-bg) text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-line)/40'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {filteredFonts.map((f) => {
-            const isSelected = config.fontFamily === f.family
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => applyFont(f)}
-                className={`p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition cursor-pointer ${
-                  isSelected
-                    ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/40 bg-(--ad-primary-soft)/30 shadow-xs'
-                    : 'border-(--ad-line) bg-(--ad-bg) hover:border-(--ad-primary)/70 hover:bg-(--ad-card)'
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-(--ad-ink)" style={{ fontFamily: f.family }}>
-                    {f.name}
-                  </p>
-                  <p className="text-[11px] text-(--ad-muted) truncate mt-0.5" style={{ fontFamily: f.family }}>
-                    {f.sample}
-                  </p>
-                  <span className="inline-block mt-1 rounded bg-(--ad-line)/40 px-1.5 py-0.2 text-[9px] font-semibold text-(--ad-muted)">
-                    {f.category}
+        {/* DROPDOWN 2: Background Tone Palette (30+ Shades) */}
+        <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) shadow-2xs transition">
+          <button
+            type="button"
+            onClick={() => setBgDropdownOpen((prev) => !prev)}
+            className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="size-9 rounded-xl flex items-center justify-center bg-(--ad-primary-soft) text-(--ad-primary) font-bold text-sm shrink-0">
+                2
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
+                    Background Colors Palette
+                  </h2>
+                  <span className="rounded-full bg-(--ad-primary-soft) text-(--ad-primary) px-2 py-0.5 text-[10px] font-bold">
+                    30+ Shades
                   </span>
                 </div>
-                {isSelected && (
-                  <span className="size-5 rounded-full bg-(--ad-primary) text-white flex items-center justify-center text-xs font-bold shrink-0">
-                    ✓
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      </section>
+                <p className="text-xs text-(--ad-muted) truncate mt-0.5">
+                  Currently active: <strong className="text-(--ad-ink)">{config.backgroundColor}</strong> (Warm, Slate, Pastel &amp; Dark tones)
+                </p>
+              </div>
+            </div>
 
-      {/* Section 5: Live Interactive Component Preview Sandbox */}
+            <div className="flex items-center gap-3 shrink-0">
+              <span
+                className="size-6 rounded-md border border-black/15 shadow-2xs shrink-0"
+                style={{ backgroundColor: config.backgroundColor }}
+              />
+              <span className="text-xs font-bold text-(--ad-muted)">
+                {bgDropdownOpen ? '▲ Close' : '▼ Select Color'}
+              </span>
+            </div>
+          </button>
+
+          {bgDropdownOpen && (
+            <div className="border-t border-(--ad-line) p-4 sm:p-5 bg-(--ad-bg)/40 space-y-3.5 animate-in fade-in duration-150">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['All', 'Clean Slate', 'Warm & Heritage', 'Pastel & Botanical', 'Deep Dark'] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveBgGroup(cat)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        activeBgGroup === cat
+                          ? 'bg-(--ad-primary) text-white shadow-xs'
+                          : 'bg-(--ad-card) text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-line)/40'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Custom Hex Background Picker */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-(--ad-muted)">Custom:</span>
+                  <input
+                    type="color"
+                    value={config.backgroundColor}
+                    onChange={(e) => applyBackgroundColor(e.target.value)}
+                    className="h-6 w-7 rounded cursor-pointer border border-(--ad-line) bg-transparent"
+                  />
+                  <input
+                    type="text"
+                    value={config.backgroundColor}
+                    onChange={(e) => applyBackgroundColor(e.target.value)}
+                    className="h-6 w-20 rounded border border-(--ad-line) bg-(--ad-card) px-1.5 text-xs font-mono text-(--ad-ink) outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Swatches Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 max-h-[300px] overflow-y-auto pr-1">
+                {filteredBgSwatches.map((b) => {
+                  const isSelected = config.backgroundColor.toLowerCase() === b.hex.toLowerCase()
+                  const isDark = isColorDark(b.hex)
+                  return (
+                    <button
+                      key={b.hex}
+                      type="button"
+                      onClick={() => applyBackgroundColor(b.hex)}
+                      className={`p-2 rounded-xl border text-left transition cursor-pointer flex flex-col items-center gap-1.5 ${
+                        isSelected
+                          ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/40 bg-(--ad-card) shadow-sm'
+                          : 'border-(--ad-line) bg-(--ad-card) hover:border-(--ad-primary)/60'
+                      }`}
+                    >
+                      <span
+                        className="h-8 w-full rounded-lg border border-black/10 shadow-2xs flex items-center justify-center"
+                        style={{ backgroundColor: b.hex }}
+                      >
+                        {isSelected && (
+                          <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>✓</span>
+                        )}
+                      </span>
+                      <span className="text-[10px] font-bold text-(--ad-ink) truncate text-center w-full">{b.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* DROPDOWN 3: Brand Accent Highlights (24 Swatches) */}
+        <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) shadow-2xs transition">
+          <button
+            type="button"
+            onClick={() => setAccentDropdownOpen((prev) => !prev)}
+            className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="size-9 rounded-xl flex items-center justify-center bg-(--ad-primary-soft) text-(--ad-primary) font-bold text-sm shrink-0">
+                3
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
+                    Brand Accent Highlights
+                  </h2>
+                  <span className="rounded-full bg-(--ad-primary-soft) text-(--ad-primary) px-2 py-0.5 text-[10px] font-bold">
+                    24 Swatches
+                  </span>
+                </div>
+                <p className="text-xs text-(--ad-muted) truncate mt-0.5">
+                  Currently active: <strong className="text-(--ad-ink)">{config.accentColor}</strong> (Primary buttons, tabs, highlights)
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <span
+                className="size-6 rounded-full border border-black/15 shadow-2xs shrink-0"
+                style={{ backgroundColor: config.accentColor }}
+              />
+              <span className="text-xs font-bold text-(--ad-muted)">
+                {accentDropdownOpen ? '▲ Close' : '▼ Select Accent'}
+              </span>
+            </div>
+          </button>
+
+          {accentDropdownOpen && (
+            <div className="border-t border-(--ad-line) p-4 sm:p-5 bg-(--ad-bg)/40 space-y-3.5 animate-in fade-in duration-150">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+                <p className="text-xs text-(--ad-muted)">
+                  Pick a high-impact accent color for primary action buttons, active navigation indicators, and focus rings:
+                </p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-(--ad-muted)">Custom:</span>
+                  <input
+                    type="color"
+                    value={config.accentColor}
+                    onChange={(e) => applyAccentColor(e.target.value)}
+                    className="h-6 w-7 rounded cursor-pointer border border-(--ad-line) bg-transparent"
+                  />
+                  <input
+                    type="text"
+                    value={config.accentColor}
+                    onChange={(e) => applyAccentColor(e.target.value)}
+                    className="h-6 w-20 rounded border border-(--ad-line) bg-(--ad-card) px-1.5 text-xs font-mono text-(--ad-ink) outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+                {SWATCH_COLORS_24.map((s) => {
+                  const isSelected = config.accentColor.toLowerCase() === s.hex.toLowerCase()
+                  return (
+                    <button
+                      key={s.hex}
+                      type="button"
+                      onClick={() => applyAccentColor(s.hex)}
+                      className={`flex items-center gap-2 p-2 rounded-xl border text-left transition cursor-pointer ${
+                        isSelected
+                          ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/40 bg-(--ad-card)'
+                          : 'border-(--ad-line) bg-(--ad-card) hover:border-(--ad-primary)/60'
+                      }`}
+                    >
+                      <span className="size-4.5 rounded-full border border-black/15 shadow-2xs shrink-0" style={{ backgroundColor: s.hex }} />
+                      <span className="text-[11px] font-bold text-(--ad-ink) truncate">{s.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* DROPDOWN 4: Typography Font Families (17 Fonts) */}
+        <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) shadow-2xs transition">
+          <button
+            type="button"
+            onClick={() => setFontDropdownOpen((prev) => !prev)}
+            className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="size-9 rounded-xl flex items-center justify-center bg-(--ad-primary-soft) text-(--ad-primary) font-bold text-sm shrink-0">
+                4
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
+                    Typography Font Families
+                  </h2>
+                  <span className="rounded-full bg-(--ad-primary-soft) text-(--ad-primary) px-2 py-0.5 text-[10px] font-bold">
+                    17 Typefaces
+                  </span>
+                </div>
+                <p className="text-xs text-(--ad-muted) truncate mt-0.5">
+                  Currently active: <strong className="text-(--ad-ink)" style={{ fontFamily: config.fontFamily }}>{activeFontObj?.name || 'Inter (Modern & Crisp)'}</strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-(--ad-line)/30 text-(--ad-ink)" style={{ fontFamily: config.fontFamily }}>
+                Aa Bb Gg
+              </span>
+              <span className="text-xs font-bold text-(--ad-muted)">
+                {fontDropdownOpen ? '▲ Close' : '▼ Select Font'}
+              </span>
+            </div>
+          </button>
+
+          {fontDropdownOpen && (
+            <div className="border-t border-(--ad-line) p-4 sm:p-5 bg-(--ad-bg)/40 space-y-3.5 animate-in fade-in duration-150">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['All', 'Modern Sans', 'Geometric Sans', 'Editorial Serif', 'Classical & Literary', 'Technical & Monospace'] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveFontCat(cat)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        activeFontCat === cat
+                          ? 'bg-(--ad-primary) text-white shadow-xs'
+                          : 'bg-(--ad-card) text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-line)/40'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[11px] text-(--ad-muted)">Dynamically loaded via Google Fonts CDN</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+                {filteredFonts.map((f) => {
+                  const isSelected = config.fontFamily === f.family
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => applyFont(f)}
+                      className={`p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+                        isSelected
+                          ? 'border-(--ad-primary) ring-2 ring-(--ad-primary)/40 bg-(--ad-card) shadow-sm'
+                          : 'border-(--ad-line) bg-(--ad-card) hover:border-(--ad-primary)/60'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-(--ad-ink)" style={{ fontFamily: f.family }}>
+                          {f.name}
+                        </p>
+                        <p className="text-[11px] text-(--ad-muted) truncate mt-0.5" style={{ fontFamily: f.family }}>
+                          {f.sample}
+                        </p>
+                        <span className="inline-block mt-1 rounded bg-(--ad-line)/40 px-1.5 py-0.2 text-[9px] font-semibold text-(--ad-muted)">
+                          {f.category}
+                        </span>
+                      </div>
+                      {isSelected && (
+                        <span className="size-5 rounded-full bg-(--ad-primary) text-white flex items-center justify-center text-xs font-bold shrink-0">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Live Interactive Component Preview Sandbox */}
       <section className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="border-b border-(--ad-line) pb-3 flex items-center justify-between">
+        <div className="border-b border-(--ad-line) pb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-(--ad-ink)">
-              5. Live Interactive Component Preview
+              Live Interactive Component Preview
             </h2>
             <p className="text-xs text-(--ad-muted)">
-              Real-time representation of your active background ({config.backgroundColor}), card surfaces, accent highlights, and typography ({config.fontFamily}).
+              Instantly reflects selected theme, background ({config.backgroundColor}), card surfaces, and font ({config.fontFamily}).
             </p>
           </div>
           <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
-            Live Preview Active
+            Live Preview Synchronized
           </span>
         </div>
 
-        {/* Mini Preview Stage */}
+        {/* Live Stage */}
         <div
           className="rounded-2xl border border-(--ad-line) p-5 sm:p-6 transition-all duration-300"
           style={{

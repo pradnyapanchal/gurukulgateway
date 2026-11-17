@@ -135,6 +135,17 @@ export default function ApprovalsAndSubmissionsPage() {
   // System notification toast
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
 
+  // Demo item decisions state (persists local changes when testing demo approval rows)
+  const [demoDecisions, setDemoDecisions] = useState<Record<string, { status: UnifiedChangeItem['status']; note: string }>>(() => {
+    if (typeof window === 'undefined') return {}
+    try {
+      const raw = localStorage.getItem('gurukul_demo_decisions')
+      return raw ? JSON.parse(raw) : {}
+    } catch {
+      return {}
+    }
+  })
+
   // Data fetching
   const [serverEdits, setServerEdits] = useState<PendingSchoolEdit[]>([])
   const [localEdits, setLocalEdits] = useState<PendingEditItem[]>([])
@@ -289,6 +300,40 @@ export default function ApprovalsAndSubmissionsPage() {
       })
     }
 
+    // 3. Process new school submissions when topTab === 'submissions'
+    if (topTab === 'submissions') {
+      for (const sub of submissions) {
+        const diff: UnifiedChangeItem['diff'] = [
+          { key: 'name', label: 'School Name', currentValue: '(new registration)', proposedValue: sub.name, isLocked: true },
+          { key: 'city', label: 'City & State', currentValue: '', proposedValue: `${sub.city || ''}, ${sub.state || ''}`, isLocked: false },
+          { key: 'type', label: 'Institution Type', currentValue: '', proposedValue: sub.type || 'Boarding School', isLocked: false },
+          { key: 'phone', label: 'Contact Phone', currentValue: '', proposedValue: sub.phone || '', isLocked: true },
+          { key: 'email', label: 'Official Email', currentValue: '', proposedValue: sub.email || '', isLocked: true },
+          { key: 'address', label: 'Campus Address', currentValue: '', proposedValue: sub.address || '', isLocked: true },
+        ]
+
+        items.push({
+          id: `sub-${sub.id}`,
+          schoolId: sub.id,
+          schoolName: sub.name,
+          city: sub.city || 'Pune',
+          state: sub.state || 'Maharashtra',
+          slug: sub.slug || '',
+          sectionTitle: 'New School Registration Submission',
+          authorName: (sub as unknown as { ownerName?: string }).ownerName || 'Institution Registrant',
+          authorEmail: sub.email || '',
+          submittedAt: 'Recent',
+          submittedAgeHours: 4,
+          status: (sub.status === 'approved' || sub.status === 'rejected' || sub.status === 'info_requested') ? sub.status : 'pending',
+          diff,
+          unchangedFields: ['Affiliation Documents', 'Campus Verification'],
+          rawPayload: sub as unknown as Record<string, unknown>,
+          reviewerNote: '',
+          isLocal: false,
+        })
+      }
+    }
+
     // Default sample item if queues are clean (matches Image 1 & 2 reference screenshot)
     if (items.length === 0) {
       items.push(
@@ -304,7 +349,7 @@ export default function ApprovalsAndSubmissionsPage() {
           authorEmail: 'sanjana.dhruv@gmail.com',
           submittedAt: 'today 04:11 am',
           submittedAgeHours: 3,
-          status: 'pending',
+          status: demoDecisions['demo-1']?.status || 'pending',
           diff: [
             { key: 'fullName', label: 'Full name', currentValue: '', proposedValue: 'Sanjana Prajapati', isLocked: false },
             { key: 'designation', label: 'Designation', currentValue: '', proposedValue: 'Principal', isLocked: false },
@@ -322,7 +367,7 @@ export default function ApprovalsAndSubmissionsPage() {
             designation: 'Principal',
             bio: 'Educator and institutional leader committed to holistic learning, academic excellence and pastoral care...',
           },
-          reviewerNote: '',
+          reviewerNote: demoDecisions['demo-1']?.note || '',
           isLocal: false,
         },
         {
@@ -337,14 +382,14 @@ export default function ApprovalsAndSubmissionsPage() {
           authorEmail: '',
           submittedAt: 'Yesterday',
           submittedAgeHours: 26,
-          status: 'pending',
+          status: demoDecisions['demo-2']?.status || 'pending',
           diff: [
             { key: 'feeMin', label: 'Fee From (₹)', currentValue: '1,50,000', proposedValue: '1,80,000', isLocked: false },
             { key: 'feeMax', label: 'Fee To (₹)', currentValue: '2,20,000', proposedValue: '2,60,000', isLocked: false },
           ],
           unchangedFields: ['Registration Fee', 'Boarding Charges'],
           rawPayload: { feeMin: 180000, feeMax: 260000 },
-          reviewerNote: '',
+          reviewerNote: demoDecisions['demo-2']?.note || '',
           isLocal: false,
         },
         {
@@ -359,21 +404,21 @@ export default function ApprovalsAndSubmissionsPage() {
           authorEmail: '',
           submittedAt: '3 days ago',
           submittedAgeHours: 74,
-          status: 'pending',
+          status: demoDecisions['demo-3']?.status || 'pending',
           diff: [
             { key: 'facilities', label: 'Facilities', currentValue: 'Robotics, Swimming', proposedValue: 'Robotics, Swimming, AstroTurf Ground, Horse Riding', isLocked: false },
             { key: 'phone', label: 'Official Phone', currentValue: '+91 22 2456 7890', proposedValue: '+91 22 2456 9999', isLocked: true },
           ],
           unchangedFields: ['Campus Size', 'Academic Session'],
           rawPayload: { facilities: ['Robotics', 'Swimming', 'AstroTurf Ground', 'Horse Riding'], phone: '+91 22 2456 9999' },
-          reviewerNote: '',
+          reviewerNote: demoDecisions['demo-3']?.note || '',
           isLocal: false,
         }
       )
     }
 
     return items
-  }, [serverEdits, localEdits])
+  }, [serverEdits, localEdits, submissions, topTab, demoDecisions])
 
   // Filtered items based on status, search, and dropdown filters
   const filteredEdits = useMemo(() => {
@@ -461,11 +506,33 @@ export default function ApprovalsAndSubmissionsPage() {
     const reason = rejectReasons[item.id] || REJECT_REASONS[0]
     const customNote = reviewNotes[item.id] || ''
     const finalNote = decision === 'rejected' ? (customNote ? `${reason}: ${customNote}` : reason) : customNote
+    const newStatus: UnifiedChangeItem['status'] = decision === 'approved' ? 'approved' : decision === 'rejected' ? 'rejected' : 'info_requested'
 
-    if (item.isLocal) {
+    if (item.id.startsWith('demo-')) {
+      const updated = {
+        ...demoDecisions,
+        [item.id]: { status: newStatus, note: finalNote },
+      }
+      setDemoDecisions(updated)
+      try {
+        localStorage.setItem('gurukul_demo_decisions', JSON.stringify(updated))
+      } catch {}
+    } else if (item.isLocal) {
       const rawId = item.id.replace('loc-', '')
       decidePendingEdit(rawId, decision === 'approved' ? 'approved' : 'rejected', finalNote)
       setLocalEdits(getPendingEdits())
+    } else if (item.id.startsWith('sub-')) {
+      const rawId = item.id.replace('sub-', '')
+      try {
+        await api(`/admin/submissions/${rawId}/decide`, 'POST', {
+          decision: decision === 'approved' ? 'approve' : decision === 'rejected' ? 'reject' : 'info_requested',
+          reason: decision === 'rejected' ? reason : undefined,
+          note: customNote,
+        })
+      } catch (e) {
+        setMsg({ ok: false, text: e instanceof Error ? e.message : 'Decision failed' })
+        return
+      }
     } else if (item.id.startsWith('srv-')) {
       const rawId = item.id.replace('srv-', '')
       try {
@@ -479,6 +546,9 @@ export default function ApprovalsAndSubmissionsPage() {
         return
       }
     }
+
+    // Trigger local and cross-tab update
+    window.dispatchEvent(new Event('gurukul_approval_updated'))
 
     setMsg({
       ok: decision === 'approved',
