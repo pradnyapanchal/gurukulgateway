@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import PageLoader from "@/components/ui/Loading";
+import SmartBackButton from "@/components/ui/SmartBackButton";
 import SchoolListing from "@/components/schools/SchoolListing";
 import {
   apiQuery,
@@ -69,9 +70,12 @@ export default async function ExploreSchoolsPage({
         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-8 sm:pt-12 space-y-10">
           {/* Guided Search Hero */}
           <div className="rounded-3xl bg-linear-to-br from-[#0e1f4d] via-[#132b6e] to-[#1a3c94] p-6 sm:p-10 text-white shadow-lg space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-amber-300">
-              Guided School Finder
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SmartBackButton variant="dark" fallbackHref="/home" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-amber-300">
+                Guided School Finder
+              </span>
+            </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
               Find Schools by City, Board, Budget or Type
             </h1>

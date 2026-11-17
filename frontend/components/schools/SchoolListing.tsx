@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +24,7 @@ import {
 import ListingCard from "./ListingCard";
 import Pagination from "./Pagination";
 import DirectorySeoContent from "./DirectorySeoContent";
+import SmartBackButton from "@/components/ui/SmartBackButton";
 import type { DynamicLandingPage } from "@/lib/landing-cms";
 
 interface Props {
@@ -437,27 +437,14 @@ export default function SchoolListing({
   return (
     <div className="bg-[#f7f8fc] pb-16 min-h-screen">
       <div className="container-x">
-        {/* Breadcrumb */}
+        {/* Inline Back + Breadcrumb (No extra section!) */}
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 pb-2 pt-8 text-[0.874rem]"
+          className="flex flex-wrap items-center gap-2 pb-2 pt-5 text-xs sm:text-[0.85rem]"
         >
-          <Link
-            href="/home"
-            aria-label="Gurukul Gateway home"
-            className="flex items-center transition-transform duration-300 hover:scale-[1.03]"
-          >
-            <Image
-              src="/gurukullogo.png"
-              alt="Gurukul Gateway"
-              width={140}
-              height={38}
-              style={{ width: "auto", height: "auto" }}
-              className="h-8 w-auto object-contain"
-            />
-          </Link>
-          <span className="text-slate-400" aria-hidden="true">
-            ›
+          <SmartBackButton fallbackHref="/home" />
+          <span className="text-slate-300" aria-hidden="true">
+            |
           </span>
           {breadcrumbs && breadcrumbs.length > 0 ? (
             breadcrumbs.map((crumb, idx) => (

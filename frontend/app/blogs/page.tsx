@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import SmartBackButton from '@/components/ui/SmartBackButton'
 import { formatIstDateShort, type BlogCategory, type BlogPost } from '@/lib/blog-types'
 
 const API_URL = (
@@ -56,12 +57,7 @@ export default function BlogsHomePage() {
       <section className="bg-linear-to-b from-[#0e1f4d] to-[#122456] py-12 text-white md:py-16 w-full">
         <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <Link
-              href="/home"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/20 transition"
-            >
-              ← Back to Home
-            </Link>
+            <SmartBackButton variant="dark" fallbackHref="/home" />
             <div className="flex items-center gap-2">
               <Link
                 href="/blogs/rss.xml"

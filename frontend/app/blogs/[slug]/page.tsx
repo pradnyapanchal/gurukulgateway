@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
+import SmartBackButton from '@/components/ui/SmartBackButton'
 import { SERVER_API_URL, SITE_URL } from '@/lib/seo'
 import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
 
@@ -132,6 +133,8 @@ export default async function BlogArticlePage({
       <header className="bg-linear-to-b from-[#0e1f4d] to-[#122456] text-white py-12 md:py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-8 space-y-4">
           <nav className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+            <SmartBackButton variant="dark" fallbackHref="/blogs" />
+            <span className="text-white/30">|</span>
             <Link href="/home" className="hover:text-white">Home</Link>
             <span>›</span>
             <Link href="/blogs" className="hover:text-white">Blog</Link>

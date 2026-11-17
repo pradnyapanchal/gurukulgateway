@@ -12,6 +12,7 @@ import { addressOf, feeHeadline, galleryOf } from './extras'
 import { WRAP } from './ui'
 import { useDynamicSchoolViews } from '@/lib/view-tracker'
 import PhotoLightboxModal from './PhotoLightboxModal'
+import SmartBackButton from '@/components/ui/SmartBackButton'
 
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -47,14 +48,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
         {/* Top Breadcrumb & Status */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => window.history.back()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-2.5 py-1 text-[0.78rem] font-bold text-white hover:bg-white/20 transition cursor-pointer backdrop-blur-xs"
-              aria-label="Go back to previous page"
-            >
-              <span>← Back</span>
-            </button>
+            <SmartBackButton variant="dark" fallbackHref="/home" />
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-2 text-[0.839rem] text-white/85">
                 {crumbs.map(([label, href]) => (
