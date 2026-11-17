@@ -8,6 +8,8 @@ interface OwnerContextType {
   owner: AppUser | null
   schools: OwnerSchool[]
   primarySchool: OwnerSchool | null
+  activeSchoolId: number | null
+  setActiveSchoolId: (id: number) => void
   loading: boolean
   reload: () => Promise<void>
 }
@@ -16,6 +18,8 @@ const OwnerContext = createContext<OwnerContextType>({
   owner: null,
   schools: [],
   primarySchool: null,
+  activeSchoolId: null,
+  setActiveSchoolId: () => {},
   loading: true,
   reload: async () => {},
 })
@@ -26,7 +30,24 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
   const isLoginPage = pathname === '/owner/login'
   const [owner, setOwner] = useState<AppUser | null>(null)
   const [schools, setSchools] = useState<OwnerSchool[]>([])
+  const [activeSchoolId, setActiveSchoolIdState] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      const saved = localStorage.getItem('gurukul_owner_active_school_id')
+      return saved ? Number(saved) : null
+    } catch {
+      return null
+    }
+  })
   const [loading, setLoading] = useState(!isLoginPage)
+
+  const setActiveSchoolId = (id: number) => {
+    setActiveSchoolIdState(id)
+    try {
+      localStorage.setItem('gurukul_owner_active_school_id', String(id))
+      window.dispatchEvent(new Event('gurukul_owner_school_changed'))
+    } catch {}
+  }
 
   async function loadData() {
     if (isLoginPage) return
@@ -39,6 +60,9 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
           .then((sRes) => {
             if (Array.isArray(sRes.data)) {
               setSchools(sRes.data)
+              if (sRes.data.length > 0 && activeSchoolId === null) {
+                setActiveSchoolIdState(sRes.data[0]?.id ?? null)
+              }
             }
           })
           .catch(() => null)
@@ -56,7 +80,7 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
     loadData()
   }, [pathname])
 
-  const primarySchool = schools[0] ?? null
+  const primarySchool = schools.find((s) => s.id === activeSchoolId) ?? schools[0] ?? null
 
   return (
     <OwnerContext.Provider
@@ -64,6 +88,8 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
         owner,
         schools,
         primarySchool,
+        activeSchoolId,
+        setActiveSchoolId,
         loading,
         reload: loadData,
       }}

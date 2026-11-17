@@ -204,9 +204,9 @@ export default function OwnerProfilePage() {
       {/* Main Grid: Left Column (Profile & Bio) + Right Column (Enquiry Form Mockup & Settings) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: 6 Cols - Owner DP, Bio & Identity */}
-        <div className="lg:col-span-6 space-y-6">
+        <div id="basic-info" className="lg:col-span-6 space-y-6 scroll-mt-6">
           {/* Card 1: Display Picture (DP) and Executive Avatar */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-2xs space-y-5">
+          <div id="leadership" className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-2xs space-y-5 scroll-mt-6">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d]">Display Picture (DP)</h2>
@@ -278,7 +278,7 @@ export default function OwnerProfilePage() {
           </div>
 
           {/* Card 2: Contact Details & Institutional Credentials */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-2xs space-y-4">
+          <div id="credentials" className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-2xs space-y-4 scroll-mt-6">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-[#0e1f4d] flex items-center gap-2">

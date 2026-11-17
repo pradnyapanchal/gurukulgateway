@@ -34,6 +34,9 @@ export default function OwnerLeadsPage() {
   const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null)
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && (window.location.hash === '#auto-reply' || window.location.hash === '#settings')) {
+      setView('settings')
+    }
     try {
       const saved = localStorage.getItem('gurukul_owner_enquiry_config')
       if (saved) {
@@ -293,7 +296,7 @@ export default function OwnerLeadsPage() {
 
       {/* Main Views */}
       {view === 'settings' ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5 max-w-3xl">
+        <div id="auto-reply" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5 max-w-3xl scroll-mt-6">
           <div className="border-b border-slate-100 pb-3">
             <h2 className="text-base font-bold text-navy">Enquiry Notification &amp; Auto-Reply Settings</h2>
             <p className="text-xs text-slate-500 mt-0.5">
