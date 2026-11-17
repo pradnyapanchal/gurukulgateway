@@ -16,7 +16,6 @@ import {
   IconDashboard,
   IconFileText,
   IconInfo,
-  IconLayers,
   IconLogout,
   IconMenu,
   IconPalette,
@@ -60,21 +59,6 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
     ],
   },
   {
-    id: 'profile',
-    title: 'School profile',
-    allowedRoles: ['owner', 'manager', 'viewer'],
-    items: [
-      { href: '/owner/profile?tab=basic', label: 'Basic info', Icon: IconSchool, tag: 'approval' },
-      { href: '/owner/profile?tab=campus', label: 'Campus & verification', Icon: IconSchool, tag: 'approval' },
-      { href: '/owner/profile?tab=leadership', label: 'Leadership & DP', Icon: IconPhoto, tag: 'approval' },
-      { href: '/owner/media', label: 'Photos & gallery', Icon: IconPhoto, tag: 'approval' },
-      { href: '/owner/profile?tab=fees', label: 'Fees & admission', Icon: IconClipboard, tag: 'approval' },
-      { href: '/owner/profile?tab=facilities', label: 'Facilities', Icon: IconLayers, tag: 'approval' },
-      { href: '/owner/results', label: 'Results & announcements', Icon: IconStar, tag: 'approval' },
-      { href: '/owner/profile?tab=faqs', label: 'FAQs', Icon: IconInfo, tag: 'approval' },
-    ],
-  },
-  {
     id: 'insights',
     title: 'Insights',
     allowedRoles: ['owner', 'manager', 'viewer'],
@@ -115,6 +99,7 @@ const PINNED_SETTINGS_ITEMS: ReadonlyArray<NavItem> = [
 
 const ALL_NAV_ITEMS = [
   { href: '/owner/dashboard', label: 'Dashboard', Icon: IconDashboard },
+  { href: '/owner/profile', label: 'School profile', Icon: IconSchool, tag: 'approval' as const },
   ...NAV_GROUPS.flatMap((g) => g.items),
   ...PINNED_SETTINGS_ITEMS,
 ]
@@ -182,12 +167,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
 
   // Track open/closed states for collapsible groups
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    if (typeof window === 'undefined') return {}
+    if (typeof window === 'undefined') return { leads: true }
     try {
       const saved = localStorage.getItem('gurukul_owner_open_groups')
-      return saved ? JSON.parse(saved) : {}
+      const parsed = saved ? JSON.parse(saved) : {}
+      parsed.settings = false
+      return parsed
     } catch {
-      return {}
+      return { leads: true }
     }
   })
 
@@ -250,18 +237,6 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
         })
         break
       }
-    }
-
-    const isSettingsRoute = PINNED_SETTINGS_ITEMS.some((it) => it.href.split(/[?#]/)[0] === cleanPath)
-    if (isSettingsRoute) {
-      setOpenGroups((prev) => {
-        if (prev['settings']) return prev
-        const next = { ...prev, settings: true }
-        try {
-          localStorage.setItem('gurukul_owner_open_groups', JSON.stringify(next))
-        } catch {}
-        return next
-      })
     }
   }, [pathname])
 
@@ -455,8 +430,8 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        {/* Top Pinned Block 3: Dashboard link */}
-        <div className="shrink-0 mb-2">
+        {/* Top Pinned Block 3: Dashboard & School Profile links */}
+        <div className="shrink-0 mb-2 space-y-1">
           {(() => {
             const active = pathname === '/owner/dashboard'
             return (
@@ -474,6 +449,39 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
               >
                 <IconDashboard className={`${collapsed ? 'h-5 w-5' : 'h-4 w-4'} shrink-0`} />
                 {!collapsed && <span className="font-bold">Dashboard</span>}
+              </Link>
+            )
+          })()}
+
+          {(() => {
+            const active = pathname === '/owner/profile' || pathname.startsWith('/owner/profile')
+            return (
+              <Link
+                href="/owner/profile"
+                onClick={() => { setOpen(false); setHoveredNav(null) }}
+                style={{ backgroundColor: active ? themeConfig.accentColor : undefined }}
+                className={`flex items-center rounded-xl font-medium transition ${
+                  collapsed ? 'h-10 w-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 w-full text-xs'
+                } ${
+                  active
+                    ? 'font-bold text-white shadow-xs'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <div className="relative flex items-center justify-center">
+                  <IconSchool className={`${collapsed ? 'h-5 w-5' : 'h-4 w-4'} shrink-0`} />
+                  {collapsed && (
+                    <span className="absolute -bottom-0.5 -right-1 size-1.5 rounded-full bg-amber-400 ring-1 ring-slate-900" />
+                  )}
+                </div>
+                {!collapsed && (
+                  <div className="flex items-center justify-between flex-1 min-w-0">
+                    <span className="font-bold truncate">School profile</span>
+                    <span className="rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 text-[8.5px] font-bold uppercase tracking-wide">
+                      approval
+                    </span>
+                  </div>
+                )}
               </Link>
             )
           })()}

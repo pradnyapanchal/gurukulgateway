@@ -134,6 +134,7 @@ export default function ApprovalsAndSubmissionsPage() {
 
   // System notification toast
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   // Demo item decisions state (persists local changes when testing demo approval rows)
   const [demoDecisions, setDemoDecisions] = useState<Record<string, { status: UnifiedChangeItem['status']; note: string }>>(() => {
@@ -503,65 +504,71 @@ export default function ApprovalsAndSubmissionsPage() {
 
   // Single Decision Handler
   const handleDecide = async (item: UnifiedChangeItem, decision: 'approved' | 'rejected' | 'info_requested') => {
-    const reason = rejectReasons[item.id] || REJECT_REASONS[0]
-    const customNote = reviewNotes[item.id] || ''
-    const finalNote = decision === 'rejected' ? (customNote ? `${reason}: ${customNote}` : reason) : customNote
-    const newStatus: UnifiedChangeItem['status'] = decision === 'approved' ? 'approved' : decision === 'rejected' ? 'rejected' : 'info_requested'
+    if (busyId) return
+    setBusyId(item.id)
+    try {
+      const reason = rejectReasons[item.id] || REJECT_REASONS[0]
+      const customNote = reviewNotes[item.id] || ''
+      const finalNote = decision === 'rejected' ? (customNote ? `${reason}: ${customNote}` : reason) : customNote
+      const newStatus: UnifiedChangeItem['status'] = decision === 'approved' ? 'approved' : decision === 'rejected' ? 'rejected' : 'info_requested'
 
-    if (item.id.startsWith('demo-')) {
-      const updated = {
-        ...demoDecisions,
-        [item.id]: { status: newStatus, note: finalNote },
+      if (item.id.startsWith('demo-')) {
+        const updated = {
+          ...demoDecisions,
+          [item.id]: { status: newStatus, note: finalNote },
+        }
+        setDemoDecisions(updated)
+        try {
+          localStorage.setItem('gurukul_demo_decisions', JSON.stringify(updated))
+        } catch {}
+      } else if (item.isLocal) {
+        const rawId = item.id.replace('loc-', '')
+        decidePendingEdit(rawId, decision === 'approved' ? 'approved' : 'rejected', finalNote)
+        setLocalEdits(getPendingEdits())
+      } else if (item.id.startsWith('sub-')) {
+        const rawId = item.id.replace('sub-', '')
+        try {
+          await api(`/admin/submissions/${rawId}/decide`, 'POST', {
+            decision: decision === 'approved' ? 'approve' : decision === 'rejected' ? 'reject' : 'info_requested',
+            reason: decision === 'rejected' ? reason : undefined,
+            note: customNote,
+          })
+        } catch (e) {
+          setMsg({ ok: false, text: e instanceof Error ? e.message : 'Decision failed' })
+          return
+        }
+      } else if (item.id.startsWith('srv-')) {
+        const rawId = item.id.replace('srv-', '')
+        try {
+          await api(`/admin/pending-edits/${rawId}/decide`, 'POST', {
+            decision: decision === 'approved' ? 'approve' : decision === 'rejected' ? 'reject' : 'info_requested',
+            reason: decision === 'rejected' ? reason : undefined,
+            note: customNote,
+          })
+        } catch (e) {
+          setMsg({ ok: false, text: e instanceof Error ? e.message : 'Decision failed' })
+          return
+        }
       }
-      setDemoDecisions(updated)
-      try {
-        localStorage.setItem('gurukul_demo_decisions', JSON.stringify(updated))
-      } catch {}
-    } else if (item.isLocal) {
-      const rawId = item.id.replace('loc-', '')
-      decidePendingEdit(rawId, decision === 'approved' ? 'approved' : 'rejected', finalNote)
-      setLocalEdits(getPendingEdits())
-    } else if (item.id.startsWith('sub-')) {
-      const rawId = item.id.replace('sub-', '')
-      try {
-        await api(`/admin/submissions/${rawId}/decide`, 'POST', {
-          decision: decision === 'approved' ? 'approve' : decision === 'rejected' ? 'reject' : 'info_requested',
-          reason: decision === 'rejected' ? reason : undefined,
-          note: customNote,
-        })
-      } catch (e) {
-        setMsg({ ok: false, text: e instanceof Error ? e.message : 'Decision failed' })
-        return
-      }
-    } else if (item.id.startsWith('srv-')) {
-      const rawId = item.id.replace('srv-', '')
-      try {
-        await api(`/admin/pending-edits/${rawId}/decide`, 'POST', {
-          decision: decision === 'approved' ? 'approve' : decision === 'rejected' ? 'reject' : 'info_requested',
-          reason: decision === 'rejected' ? reason : undefined,
-          note: customNote,
-        })
-      } catch (e) {
-        setMsg({ ok: false, text: e instanceof Error ? e.message : 'Decision failed' })
-        return
-      }
+
+      // Trigger local and cross-tab update
+      window.dispatchEvent(new Event('gurukul_approval_updated'))
+
+      setMsg({
+        ok: decision === 'approved',
+        text:
+          decision === 'approved'
+            ? `✓ Approved changes for "${item.schoolName}". Profile published live!`
+            : decision === 'rejected'
+            ? `✕ Rejected changes for "${item.schoolName}". Reason logged: "${reason}".`
+            : `ℹ Requested additional information for "${item.schoolName}". Owner notified.`,
+      })
+      setTimeout(() => setMsg(null), 5000)
+      reloadData()
+      if (detailReviewItem?.id === item.id) setDetailReviewItem(null)
+    } finally {
+      setBusyId(null)
     }
-
-    // Trigger local and cross-tab update
-    window.dispatchEvent(new Event('gurukul_approval_updated'))
-
-    setMsg({
-      ok: decision === 'approved',
-      text:
-        decision === 'approved'
-          ? `✓ Approved changes for "${item.schoolName}". Profile published live!`
-          : decision === 'rejected'
-          ? `✕ Rejected changes for "${item.schoolName}". Reason logged: "${reason}".`
-          : `ℹ Requested additional information for "${item.schoolName}". Owner notified.`,
-    })
-    setTimeout(() => setMsg(null), 5000)
-    reloadData()
-    if (detailReviewItem?.id === item.id) setDetailReviewItem(null)
   }
 
   // Bulk Decision Handler (strictly enforces policy: low-risk items only)
@@ -1026,23 +1033,26 @@ export default function ApprovalsAndSubmissionsPage() {
                               {/* Approve Button (Emerald Green) */}
                               <button
                                 type="button"
+                                disabled={Boolean(busyId)}
                                 onClick={() => handleDecide(item, 'approved')}
-                                className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer"
+                                className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                Approve
+                                {busyId === item.id ? 'Processing...' : 'Approve'}
                               </button>
 
                               {/* Request info Button */}
                               <button
                                 type="button"
+                                disabled={Boolean(busyId)}
                                 onClick={() => handleDecide(item, 'info_requested')}
-                                className="rounded-xl border border-[#2b3245] bg-[#151924] px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1d2333] transition cursor-pointer"
+                                className="rounded-xl border border-[#2b3245] bg-[#151924] px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1d2333] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 Request info
                               </button>
 
                               {/* Reject Reason Dropdown */}
                               <select
+                                disabled={Boolean(busyId)}
                                 value={rejectReasons[item.id] || REJECT_REASONS[0]}
                                 onChange={(e) =>
                                   setRejectReasons({
@@ -1050,7 +1060,7 @@ export default function ApprovalsAndSubmissionsPage() {
                                     [item.id]: e.target.value,
                                   })
                                 }
-                                className="rounded-xl border border-rose-500/40 bg-[#1f1014] px-3 py-2 text-xs font-semibold text-rose-300 outline-none cursor-pointer"
+                                className="rounded-xl border border-rose-500/40 bg-[#1f1014] px-3 py-2 text-xs font-semibold text-rose-300 outline-none cursor-pointer disabled:opacity-50"
                               >
                                 {REJECT_REASONS.map((r) => (
                                   <option key={r} value={r}>
@@ -1061,10 +1071,11 @@ export default function ApprovalsAndSubmissionsPage() {
 
                               <button
                                 type="button"
+                                disabled={Boolean(busyId)}
                                 onClick={() => handleDecide(item, 'rejected')}
-                                className="rounded-xl bg-[#e11d48] hover:bg-[#be123c] px-3 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                                className="rounded-xl bg-[#e11d48] hover:bg-[#be123c] px-3 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                Confirm Reject
+                                {busyId === item.id ? 'Rejecting...' : 'Confirm Reject'}
                               </button>
                             </div>
 
@@ -1206,24 +1217,27 @@ export default function ApprovalsAndSubmissionsPage() {
               <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#1f2433]">
                 <button
                   type="button"
+                  disabled={Boolean(busyId)}
                   onClick={() => handleDecide(detailReviewItem, 'rejected')}
-                  className="rounded-xl border border-rose-500/40 bg-[#221014] px-5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-900/40 cursor-pointer"
+                  className="rounded-xl border border-rose-500/40 bg-[#221014] px-5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-900/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Reject
                 </button>
                 <button
                   type="button"
+                  disabled={Boolean(busyId)}
                   onClick={() => handleDecide(detailReviewItem, 'info_requested')}
-                  className="rounded-xl border border-slate-700 bg-slate-800 px-5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 cursor-pointer"
+                  className="rounded-xl border border-slate-700 bg-slate-800 px-5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Ask for changes
                 </button>
                 <button
                   type="button"
+                  disabled={Boolean(busyId)}
                   onClick={() => handleDecide(detailReviewItem, 'approved')}
-                  className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-6 py-2 text-xs font-bold text-white shadow-xs cursor-pointer"
+                  className="rounded-xl bg-[#16a34a] hover:bg-[#15803d] px-6 py-2 text-xs font-bold text-white shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Approve
+                  {busyId === detailReviewItem.id ? 'Processing...' : 'Approve'}
                 </button>
               </div>
             </div>

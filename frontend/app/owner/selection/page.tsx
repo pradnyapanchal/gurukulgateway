@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { IconCheck } from '@/components/admin/icons'
 
@@ -68,10 +68,31 @@ export default function OwnerOffersAndSeatsPage() {
   const [offers, setOffers] = useState<OfferItem[]>(DEFAULT_OFFERS)
   const [toast, setToast] = useState<string | null>(null)
   const [showSendModal, setShowSendModal] = useState(false)
+  const [editingOffer, setEditingOffer] = useState<OfferItem | null>(null)
+  const [busy, setBusy] = useState(false)
   const [newStudent, setNewStudent] = useState('')
   const [newParent, setNewParent] = useState('')
   const [newClass, setNewClass] = useState('Class 6 (Grade VI)')
   const [newAcceptDays, setNewAcceptDays] = useState('7')
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('gurukul_owner_admission_offers')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setOffers(parsed)
+        }
+      }
+    } catch {}
+  }, [])
+
+  const persistOffers = (newOffers: OfferItem[]) => {
+    setOffers(newOffers)
+    try {
+      localStorage.setItem('gurukul_owner_admission_offers', JSON.stringify(newOffers))
+    } catch {}
+  }
 
   const notify = (msg: string) => {
     setToast(msg)
@@ -79,42 +100,80 @@ export default function OwnerOffersAndSeatsPage() {
   }
 
   const handlePromoteWaitlist = (id: string) => {
-    setOffers((prev) =>
-      prev.map((o) =>
-        o.id === id ? { ...o, status: 'offer_sent', seatReserved: true, acceptByDate: '22 Nov 2026' } : o
-      )
+    if (busy) return
+    const updated = offers.map((o) =>
+      o.id === id ? { ...o, status: 'offer_sent' as const, seatReserved: true, acceptByDate: '22 Nov 2026' } : o
     )
+    persistOffers(updated)
     notify('Promoted from waitlist! Offer sent with 7-day acceptance deadline.')
   }
 
   const handleExtendOffer = (id: string) => {
-    setOffers((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, acceptByDate: '25 Nov 2026' } : o))
+    if (busy) return
+    const updated = offers.map((o) =>
+      o.id === id ? { ...o, acceptByDate: '25 Nov 2026' } : o
     )
+    persistOffers(updated)
     notify('Acceptance deadline extended by 7 days.')
+  }
+
+  const handleDeleteOffer = (id: string, name: string) => {
+    if (busy) return
+    if (!window.confirm(`Are you sure you want to delete the admission offer and release the seat for "${name}"?`)) {
+      return
+    }
+    setBusy(true)
+    try {
+      const updated = offers.filter((o) => o.id !== id)
+      persistOffers(updated)
+      notify(`Admission offer and seat held for "${name}" deleted.`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleUpdateOffer = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingOffer || busy) return
+    setBusy(true)
+    try {
+      const updated = offers.map((o) => (o.id === editingOffer.id ? editingOffer : o))
+      persistOffers(updated)
+      setEditingOffer(null)
+      notify(`Offer details for "${editingOffer.studentName}" updated successfully.`)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleCreateOffer = (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy) return
     if (!newStudent.trim() || !newParent.trim()) return
 
-    const item: OfferItem = {
-      id: `off-${Date.now()}`,
-      studentName: newStudent.trim(),
-      parentName: newParent.trim(),
-      classGrade: newClass,
-      offerSentDate: 'Today',
-      acceptByDate: `${newAcceptDays} days from now`,
-      joiningDate: '01 Apr 2027',
-      status: 'offer_sent',
-      seatReserved: true,
-    }
+    setBusy(true)
+    try {
+      const item: OfferItem = {
+        id: `off-${Date.now()}`,
+        studentName: newStudent.trim(),
+        parentName: newParent.trim(),
+        classGrade: newClass,
+        offerSentDate: 'Today',
+        acceptByDate: `${newAcceptDays} days from now`,
+        joiningDate: '01 Apr 2027',
+        status: 'offer_sent',
+        seatReserved: true,
+      }
 
-    setOffers([item, ...offers])
-    setShowSendModal(false)
-    setNewStudent('')
-    setNewParent('')
-    notify(`Admission offer generated for ${item.studentName}!`)
+      const updated = [item, ...offers]
+      persistOffers(updated)
+      setShowSendModal(false)
+      setNewStudent('')
+      setNewParent('')
+      notify(`Admission offer generated for ${item.studentName}!`)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -265,24 +324,42 @@ export default function OwnerOffersAndSeatsPage() {
                     </span>
                   </td>
                   <td className="text-right">
-                    <div className="flex items-center justify-end gap-1.5">
+                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
                       {o.status === 'waitlist' ? (
                         <button
                           type="button"
+                          disabled={busy}
                           onClick={() => handlePromoteWaitlist(o.id)}
-                          className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 shadow-2xs"
+                          className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 shadow-2xs transition disabled:opacity-50 cursor-pointer"
                         >
                           Promote to Offer
                         </button>
                       ) : (
                         <button
                           type="button"
+                          disabled={busy}
                           onClick={() => handleExtendOffer(o.id)}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition disabled:opacity-50 cursor-pointer"
                         >
                           Extend +7 Days
                         </button>
                       )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setEditingOffer({ ...o })}
+                        className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition cursor-pointer disabled:opacity-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleDeleteOffer(o.id, o.studentName)}
+                        className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -370,15 +447,148 @@ export default function OwnerOffersAndSeatsPage() {
                 <button
                   type="button"
                   onClick={() => setShowSendModal(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d4ed8] shadow-2xs"
+                  disabled={busy}
+                  className="rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d4ed8] shadow-2xs cursor-pointer disabled:opacity-50"
                 >
                   Confirm &amp; Issue Offer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Offer & Seat Reservation Modal */}
+      {editingOffer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-[#0e1f4d]">Edit Offer &amp; Seat Status</h3>
+                <p className="text-xs text-slate-500">Update student offer terms, deadlines, and seat reservation</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingOffer(null)}
+                className="size-7 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateOffer} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Student Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingOffer.studentName}
+                    onChange={(e) => setEditingOffer({ ...editingOffer, studentName: e.target.value })}
+                    className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Parent / Guardian Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingOffer.parentName}
+                    onChange={(e) => setEditingOffer({ ...editingOffer, parentName: e.target.value })}
+                    className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Class / Grade</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingOffer.classGrade}
+                    onChange={(e) => setEditingOffer({ ...editingOffer, classGrade: e.target.value })}
+                    className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Status</label>
+                  <select
+                    value={editingOffer.status}
+                    onChange={(e) =>
+                      setEditingOffer({
+                        ...editingOffer,
+                        status: e.target.value as OfferItem['status'],
+                      })
+                    }
+                    className="w-full h-8.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb] cursor-pointer"
+                  >
+                    <option value="offer_sent">⏱ Pending Decision</option>
+                    <option value="accepted">● Accepted</option>
+                    <option value="waitlist">⏳ Waitlisted</option>
+                    <option value="reschedule_requested">🔄 Extension Asked</option>
+                    <option value="expired">✕ Expired</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Accept-By Deadline</label>
+                  <input
+                    type="text"
+                    value={editingOffer.acceptByDate}
+                    onChange={(e) => setEditingOffer({ ...editingOffer, acceptByDate: e.target.value })}
+                    className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Joining Date</label>
+                  <input
+                    type="text"
+                    value={editingOffer.joiningDate}
+                    onChange={(e) => setEditingOffer({ ...editingOffer, joiningDate: e.target.value })}
+                    className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb]"
+                  />
+                </div>
+              </div>
+
+              {/* Seat Held Toggle */}
+              <div className="pt-2 flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50">
+                <div>
+                  <p className="font-semibold text-slate-800">Seat Reservation Status</p>
+                  <p className="text-[11px] text-slate-500">Keep seat reserved in classroom ledger for this candidate</p>
+                </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editingOffer.seatReserved}
+                    onChange={(e) => setEditingOffer({ ...editingOffer, seatReserved: e.target.checked })}
+                    className="size-4 rounded text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="font-bold text-slate-700">{editingOffer.seatReserved ? '✓ Reserved' : '○ Unreserved'}</span>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingOffer(null)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="rounded-xl bg-[#2563eb] px-5 py-2 text-xs font-bold text-white hover:bg-[#1d4ed8] shadow-xs cursor-pointer disabled:opacity-50"
+                >
+                  Save Changes
                 </button>
               </div>
             </form>

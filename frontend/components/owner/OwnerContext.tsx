@@ -78,7 +78,7 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     loadData()
-  }, [pathname])
+  }, [])
 
   const primarySchool = schools.find((s) => s.id === activeSchoolId) ?? schools[0] ?? null
 
