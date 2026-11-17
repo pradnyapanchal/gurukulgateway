@@ -14,12 +14,11 @@ const PAGE_SIZE = 3;
 
 export default function RankingsSection() {
   const pool = useHomeSchools();
-  const total = pool.length;
   const { city } = useCity();
   const [type, setType] = useState<SchoolTypeFilter>("Boarding School");
   const [start, setStart] = useState(0);
 
-  const { ranked, title, viewAllHref } = useMemo(() => {
+  const { ranked, title } = useMemo(() => {
     if (city) {
       const cityFiltered = pool.filter(
         (s) => s.place.toLowerCase().includes(city.toLowerCase()) && s.type === type
@@ -28,19 +27,16 @@ export default function RankingsSection() {
         return {
           ranked: rankSchools(cityFiltered),
           title: `Transparent School Rankings · ${city}`,
-          viewAllHref: `/browse/rankings?city=${encodeURIComponent(city)}&type=${encodeURIComponent(type)}`,
         };
       }
       return {
         ranked: rankSchools(pool.filter((s) => s.type === type)),
         title: `Transparent School Rankings (All India)`,
-        viewAllHref: `/browse/rankings?type=${encodeURIComponent(type)}`,
       };
     }
     return {
       ranked: rankSchools(pool.filter((s) => s.type === type)),
       title: "Transparent School Rankings",
-      viewAllHref: `/browse/rankings?type=${encodeURIComponent(type)}`,
     };
   }, [pool, city, type]);
 
@@ -74,12 +70,6 @@ export default function RankingsSection() {
               className="btn-shine rounded-xl bg-amber-400 px-5 py-2.5 text-[0.8rem] font-bold text-[#0e1f4d] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
             >
               ★ Top 20 Curated Lists →
-            </Link>
-            <Link
-              href={viewAllHref}
-              className="btn-shine btn-shine-light rounded-xl border-2 border-white/80 px-5 py-2.5 text-[0.8rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
-            >
-              Listing &amp; Scoped Filters →
             </Link>
             <div className="flex items-center gap-1.5 ml-1">
               {([-1, 1] as const).map((dir) => (
@@ -131,12 +121,6 @@ export default function RankingsSection() {
               className="btn-shine rounded-xl bg-amber-400 px-6 py-3 text-[0.84rem] font-bold text-[#0e1f4d] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
             >
               Explore Top 10 &amp; Top 20 Rankings →
-            </Link>
-            <Link
-              href={viewAllHref}
-              className="btn-shine btn-shine-light rounded-xl border-2 border-white px-6 py-3 text-[0.84rem] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#0e1f4d]"
-            >
-              View all {total} profiles in listing &amp; filters →
             </Link>
           </div>
         </div>

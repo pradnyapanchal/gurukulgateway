@@ -250,7 +250,10 @@ export function stateFromParams(sp: Read): FilterState {
       .flatMap((v) => v.split(","))
       .map((v) => v.trim())
       .filter(Boolean);
-    if (values.length) groups[g.id] = values;
+    if (values.length) {
+      groups[g.id] =
+        g.id === "state" || g.id === "city" ? values.slice(0, 1) : values;
+    }
   }
   const location = sp.get("location");
   if (location && !groups["city"]) groups["city"] = [location];

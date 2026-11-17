@@ -116,6 +116,7 @@ function CheckGroup({
 
   if (options.length === 0) return null;
   const shown = all ? options : options.slice(0, COLLAPSED_ROWS);
+  const isRadio = group.id === "state" || group.id === "city";
 
   return (
     <Accordion
@@ -140,13 +141,15 @@ function CheckGroup({
             isGroupLocked &&
             Boolean(lockedValue && value.toLowerCase() === lockedValue.toLowerCase());
           const isOtherLockedOut = isGroupLocked && !isThisLocked;
+          const isSelected = chosen.includes(value);
 
           if (isThisLocked) {
             return (
               <li key={value}>
                 <label className="flex items-center gap-3 text-[0.846rem] font-semibold text-[#0e1f4d] cursor-not-allowed">
                   <input
-                    type="checkbox"
+                    type={isRadio ? "radio" : "checkbox"}
+                    name={isRadio ? `filter-${group.id}` : undefined}
                     className={`${BOX} accent-amber-600 cursor-not-allowed`}
                     checked={true}
                     disabled={true}
@@ -169,7 +172,8 @@ function CheckGroup({
               <li key={value} title={`Locked to ${lockedValue} on this page`}>
                 <label className="flex items-center gap-3 text-[0.846rem] text-slate-400 cursor-not-allowed opacity-45">
                   <input
-                    type="checkbox"
+                    type={isRadio ? "radio" : "checkbox"}
+                    name={isRadio ? `filter-${group.id}` : undefined}
                     className={`${BOX} cursor-not-allowed opacity-30`}
                     checked={false}
                     disabled={true}
@@ -188,10 +192,20 @@ function CheckGroup({
             <li key={value}>
               <label className="flex cursor-pointer items-center gap-3 text-[0.846rem] text-slate-700 hover:text-[#3441d6]">
                 <input
-                  type="checkbox"
+                  type={isRadio ? "radio" : "checkbox"}
+                  name={isRadio ? `filter-${group.id}` : undefined}
                   className={BOX}
-                  checked={chosen.includes(value)}
-                  onChange={() => onToggleOption(group.id, value)}
+                  checked={isSelected}
+                  onChange={() => {
+                    if (!isRadio || !isSelected) {
+                      onToggleOption(group.id, value);
+                    }
+                  }}
+                  onClick={() => {
+                    if (isRadio && isSelected) {
+                      onToggleOption(group.id, value);
+                    }
+                  }}
                 />
                 <span className="min-w-0">{value}</span>
                 <Count n={count} />

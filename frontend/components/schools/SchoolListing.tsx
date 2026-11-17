@@ -170,10 +170,14 @@ export default function SchoolListing({
       return;
     }
     const current = f.groups[groupId] ?? [];
-    const next =
-      current.includes(value) ?
-        current.filter((v) => v !== value)
-      : [...current, value];
+    const isSingleSelect = groupId === "state" || groupId === "city";
+    const next = isSingleSelect
+      ? current.includes(value)
+        ? []
+        : [value]
+      : current.includes(value)
+        ? current.filter((v) => v !== value)
+        : [...current, value];
     go({ ...f, groups: { ...f.groups, [groupId]: next } });
   };
 
