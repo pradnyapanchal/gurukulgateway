@@ -17,6 +17,7 @@ import type {
   VideoItem,
 } from "@/components/home/types";
 import {
+  fetchSiteMediaFromApi,
   getStoredMediaSettings,
   getStoredPress,
   getStoredStories,
@@ -27,6 +28,7 @@ import {
   saveStoredVideos,
   type MediaSettings,
 } from "@/lib/media-content-store";
+import { api } from "@/lib/admin-api";
 
 const SCHOOL_TYPES: SchoolType[] = [
   "Boarding School",
@@ -54,6 +56,21 @@ export default function WhyUsSuperAdminPage() {
     setStories(getStoredStories());
     setPress(getStoredPress());
     setSettings(getStoredMediaSettings());
+    fetchSiteMediaFromApi().then((d) => {
+      setVideos(d.videos);
+      setStories(d.stories);
+      setPress(d.press);
+      setSettings(d.settings);
+    });
+  };
+
+  const syncToDb = (payload: {
+    videos?: VideoItem[];
+    stories?: ParentStory[];
+    press?: PressItem[];
+    settings?: MediaSettings;
+  }) => {
+    api("/admin/site/media", "POST", payload).catch(() => {});
   };
 
   useEffect(() => {
@@ -73,6 +90,7 @@ export default function WhyUsSuperAdminPage() {
     updated[idx] = { ...target, isPopular: !target.isPopular };
     setVideos(updated);
     saveStoredVideos(updated);
+    syncToDb({ videos: updated });
     notify("Updated video popular status");
   };
 
@@ -81,6 +99,7 @@ export default function WhyUsSuperAdminPage() {
     const updated = videos.filter((_, i) => i !== idx);
     setVideos(updated);
     saveStoredVideos(updated);
+    syncToDb({ videos: updated });
     notify("Video removed");
   };
 
@@ -110,6 +129,7 @@ export default function WhyUsSuperAdminPage() {
     const updated = [item, ...videos];
     setVideos(updated);
     saveStoredVideos(updated);
+    syncToDb({ videos: updated });
     setNewVideo({
       name: "",
       place: "",
@@ -127,6 +147,7 @@ export default function WhyUsSuperAdminPage() {
     const updated = stories.filter((s) => s.id !== id);
     setStories(updated);
     saveStoredStories(updated);
+    syncToDb({ stories: updated });
     notify("Parent story removed");
   };
 
@@ -159,6 +180,7 @@ export default function WhyUsSuperAdminPage() {
     const updated = [item, ...stories];
     setStories(updated);
     saveStoredStories(updated);
+    syncToDb({ stories: updated });
     setNewStory({
       parentName: "",
       city: "",
@@ -176,6 +198,7 @@ export default function WhyUsSuperAdminPage() {
     const updated = press.filter((_, i) => i !== idx);
     setPress(updated);
     saveStoredPress(updated);
+    syncToDb({ press: updated });
     notify("Press coverage item removed");
   };
 
@@ -200,6 +223,7 @@ export default function WhyUsSuperAdminPage() {
     const updated = [item, ...press];
     setPress(updated);
     saveStoredPress(updated);
+    syncToDb({ press: updated });
     setNewPress({
       outlet: "",
       tag: "Education & Society",
@@ -214,6 +238,7 @@ export default function WhyUsSuperAdminPage() {
     const next = { ...settings, ...patch };
     setSettings(next);
     saveStoredMediaSettings(next);
+    syncToDb({ settings: next });
     notify("Homepage media settings updated!");
   };
 

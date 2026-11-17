@@ -280,6 +280,11 @@ urlpatterns = [
     re_path(r'^api/admin/site/faqs' + OPT, vext.admin_site_faqs),
     re_path(r'^api/site/review-categories' + OPT, vext.public_review_categories),
     re_path(r'^api/admin/site/review-categories' + OPT, vext.admin_review_categories),
+    re_path(r'^api/site/media' + OPT, vext.public_site_media),
+    re_path(r'^api/admin/site/media' + OPT, vext.admin_site_media),
+    re_path(r'^api/site/careers' + OPT, vext.public_site_careers),
+    re_path(r'^api/admin/site/careers' + OPT, vext.admin_site_careers),
+    re_path(r'^api/careers/apply' + OPT, vext.public_careers_apply),
     re_path(r'^api/admin/schools/(?P<school_id>[^/]+)/related-picks' + OPT, vext.admin_school_related_picks),
     re_path(r'^api/schools/(?P<school_id>[^/]+)/related-picks' + OPT, vext.public_school_related_picks),
 

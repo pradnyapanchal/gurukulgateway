@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { getStoredStories } from '@/lib/media-content-store'
+import { fetchSiteMediaFromApi, getStoredStories } from '@/lib/media-content-store'
 import type { ParentStory } from '@/components/home/types'
 
 export default function StoriesPage() {
@@ -10,6 +10,7 @@ export default function StoriesPage() {
 
   useEffect(() => {
     setStories(getStoredStories())
+    fetchSiteMediaFromApi().then((d) => setStories(d.stories))
   }, [])
 
   return (

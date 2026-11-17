@@ -189,7 +189,7 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
     links: [
       { label: 'About us', href: '/about' },
       { label: 'How rankings work', href: '/rankings' },
-      { label: 'Careers', href: '/about' },
+      { label: 'Careers', href: '/careers' },
       { label: 'Contact us', href: '/counselling' },
     ],
   },

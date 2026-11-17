@@ -111,7 +111,7 @@
 @layer base {
   /* --header-h is measured from the real sticky header (see Navbar), so a section's top edge
      lands exactly under it with no sliver of the previous section. */
-  html { scroll-behavior: smooth; scroll-padding-top: var(--header-h, 7.75rem); width: 100%; max-width: 100%; overflow-x: clip; }
+  html { scroll-behavior: auto; scroll-padding-top: var(--header-h, 7.75rem); width: 100%; max-width: 100%; overflow-x: clip; }
   img, svg, video, iframe { max-width: 100%; }
   @media (max-width: 639px) {
     :root {

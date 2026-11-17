@@ -22,10 +22,17 @@ export default function CategoryCards() {
     return m;
   }, [schools]);
 
+  const visibleCards = useMemo(
+    () => CATEGORY_CARDS.filter((c) => (counts.get(c.type) ?? 0) > 0),
+    [counts],
+  );
+
+  if (visibleCards.length === 0) return null;
+
   return (
     <>
       <div className="mt-8 grid auto-rows-fr grid-cols-1 gap-5 md:grid-cols-3 lg:gap-7">
-        {CATEGORY_CARDS.map((c) => {
+        {visibleCards.map((c) => {
           const Art = ART[c.art];
           return (
             <button
@@ -33,7 +40,7 @@ export default function CategoryCards() {
               type="button"
               onClick={() => setOpen(c)}
               aria-haspopup="dialog"
-              className="group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200/70 bg-white text-left shadow-[0_6px_24px_rgba(14,34,80,.06)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_44px_rgba(14,34,80,.16)]"
+              className="group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200/70 bg-white text-left shadow-[0_6px_24px_rgba(14,34,80,.06)] transition-shadow duration-200 hover:shadow-[0_18px_36px_rgba(14,34,80,.14)]"
             >
               <span
                 className="relative block aspect-[466/260] w-full shrink-0 overflow-hidden"

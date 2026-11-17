@@ -92,15 +92,29 @@ export default function NewsBlogs() {
     return () => window.removeEventListener("gg-media-updated", syncNews);
   }, []);
 
+  const allPool = useMemo(
+    () => (city ? [...cityArticles(city), ...news] : [...news]),
+    [city, news],
+  );
+
+  const availableTypeTabs = useMemo(
+    () =>
+      TYPE_TABS.filter((t) =>
+        t === "All"
+          ? allPool.length > 0
+          : allPool.some((a) => a.schoolType === t),
+      ),
+    [allPool],
+  );
+
   const articles = useMemo(() => {
-    let pool = city ? [...cityArticles(city), ...news] : [...news];
-    if (selectedType !== "All") {
-      pool = pool.filter(
-        (a) => !a.schoolType || a.schoolType === selectedType,
-      );
-    }
-    return pool;
-  }, [city, news, selectedType]);
+    if (selectedType === "All") return allPool;
+    return allPool.filter(
+      (a) => !a.schoolType || a.schoolType === selectedType,
+    );
+  }, [allPool, selectedType]);
+
+  if (allPool.length === 0) return null;
 
   useEffect(() => {
     scroller.current?.scrollTo({ left: 0, behavior: "auto" });
@@ -146,7 +160,7 @@ export default function NewsBlogs() {
             <span className="text-[0.78rem] font-semibold text-slate-600 mr-1">
               Category:
             </span>
-            {TYPE_TABS.map((t) => (
+            {availableTypeTabs.length > 1 && availableTypeTabs.map((t) => (
               <button
                 key={t}
                 type="button"

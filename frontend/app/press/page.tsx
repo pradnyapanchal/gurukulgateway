@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { getStoredPress } from '@/lib/media-content-store'
+import { fetchSiteMediaFromApi, getStoredPress } from '@/lib/media-content-store'
 import type { PressItem } from '@/components/home/types'
 
 export default function PressPage() {
@@ -10,6 +10,7 @@ export default function PressPage() {
 
   useEffect(() => {
     setPress(getStoredPress())
+    fetchSiteMediaFromApi().then((d) => setPress(d.press))
   }, [])
 
   return (

@@ -184,3 +184,184 @@ def _save_related_picks(request, school_id):
     all_map[sid] = {'alsoAppliedIds': also_ids, 'similarIds': sim_ids}
     _save_json(RELATED_PICKS_KEY, all_map, 'Custom Parents Also Applied & Similar Schools per profile')
     return ok({'schoolId': sid, 'alsoAppliedIds': also_ids, 'similarIds': sim_ids})
+
+
+# ----------------------------------------------------------------------------- WHY-US MEDIA (VIDEOS, STORIES, PRESS)
+SITE_MEDIA_KEY = 'site_why_us_media_v1'
+
+
+def public_site_media(request):
+    return route(request, {'GET': _public_site_media})
+
+
+def _public_site_media(request):
+    data = _load_json(SITE_MEDIA_KEY, {'videos': None, 'stories': None, 'press': None, 'settings': None})
+    resp = ok(data)
+    resp['Cache-Control'] = 'public, max-age=30'
+    return resp
+
+
+def admin_site_media(request):
+    return route(request, {'GET': _public_site_media, 'POST': _admin_save_site_media})
+
+
+def _admin_save_site_media(request):
+    require_roles(request, 'super_admin', 'admin')
+    body = _parse_body(request)
+    cur = _load_json(SITE_MEDIA_KEY, {'videos': None, 'stories': None, 'press': None, 'settings': None})
+    for field in ('videos', 'stories', 'press'):
+        if isinstance(body.get(field), list):
+            cur[field] = body[field]
+    if isinstance(body.get('settings'), dict):
+        cur['settings'] = body['settings']
+    _save_json(SITE_MEDIA_KEY, cur, 'Why-Us Videos, Parent Stories & Press Coverage')
+    return ok(cur)
+
+
+# ----------------------------------------------------------------------------- CAREERS & RECIPIENT EMAIL
+SITE_CAREERS_KEY = 'site_careers_v1'
+CAREER_APPS_KEY = 'site_career_applications_v1'
+
+DEFAULT_CAREERS_OPENINGS = [
+    {
+        'id': 'career-1',
+        'title': 'Senior School Admissions Counselor',
+        'dept': 'Advisory & Counselling',
+        'loc': 'Pune / Bangalore / Remote',
+        'type': 'Full-time',
+        'desc': 'Conduct 1-on-1 parent guidance calls, evaluate curriculum compatibility, explain boarding logistics, and facilitate verified campus visits.',
+        'active': True,
+    },
+    {
+        'id': 'career-2',
+        'title': 'Institutional Data & Verification Analyst',
+        'dept': 'Quality & Accreditation',
+        'loc': 'Pune HQ',
+        'type': 'Full-time',
+        'desc': 'Audit school affiliation certificates, inspect campus photography and fee disclosures, and maintain verified institutional benchmarks.',
+        'active': True,
+    },
+    {
+        'id': 'career-3',
+        'title': 'Full-Stack Software Engineer (Next.js & Django)',
+        'dept': 'Engineering',
+        'loc': 'Pune / Remote',
+        'type': 'Full-time',
+        'desc': 'Build high-performance, mobile-first search experiences, lead management workflows, and real-time school directory systems.',
+        'active': True,
+    },
+    {
+        'id': 'career-4',
+        'title': 'Education Desk Content Specialist',
+        'dept': 'Editorial',
+        'loc': 'Remote',
+        'type': 'Full-time',
+        'desc': 'Author in-depth guides on board curricula, hostel life, admission timelines, and parenting strategies across Indian education.',
+        'active': True,
+    },
+]
+
+
+def _get_careers_config():
+    cur = _load_json(SITE_CAREERS_KEY, {})
+    openings = cur.get('openings') if isinstance(cur.get('openings'), list) else DEFAULT_CAREERS_OPENINGS
+    recipient = str(cur.get('recipientEmail') or 'support@gurukulgateway.com').strip() or 'support@gurukulgateway.com'
+    return {'openings': openings, 'recipientEmail': recipient}
+
+
+def public_site_careers(request):
+    return route(request, {'GET': _public_site_careers})
+
+
+def _public_site_careers(request):
+    cfg = _get_careers_config()
+    active_only = [o for o in cfg['openings'] if o.get('active', True)]
+    resp = ok({'openings': active_only, 'recipientEmail': cfg['recipientEmail']})
+    resp['Cache-Control'] = 'public, max-age=30'
+    return resp
+
+
+def admin_site_careers(request):
+    return route(request, {'GET': _admin_get_careers, 'POST': _admin_save_careers})
+
+
+def _admin_get_careers(request):
+    require_roles(request, 'super_admin', 'admin')
+    cfg = _get_careers_config()
+    apps = _load_json(CAREER_APPS_KEY, [])
+    return ok({'openings': cfg['openings'], 'recipientEmail': cfg['recipientEmail'], 'applications': apps})
+
+
+def _admin_save_careers(request):
+    require_roles(request, 'super_admin', 'admin')
+    body = _parse_body(request)
+    cur = _get_careers_config()
+    if isinstance(body.get('openings'), list):
+        cur['openings'] = body['openings']
+    if isinstance(body.get('recipientEmail'), str) and body['recipientEmail'].strip():
+        cur['recipientEmail'] = body['recipientEmail'].strip()[:160]
+    _save_json(SITE_CAREERS_KEY, cur, 'Careers openings & recipient email')
+    return ok(cur)
+
+
+def public_careers_apply(request):
+    return route(request, {'POST': _public_careers_apply})
+
+
+def _public_careers_apply(request):
+    from datetime import datetime, timezone
+    from .mail import send_mail
+
+    body = _parse_body(request)
+    name = str(body.get('name') or '').strip()
+    email = str(body.get('email') or '').strip()
+    phone = str(body.get('phone') or '').strip()
+    role = str(body.get('role') or 'General Application').strip()
+    experience = str(body.get('experience') or '').strip()
+    portfolio = str(body.get('portfolioUrl') or '').strip()
+    message = str(body.get('message') or '').strip()
+
+    if not name or not email:
+        raise ApiError(400, 'Name and email are required.')
+
+    cfg = _get_careers_config()
+    recipient = cfg['recipientEmail']
+
+    entry = {
+        'id': f"app-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        'name': name[:120],
+        'email': email[:160],
+        'phone': phone[:40],
+        'role': role[:140],
+        'experience': experience[:80],
+        'portfolioUrl': portfolio[:300],
+        'message': message[:2000],
+        'recipientEmail': recipient,
+        'submittedAt': datetime.now(timezone.utc).isoformat(),
+    }
+
+    apps = _load_json(CAREER_APPS_KEY, [])
+    apps = [entry, *apps][:200]
+    _save_json(CAREER_APPS_KEY, apps, 'Career applications')
+
+    try:
+        mail_body = (
+            f"New Career Application on GurukulGateway\n\n"
+            f"Role: {entry['role']}\n"
+            f"Applicant: {entry['name']}\n"
+            f"Email: {entry['email']}\n"
+            f"Phone: {entry['phone'] or '-'}\n"
+            f"Experience: {entry['experience'] or '-'}\n"
+            f"Portfolio / Resume URL: {entry['portfolioUrl'] or '-'}\n\n"
+            f"Cover Note:\n{entry['message'] or '-'}\n"
+        )
+        send_mail(
+            to=recipient,
+            subject=f"Career Application: {entry['role']} — {entry['name']}",
+            text=mail_body,
+            reply_to=entry['email'],
+        )
+    except Exception:
+        pass
+
+    return ok({'submitted': True, 'recipientEmail': recipient})

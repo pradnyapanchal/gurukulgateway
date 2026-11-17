@@ -111,3 +111,43 @@ export function saveStoredMediaSettings(settings: MediaSettings) {
     window.dispatchEvent(new Event("gg-media-updated"));
   } catch {}
 }
+
+const MEDIA_API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ??
+  (typeof window !== "undefined" && window.location.hostname !== "localhost"
+    ? "https://gurukul-backend-0scx.onrender.com/api"
+    : process.env.NODE_ENV === "production"
+      ? "https://gurukul-backend-0scx.onrender.com/api"
+      : "http://localhost:8000/api")
+)
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace(/\/+$/, "");
+
+export async function fetchSiteMediaFromApi(): Promise<{
+  videos: VideoItem[];
+  stories: ParentStory[];
+  press: PressItem[];
+  settings: MediaSettings;
+}> {
+  try {
+    const res = await fetch(`${MEDIA_API_URL}/site/media`);
+    if (res.ok) {
+      const json = await res.json();
+      const d = json?.data;
+      if (d) {
+        if (Array.isArray(d.videos)) saveStoredVideos(d.videos);
+        if (Array.isArray(d.stories)) saveStoredStories(d.stories);
+        if (Array.isArray(d.press)) saveStoredPress(d.press);
+        if (d.settings && typeof d.settings === "object") {
+          saveStoredMediaSettings(d.settings);
+        }
+      }
+    }
+  } catch {}
+  return {
+    videos: getStoredVideos(),
+    stories: getStoredStories(),
+    press: getStoredPress(),
+    settings: getStoredMediaSettings(),
+  };
+}

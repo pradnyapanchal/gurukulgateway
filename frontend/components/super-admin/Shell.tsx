@@ -107,7 +107,9 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/pages', label: 'Legal pages', Icon: IconFileText },
       { href: '/super-admin/placements', label: 'Featured schools', Icon: IconStar },
       { href: '/super-admin/home-sections', label: 'Locations & Home', Icon: IconLayers },
+      { href: '/super-admin/why-us', label: 'Videos, Stories & Press', Icon: IconStar },
       { href: '/super-admin/faqs', label: 'FAQs', Icon: IconClipboard },
+      { href: '/super-admin/careers', label: 'Careers & Hiring', Icon: IconFileText },
     ],
   },
   {
