@@ -24,7 +24,7 @@ export default function ExploreTypeLauncher() {
     <>
       <button
         type="button" onClick={() => setStep('choose')} aria-haspopup="dialog"
-        className="btn-shine mt-8 inline-flex animate-rise items-center justify-center gap-3 rounded-xl bg-gold px-6 py-3.5 text-[0.9375rem] font-bold text-[#0e1a3d] shadow-[0_10px_30px_rgba(245,197,66,.35)] transition duration-200 [animation-delay:360ms] hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(245,197,66,.5)] w-full sm:w-auto min-h-[46px]"
+        className="btn-shine mt-8 inline-flex items-center justify-center gap-3 rounded-xl bg-gold px-6 py-3.5 text-[0.9375rem] font-bold text-[#0e1a3d] shadow-[0_10px_30px_rgba(245,197,66,.35)] transition duration-200 hover:shadow-[0_16px_36px_rgba(245,197,66,.5)] w-full sm:w-auto min-h-[46px]"
       >
         Explore School Type <span className="nudge grid h-7 w-7 place-items-center rounded-full bg-white/40 text-sm">→</span>
       </button>
