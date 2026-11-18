@@ -114,11 +114,11 @@ export default function NewsBlogs() {
     );
   }, [allPool, selectedType]);
 
-  if (allPool.length === 0) return null;
-
   useEffect(() => {
     scroller.current?.scrollTo({ left: 0, behavior: "auto" });
   }, [city, selectedType]);
+
+  if (allPool.length === 0) return null;
 
   const scrollBy = (dir: -1 | 1) =>
     scroller.current?.scrollBy({
