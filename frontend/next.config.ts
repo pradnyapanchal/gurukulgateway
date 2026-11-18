@@ -13,6 +13,9 @@ const BACKEND_URL = (
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
+  experimental: {
+    agentUpgrade: "security",
+  },
 
   // The home page lives at /home. Redirect legacy admin routes to the super-admin panel.
   async redirects() {
