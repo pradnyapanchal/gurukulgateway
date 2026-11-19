@@ -1,15 +1,19 @@
 'use client'
 
-import React, { createContext, useContext, useState, type ReactNode } from 'react'
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ListedSchool } from '@/components/schools/types'
 import { api } from '@/lib/admin-api'
+import EnquiryModal from '@/components/common/EnquiryModal'
 
 interface AdmissionsModalContextType {
   openApply: () => void
   closeApply: () => void
   openCounselling: () => void
   closeCounselling: () => void
+  openEnquiry: (initialClass?: string) => void
+  closeEnquiry: () => void
+  enquiryOpen: boolean
 }
 
 const AdmissionsModalContext = createContext<AdmissionsModalContextType>({
@@ -17,6 +21,9 @@ const AdmissionsModalContext = createContext<AdmissionsModalContextType>({
   closeApply: () => {},
   openCounselling: () => {},
   closeCounselling: () => {},
+  openEnquiry: () => {},
+  closeEnquiry: () => {},
+  enquiryOpen: false,
 })
 
 export const useAdmissionsModal = () => useContext(AdmissionsModalContext)
@@ -52,6 +59,25 @@ export function AdmissionsModalProvider({
   const router = useRouter()
   const [applyOpen, setApplyOpen] = useState(false)
   const [counselOpen, setCounselOpen] = useState(false)
+  const [enquiryOpen, setEnquiryOpen] = useState(false)
+  const [enquiryClass, setEnquiryClass] = useState('Class 1')
+
+  const openEnquiry = (initialClass?: string) => {
+    if (initialClass) setEnquiryClass(initialClass)
+    setEnquiryOpen(true)
+  }
+  const closeEnquiry = () => setEnquiryOpen(false)
+
+  // Auto-detect ?enquire=1 or #enquiry in URL on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const hasEnquireParam = params.get('enquire') === '1' || params.get('enquiry') === '1'
+    const hasEnquireHash = window.location.hash === '#enquire' || window.location.hash === '#enquiry'
+    if (hasEnquireParam || hasEnquireHash) {
+      setEnquiryOpen(true)
+    }
+  }, [])
 
   // Student / Parent Apply & Registration state
   const [parentName, setParentName] = useState('')
@@ -202,6 +228,9 @@ export function AdmissionsModalProvider({
           setCounselOpen(true)
         },
         closeCounselling: () => setCounselOpen(false),
+        openEnquiry,
+        closeEnquiry,
+        enquiryOpen,
       }}
     >
       {children}
@@ -562,6 +591,16 @@ export function AdmissionsModalProvider({
           </div>
         </div>
       )}
+
+      {/* 3. Direct School Admission Enquiry Modal */}
+      <EnquiryModal
+        isOpen={enquiryOpen}
+        onClose={closeEnquiry}
+        schoolId={Number(school.id)}
+        schoolName={school.name}
+        schoolCity={school.city}
+        initialClass={enquiryClass}
+      />
     </AdmissionsModalContext.Provider>
   )
 }

@@ -693,14 +693,19 @@ def owner_photo(request, photo_id):
 
 
 @owner_view
+@owner_view
 def owner_enquiries(request):
     """Inbox for all of the owner's schools. ?status=new|contacted|closed  ?schoolId=  ?format=csv"""
+    from .views_leads import _check_is_free_owner
+    is_free = _check_is_free_owner(request, False)
     qs = Enquiry.objects.filter(school__owner=request.me).select_related('school').order_by('-created_at')
     if request.GET.get('status') in Enquiry.ENQUIRY_STATUSES:
         qs = qs.filter(status=request.GET['status'])
     if str(request.GET.get('schoolId') or '').isdigit():
         qs = qs.filter(school_id=int(request.GET['schoolId']))
     if request.GET.get('format') == 'csv':
+        if is_free:
+            raise ApiError(403, 'CSV export is available exclusively to Paid Plan schools. Upgrade your plan to export full contact data.')
         resp = HttpResponse(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="enquiries.csv"'
         w = csv.writer(resp)
@@ -714,6 +719,13 @@ def owner_enquiries(request):
     for e in qs[(page - 1) * limit: page * limit]:
         j = enquiry_json(e)
         j['schoolName'] = e.school.name
+        j['country'] = 'India'
+        j['city'] = e.school.city
+        j['isMasked'] = is_free
+        if is_free:
+            j['phone'] = ''
+            j['email'] = ''
+            j['message'] = ''
         rows.append(j)
     return done(rows, meta=meta(total, page, limit))
 

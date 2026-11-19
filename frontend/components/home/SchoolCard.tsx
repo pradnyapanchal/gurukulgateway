@@ -11,7 +11,10 @@ const FALLBACK = 'linear-gradient(135deg, #1b1f7a 0%, #123070 100%)'
 const SHADE = 'linear-gradient(to top, rgba(6,14,36,.96) 0%, rgba(6,14,36,.85) 36%, rgba(6,14,36,.28) 68%, rgba(6,14,36,.08) 100%)'
 
 /** Photo card: full-size school photo (zooms slowly on hover) with a frosted details panel on the lower part. */
-export default function SchoolCard({ school }: Readonly<{ school: School }>) {
+export default function SchoolCard({
+  school,
+  onEnquire,
+}: Readonly<{ school: School; onEnquire?: (school: School) => void }>) {
   const schools = useSchools()
   const href = profileHrefByName(schools, school.name)
   const cleanImage = school.image ? school.image.replace('gurukul-backend.onrender.com', 'gurukul-backend-0scx.onrender.com') : undefined
@@ -54,12 +57,22 @@ export default function SchoolCard({ school }: Readonly<{ school: School }>) {
           </dl>
 
           <div className="mt-3.5 grid grid-cols-2 gap-2 sm:gap-2.5">
-            <Link
-              href={`${href}#admissions`}
-              className="btn-shine flex h-10 sm:h-10.5 items-center justify-center gap-1.5 rounded-full bg-[#2b4fd8] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-blue-900/30 transition hover:bg-[#2340b8] active:scale-[0.97] whitespace-nowrap"
-            >
-              Enquire now <Arrow className="h-3.5 w-3.5 shrink-0" />
-            </Link>
+            {onEnquire ? (
+              <button
+                type="button"
+                onClick={() => onEnquire(school)}
+                className="btn-shine flex h-10 sm:h-10.5 items-center justify-center gap-1.5 rounded-full bg-[#2b4fd8] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-blue-900/30 transition hover:bg-[#2340b8] active:scale-[0.97] whitespace-nowrap cursor-pointer"
+              >
+                Enquire now <Arrow className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            ) : (
+              <Link
+                href={`${href}?enquire=1`}
+                className="btn-shine flex h-10 sm:h-10.5 items-center justify-center gap-1.5 rounded-full bg-[#2b4fd8] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-blue-900/30 transition hover:bg-[#2340b8] active:scale-[0.97] whitespace-nowrap"
+              >
+                Enquire now <Arrow className="h-3.5 w-3.5 shrink-0" />
+              </Link>
+            )}
             <Link
               href={href}
               className="flex h-10 sm:h-10.5 items-center justify-center gap-1 rounded-full bg-[#f59e0b] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-amber-900/20 transition hover:bg-[#d98a06] active:scale-[0.97] whitespace-nowrap"

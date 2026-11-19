@@ -42,10 +42,11 @@ export default function EnquiryModal({
   const [childName, setChildName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
-  const [country] = useState('India')
+  const [country, setCountry] = useState('India')
   const [city, setCity] = useState(schoolCity || '')
   const [boardingType, setBoardingType] = useState('Residential')
   const [classApplying, setClassApplying] = useState(initialClass)
+  const [hasSubscription, setHasSubscription] = useState<boolean | null>(null)
   const [message, setMessage] = useState(
     'I would like to inquire about admissions, eligibility criteria, and fee structure for the upcoming session.'
   )
@@ -60,6 +61,25 @@ export default function EnquiryModal({
       setClassApplying(initialClass)
     }
   }, [initialClass])
+
+  // Check if school has lead subscription
+  useEffect(() => {
+    if (!isOpen || !schoolId) return
+    try {
+      const storedPlan = localStorage.getItem(`school_plan_${schoolId}`)
+      if (storedPlan) {
+        setHasSubscription(storedPlan !== 'free')
+      }
+    } catch {}
+
+    api<{ data: { hasSubscription?: boolean } }>(`/schools/${schoolId}/profile`)
+      .then((res) => {
+        if (res?.data?.hasSubscription !== undefined) {
+          setHasSubscription(Boolean(res.data.hasSubscription))
+        }
+      })
+      .catch(() => null)
+  }, [isOpen, schoolId])
 
   // Try pre-filling if logged in
   useEffect(() => {
@@ -258,6 +278,29 @@ export default function EnquiryModal({
                 </div>
               )}
 
+              {/* Institution Lead Subscription Routing Notice */}
+              {hasSubscription === true ? (
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50/90 p-3 flex items-start gap-2.5 text-xs text-emerald-900 shadow-2xs">
+                  <span className="text-base shrink-0">⚡</span>
+                  <div>
+                    <span className="font-bold block text-emerald-950">Verified Admissions Desk</span>
+                    <span className="text-[11px] leading-tight text-emerald-800">
+                      {schoolName} has an active lead subscription. Your enquiry, contact phone, and email will be forwarded directly to the school admissions team.
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3 flex items-start gap-2.5 text-xs text-amber-900 shadow-2xs">
+                  <span className="text-base shrink-0">ℹ️</span>
+                  <div>
+                    <span className="font-bold block text-amber-950">Standard Directory Institution</span>
+                    <span className="text-[11px] leading-tight text-amber-800">
+                      For standard directory listings, student interest (Student Name, Parent Name, Country, City, Class) is shared with the school. Direct phone &amp; email contact are unlocked once the school activates their lead subscription.
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
@@ -282,6 +325,37 @@ export default function EnquiryModal({
                     placeholder="e.g. Aarav Sharma"
                     value={childName}
                     onChange={(e) => setChildName(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                  />
+                </div>
+              </div>
+
+              {/* Country & City */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Country *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. India"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Your City *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Pune, Dehradun, Delhi"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
                     className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
                   />
                 </div>
@@ -321,36 +395,20 @@ export default function EnquiryModal({
                 </div>
               </div>
 
-              {/* City & Boarding Type */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Your City *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Pune, Dehradun, Delhi"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Boarding / Day Preference
-                  </label>
-                  <select
-                    value={boardingType}
-                    onChange={(e) => setBoardingType(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
-                  >
-                    <option value="Residential">Full Boarding (Residential)</option>
-                    <option value="Day Boarding">Day Boarding</option>
-                    <option value="Day School">Day School</option>
-                  </select>
-                </div>
+              {/* Boarding Type Preference */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Boarding / Day Preference
+                </label>
+                <select
+                  value={boardingType}
+                  onChange={(e) => setBoardingType(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                >
+                  <option value="Residential">Full Boarding (Residential)</option>
+                  <option value="Day Boarding">Day Boarding</option>
+                  <option value="Day School">Day School</option>
+                </select>
               </div>
 
               {/* Email Section */}

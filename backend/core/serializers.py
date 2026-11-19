@@ -142,4 +142,12 @@ def school_profile_json(o):
     vids = list(o.video_rows.all())
     if vids:
         d['videos'] = [{'title': v.title, **({'youtubeId': v.youtube_id} if v.youtube_id else {})} for v in vids]
+    try:
+        from .billing_service import get_school_plan
+        plan_info = get_school_plan(o)
+        d['hasSubscription'] = bool(plan_info.get('is_paid', False))
+        d['subscriptionPlan'] = plan_info.get('code', 'free')
+    except Exception:
+        d['hasSubscription'] = False
+        d['subscriptionPlan'] = 'free'
     return d

@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useState, useEffect, type CSSProperties } from 'react'
 import Reveal from '@/components/home/Reveal'
 import type { ListedSchool } from '@/components/schools/types'
-import EnquiryModal from '@/components/common/EnquiryModal'
 import { ADMISSION_STEPS, admissionRows, ageCriteria, DOCUMENTS, SESSIONS } from './data'
 import { IconCheck, IconDoc } from './ProfileIcons'
 import { useToast } from './Toast'
@@ -17,10 +16,8 @@ const H3 = 'text-[1.092rem] font-bold text-[#0e1f4d]'
 
 export default function AdmissionForm({ school, applicationFee }: Readonly<{ school: ListedSchool; applicationFee: string }>) {
   const say = useToast()
-  const { openApply } = useAdmissionsModal()
+  const { openApply, openEnquiry } = useAdmissionsModal()
   const [session, setSession] = useState<(typeof SESSIONS)[number]>('2027-2028')
-  const [enquiryOpen, setEnquiryOpen] = useState(false)
-  const [enquiryClass, setEnquiryClass] = useState('Class 1')
   // Rows only animate after the visitor switches session, so the first load stays calm.
   const [switched, setSwitched] = useState(false)
   const rows = admissionRows(school, session)
@@ -98,15 +95,24 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
         <div className={PANEL}>
           <PanelHeading icon={<IconDoc className="h-5 w-5" />} title="Fill Admission Form" tint="#dcf5ee" color="#0f9d7a" />
           <p className={SUBTITLE_TOP}>Dates, eligibility and the documents you will usually need to apply.</p>
-          {school.admissionsOpen && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {school.admissionsOpen && (
+              <button
+                type="button"
+                onClick={openApply}
+                className="inline-flex rounded-full bg-[#2b4fd8] px-5 py-2.5 text-[0.87rem] font-semibold text-white transition hover:brightness-110 active:scale-95 cursor-pointer shadow-sm"
+              >
+                Apply online
+              </button>
+            )}
             <button
               type="button"
-              onClick={openApply}
-              className="mt-3 inline-flex rounded-full bg-[#2b4fd8] px-5 py-2.5 text-[0.87rem] font-semibold text-white transition hover:brightness-110 active:scale-95 cursor-pointer shadow-sm"
+              onClick={() => openEnquiry?.()}
+              className="inline-flex rounded-full border border-[#2b4fd8] bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#2b4fd8] transition hover:bg-blue-50 active:scale-95 cursor-pointer shadow-xs"
             >
-              Apply online
+              Enquire for Admission →
             </button>
-          )}
+          </div>
 
           <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {facts.map(([label, value], i) => (
@@ -241,10 +247,7 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
                           {r.open && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setEnquiryClass(r.cls)
-                                setEnquiryOpen(true)
-                              }}
+                              onClick={() => openEnquiry?.(r.cls)}
                               className="btn-shine rounded-lg bg-[#3441d6] px-4 py-2 text-[0.839rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] hover:shadow-lg hover:shadow-indigo-600/25 active:scale-95"
                             >
                               Enquire
@@ -334,16 +337,6 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
           </div>
         </div>
       </Reveal>
-
-      {/* Direct Enquiry Modal */}
-      <EnquiryModal
-        isOpen={enquiryOpen}
-        onClose={() => setEnquiryOpen(false)}
-        schoolId={school.id}
-        schoolName={school.name}
-        schoolCity={school.city}
-        initialClass={enquiryClass}
-      />
     </section>
   )
 }

@@ -106,11 +106,24 @@ export default function ProfileTabs({
 
   // If a user arrives with a hash like #photos or #alumni, scroll once and strip the '#' cleanly
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (hash) {
-      scrollToSection(hash, false);
+    let timer: number | undefined;
+    const rawHash = window.location.hash.slice(1);
+    if (rawHash && rawHash !== 'top') {
+      const run = () => {
+        const scrolled = scrollToSection(rawHash, false);
+        if (!scrolled) {
+          requestAnimationFrame(() => scrollToSection(rawHash, false));
+        }
+      };
+      run();
+      timer = window.setTimeout(run, 150);
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
   }, [scrollToSection]);
 
   useEffect(() => () => window.clearTimeout(settle.current), []);

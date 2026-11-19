@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect } from 'react'
 import type { SchoolExtrasData } from "@/lib/api";
 import type { ListedSchool } from "@/components/schools/types";
 import AdmissionForm from "./AdmissionForm";
@@ -27,6 +30,17 @@ export default function SchoolProfilePage({
   const hasAlumni = achievers.length > 0;
   // School results only show when explicitly enabled by school owner or super admin
   const hasResults = Boolean((school as any).showResults || (extras as any)?.showResults) && results.length > 0;
+
+  useEffect(() => {
+    // When opening a new profile page, always scroll to the top immediately.
+    // This fixes the bug where previous page scroll position caused the new profile to render at the footer.
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash
+      if (!hash || hash === '#' || hash === '#top') {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      }
+    }
+  }, [school.id, (school as any).slug])
 
   return (
     <ToastProvider>
