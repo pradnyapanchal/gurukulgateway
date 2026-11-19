@@ -1,45 +1,19 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { SmartBackButton } from '@/components/ui/SmartBackButton'
+import { getOurStoryContent, DEFAULT_OUR_STORY, type OurStoryContent } from '@/lib/site-settings-store'
 
 export default function About() {
-  const PILLARS = [
-    {
-      icon: '🗺️',
-      title: 'Step-by-Step Admission Process',
-      desc: 'Transparent, structured admission roadmap helping parents seamlessly navigate campus shortlisting, entrance assessments, document checklists, and seat confirmations with zero confusion.',
-      href: '/admissions/process',
-      linkText: 'View Admission Roadmap →',
-    },
-    {
-      icon: '🏫',
-      title: 'Curated School Exploration',
-      desc: 'Explore India’s premier residential campuses, day schools, and early childhood centers filtered by authentic curriculum, fee structure, boarding facilities, and extracurricular excellence.',
-      href: '/top-schools',
-      linkText: 'Explore Top Ranked Schools →',
-    },
-    {
-      icon: '👨‍🏫',
-      title: 'Zero-Pressure Academic Counselling',
-      desc: 'Our academic counsellors provide objective, child-centric advice tailored to boarding preferences, individual learning styles, pastoral safety, and realistic family budgets. Never driven by school commissions.',
-      href: '/counselling',
-      linkText: 'Book Free Counselling →',
-    },
-    {
-      icon: '🤝',
-      title: 'Direct Institution Admissions Connect',
-      desc: 'We cut out middlemen and call center brokers. Parents can call or message official admissions desks directly, schedule verified campus visits, and track their application progress with zero hidden fees.',
-      href: '/admissions',
-      linkText: 'Admissions Desk Hub →',
-    },
-  ]
+  const [storyContent, setStoryContent] = useState<OurStoryContent>(DEFAULT_OUR_STORY)
 
-  const STATS = [
-    { value: '1,440+', label: 'Verified Campuses', note: 'Across Boarding, Day & Play' },
-    { value: '28', label: 'Indian States Covered', note: 'From Dehradun to Ooty' },
-    { value: '50,000+', label: 'Families Guided', note: 'Objective parent advisory' },
-    { value: '100%', label: 'Neutral Scoring', note: 'Strict anti-sponsorship policy' },
-  ]
+  useEffect(() => {
+    setStoryContent(getOurStoryContent())
+    const handleUpdate = () => setStoryContent(getOurStoryContent())
+    window.addEventListener('gg-our-story-updated', handleUpdate)
+    return () => window.removeEventListener('gg-our-story-updated', handleUpdate)
+  }, [])
 
   const COMPARISONS = [
     {
@@ -66,39 +40,54 @@ export default function About() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-24 w-full">
-      {/* Hero Header - High-Fidelity Deep Sapphire with Ambient Glow */}
-      <section className="relative overflow-hidden bg-linear-to-b from-[#0b1f4d] via-[#102a6b] to-[#0a183d] py-20 text-white md:py-28 w-full">
+      {/* Hero Header - High-Fidelity Deep Sapphire with Wallpaper & Ambient Glow */}
+      <section
+        className="relative overflow-hidden bg-cover bg-center py-16 text-white md:py-24 w-full shadow-md"
+        style={{
+          backgroundImage: `linear-gradient(to bottom, rgba(11, 31, 77, 0.88), rgba(10, 24, 61, 0.95)), url('${storyContent.wallpaperUrl || DEFAULT_OUR_STORY.wallpaperUrl}')`,
+        }}
+      >
         <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#60a5fa_1px,transparent_1px)] [background-size:20px_20px]" />
-        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
-        <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
+        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
 
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
+          <div className="mb-6 flex items-center justify-between">
+            <SmartBackButton variant="dark" fallbackHref="/home" />
+            <Link
+              href="/super-admin/our-story"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition backdrop-blur-xs shadow-xs"
+            >
+              ⚙️ Edit in Super Admin
+            </Link>
+          </div>
+
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-4 py-1.5 text-xs font-semibold text-blue-200 backdrop-blur-xs">
             <span className="text-amber-400">★</span>
-            Empowering Families &amp; Institutions Across India
+            {storyContent.eyebrow}
           </div>
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl md:text-6xl text-white leading-tight">
-            Your Trusted Path to the <br className="hidden sm:inline" />
+            {storyContent.title} <br className="hidden sm:inline" />
             <span className="text-transparent bg-clip-text bg-linear-to-r from-amber-300 via-emerald-300 to-sky-300">
-              Right School Education
+              {storyContent.titleHighlight}
             </span>
           </h1>
           <p className="mt-6 max-w-4xl text-base sm:text-lg text-slate-200 leading-relaxed font-normal">
-            GurukulGateway was founded with a single mission: to replace confusing school marketing with verified facts, honest fee structures, and transparent rankings for boarding, day, and play schools across India.
+            {storyContent.subtitle}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              href="/top-schools"
+              href={storyContent.primaryBtnHref || '/top-schools'}
               className="btn-shine rounded-xl bg-amber-400 px-6 py-3 text-xs sm:text-sm font-bold text-[#0e1f4d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
             >
-              Explore Top Ranked Schools →
+              {storyContent.primaryBtnText}
             </Link>
             <Link
-              href="/admissions/process"
+              href={storyContent.secondaryBtnHref || '/admissions/process'}
               className="btn-shine btn-shine-light rounded-xl border border-white/60 bg-white/10 px-6 py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-xs transition duration-200 hover:bg-white hover:text-[#0e1f4d]"
             >
-              Admission Process Roadmap
+              {storyContent.secondaryBtnText}
             </Link>
           </div>
         </div>
@@ -107,7 +96,7 @@ export default function About() {
       {/* Stats Counter Bar - Edge-to-Edge Responsive Grid */}
       <section className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 -mt-10 relative z-20">
         <div className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl sm:grid-cols-4 md:p-8 w-full">
-          {STATS.map((s) => (
+          {(storyContent.stats || DEFAULT_OUR_STORY.stats).map((s) => (
             <div key={s.label} className="border-r border-slate-100 last:border-0 pr-4 sm:pr-6">
               <p className="text-2xl sm:text-4xl font-extrabold text-[#0e1f4d]">{s.value}</p>
               <p className="mt-1 text-xs sm:text-sm font-bold text-slate-800">{s.label}</p>
@@ -201,7 +190,7 @@ export default function About() {
           </div>
 
           <div className="mt-8 grid gap-6 sm:grid-cols-2">
-            {PILLARS.map((p) => (
+            {(storyContent.pillars || DEFAULT_OUR_STORY.pillars).map((p) => (
               <div
                 key={p.title}
                 className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-7 shadow-xs hover:border-slate-300 hover:shadow-md transition-all"
@@ -233,11 +222,11 @@ export default function About() {
               <p className="mt-1 text-xs text-slate-500">Step-by-step guidance for school admissions and documentation.</p>
             </Link>
             <Link
-              href="/explore-schools"
+              href="/top-schools"
               className="rounded-xl border border-slate-200 p-4 transition-all hover:border-[#3441d6] hover:bg-slate-50"
             >
-              <p className="text-sm font-bold text-[#0e1f4d]">Curated Campus Directory</p>
-              <p className="mt-1 text-xs text-slate-500">Compare day, boarding, and play schools across Indian cities.</p>
+              <p className="text-sm font-bold text-[#0e1f4d]">Top Ranked Schools Directory</p>
+              <p className="mt-1 text-xs text-slate-500">Curated rankings of day, boarding, and play schools across Indian cities.</p>
             </Link>
             <Link
               href="/counselling"

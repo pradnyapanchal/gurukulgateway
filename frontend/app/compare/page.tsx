@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { SmartBackButton } from '@/components/ui/SmartBackButton'
 import { browseSchools } from '@/lib/search'
 import { api, type AppUser } from '@/lib/admin-api'
 import type { ListedSchool } from '@/components/schools/types'
@@ -217,7 +218,10 @@ function CompareContent() {
   // Not logged in: Show gate and do NOT show compare page!
   if (authChecked && !user) {
     return (
-      <main className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4 sm:p-6">
+      <main className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md mb-4 flex items-center justify-start">
+          <SmartBackButton variant="light" fallbackHref="/home" />
+        </div>
         <div className="w-full max-w-md rounded-3xl bg-white p-8 sm:p-10 shadow-2xl border border-slate-200/80 text-center">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-blue-50 text-blue-700 text-3xl flex items-center justify-center font-bold shadow-inner">
             ⚖️
@@ -250,19 +254,18 @@ function CompareContent() {
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Navigation Breadcrumb */}
         <div className="mb-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Link href="/home" className="font-semibold text-blue-600 hover:underline">
-              ← Home
-            </Link>
-            <span>/</span>
-            <span className="font-medium text-slate-800">Compare Schools</span>
+          <div className="flex items-center gap-3">
+            <SmartBackButton variant="light" fallbackHref="/home" />
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              <span className="font-medium text-slate-800">Compare Schools</span>
+            </div>
           </div>
 
           <Link
-            href="/explore-schools"
+            href="/top-schools"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0e1f4d] shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
           >
-            ← Back to Schools Directory
+            Top Ranked Schools →
           </Link>
         </div>
 

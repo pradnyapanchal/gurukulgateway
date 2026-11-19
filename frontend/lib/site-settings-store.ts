@@ -82,6 +82,69 @@ export interface AdmissionProcessContent {
   steps: AdmissionStepItem[]
 }
 
+export interface OurStoryContent {
+  wallpaperUrl: string
+  eyebrow: string
+  title: string
+  titleHighlight: string
+  subtitle: string
+  primaryBtnText: string
+  primaryBtnHref: string
+  secondaryBtnText: string
+  secondaryBtnHref: string
+  stats: Array<{ value: string; label: string; note: string }>
+  pillars: Array<{ icon: string; title: string; desc: string; href: string; linkText: string }>
+}
+
+export const DEFAULT_OUR_STORY: OurStoryContent = {
+  wallpaperUrl: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=2000&q=80',
+  eyebrow: 'Empowering Families & Institutions Across India',
+  title: 'Your Trusted Path to the',
+  titleHighlight: 'Right School Education',
+  subtitle:
+    'GurukulGateway was founded with a single mission: to replace confusing school marketing with verified facts, honest fee structures, and transparent rankings for boarding, day, and play schools across India.',
+  primaryBtnText: 'Explore Top Ranked Schools →',
+  primaryBtnHref: '/top-schools',
+  secondaryBtnText: 'Admission Process Roadmap',
+  secondaryBtnHref: '/admissions/process',
+  stats: [
+    { value: '1,440+', label: 'Verified Campuses', note: 'Across Boarding, Day & Play' },
+    { value: '28', label: 'Indian States Covered', note: 'From Dehradun to Ooty' },
+    { value: '50,000+', label: 'Families Guided', note: 'Objective parent advisory' },
+    { value: '100%', label: 'Neutral Scoring', note: 'Strict anti-sponsorship policy' },
+  ],
+  pillars: [
+    {
+      icon: '🗺️',
+      title: 'Step-by-Step Admission Process',
+      desc: 'Transparent, structured admission roadmap helping parents seamlessly navigate campus shortlisting, entrance assessments, document checklists, and seat confirmations with zero confusion.',
+      href: '/admissions/process',
+      linkText: 'View Admission Roadmap →',
+    },
+    {
+      icon: '🏫',
+      title: 'Curated School Exploration',
+      desc: 'Explore India’s premier residential campuses, day schools, and early childhood centers filtered by authentic curriculum, fee structure, boarding facilities, and extracurricular excellence.',
+      href: '/top-schools',
+      linkText: 'Explore Top Ranked Schools →',
+    },
+    {
+      icon: '👨‍🏫',
+      title: 'Zero-Pressure Academic Counselling',
+      desc: 'Our academic counsellors provide objective, child-centric advice tailored to boarding preferences, individual learning styles, pastoral safety, and realistic family budgets. Never driven by school commissions.',
+      href: '/counselling',
+      linkText: 'Book Free Counselling →',
+    },
+    {
+      icon: '🤝',
+      title: 'Direct Institution Admissions Connect',
+      desc: 'We cut out middlemen and call center brokers. Parents can call or message official admissions desks directly, schedule verified campus visits, and track their application progress with zero hidden fees.',
+      href: '/admissions',
+      linkText: 'Admissions Desk Hub →',
+    },
+  ],
+}
+
 export const DEFAULT_ADMISSION_PROCESS: AdmissionProcessContent = {
   eyebrow: 'Admissions Roadmap',
   title: 'Step-by-Step School Admission Process',
@@ -281,6 +344,7 @@ const STORAGE_KEYS = {
   HOME_IMAGES: 'gurukul_home_images_config',
   UNANSWERED_FAQS: 'gurukul_unanswered_faqs_v1',
   ADMISSION_PROCESS: 'gurukul_admission_process_v1',
+  OUR_STORY: 'gurukul_our_story_v1',
 }
 
 // Helpers
@@ -460,4 +524,19 @@ export function saveAdmissionProcessContent(content: AdmissionProcessContent) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.ADMISSION_PROCESS, JSON.stringify(content))
   window.dispatchEvent(new Event('gg-admission-process-updated'))
+}
+
+export function getOurStoryContent(): OurStoryContent {
+  if (typeof window === 'undefined') return DEFAULT_OUR_STORY
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.OUR_STORY)
+    if (raw) return { ...DEFAULT_OUR_STORY, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_OUR_STORY
+}
+
+export function saveOurStoryContent(content: OurStoryContent) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.OUR_STORY, JSON.stringify(content))
+  window.dispatchEvent(new Event('gg-our-story-updated'))
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { SmartBackButton } from '@/components/ui/SmartBackButton'
 import { fetchSiteMediaFromApi, getStoredStories } from '@/lib/media-content-store'
 import type { ParentStory } from '@/components/home/types'
 
@@ -17,12 +18,11 @@ export default function StoriesPage() {
     <main className="min-h-screen bg-[#f8fafc] py-12 md:py-16">
       <div className="container-x max-w-5xl">
         {/* Navigation Breadcrumb */}
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/home" className="font-semibold text-brand hover:underline">
-            ← Home
-          </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-800">Parent Experiences & Stories</span>
+        <div className="mb-6 flex items-center gap-3">
+          <SmartBackButton variant="light" fallbackHref="/home" />
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <span className="font-medium text-slate-800">Parent Experiences & Stories</span>
+          </div>
         </div>
 
         {/* Page Header */}

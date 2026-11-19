@@ -1,8 +1,12 @@
 import { ADMISSION_STEPS } from './data'
+import { SmartBackButton } from '@/components/ui/SmartBackButton'
 
 export default function Admissions() {
   return (
     <section className="mx-auto min-h-[60vh] w-full max-w-[1100px] px-[clamp(1rem,4vw,4rem)] py-16 md:py-24">
+      <div className="mb-6">
+        <SmartBackButton variant="light" fallbackHref="/home" />
+      </div>
       <h1 className="text-display font-bold tracking-tight">Admissions Guide</h1>
       <ol className="mt-10 space-y-4">
         {ADMISSION_STEPS.map(([title, text], i) => (

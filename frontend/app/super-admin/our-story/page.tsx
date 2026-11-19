@@ -1,0 +1,560 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Card, PageHeader } from '@/components/admin/ui'
+import {
+  getOurStoryContent,
+  saveOurStoryContent,
+  DEFAULT_OUR_STORY,
+  type OurStoryContent,
+} from '@/lib/site-settings-store'
+
+const WALLPAPER_PRESETS = [
+  {
+    name: 'Modern University Campus',
+    url: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=2000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=400&q=70',
+  },
+  {
+    name: 'Heritage Red Brick Academy',
+    url: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=2000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=400&q=70',
+  },
+  {
+    name: 'Grand Campus Library Hall',
+    url: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=2000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=400&q=70',
+  },
+  {
+    name: 'Lush Green Residential School Lawn',
+    url: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=2000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=400&q=70',
+  },
+  {
+    name: 'Historic European College Tower',
+    url: 'https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&fit=crop&w=2000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&fit=crop&w=400&q=70',
+  },
+  {
+    name: 'Students & Courtyard Architecture',
+    url: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=400&q=70',
+  },
+]
+
+const ICON_PRESETS = ['🗺️', '🏫', '👨‍🏫', '🤝', '🎯', '📚', '⭐', '🛡️', '📋', '🏆', '💡', '🎓']
+
+export default function SuperAdminOurStoryPage() {
+  const [content, setContent] = useState<OurStoryContent>(DEFAULT_OUR_STORY)
+  const [msg, setMsg] = useState('')
+
+  useEffect(() => {
+    setContent(getOurStoryContent())
+  }, [])
+
+  const notify = (text: string) => {
+    setMsg(text)
+    setTimeout(() => setMsg(''), 4000)
+  }
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault()
+    saveOurStoryContent(content)
+    notify('✓ Our Story content & wallpaper updated live to /about!')
+  }
+
+  const handleReset = () => {
+    if (confirm('Reset Our Story content & wallpaper to defaults?')) {
+      setContent(DEFAULT_OUR_STORY)
+      saveOurStoryContent(DEFAULT_OUR_STORY)
+      notify('Reset to default content.')
+    }
+  }
+
+  const handleUpdateStat = (index: number, field: 'value' | 'label' | 'note', val: string) => {
+    const nextStats = [...content.stats]
+    const cur = nextStats[index]
+    if (!cur) return
+    nextStats[index] = { ...cur, [field]: val }
+    setContent({ ...content, stats: nextStats })
+  }
+
+  const handleAddStat = () => {
+    setContent({
+      ...content,
+      stats: [...content.stats, { value: '100+', label: 'New Metric', note: 'Subtitle note' }],
+    })
+  }
+
+  const handleRemoveStat = (index: number) => {
+    if (content.stats.length <= 1) {
+      alert('Must keep at least 1 stat.')
+      return
+    }
+    setContent({
+      ...content,
+      stats: content.stats.filter((_, i) => i !== index),
+    })
+  }
+
+  const handleUpdatePillar = (
+    index: number,
+    field: 'icon' | 'title' | 'desc' | 'href' | 'linkText',
+    val: string
+  ) => {
+    const nextPillars = [...content.pillars]
+    const cur = nextPillars[index]
+    if (!cur) return
+    nextPillars[index] = { ...cur, [field]: val }
+    setContent({ ...content, pillars: nextPillars })
+  }
+
+  const handleAddPillar = () => {
+    setContent({
+      ...content,
+      pillars: [
+        ...content.pillars,
+        {
+          icon: '⭐',
+          title: 'New Institutional Pillar',
+          desc: 'Describe how GurukulGateway protects parents and delivers verified information.',
+          href: '/top-schools',
+          linkText: 'Explore More →',
+        },
+      ],
+    })
+  }
+
+  const handleRemovePillar = (index: number) => {
+    if (content.pillars.length <= 1) {
+      alert('Must keep at least 1 pillar.')
+      return
+    }
+    setContent({
+      ...content,
+      pillars: content.pillars.filter((_, i) => i !== index),
+    })
+  }
+
+  return (
+    <div className="space-y-6 max-w-5xl">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <PageHeader
+          title="Our Story & Hero Wallpaper Manager"
+          subtitle="Customize the hero wallpaper banner, typography, statistical counters, and institutional pillars on /about."
+        />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/about"
+            target="_blank"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs"
+          >
+            👁️ View Live /about ↗
+          </Link>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      {msg && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-800 shadow-xs flex items-center justify-between animate-fade-in">
+          <span>{msg}</span>
+          <button onClick={() => setMsg('')} className="text-emerald-700 hover:text-emerald-900">
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Live Hero Banner Preview */}
+      <Card title="Live Wallpaper & Hero Banner Preview">
+        <div className="space-y-3">
+          <p className="text-xs text-slate-500">
+            This is an accurate live preview of how the Hero section appears to visitors on the <strong>/about</strong> page:
+          </p>
+          <div
+            className="relative overflow-hidden rounded-2xl bg-cover bg-center p-8 sm:p-12 text-white shadow-xl transition-all duration-300"
+            style={{
+              backgroundImage: `linear-gradient(to bottom, rgba(11, 31, 77, 0.88), rgba(10, 24, 61, 0.95)), url('${content.wallpaperUrl || DEFAULT_OUR_STORY.wallpaperUrl}')`,
+            }}
+          >
+            <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#60a5fa_1px,transparent_1px)] [background-size:20px_20px]" />
+            <div className="relative z-10 space-y-4 max-w-3xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-3.5 py-1 text-xs font-semibold text-blue-200 backdrop-blur-xs">
+                <span className="text-amber-400">★</span>
+                {content.eyebrow}
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+                {content.title}{' '}
+                <span className="text-transparent bg-clip-text bg-linear-to-r from-amber-300 via-emerald-300 to-sky-300">
+                  {content.titleHighlight}
+                </span>
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-2xl">
+                {content.subtitle}
+              </p>
+              <div className="pt-2 flex flex-wrap gap-2.5">
+                <span className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-[#0e1f4d] shadow-sm">
+                  {content.primaryBtnText}
+                </span>
+                <span className="rounded-xl border border-white/60 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xs">
+                  {content.secondaryBtnText}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <form onSubmit={handleSave} className="space-y-6">
+        {/* 1. Wallpaper Selection */}
+        <Card title="1. Hero Wallpaper Selection">
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                Curated High-Res Campus Presets (Click to choose)
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {WALLPAPER_PRESETS.map((preset) => {
+                  const isSelected = content.wallpaperUrl === preset.url
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => setContent({ ...content, wallpaperUrl: preset.url })}
+                      className={`group relative overflow-hidden rounded-xl border-2 text-left transition-all ${
+                        isSelected
+                          ? 'border-[#3441d6] shadow-md ring-2 ring-blue-500/20'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <div
+                        className="h-24 w-full bg-cover bg-center transition-transform duration-200 group-hover:scale-105"
+                        style={{ backgroundImage: `url('${preset.thumb}')` }}
+                      />
+                      <div className="p-2 bg-white flex items-center justify-between">
+                        <p className="text-[11px] font-semibold text-slate-800 line-clamp-1">
+                          {preset.name}
+                        </p>
+                        {isSelected && (
+                          <span className="h-4 w-4 shrink-0 rounded-full bg-[#3441d6] text-white flex items-center justify-center text-[10px] font-bold">
+                            ✓
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Or Custom Wallpaper Image URL
+              </label>
+              <input
+                type="url"
+                value={content.wallpaperUrl}
+                onChange={(e) => setContent({ ...content, wallpaperUrl: e.target.value })}
+                placeholder="https://example.com/campus-wallpaper.jpg"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Recommended aspect ratio: 16:9 or 21:9 wide panoramic resolution (min 1920x1080px).
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        {/* 2. Hero Headlines & Content */}
+        <Card title="2. Hero Heading & Buttons">
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Eyebrow Badge Text
+              </label>
+              <input
+                type="text"
+                value={content.eyebrow}
+                onChange={(e) => setContent({ ...content, eyebrow: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Main Title (Prefix)
+                </label>
+                <input
+                  type="text"
+                  value={content.title}
+                  onChange={(e) => setContent({ ...content, title: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Title Highlight (Gradient)
+                </label>
+                <input
+                  type="text"
+                  value={content.titleHighlight}
+                  onChange={(e) => setContent({ ...content, titleHighlight: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Subtitle / Narrative Mission
+              </label>
+              <textarea
+                rows={3}
+                value={content.subtitle}
+                onChange={(e) => setContent({ ...content, subtitle: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Primary Button (Amber)
+                </label>
+                <input
+                  type="text"
+                  value={content.primaryBtnText}
+                  onChange={(e) => setContent({ ...content, primaryBtnText: e.target.value })}
+                  placeholder="Button Label"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
+                />
+                <input
+                  type="text"
+                  value={content.primaryBtnHref}
+                  onChange={(e) => setContent({ ...content, primaryBtnHref: e.target.value })}
+                  placeholder="Target Link (e.g. /top-schools)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden font-mono"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Secondary Button (Glass)
+                </label>
+                <input
+                  type="text"
+                  value={content.secondaryBtnText}
+                  onChange={(e) => setContent({ ...content, secondaryBtnText: e.target.value })}
+                  placeholder="Button Label"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
+                />
+                <input
+                  type="text"
+                  value={content.secondaryBtnHref}
+                  onChange={(e) => setContent({ ...content, secondaryBtnHref: e.target.value })}
+                  placeholder="Target Link (e.g. /admissions/process)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden font-mono"
+                />
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* 3. Stats Counter Section */}
+        <Card title="3. Institutional Metric Counters">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-slate-500">
+                These numbers highlight institutional scale directly below the hero wallpaper.
+              </p>
+              <button
+                type="button"
+                onClick={handleAddStat}
+                className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#3441d6] hover:bg-blue-100 transition"
+              >
+                + Add Metric
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              {content.stats.map((stat, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2 relative"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Metric #{idx + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveStat(idx)}
+                      className="text-xs text-slate-400 hover:text-rose-600 transition"
+                      title="Remove metric"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Value</label>
+                      <input
+                        type="text"
+                        value={stat.value}
+                        onChange={(e) => handleUpdateStat(idx, 'value', e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0e1f4d]"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Label</label>
+                      <input
+                        type="text"
+                        value={stat.label}
+                        onChange={(e) => handleUpdateStat(idx, 'label', e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Subtext Note</label>
+                    <input
+                      type="text"
+                      value={stat.note}
+                      onChange={(e) => handleUpdateStat(idx, 'note', e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-600"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        {/* 4. Pillars Section */}
+        <Card title="4. Institutional Pillars Cards">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-slate-500">
+                Core commitments and navigation pillars for parents exploring the platform.
+              </p>
+              <button
+                type="button"
+                onClick={handleAddPillar}
+                className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#3441d6] hover:bg-blue-100 transition"
+              >
+                + Add Pillar
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {content.pillars.map((pillar, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">{pillar.icon}</span>
+                      <span className="text-xs font-bold text-slate-800">Pillar #{idx + 1}: {pillar.title}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePillar(idx)}
+                      className="text-xs text-slate-400 hover:text-rose-600 transition"
+                    >
+                      ✕ Remove
+                    </button>
+                  </div>
+
+                  <div className="grid sm:grid-cols-12 gap-3 items-center">
+                    <div className="sm:col-span-3">
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1">Icon Preset</label>
+                      <div className="flex flex-wrap gap-1">
+                        {ICON_PRESETS.map((ic) => (
+                          <button
+                            key={ic}
+                            type="button"
+                            onClick={() => handleUpdatePillar(idx, 'icon', ic)}
+                            className={`h-7 w-7 rounded-lg border text-sm flex items-center justify-center ${
+                              pillar.icon === ic
+                                ? 'border-[#3441d6] bg-blue-50 font-bold'
+                                : 'border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {ic}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-9">
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1">Title</label>
+                      <input
+                        type="text"
+                        value={pillar.title}
+                        onChange={(e) => handleUpdatePillar(idx, 'title', e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">Description</label>
+                    <textarea
+                      rows={2}
+                      value={pillar.desc}
+                      onChange={(e) => handleUpdatePillar(idx, 'desc', e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-700"
+                    />
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1">Action Link Text</label>
+                      <input
+                        type="text"
+                        value={pillar.linkText}
+                        onChange={(e) => handleUpdatePillar(idx, 'linkText', e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1">Link URL</label>
+                      <input
+                        type="text"
+                        value={pillar.href}
+                        onChange={(e) => handleUpdatePillar(idx, 'href', e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-mono text-slate-800"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        {/* Floating / Sticky Save Bar */}
+        <div className="sticky bottom-4 z-30 flex items-center justify-between rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md">
+          <div className="text-xs text-slate-500">
+            Changes are saved live to the visitor experience on <strong>/about</strong>.
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              className="rounded-xl bg-[#3441d6] px-6 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-[#2835b0]"
+            >
+              Save Changes Live
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  )
+}

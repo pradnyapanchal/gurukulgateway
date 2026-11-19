@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { TOP_LISTS } from '@/lib/top-schools-data'
 import TopSchoolsListClient from './TopSchoolsListClient'
+import SmartBackButton from '@/components/ui/SmartBackButton'
 
 export const metadata: Metadata = {
   title: 'Top Schools in India 2027-28 | GurukulGateway Rankings',
@@ -14,6 +15,9 @@ export default function TopSchoolsIndexPage() {
       {/* Hero Banner with Educational Campus Wallpaper Overlay */}
       <section className="relative overflow-hidden bg-[linear-gradient(to_bottom,rgba(14,31,77,0.88),rgba(10,22,56,0.95)),url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center py-16 text-white md:py-24 w-full shadow-md">
         <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
+          <div className="mb-4">
+            <SmartBackButton variant="dark" fallbackHref="/home" />
+          </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 backdrop-blur-xs px-4 py-1.5 text-xs font-semibold text-blue-200">
             <span>🏆</span>
             Official GurukulGateway Rankings 2027-28

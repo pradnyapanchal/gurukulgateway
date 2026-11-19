@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { SmartBackButton } from '@/components/ui/SmartBackButton'
 import { getStoredVideos } from '@/lib/media-content-store'
 import type { SchoolType, VideoItem } from '@/components/home/types'
 
@@ -23,19 +24,18 @@ export default function VideosPage() {
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Navigation Breadcrumb */}
         <div className="mb-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Link href="/home" className="font-semibold text-brand hover:underline">
-              ← Home
-            </Link>
-            <span>/</span>
-            <span className="font-medium text-slate-800">Campus Tour Videos</span>
+          <div className="flex items-center gap-3">
+            <SmartBackButton variant="light" fallbackHref="/home" />
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              <span className="font-medium text-slate-800">Campus Tour Videos</span>
+            </div>
           </div>
 
           <Link
-            href="/explore-schools"
+            href="/top-schools"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0e1f4d] shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
           >
-            ← Back to Schools
+            Top Ranked Schools →
           </Link>
         </div>
 

@@ -20,8 +20,9 @@ export default function SmartBackButton({
 
   const handleBack = () => {
     if (typeof window !== 'undefined') {
-      // If user navigated within browser session, go back directly
-      if (window.history.length > 1) {
+      const hasHistory = window.history.length > 1
+      const isInternalReferrer = Boolean(document.referrer && document.referrer.includes(window.location.host))
+      if (hasHistory || isInternalReferrer) {
         window.history.back()
         return
       }
@@ -50,3 +51,6 @@ export default function SmartBackButton({
     </button>
   )
 }
+
+export { SmartBackButton }
+

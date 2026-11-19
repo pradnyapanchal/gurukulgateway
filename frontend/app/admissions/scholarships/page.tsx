@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { SmartBackButton } from '@/components/ui/SmartBackButton'
 
 export const metadata: Metadata = {
   title: 'School Scholarships & Fee Concessions | GuruKul Gateway',
@@ -38,23 +39,22 @@ export default function ScholarshipsPage() {
     <main className="min-h-screen bg-[#f8fafc] py-8 sm:py-12">
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Link href="/home" className="font-semibold text-brand hover:underline">
-              ← Home
-            </Link>
-            <span>/</span>
-            <Link href="/admissions" className="hover:underline">
-              Admissions
-            </Link>
-            <span>/</span>
-            <span className="font-medium text-slate-800">Scholarships & Financial Aid</span>
+          <div className="flex items-center gap-3">
+            <SmartBackButton variant="light" fallbackHref="/admissions" />
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              <Link href="/admissions" className="hover:underline">
+                Admissions
+              </Link>
+              <span>/</span>
+              <span className="font-medium text-slate-800">Scholarships & Financial Aid</span>
+            </div>
           </div>
 
           <Link
-            href="/explore-schools"
+            href="/top-schools"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0e1f4d] shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
           >
-            ← Back to Schools
+            Top Ranked Schools →
           </Link>
         </div>
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
+import SmartBackButton from '@/components/ui/SmartBackButton'
 import { getTopList, getSchoolsForTopList, matchesGender, TOP_LISTS, type TopListConfig } from '@/lib/top-schools-data'
 import { buildScopedUrl } from '@/lib/scope'
 import { browseSchools } from '@/lib/search'
@@ -434,6 +435,9 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       {/* Header Banner */}
       <section className="bg-linear-to-b from-[#0e1f4d] via-[#10275c] to-[#0a1638] py-12 text-white md:py-16 w-full">
         <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+          <div className="mb-4">
+            <SmartBackButton variant="dark" fallbackHref="/top-schools" />
+          </div>
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-300">
             <Link href="/home" className="hover:text-white transition-colors">

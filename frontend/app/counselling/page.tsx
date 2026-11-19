@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { SmartBackButton } from '@/components/ui/SmartBackButton'
 import { api } from '@/lib/admin-api'
 
 export default function CounsellingPage() {
@@ -74,12 +75,11 @@ export default function CounsellingPage() {
     <main className="min-h-screen bg-[#f8fafc] py-12 md:py-16">
       <div className="container-x max-w-4xl">
         {/* Navigation Breadcrumb */}
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/home" className="font-semibold text-brand hover:underline">
-            ← Home
-          </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-800">Expert Admissions Counselling</span>
+        <div className="mb-6 flex items-center gap-3">
+          <SmartBackButton variant="light" fallbackHref="/home" />
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <span className="font-medium text-slate-800">Expert Admissions Counselling</span>
+          </div>
         </div>
 
         <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(14,34,80,.06)]">
@@ -122,10 +122,10 @@ export default function CounsellingPage() {
                 </div>
                 <div className="mt-8 flex justify-center gap-3">
                   <Link
-                    href="/explore-schools"
+                    href="/top-schools"
                     className="rounded-xl bg-brand px-6 py-2.5 text-xs font-bold text-white hover:bg-brand/90 transition"
                   >
-                    Browse Schools Now →
+                    Top Ranked Schools →
                   </Link>
                 </div>
               </div>
