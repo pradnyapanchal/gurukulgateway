@@ -6,7 +6,51 @@ import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
 import { submitOwnerEdit } from '@/lib/approvals'
 
-type TabKey = 'basic' | 'campus' | 'leadership' | 'fees' | 'facilities' | 'faqs'
+type TabKey = 'basic' | 'campus' | 'leadership' | 'fees' | 'facilities' | 'faqs' | 'dates'
+
+export interface SchoolImportantDate {
+  id: string
+  title: string
+  date: string
+  category: 'deadline' | 'exam' | 'tour' | 'interview' | 'opening' | 'result'
+  status: 'open' | 'closing_soon' | 'upcoming'
+  notes?: string | undefined
+}
+
+export const DEFAULT_IMPORTANT_DATES: SchoolImportantDate[] = [
+  {
+    id: 'dt-1',
+    title: 'Admissions Application Deadline 2027-28',
+    date: '30 Nov 2026',
+    category: 'deadline',
+    status: 'closing_soon',
+    notes: 'Online submissions close at 11:59 PM IST.',
+  },
+  {
+    id: 'dt-2',
+    title: 'Common Entrance Aptitude Assessment',
+    date: '15 Dec 2026',
+    category: 'exam',
+    status: 'upcoming',
+    notes: 'Admit cards will be emailed 7 days prior to candidate email.',
+  },
+  {
+    id: 'dt-3',
+    title: 'Interactive Parent & Candidate Interview',
+    date: '10 Jan 2027',
+    category: 'interview',
+    status: 'upcoming',
+    notes: 'Interaction with Head of Institution & Dean of Boarding.',
+  },
+  {
+    id: 'dt-4',
+    title: 'Final Document Verification & Fee Confirmation',
+    date: '20 Jan 2027',
+    category: 'result',
+    status: 'upcoming',
+    notes: 'Original birth certificate, report cards & TC required.',
+  },
+]
 
 interface FAQItem {
   id: string
@@ -126,6 +170,14 @@ export default function OwnerProfilePage() {
   // 6. FAQs State
   const [faqs, setFaqs] = useState<FAQItem[]>(DEFAULT_FAQS)
 
+  // 7. Important Dates & Deadlines State
+  const [importantDates, setImportantDates] = useState<SchoolImportantDate[]>(DEFAULT_IMPORTANT_DATES)
+  const [newDateTitle, setNewDateTitle] = useState('')
+  const [newDateValue, setNewDateValue] = useState('')
+  const [newDateCategory, setNewDateCategory] = useState<SchoolImportantDate['category']>('deadline')
+  const [newDateStatus, setNewDateStatus] = useState<SchoolImportantDate['status']>('upcoming')
+  const [newDateNotes, setNewDateNotes] = useState('')
+
   // Handle URL query ?tab=... and hash
   useEffect(() => {
     const handleUrlSync = () => {
@@ -134,7 +186,7 @@ export default function OwnerProfilePage() {
       const tabParam = urlParams.get('tab') as TabKey | null
       const hash = window.location.hash.replace('#', '')
 
-      if (tabParam && ['basic', 'campus', 'leadership', 'fees', 'facilities', 'faqs'].includes(tabParam)) {
+      if (tabParam && ['basic', 'campus', 'leadership', 'fees', 'facilities', 'faqs', 'dates'].includes(tabParam)) {
         setActiveTab(tabParam)
         return
       }
@@ -145,6 +197,7 @@ export default function OwnerProfilePage() {
       else if (hash === 'fee-structure' || hash === 'fees') setActiveTab('fees')
       else if (hash === 'facilities') setActiveTab('facilities')
       else if (hash === 'faqs') setActiveTab('faqs')
+      else if (hash === 'dates' || hash === 'important-dates') setActiveTab('dates')
     }
 
     handleUrlSync()
@@ -206,6 +259,16 @@ export default function OwnerProfilePage() {
       if (savedBio) setBio(savedBio)
 
       if (primarySchool?.id) {
+        const savedDates = localStorage.getItem(`school_dates_${primarySchool.id}`)
+        if (savedDates) {
+          try {
+            const parsedDates = JSON.parse(savedDates)
+            if (Array.isArray(parsedDates) && parsedDates.length > 0) {
+              setImportantDates(parsedDates)
+            }
+          } catch {}
+        }
+
         const savedDraft = localStorage.getItem(`school_profile_draft_${primarySchool.id}`)
         if (savedDraft) {
           const p = JSON.parse(savedDraft)
@@ -216,6 +279,9 @@ export default function OwnerProfilePage() {
           if (p.schoolTiming) setSchoolTiming(p.schoolTiming)
           if (p.boardingType) setBoardingType(p.boardingType)
           if (p.faqs && Array.isArray(p.faqs)) setFaqs(p.faqs)
+          if (p.importantDates && Array.isArray(p.importantDates) && p.importantDates.length > 0) {
+            setImportantDates(p.importantDates)
+          }
         }
       }
     } catch {}
@@ -494,6 +560,66 @@ export default function OwnerProfilePage() {
     setFaqs(DEFAULT_FAQS)
   }
 
+  // 7. Important Dates Handlers
+  const addImportantDate = () => {
+    if (!newDateTitle.trim() || !newDateValue.trim()) {
+      setMsg({ ok: false, text: 'Please enter both a title and date for the important event.' })
+      return
+    }
+
+    const newItem: SchoolImportantDate = {
+      id: `dt-${Date.now()}`,
+      title: newDateTitle.trim(),
+      date: newDateValue.trim(),
+      category: newDateCategory,
+      status: newDateStatus,
+      notes: newDateNotes.trim() || undefined,
+    }
+
+    const updated = [newItem, ...importantDates]
+    setImportantDates(updated)
+    setNewDateTitle('')
+    setNewDateValue('')
+    setNewDateNotes('')
+
+    if (primarySchool?.id) {
+      try {
+        localStorage.setItem(`school_dates_${primarySchool.id}`, JSON.stringify(updated))
+        window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+      } catch {}
+    }
+    setMsg({ ok: true, text: 'Important date added successfully.' })
+  }
+
+  const removeImportantDate = (id: string) => {
+    const updated = importantDates.filter((d) => d.id !== id)
+    setImportantDates(updated)
+    if (primarySchool?.id) {
+      try {
+        localStorage.setItem(`school_dates_${primarySchool.id}`, JSON.stringify(updated))
+        window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+      } catch {}
+    }
+  }
+
+  const saveImportantDates = () => {
+    if (primarySchool?.id) {
+      try {
+        localStorage.setItem(`school_dates_${primarySchool.id}`, JSON.stringify(importantDates))
+        window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+      } catch {}
+    }
+
+    handleSaveTab(
+      'Admission Important Dates',
+      'Profile Details',
+      {
+        importantDates,
+      },
+      `Updated ${importantDates.length} important admission dates & milestones.`
+    )
+  }
+
   const TABS = useMemo(
     () => [
       { key: 'basic' as const, label: 'Basic info', icon: '🏫', badge: undefined },
@@ -502,8 +628,9 @@ export default function OwnerProfilePage() {
       { key: 'fees' as const, label: 'Fees & admission', icon: '💳', badge: admissionsOpen ? 'Open' : 'Closed' },
       { key: 'facilities' as const, label: 'Facilities', icon: '✨', badge: `${facilities.length}` },
       { key: 'faqs' as const, label: 'FAQs', icon: '❓', badge: `${faqs.length}` },
+      { key: 'dates' as const, label: 'Important dates', icon: '📅', badge: `${importantDates.length}` },
     ],
-    [admissionsOpen, facilities.length, faqs.length]
+    [admissionsOpen, facilities.length, faqs.length, importantDates.length]
   )
 
   const isApproved = primarySchool?.status === 'approved'
@@ -1744,6 +1871,224 @@ export default function OwnerProfilePage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
               >
                 {busy ? 'Saving...' : 'Submit FAQs for Review →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 7: Important Dates & Admission Deadlines */}
+      {activeTab === 'dates' && (
+        <div id="dates" className="space-y-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h2 className="text-base font-bold text-navy flex items-center gap-2">
+                  <span>Important Admission Dates & Milestones</span>
+                  <span className="rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5">
+                    {importantDates.length} Scheduled
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Publish deadlines, entrance exams, and campus tour dates directly onto your public school profile.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setImportantDates(DEFAULT_IMPORTANT_DATES)}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  Load Recommended Milestones
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={saveImportantDates}
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+                >
+                  {busy ? 'Saving...' : 'Save & Publish Dates →'}
+                </button>
+              </div>
+            </div>
+
+            {/* Add New Date Card */}
+            <div className="rounded-2xl border border-blue-200/80 bg-blue-50/40 p-4 sm:p-5 space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                <span>➕</span>
+                <span>Add New Admission Milestone / Important Date</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Event / Milestone Title *
+                  </label>
+                  <input
+                    type="text"
+                    value={newDateTitle}
+                    onChange={(e) => setNewDateTitle(e.target.value)}
+                    placeholder="e.g. Session 2027-28 Application Deadline"
+                    className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Date & Year *
+                  </label>
+                  <input
+                    type="text"
+                    value={newDateValue}
+                    onChange={(e) => setNewDateValue(e.target.value)}
+                    placeholder="e.g. 30 Nov 2026"
+                    className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Event Type
+                  </label>
+                  <select
+                    value={newDateCategory}
+                    onChange={(e) => setNewDateCategory(e.target.value as SchoolImportantDate['category'])}
+                    className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500 cursor-pointer"
+                  >
+                    <option value="deadline">Application Deadline</option>
+                    <option value="exam">Entrance Assessment / Exam</option>
+                    <option value="interview">Parent & Candidate Interview</option>
+                    <option value="tour">Campus Tour / Open Day</option>
+                    <option value="opening">Registration Form Opening</option>
+                    <option value="result">Document Due / Merit List</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Status Tag
+                  </label>
+                  <select
+                    value={newDateStatus}
+                    onChange={(e) => setNewDateStatus(e.target.value as SchoolImportantDate['status'])}
+                    className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500 cursor-pointer"
+                  >
+                    <option value="upcoming">Upcoming</option>
+                    <option value="closing_soon">Closes Soon / Urgent</option>
+                    <option value="open">Open / Active</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Instructions / Note for Parents (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={newDateNotes}
+                    onChange={(e) => setNewDateNotes(e.target.value)}
+                    placeholder="e.g. Online portal closes at 11:59 PM. Admit cards will be emailed."
+                    className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-1 flex justify-end">
+                <button
+                  type="button"
+                  onClick={addImportantDate}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                >
+                  <span>+ Add Date to Schedule</span>
+                </button>
+              </div>
+            </div>
+
+            {/* List of Configured Important Dates */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Configured Important Dates ({importantDates.length})
+              </h3>
+
+              {importantDates.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+                  No important dates listed yet. Add a deadline or entrance exam date above.
+                </div>
+              ) : (
+                importantDates.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-slate-200/90 bg-white hover:border-slate-300 transition shadow-2xs"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-blue-50 border border-blue-100 text-blue-900 font-bold">
+                        <span className="text-[10px] leading-tight text-blue-600 uppercase">
+                          {item.date.split(' ')[1] || 'DATE'}
+                        </span>
+                        <span className="text-sm leading-tight">
+                          {item.date.split(' ')[0] || String(idx + 1)}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs sm:text-sm font-bold text-[#0e1f4d]">
+                            {item.title}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              item.status === 'closing_soon'
+                                ? 'bg-amber-100 text-amber-900'
+                                : item.status === 'open'
+                                  ? 'bg-emerald-100 text-emerald-900'
+                                  : 'bg-blue-100 text-blue-900'
+                            }`}
+                          >
+                            {item.status === 'closing_soon'
+                              ? 'Closes Soon'
+                              : item.status === 'open'
+                                ? 'Admissions Open'
+                                : 'Upcoming'}
+                          </span>
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                            {item.category.replace('_', ' ').toUpperCase()}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-slate-500">
+                          Date: <span className="font-semibold text-slate-700">{item.date}</span>
+                          {item.notes && (
+                            <> · <span className="text-slate-600">{item.notes}</span></>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => removeImportantDate(item.id)}
+                        className="rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={saveImportantDates}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+              >
+                {busy ? 'Saving...' : 'Save & Publish Important Dates →'}
               </button>
             </div>
           </div>

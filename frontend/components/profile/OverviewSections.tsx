@@ -322,6 +322,43 @@ function HowToApply() {
   )
 }
 
+function ImportantDatesCard({ school }: Readonly<{ school: ListedSchool }>) {
+  return (
+    <Reveal variant="fade" delay={130} as="div" className="rounded-2xl border border-amber-200/90 bg-gradient-to-br from-[#fffbeb] via-[#fefce8] to-white p-5 shadow-xs">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-500 text-sm text-white shadow-xs">
+            📅
+          </span>
+          <div>
+            <h4 className="text-[0.91rem] font-bold text-amber-950">Admission Important Dates</h4>
+            <p className="text-[0.72rem] text-amber-700">Official schedule &amp; entrance dates</p>
+          </div>
+        </div>
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+          {school.session}
+        </span>
+      </div>
+      <div className="mt-3.5 space-y-2">
+        <div className="flex items-center justify-between rounded-xl bg-white/80 p-2.5 border border-amber-200/60 text-xs">
+          <span className="font-semibold text-slate-800">Application Deadline</span>
+          <span className="font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-md">30 Nov 2026</span>
+        </div>
+        <div className="flex items-center justify-between rounded-xl bg-white/80 p-2.5 border border-amber-200/60 text-xs">
+          <span className="font-semibold text-slate-800">Entrance Assessment</span>
+          <span className="font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md">15 Dec 2026</span>
+        </div>
+      </div>
+      <a
+        href="#admissions"
+        className="mt-3.5 block w-full rounded-xl bg-amber-500 py-2.5 text-center text-[0.82rem] font-bold text-white shadow-xs transition hover:bg-amber-600 active:scale-[0.98]"
+      >
+        View all admission dates &amp; steps →
+      </a>
+    </Reveal>
+  )
+}
+
 function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
   const { openCounselling } = useAdmissionsModal()
   return (
@@ -386,6 +423,7 @@ export function Overview({ school, profile }: Readonly<{ school: ListedSchool; p
         </div>
         <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <HowToApply />
+          <ImportantDatesCard school={school} />
           <AdmissionsCounselCard school={school} />
           <ClaimSchoolCard school={school} />
         </div>

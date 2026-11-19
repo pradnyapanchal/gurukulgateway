@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type CSSProperties } from 'react'
+import { useState, useEffect, type CSSProperties } from 'react'
 import Reveal from '@/components/home/Reveal'
 import type { ListedSchool } from '@/components/schools/types'
 import EnquiryModal from '@/components/common/EnquiryModal'
@@ -25,6 +25,64 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
   const [switched, setSwitched] = useState(false)
   const rows = admissionRows(school, session)
   const age = ageCriteria(school)
+
+  // Load important dates added by School Owner or verified milestones
+  const [importantDates, setImportantDates] = useState<
+    Array<{
+      id: string
+      title: string
+      date: string
+      category: string
+      status: string
+      notes?: string | undefined
+    }>
+  >(() => [
+    {
+      id: 'dt-1',
+      title: `Admissions Application Deadline (${school.session})`,
+      date: '30 Nov 2026',
+      category: 'deadline',
+      status: 'closing_soon',
+      notes: 'Online submissions close at 11:59 PM IST.',
+    },
+    {
+      id: 'dt-2',
+      title: 'Common Entrance Aptitude Assessment',
+      date: '15 Dec 2026',
+      category: 'exam',
+      status: 'upcoming',
+      notes: 'Admit cards will be emailed 7 days prior.',
+    },
+    {
+      id: 'dt-3',
+      title: 'Interactive Parent & Candidate Interview',
+      date: '10 Jan 2027',
+      category: 'interview',
+      status: 'upcoming',
+      notes: 'Interaction with Head of Institution & Dean of Boarding.',
+    },
+  ])
+
+  useEffect(() => {
+    const loadOwnerDates = () => {
+      try {
+        const saved = localStorage.getItem(`school_dates_${school.id}`)
+        if (saved) {
+          const parsed = JSON.parse(saved)
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setImportantDates(parsed)
+            return
+          }
+        }
+      } catch {}
+    }
+
+    loadOwnerDates()
+    window.addEventListener('gurukul_school_dates_changed', loadOwnerDates)
+    return () => {
+      window.removeEventListener('gurukul_school_dates_changed', loadOwnerDates)
+    }
+  }, [school.id])
 
   const facts: readonly [label: string, value: string][] = [
     ['Session', school.session.replace('-', '–')],
@@ -61,7 +119,83 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
             ))}
           </dl>
 
-          <div className="mt-5 flex gap-3" role="tablist" aria-label="Session">
+          {/* Important Dates & Deadlines Section */}
+          {importantDates.length > 0 && (
+            <div className="mt-6 rounded-2xl border border-blue-200/90 bg-linear-to-b from-blue-50/50 via-white to-white p-4 sm:p-5 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-blue-100">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-sm text-white shadow-xs">
+                    📅
+                  </span>
+                  <div>
+                    <h3 className="text-[0.96rem] font-bold text-[#0e1f4d]">
+                      Important Dates & Admission Deadlines
+                    </h3>
+                    <p className="text-[0.74rem] text-slate-500">
+                      Official milestones updated directly by {school.name} admissions department
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/account/calendar"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#3441d6] hover:underline"
+                >
+                  <span>Sync with My Calendar</span>
+                  <span>↗</span>
+                </Link>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {importantDates.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-2xs transition hover:border-blue-300 hover:shadow-xs"
+                  >
+                    <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-blue-50/80 border border-blue-100 text-blue-900 font-bold">
+                      <span className="text-[9.5px] uppercase tracking-wide text-blue-600 leading-tight">
+                        {item.date.split(' ')[1] || 'DATE'}
+                      </span>
+                      <span className="text-sm leading-tight font-extrabold text-[#0e1f4d]">
+                        {item.date.split(' ')[0] || '1'}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={`rounded-full px-2 py-0.2 text-[9.5px] font-bold ${
+                            item.status === 'closing_soon'
+                              ? 'bg-amber-100 text-amber-900'
+                              : item.status === 'open'
+                                ? 'bg-emerald-100 text-emerald-900'
+                                : 'bg-blue-100 text-blue-900'
+                          }`}
+                        >
+                          {item.status === 'closing_soon'
+                            ? 'Closes Soon'
+                            : item.status === 'open'
+                              ? 'Open'
+                              : 'Upcoming'}
+                        </span>
+                      </div>
+
+                      <h4 className="text-[0.84rem] font-bold text-[#0e1f4d] leading-snug line-clamp-2">
+                        {item.title}
+                      </h4>
+
+                      {item.notes && (
+                        <p className="text-[0.72rem] text-slate-500 line-clamp-2 leading-tight">
+                          {item.notes}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6 flex gap-3" role="tablist" aria-label="Session">
             {SESSIONS.map((s) => (
               <button
                 key={s}

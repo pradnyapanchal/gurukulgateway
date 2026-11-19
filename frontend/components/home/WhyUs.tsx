@@ -95,28 +95,48 @@ function VideoTile({ video }: Readonly<{ video: VideoItem }>) {
 
 function PressCard({ item }: Readonly<{ item: PressItem }>) {
   return (
-    <article className="flex h-[220px] w-[min(86vw,340px)] shrink-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 text-[#0e1f4d] shadow-md transition-shadow duration-200 hover:shadow-xl">
+    <article className="group relative flex h-[230px] w-[min(88vw,350px)] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 text-[#0e1f4d] shadow-[0_4px_20px_rgba(14,31,77,.06)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(14,31,77,.12)]">
+      {/* Top accent gradient line */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-amber-400 via-orange-400 to-blue-600 transition-opacity group-hover:h-[4px]"
+      />
+
       <div>
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-          <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[0.72rem] font-bold text-[#0e1f4d]">
-            {item.outlet}
-          </span>
-          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[0.68rem] font-bold text-[#2563eb]">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs text-amber-300 shadow-xs">
+              📰
+            </span>
+            <span className="text-[0.82rem] font-bold text-[#0e1f4d] tracking-tight">
+              {item.outlet}
+            </span>
+          </div>
+          <span className="rounded-full border border-amber-200/70 bg-amber-50/80 px-2.5 py-0.5 text-[0.68rem] font-bold text-amber-900">
             {item.tag}
           </span>
         </div>
-        <p className="mt-3 text-[0.84rem] leading-relaxed text-slate-600 line-clamp-3 font-medium">
-          &ldquo;{item.text}&rdquo;
-        </p>
+
+        <div className="relative mt-3">
+          <p className="text-[0.85rem] leading-relaxed text-slate-600 line-clamp-3 font-medium">
+            <span className="text-amber-500 font-serif font-bold text-base mr-1">&ldquo;</span>
+            {item.text}
+            <span className="text-amber-500 font-serif font-bold text-base ml-0.5">&rdquo;</span>
+          </p>
+        </div>
       </div>
-      <a
-        href={item.url || "/press"}
-        target={item.url ? "_blank" : undefined}
-        rel={item.url ? "noopener noreferrer" : undefined}
-        className="mt-3 inline-flex items-center gap-1 text-[0.78rem] font-bold text-[#2563eb] hover:underline"
-      >
-        Read full story on {item.outlet} ↗
-      </a>
+
+      <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+        <a
+          href={item.url || "/press"}
+          target={item.url ? "_blank" : undefined}
+          rel={item.url ? "noopener noreferrer" : undefined}
+          className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-[#1e40af] transition-colors group-hover:text-amber-600"
+        >
+          <span>Read full coverage on {item.outlet}</span>
+          <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+        </a>
+      </div>
     </article>
   );
 }
@@ -324,12 +344,6 @@ export default function WhyUs() {
                 className="text-xs font-semibold text-[#7fa6ff] hover:text-white transition"
               >
                 All Press Coverage →
-              </Link>
-              <Link
-                href="/news"
-                className="text-xs font-semibold text-[#f5c542] hover:underline transition"
-              >
-                Education News & Press →
               </Link>
             </div>
           </div>

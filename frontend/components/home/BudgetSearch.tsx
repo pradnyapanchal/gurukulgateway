@@ -36,37 +36,60 @@ function FilterDropdown<T extends string>({
 }: Readonly<FilterDropdownProps<T>>) {
   if (options.length === 0) return null;
 
+  // Determine icon tone based on filter title
+  const iconTone = title.toLowerCase().includes("fee")
+    ? "bg-amber-50 text-amber-700 border-amber-200/70"
+    : title.toLowerCase().includes("board")
+      ? "bg-blue-50 text-blue-700 border-blue-200/70"
+      : title.toLowerCase().includes("gender")
+        ? "bg-purple-50 text-purple-700 border-purple-200/70"
+        : "bg-emerald-50 text-emerald-700 border-emerald-200/70";
+
   return (
-    <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_2px_10px_rgba(14,34,80,.03)] transition-colors hover:border-slate-300">
-      <div className="flex items-center justify-between pb-2">
-        <label className="flex items-center gap-1.5 text-[0.82rem] font-bold tracking-tight text-[#0e1f4d]">
-          {icon && <span className="text-sm" aria-hidden="true">{icon}</span>}
+    <div
+      className={`group flex flex-col justify-between rounded-2xl border p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-200 hover:shadow-md ${
+        value
+          ? "border-blue-400/80 bg-gradient-to-b from-blue-50/30 to-white ring-2 ring-blue-500/10"
+          : "border-slate-200/90 bg-white hover:border-slate-300"
+      }`}
+    >
+      <div className="flex items-center justify-between pb-3">
+        <label className="flex items-center gap-2.5 text-[0.84rem] font-bold tracking-tight text-[#0e1f4d]">
+          {icon && (
+            <span
+              className={`flex h-7 w-7 items-center justify-center rounded-lg border text-xs shadow-2xs ${iconTone}`}
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
+          )}
           <span>{title}</span>
         </label>
         {value ? (
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="text-[0.7rem] font-semibold text-[#3441d6] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[0.7rem] font-bold text-rose-600 transition hover:bg-rose-100 hover:text-rose-700 cursor-pointer"
+            title="Clear this filter"
           >
-            Reset
+            ✕ Reset
           </button>
         ) : (
-          <span className="text-[0.68rem] font-medium text-slate-400">
-            {options.length} available
+          <span className="rounded-full bg-slate-100/90 px-2.5 py-0.5 text-[0.68rem] font-semibold text-slate-500">
+            {options.length} options
           </span>
         )}
       </div>
 
-      <div className="relative">
+      <div className="relative mt-0.5">
         <select
           aria-label={title}
           value={value ?? ""}
           onChange={(e) => onChange((e.target.value || null) as T | null)}
-          className={`w-full appearance-none rounded-xl border px-3 py-2.5 pr-9 text-[0.82rem] font-semibold outline-none transition cursor-pointer ${
+          className={`w-full appearance-none rounded-xl border px-3.5 py-2.5 pr-10 text-[0.84rem] font-semibold outline-none transition-all cursor-pointer ${
             value
-              ? "border-[#3441d6] bg-[#eef0ff]/70 text-[#3441d6]"
-              : "border-slate-200 bg-slate-50/70 text-[#0e1f4d] hover:border-slate-300"
+              ? "border-blue-500 bg-blue-50/80 text-blue-900 shadow-2xs ring-2 ring-blue-500/20"
+              : "border-slate-200/90 bg-slate-50/60 text-[#0e1f4d] hover:border-slate-300 hover:bg-white focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           }`}
         >
           <option value="">{placeholder}</option>
@@ -76,12 +99,20 @@ function FilterDropdown<T extends string>({
             </option>
           ))}
         </select>
-        <span
+        <svg
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500"
+          className={`pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors ${
+            value ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"
+          }`}
+          viewBox="0 0 20 20"
+          fill="currentColor"
         >
-          ▾
-        </span>
+          <path
+            fillRule="evenodd"
+            d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+            clipRule="evenodd"
+          />
+        </svg>
       </div>
     </div>
   );
