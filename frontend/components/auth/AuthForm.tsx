@@ -34,17 +34,26 @@ export function AuthField({
   name,
   errors,
   children,
+  action,
   size = 'compact',
 }: Readonly<{
   label: string
   name: string
   errors?: Record<string, string[]> | undefined
   children: ReactNode
+  action?: ReactNode
   size?: 'compact' | 'comfortable'
 }>) {
   return (
     <label className={size === 'comfortable' ? authLabelComfortable : authLabel}>
-      <span>{label}</span>
+      {action ? (
+        <div className="flex items-center justify-between">
+          <span>{label}</span>
+          {action}
+        </div>
+      ) : (
+        <span>{label}</span>
+      )}
       <div className={`relative ${size === 'comfortable' ? 'mt-1 sm:mt-1.5' : 'mt-0.5'}`}>{children}</div>
       {errors?.[name]?.[0] && (
         <span className="mt-0.5 sm:mt-1 block text-[0.7rem] sm:text-xs text-rose-600 font-medium" role="alert">

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import AuthShell from '@/components/auth/AuthShell'
 import { authInput, authInputWithIcon, MailIcon, LockIcon } from '@/components/auth/AuthForm'
+import ForgotPasswordModal from '@/components/auth/ForgotPasswordModal'
 import { Spinner } from '@/components/ui/Loading'
 import { api } from '@/lib/admin-api'
 
@@ -19,6 +20,7 @@ function Form() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [step, setStep] = useState<{ challenge: string; hint: string } | null>(null)
+  const [showForgot, setShowForgot] = useState(false)
 
   const retryTimerRef = useRef<NodeJS.Timeout | null>(null)
   const retryCountRef = useRef(0)
@@ -222,7 +224,16 @@ function Form() {
             </div>
 
             <div>
-              <label className="block text-[0.76rem] font-medium text-slate-700 mb-0.5">Master Password</label>
+              <div className="flex items-center justify-between mb-0.5">
+                <label className="block text-[0.76rem] font-medium text-slate-700">Master Password</label>
+                <button
+                  type="button"
+                  onClick={() => setShowForgot(true)}
+                  className="text-[0.72rem] font-semibold text-[#2563eb] hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <div className="relative">
                 <LockIcon />
                 <input
@@ -318,6 +329,12 @@ function Form() {
           <span>{busy ? (step ? 'Verifying...' : 'Signing in...') : step ? 'Verify & sign in →' : 'Sign in →'}</span>
         </button>
       </form>
+
+      <ForgotPasswordModal
+        isOpen={showForgot}
+        onClose={() => setShowForgot(false)}
+        portal="super-admin"
+      />
     </AuthShell>
   )
 }

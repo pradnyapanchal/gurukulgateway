@@ -139,6 +139,8 @@ urlpatterns = [
     re_path(r'^api/owner/admissions/(?P<id>[^/]+)' + OPT, adm.owner_admission),
     re_path(r'^api/owner/admissions' + OPT, adm.owner_admissions),
     re_path(r'^api/auth/login' + OPT, views.auth_login),
+    re_path(r'^api/auth/forgot-password' + OPT, views.auth_forgot_password),
+    re_path(r'^api/auth/reset-password' + OPT, views.auth_reset_password),
     re_path(r'^api/auth/captcha' + OPT, p.captcha),
     re_path(r'^api/auth/refresh' + OPT, views.auth_refresh),
     re_path(r'^api/auth/me' + OPT, views.auth_me),

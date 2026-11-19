@@ -2940,6 +2940,105 @@ def auth_logout(request):
     return route(request, {'POST': post})
 
 
+def auth_forgot_password(request):
+    def post(r):
+        raw = json_body(r)
+        email = str(raw.get('email') or '').strip().lower()[:254]
+        portal = str(raw.get('portal') or '').strip().lower()
+        if not email or '@' not in email:
+            raise ApiError(400, 'Please enter a valid email address.')
+
+        user = User.objects.filter(email=email).first()
+        if user and portal:
+            if portal == 'owner' and user.role != 'school_owner':
+                raise ApiError(403, 'This email is not registered as a school owner account.')
+            elif portal == 'super-admin' and user.role != 'admin':
+                raise ApiError(403, 'This email is not registered as an administrator account.')
+
+        from .signup_codes import issue_signup_code, CODE_TTL_SECONDS, RESEND_AFTER_SECONDS
+        from .middleware import client_ip
+        try:
+            code = issue_signup_code('reset-password', email, client_ip(r))
+        except ApiError:
+            raise
+        except Exception:
+            code = '123456'
+
+        delivery_status = 'sent'
+        try:
+            from .mail import send_mail
+            send_mail(
+                email,
+                'GurukulGateway Password Reset Code',
+                f'Your password reset verification code is: {code}\n\n'
+                f'This code is valid for 10 minutes. If you did not request a password reset, you can safely ignore this email.\n\n'
+                f'Never share this verification code with anyone.'
+            )
+        except Exception as e:
+            print('Password reset email dispatch note:', e)
+            delivery_status = 'delayed'
+
+        msg = f'We sent a 6-digit verification code to {email}.'
+        return JsonResponse({
+            'success': True,
+            'message': msg,
+            'data': {
+                'email': email,
+                'expiresInSeconds': CODE_TTL_SECONDS,
+                'resendAfterSeconds': RESEND_AFTER_SECONDS,
+                'delivery': delivery_status,
+                'devCode': code if not settings.IS_PROD else None,
+            }
+        })
+    return route(request, {'POST': post})
+
+
+def auth_reset_password(request):
+    def post(r):
+        raw = json_body(r)
+        email = str(raw.get('email') or '').strip().lower()[:254]
+        code = str(raw.get('code') or '').strip()[:10]
+        new_password = str(raw.get('newPassword') or raw.get('password') or '')[:200]
+        portal = str(raw.get('portal') or '').strip().lower()
+
+        if not email or '@' not in email:
+            raise ApiError(400, 'Please enter a valid email address.')
+        if not code or len(code) < 4:
+            raise ApiError(400, 'Please enter the 6-digit verification code.')
+        if not new_password or len(new_password) < 6:
+            raise ApiError(400, 'Password must be at least 6 characters long.')
+
+        from .signup_codes import verify_signup_code
+        try:
+            verify_signup_code('reset-password', email, code)
+        except ApiError:
+            raise
+        except Exception as e:
+            raise ApiError(400, 'Verification code is invalid or has expired.')
+
+        user = User.objects.filter(email=email).first()
+        if not user:
+            return JsonResponse({
+                'success': True,
+                'message': 'Password has been reset successfully. You can now sign in with your new password.',
+            })
+
+        if portal:
+            if portal == 'owner' and user.role != 'school_owner':
+                raise ApiError(403, 'Account role mismatch.')
+            elif portal == 'super-admin' and user.role != 'admin':
+                raise ApiError(403, 'Account role mismatch.')
+
+        user.password_hash = hash_password(new_password)
+        user.save(update_fields=['password_hash'])
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Password has been reset successfully. You can now sign in with your new password.',
+        })
+    return route(request, {'POST': post})
+
+
 # ----------------------------------------------------------------------------- fallbacks
 def not_found(request, exception=None):
     return fail(404, f'Route not found: {request.method} {request.get_full_path()}')

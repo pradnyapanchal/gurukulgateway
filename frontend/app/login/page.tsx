@@ -6,6 +6,7 @@ import { useState } from 'react'
 import AuthShell from '@/components/auth/AuthShell'
 import AuthCaptcha from '@/components/auth/AuthCaptcha'
 import { AuthField, AuthForm, AuthInput, AuthPasswordInput, authInput, authSecondaryBtn } from '@/components/auth/AuthForm'
+import ForgotPasswordModal from '@/components/auth/ForgotPasswordModal'
 import { api, type AppUser } from '@/lib/admin-api'
 
 /** Where to go after signing in: only a relative path on this site (blocks open redirects) */
@@ -18,6 +19,7 @@ const nextPath = () => {
 export default function LoginPage() {
   const router = useRouter()
   const [captchaId, setCaptchaId] = useState('')
+  const [showForgot, setShowForgot] = useState(false)
 
   return (
     <AuthShell
@@ -69,7 +71,20 @@ export default function LoginPage() {
               />
             </AuthField>
 
-            <AuthField label="Password" name="password" errors={errors}>
+            <AuthField
+              label="Password"
+              name="password"
+              errors={errors}
+              action={
+                <button
+                  type="button"
+                  onClick={() => setShowForgot(true)}
+                  className="text-xs font-semibold text-[#2563eb] hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              }
+            >
               <AuthPasswordInput
                 name="password"
                 placeholder="Enter your password"
@@ -111,6 +126,12 @@ export default function LoginPage() {
           Register your school
         </Link>
       </div>
+
+      <ForgotPasswordModal
+        isOpen={showForgot}
+        onClose={() => setShowForgot(false)}
+        portal="parent"
+      />
     </AuthShell>
   )
 }
