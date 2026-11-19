@@ -74,6 +74,10 @@ def _code_on() -> bool:
     return _get('sa_email_code', 'off') == 'on'
 
 
+def _signin_alert_on() -> bool:
+    return _get('sa_signin_alert_email', 'off') == 'on'
+
+
 def _origin_ok(request) -> bool:
     origin = request.META.get('HTTP_ORIGIN')
     if request.method in SAFE or not origin:
@@ -207,9 +211,10 @@ def _finish_login(request, user: User):
     sa_set_cookie(resp, sa_token(user.id, row.id))
     request.sa_new_cookie = None
     audit(user, 'sa.login.ok', 'SuperAdminLogin', _key(user.email), {'ua': _ua(request), 'session': row.id}, request)
-    _mail(user.email, 'GurukulGateway: new super-admin sign-in',
-          f'Your super-admin account was just signed in.\nTime: {now:%d %b %Y %H:%M} UTC\nIP: {client_ip(request)}\nDevice: {_ua(request) or "unknown"}\n\n'
-          'If this was not you, sign in now, change your password and use "Sign out everywhere" in My account.')
+    if _signin_alert_on():
+        _mail(user.email, 'GurukulGateway: new super-admin sign-in',
+              f'Your super-admin account was just signed in.\nTime: {now:%d %b %Y %H:%M} UTC\nIP: {client_ip(request)}\nDevice: {_ua(request) or "unknown"}\n\n'
+              'If this was not you, sign in now, change your password and use "Sign out everywhere" in My account.')
     return resp
 
 
@@ -380,7 +385,12 @@ def _need_password(user: User, pw) -> None:
 @sa_view
 def sa_account_settings(request):
     def get(r):
-        return done({'captchaRequired': _captcha_on(), 'emailCodeEnabled': _code_on(), 'mailConfigured': mail_configured() or not settings.IS_PROD})
+        return done({
+            'captchaRequired': _captcha_on(),
+            'emailCodeEnabled': _code_on(),
+            'signInAlertEmailEnabled': _signin_alert_on(),
+            'mailConfigured': mail_configured() or not settings.IS_PROD
+        })
 
     def put(r):
         b = json_body(r)
@@ -394,6 +404,9 @@ def sa_account_settings(request):
                 raise ApiError(400, 'Set up e-mail delivery on the server first, otherwise nobody could sign in.')
             _put('sa_email_code', 'on' if b['emailCodeEnabled'] else 'off', 'Super-admin sign-in e-mail code')
             changes['emailCodeEnabled'] = b['emailCodeEnabled']
+        if isinstance(b.get('signInAlertEmailEnabled'), bool):
+            _put('sa_signin_alert_email', 'on' if b['signInAlertEmailEnabled'] else 'off', 'Super-admin sign-in email alert')
+            changes['signInAlertEmailEnabled'] = b['signInAlertEmailEnabled']
         audit(r.me, 'sa.settings.update', 'SiteSetting', 'sa', changes, r)
         return get(r)
     return by_method(request, GET=get, PUT=put)
@@ -546,7 +559,7 @@ def sa_security(request):
     locked = AuditLog.objects.filter(action='sa.login.locked', created_at__gte=now - timedelta(minutes=WINDOW_MIN)).values_list('target_id', flat=True).distinct()
     return done({'recent': [_audit_row(a) for a in recent], 'failedLast24h': fails.count(), 'lockedNow': list(locked),
                  'idleMinutes': sa_idle_minutes(), 'limits': {'perAccount': ACCOUNT_MAX, 'perIp': IP_MAX, 'windowMinutes': WINDOW_MIN},
-                 'captchaRequired': _captcha_on(), 'emailCodeEnabled': _code_on(), 'activeSessions': _sessions(request.me).count()})
+                 'captchaRequired': _captcha_on(), 'emailCodeEnabled': _code_on(), 'signInAlertEmailEnabled': _signin_alert_on(), 'activeSessions': _sessions(request.me).count()})
 
 
 @sa_view

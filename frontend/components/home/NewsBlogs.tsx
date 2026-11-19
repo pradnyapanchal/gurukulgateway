@@ -1,73 +1,66 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { cityArticles } from "./cities";
-import { useCity } from "./CityContext";
-import { Arrow, Pin } from "./Icons";
-import Reveal from "./Reveal";
+import { useEffect, useMemo, useState } from "react";
 import SectionHeading from "./SectionHeading";
 import type { Article, SchoolType } from "./types";
 import { getStoredNews } from "@/lib/media-content-store";
 
-const SCROLL_STEP = 440; // approx. one card width + gap
+function BlogCard({ article }: Readonly<{ article: Article }>) {
+  const icon =
+    article.icon ||
+    (article.tag?.toLowerCase().includes("admission") ? "✍️"
+    : article.tag?.toLowerCase().includes("fee") ? "💳"
+    : article.tag?.toLowerCase().includes("guide") || article.tag?.toLowerCase().includes("board") ? "📚"
+    : article.tag?.toLowerCase().includes("child") || article.tag?.toLowerCase().includes("play") ? "🎒"
+    : "📖");
 
-const TONE: Record<Article["tone"], string> = {
-  blue: "text-[#1d3fb0]",
-  green: "text-[#0f766e]",
-};
-
-function ArticleCard({ article }: Readonly<{ article: Article }>) {
-  const background =
-    article.image ?
-      `url(${article.image}), linear-gradient(135deg, ${article.fallbackColor}, #3a4a63)`
-    : `linear-gradient(135deg, ${article.fallbackColor}, #3a4a63)`;
+  const badgeTitle = article.badgeTitle || article.tag || "Guides";
+  const blogHref = article.href?.replace("/news", "/blogs") || "/blogs";
 
   return (
-    <Link
-      href={article.href}
-      className="group block w-[min(86vw,364px)] shrink-0 snap-start overflow-hidden rounded-[22px] border border-slate-200/60 bg-white shadow-[0_6px_24px_rgba(14,34,80,.07)] transition-all duration-300 hover:shadow-[0_20px_40px_rgba(29,78,216,.14)]"
-    >
-      <div
-        className="relative h-[224px] overflow-hidden bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.02] md:h-[250px]"
-        style={{ backgroundImage: background }}
-      >
-        <div className="absolute left-4 top-4 flex flex-wrap gap-1.5 items-center">
-          <span
-            className={`rounded-full bg-white px-3.5 py-1 text-[0.72rem] font-bold ${TONE[article.tone]}`}
-          >
-            {article.tag}
-          </span>
-          {article.schoolType && (
-            <span className="rounded-full bg-[#0b1f4d]/80 px-2.5 py-0.5 text-[0.68rem] font-semibold text-white backdrop-blur-sm">
-              {article.schoolType}
+    <article className="group relative flex h-[230px] w-[min(88vw,350px)] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 text-[#0e1f4d] shadow-[0_4px_20px_rgba(14,31,77,.06)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(14,31,77,.12)]">
+      {/* Top accent gradient line */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-amber-400 via-orange-400 to-blue-600 transition-opacity group-hover:h-[4px]"
+      />
+
+      <div>
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs text-amber-300 shadow-xs">
+              {icon}
             </span>
-          )}
-        </div>
-        {article.city && (
-          <span className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-full bg-[#0b1f4d]/85 px-3 py-1 text-[0.72rem] font-semibold text-white backdrop-blur-sm">
-            <Pin className="h-3 w-3" />
-            {article.city}
-          </span>
-        )}
-      </div>
-      <div className="bg-white px-5 pb-5 pt-5 md:px-6">
-        <h3 className="min-h-[3.2rem] text-h4 font-semibold leading-snug tracking-tight text-[#0e1f4d]">
-          {article.title}
-        </h3>
-        <p className="mt-2 min-h-[3rem] text-[0.8rem] leading-relaxed text-slate-500 line-clamp-2">
-          {article.excerpt}
-        </p>
-        <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-4">
-          <span className="text-[0.8rem] font-bold text-brand">
-            Read article
-          </span>
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e6ecff] text-brand transition duration-300 group-hover:translate-x-1 group-hover:bg-brand group-hover:text-white">
-            <Arrow />
+            <span className="text-[0.82rem] font-bold text-[#0e1f4d] tracking-tight">
+              {badgeTitle}
+            </span>
+          </div>
+          <span className="rounded-full border border-amber-200/70 bg-amber-50/80 px-2.5 py-0.5 text-[0.68rem] font-bold text-amber-900">
+            {article.schoolType || "Blog"}
           </span>
         </div>
+
+        <div className="relative mt-3">
+          <h3 className="text-[0.92rem] font-bold leading-snug tracking-tight text-[#0e1f4d] line-clamp-2">
+            {article.title}
+          </h3>
+          <p className="mt-2 text-[0.82rem] leading-relaxed text-slate-600 line-clamp-2 font-medium">
+            {article.excerpt}
+          </p>
+        </div>
       </div>
-    </Link>
+
+      <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+        <Link
+          href={blogHref}
+          className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-[#1e40af] transition-colors group-hover:text-amber-600"
+        >
+          <span>Read blog article</span>
+          <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+        </Link>
+      </div>
+    </article>
   );
 }
 
@@ -79,93 +72,70 @@ const TYPE_TABS: (SchoolType | "All")[] = [
 ];
 
 export default function NewsBlogs() {
-  const scroller = useRef<HTMLDivElement>(null);
-  const { city, setCity, openPicker } = useCity();
-  const [news, setNews] = useState<Article[]>([]);
+  const [blogs, setBlogs] = useState<Article[]>(() => getStoredNews());
   const [selectedType, setSelectedType] = useState<SchoolType | "All">("All");
 
-  const syncNews = () => setNews(getStoredNews());
+  const syncBlogs = () => setBlogs(getStoredNews());
 
   useEffect(() => {
-    syncNews();
-    window.addEventListener("gg-media-updated", syncNews);
-    return () => window.removeEventListener("gg-media-updated", syncNews);
+    syncBlogs();
+    window.addEventListener("gg-media-updated", syncBlogs);
+    return () => window.removeEventListener("gg-media-updated", syncBlogs);
   }, []);
-
-  const allPool = useMemo(
-    () => (city ? [...cityArticles(city), ...news] : [...news]),
-    [city, news],
-  );
 
   const availableTypeTabs = useMemo(
     () =>
       TYPE_TABS.filter((t) =>
         t === "All"
-          ? allPool.length > 0
-          : allPool.some((a) => a.schoolType === t),
+          ? blogs.length > 0
+          : blogs.some((a) => a.schoolType === t),
       ),
-    [allPool],
+    [blogs],
   );
 
   const articles = useMemo(() => {
-    if (selectedType === "All") return allPool;
-    return allPool.filter(
+    const list = blogs.length > 0 ? blogs : getStoredNews();
+    if (selectedType === "All") return list;
+    return list.filter(
       (a) => !a.schoolType || a.schoolType === selectedType,
     );
-  }, [allPool, selectedType]);
-
-  useEffect(() => {
-    scroller.current?.scrollTo({ left: 0, behavior: "auto" });
-  }, [city, selectedType]);
-
-  if (allPool.length === 0) return null;
-
-  const scrollBy = (dir: -1 | 1) =>
-    scroller.current?.scrollBy({
-      left: dir * SCROLL_STEP,
-      behavior: "smooth",
-    });
+  }, [blogs, selectedType]);
 
   return (
-    <section id="news" className="bg-[#f6f8fc] py-14 md:py-20">
+    <section id="blogs" className="scroll-mt-20 bg-[#f6f8fc] py-14 md:py-20 border-t border-slate-100">
       <div className="container-x">
-        <SectionHeading
-          eyebrow="News & Blogs"
-          title="Latest from the education desk"
-        />
-        <div className="mt-5 flex items-center justify-between gap-6">
-          <p className="text-lead text-slate-500">
-            {city ?
-              `Stories for parents in ${city}, plus national guides and updates.`
-            : "Guides and updates to help you decide with confidence."}
-          </p>
-          <div className="flex gap-3">
-            {([-1, 1] as const).map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                aria-label={dir === -1 ? "Previous articles" : "Next articles"}
-                onClick={() => scrollBy(dir)}
-                className="grid h-11 w-11 place-items-center rounded-full border-2 border-[#0e1f4d] text-h4 text-[#0e1f4d] transition duration-200 hover:bg-[#0e1f4d] hover:text-white active:scale-90 cursor-pointer"
-              >
-                {dir === -1 ? "←" : "→"}
-              </button>
-            ))}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <SectionHeading
+              eyebrow="Blogs"
+              title="Latest educational blogs & parenting guides"
+            />
+            <p className="mt-2 text-lead text-slate-500">
+              Insightful admissions guidance, fee breakdowns, and curriculum comparisons.
+            </p>
           </div>
+
+          <Link
+            href="/blogs"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8] hover:underline transition self-start sm:self-auto shrink-0"
+          >
+            <span>All Educational Blogs</span>
+            <span>→</span>
+          </Link>
         </div>
 
-        {/* Filters: School Type & City */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Category Filters */}
+        {availableTypeTabs.length > 1 && (
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="text-[0.78rem] font-semibold text-slate-600 mr-1">
               Category:
             </span>
-            {availableTypeTabs.length > 1 && availableTypeTabs.map((t) => (
+            {availableTypeTabs.map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setSelectedType(t)}
-                className={`rounded-full px-3.5 py-1 text-[0.76rem] font-semibold transition-all duration-200 cursor-pointer ${
+                className={`rounded-full px-4 py-1.5 text-[0.76rem] font-semibold transition-all duration-200 cursor-pointer ${
                   selectedType === t ?
                     "bg-[#0e1f4d] text-white shadow-xs"
                   : "bg-white border border-slate-200 text-slate-600 hover:border-[#0e1f4d] hover:text-[#0e1f4d]"
@@ -175,66 +145,34 @@ export default function NewsBlogs() {
               </button>
             ))}
           </div>
+        )}
 
-          <div
-            className="flex flex-wrap items-center gap-3 text-[0.84rem]"
-            aria-live="polite"
-          >
-            {city ? (
-              <>
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#e6ecff] px-4 py-1.5 font-semibold text-[#1d3fb0]">
-                  <Pin className="h-3.5 w-3.5" />
-                  Showing news for {city}
-                </span>
-                <button
-                  type="button"
-                  onClick={openPicker}
-                  className="font-semibold text-brand underline-offset-4 hover:underline cursor-pointer"
-                >
-                  Change city
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCity(null)}
-                  className="font-semibold text-slate-500 underline-offset-4 hover:text-[#0e1f4d] hover:underline cursor-pointer"
-                >
-                  Show all
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={openPicker}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5 font-semibold text-[#0e1f4d] transition hover:border-brand hover:text-brand active:scale-95 cursor-pointer"
+        {/* Sliding Animation Without Ending (Seamless Continuous Marquee) */}
+        <div className="mt-8 overflow-hidden mask-[linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] motion-reduce:overflow-x-auto">
+          <div className="flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
+            {[0, 1].map((copy) => (
+              <div
+                key={copy}
+                className="flex shrink-0 gap-5 pr-5 py-2"
+                aria-hidden={copy === 1}
               >
-                <Pin className="h-3.5 w-3.5" />
-                Select your city for local news
-              </button>
-            )}
+                {articles.map((a) => (
+                  <BlogCard key={`${a.id}-${copy}`} article={a} />
+                ))}
+              </div>
+            ))}
           </div>
         </div>
 
-        <div
-          ref={scroller}
-          className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-8 pt-2 [scrollbar-width:none] lg:gap-7"
-        >
-          {articles.map((a, i) => (
-            <Reveal
-              key={`${a.id}-${i}`}
-              delay={i * 80}
-              className="shrink-0 snap-start"
-            >
-              <ArticleCard article={a} />
-            </Reveal>
-          ))}
+        <div className="mt-6 flex justify-center">
+          <Link
+            href="/blogs"
+            className="btn-shine inline-flex items-center gap-2 rounded-xl border-2 border-[#0e1f4d] bg-white px-6 py-2.5 text-[0.84rem] font-bold text-[#0e1f4d] transition duration-200 hover:bg-[#0e1f4d] hover:text-white"
+          >
+            <span>Explore all blogs & articles</span>
+            <span>→</span>
+          </Link>
         </div>
-
-        <Link
-          href="/news"
-          className="btn-shine mt-2 inline-block rounded-xl border-2 border-[#0e1f4d] bg-white px-6 py-3 text-[0.84rem] font-semibold text-[#0e1f4d] transition duration-200 hover:bg-[#0e1f4d] hover:text-white"
-        >
-          View all articles in education desk →
-        </Link>
       </div>
     </section>
   );

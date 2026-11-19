@@ -5,7 +5,7 @@ import { api } from '@/lib/admin-api'
 import type { SaUser } from '@/components/super-admin/Shell'
 
 type SessionRow = { id: string; ip: string | null; userAgent: string | null; createdAt: string; lastSeenAt: string; current: boolean }
-type Cfg = { captchaRequired: boolean; emailCodeEnabled: boolean; mailConfigured: boolean }
+type Cfg = { captchaRequired: boolean; emailCodeEnabled: boolean; signInAlertEmailEnabled?: boolean; mailConfigured: boolean }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong')
 
@@ -118,13 +118,13 @@ function EmailCard({ me, onDone }: Readonly<{ me: SaUser; onDone: () => void }>)
 
 function SecurityCard({ cfg, reload }: Readonly<{ cfg: Cfg; reload: () => void }>) {
   const [m, setM] = useState<{ ok: boolean; text: string } | null>(null)
-  async function toggle(key: 'captchaRequired' | 'emailCodeEnabled', value: boolean) {
+  async function toggle(key: 'captchaRequired' | 'emailCodeEnabled' | 'signInAlertEmailEnabled', value: boolean) {
     const pw = window.prompt('Enter your current password to change this setting')
     if (!pw) return
     setM(null)
     try { await api('/super-admin/account/settings', 'PUT', { currentPassword: pw, [key]: value }); reload() } catch (err) { setM({ ok: false, text: msgOf(err) }) }
   }
-  const row = (title: string, text: string, on: boolean, key: 'captchaRequired' | 'emailCodeEnabled') => (
+  const row = (title: string, text: string, on: boolean, key: 'captchaRequired' | 'emailCodeEnabled' | 'signInAlertEmailEnabled') => (
     <div className="flex items-start justify-between gap-4 border-b border-(--ad-line) py-3 last:border-0">
       <div><p className="font-semibold">{title}</p><p className="text-sm text-(--ad-muted)">{text}</p></div>
       <button className={on ? btnDanger : btnPrimary} onClick={() => toggle(key, !on)}>{on ? 'Turn off' : 'Turn on'}</button>
@@ -134,6 +134,7 @@ function SecurityCard({ cfg, reload }: Readonly<{ cfg: Cfg; reload: () => void }
     <Card title="Sign-in protection">
       {row('Image code (captcha)', cfg.captchaRequired ? 'On: the letters image is needed to sign in and to change the password.' : 'Off: only e-mail and password are asked. Not recommended.', cfg.captchaRequired, 'captchaRequired')}
       {row('E-mail code at sign-in', cfg.emailCodeEnabled ? 'On: a 6-digit code is e-mailed after the password.' : cfg.mailConfigured ? 'Off: turn on to ask for a one-time e-mail code after the password.' : 'E-mail delivery is not set up on the server yet.', cfg.emailCodeEnabled, 'emailCodeEnabled')}
+      {row('Sign-in notification emails', cfg.signInAlertEmailEnabled ? 'On: sends "new super-admin sign-in" email alert on every login.' : 'Off: login alert emails are disabled.', Boolean(cfg.signInAlertEmailEnabled), 'signInAlertEmailEnabled')}
       <div className="mt-2"><Note m={m} /></div>
     </Card>
   )

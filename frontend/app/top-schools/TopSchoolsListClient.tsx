@@ -5,11 +5,44 @@ import Link from 'next/link'
 import type { TopListConfig } from '@/lib/top-schools-data'
 import { getStoredRankingPages, type RankingPageConfig } from '@/lib/ranking-system'
 
+export interface StoredCuratedList {
+  id: string
+  slug: string
+  title: string
+  shortTitle: string
+  session: string
+  eyebrow: string
+  intro: string
+  schoolCount?: number
+  schools?: Array<{ id: string | number; name: string; city: string; fee?: number; rating?: number }>
+  sortCriteria?: 'lowest_fee' | 'highest_fee' | 'rating' | 'name'
+}
+
+export function getCustomTopSchoolLists(): StoredCuratedList[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = localStorage.getItem('gg_top_schools_lists_v1')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {}
+  return []
+}
+
+export function saveCustomTopSchoolLists(lists: StoredCuratedList[]): void {
+  if (typeof window === 'undefined') return
+  try {
+    localStorage.setItem('gg_top_schools_lists_v1', JSON.stringify(lists))
+    window.dispatchEvent(new CustomEvent('gg_top_schools_updated', { detail: lists }))
+  } catch {}
+}
+
 export default function TopSchoolsListClient({ initialLists }: { initialLists: TopListConfig[] }) {
   const [lists, setLists] = useState<TopListConfig[]>(initialLists)
   const [isAdmin, setIsAdmin] = useState(false)
 
-  useEffect(() => {
+  const refreshLists = () => {
     try {
       // Check admin status
       const authRaw = localStorage.getItem('gurukul_auth')
@@ -20,10 +53,33 @@ export default function TopSchoolsListClient({ initialLists }: { initialLists: T
         }
       }
 
-      // Check for super-admin edited ranking lists
+      // 1. Check custom admin top school lists
+      const customLists = getCustomTopSchoolLists()
+      if (customLists.length > 0) {
+        const mappedCustom: TopListConfig[] = customLists.map((c) => ({
+          slug: c.slug,
+          title: c.title,
+          shortTitle: c.shortTitle || c.title,
+          session: c.session || '2027-28',
+          eyebrow: c.eyebrow || 'Curated Rankings',
+          intro: c.intro || 'Carefully curated and verified ranking list.',
+          metaTitle: c.title,
+          metaDescription: c.intro,
+          readMoreIntro: c.intro,
+          faqs: [],
+          relatedSlugs: [],
+        }))
+
+        // Merge custom with initial, custom first
+        const customSlugs = new Set(mappedCustom.map((m) => m.slug))
+        const remainingInitial = initialLists.filter((l) => !customSlugs.has(l.slug))
+        setLists([...mappedCustom, ...remainingInitial])
+        return
+      }
+
+      // 2. Check for super-admin edited ranking pages
       const stored = getStoredRankingPages()
       if (Array.isArray(stored) && stored.length > 0) {
-        // Map stored pages into top list configs or merge
         const merged: TopListConfig[] = stored.map((p: RankingPageConfig, idx: number) => {
           const match = initialLists.find((l) => l.slug === p.slug)
           return {
@@ -47,74 +103,81 @@ export default function TopSchoolsListClient({ initialLists }: { initialLists: T
         setLists(merged)
       }
     } catch {}
+  }
+
+  useEffect(() => {
+    refreshLists()
+    const onSync = () => refreshLists()
+    window.addEventListener('gg_top_schools_updated', onSync)
+    return () => window.removeEventListener('gg_top_schools_updated', onSync)
   }, [initialLists])
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h2 className="text-xl font-bold text-[#0e1f4d]">Curated Rankings &amp; Top Lists</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Explore definitive rankings by category, board, city, and annual budget.</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0e1f4d] tracking-tight">Curated Rankings &amp; Top Lists</h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">Explore definitive rankings by category, board, city, and annual budget.</p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           {isAdmin && (
             <Link
-              href="/super-admin/seo"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition shadow-2xs"
+              href="/super-admin/top-schools"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition shadow-2xs"
             >
-              <span>⚙️ Edit in Super Admin</span>
+              <span>⚙️ Manage Top Schools in Admin</span>
             </Link>
           )}
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+          <span className="rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-600 border border-slate-200/60">
             {lists.length} Published Lists
           </span>
         </div>
       </div>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {lists.map((list, idx) => (
           <article
             key={list.slug}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs transition-all duration-200 hover:border-[#3441d6] hover:shadow-md"
+            className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#3441d6] hover:shadow-lg"
           >
             <div>
               <div className="flex items-center justify-between">
                 <span className="inline-block rounded-md bg-blue-50 px-2.5 py-1 text-[0.7rem] font-bold text-[#3441d6] border border-blue-200/60">
                   {list.eyebrow}
                 </span>
-                <span className="text-xs font-bold text-slate-400">
+                <span className="text-xs font-bold text-slate-400 group-hover:text-[#3441d6] transition-colors">
                   #{idx + 1}
                 </span>
               </div>
 
-              <h3 className="mt-3.5 text-base sm:text-lg font-bold text-[#0e1f4d] leading-snug">
-                <Link href={`/top-schools/${list.slug}`} className="hover:text-[#3441d6] transition-colors">
+              <h3 className="mt-3.5 text-base sm:text-lg font-bold text-[#0e1f4d] leading-snug group-hover:text-[#3441d6] transition-colors">
+                <Link href={`/top-schools/${list.slug}`}>
                   {list.shortTitle}
                 </Link>
               </h3>
 
-              <p className="mt-2.5 text-xs text-slate-600 line-clamp-3 leading-relaxed">
+              <p className="mt-2.5 text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed">
                 {list.intro}
               </p>
             </div>
 
             <div className="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between">
-              <span className="text-[0.72rem] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+              <span className="text-[0.72rem] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200/60">
                 Session {list.session}
               </span>
               <div className="flex items-center gap-2">
                 {isAdmin && (
                   <Link
-                    href="/super-admin/seo"
-                    className="text-[11px] font-medium text-slate-400 hover:text-indigo-600 hover:underline"
-                    title="Edit this list in Super Admin panel"
+                    href="/super-admin/top-schools"
+                    className="text-[11px] font-medium text-slate-400 hover:text-indigo-600 hover:underline mr-1"
+                    title="Edit in Super Admin"
                   >
                     Edit
                   </Link>
                 )}
                 <Link
                   href={`/top-schools/${list.slug}`}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#3441d6] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#3441d6] group-hover:translate-x-1 transition-transform"
                 >
                   View Rankings →
                 </Link>

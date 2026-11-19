@@ -5,7 +5,6 @@ import { useState } from "react";
 import BulkWatermarkModal from "@/components/admin/BulkWatermarkModal";
 import type { WatermarkOptions } from "@/components/admin/WatermarkControls";
 import {
-  Badge,
   btn,
   btnPrimary,
   Card,
@@ -144,6 +143,21 @@ export default function Schools() {
           ids.map((id) => api(`/admin/schools/${id}/status`, "PATCH", { status: chosenAction }))
         );
         setMsg(`Updated ${ids.length} school(s) to ${chosenAction}.`);
+      } else if (chosenAction === "approve_unverified") {
+        await Promise.all(
+          ids.map((id) => api(`/admin/schools/${id}/status`, "PATCH", { status: "approved", verified: false }))
+        );
+        setMsg(`Published ${ids.length} school(s) as Live but Not Verified.`);
+      } else if (chosenAction === "mark_verified") {
+        await Promise.all(
+          ids.map((id) => api(`/admin/schools/${id}/status`, "PATCH", { verified: true }))
+        );
+        setMsg(`Marked ${ids.length} school(s) as Verified.`);
+      } else if (chosenAction === "mark_unverified") {
+        await Promise.all(
+          ids.map((id) => api(`/admin/schools/${id}/status`, "PATCH", { verified: false }))
+        );
+        setMsg(`Marked ${ids.length} school(s) as Not Verified.`);
       } else if (chosenAction === "archive") {
         await Promise.all(
           ids.map((id) => api(`/admin/schools/${id}`, "DELETE"))
@@ -186,6 +200,28 @@ export default function Schools() {
     );
     setMsg(`Successfully watermarked ${res.count} photo(s) across selected schools.`);
     setSelectedIds(new Set());
+  };
+
+  const toggleVerify = async (s: AdminSchool) => {
+    setMsg(null);
+    try {
+      await api(`/admin/schools/${s.id}/status`, "PATCH", { verified: !s.verified });
+      setMsg(`Updated verification status for ${s.name} to ${!s.verified ? "Verified" : "Not Verified"}.`);
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to toggle verification");
+    }
+  };
+
+  const changeStatus = async (s: AdminSchool, newStatus: string) => {
+    setMsg(null);
+    try {
+      await api(`/admin/schools/${s.id}/status`, "PATCH", { status: newStatus });
+      setMsg(`Updated ${s.name} status to ${newStatus}.`);
+      reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed to change status");
+    }
   };
 
   return (
@@ -244,7 +280,7 @@ export default function Schools() {
           />
           {tab === "active" && (
             <select
-              className={`${input} w-auto`}
+              className={`${input} w-auto font-medium text-xs sm:text-sm`}
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
@@ -252,9 +288,11 @@ export default function Schools() {
               }}
             >
               <option value="">All statuses</option>
-              <option value="approved">Live</option>
-              <option value="draft">Draft</option>
+              <option value="approved">Live (All)</option>
+              <option value="live_unverified">Live (Not Verified)</option>
+              <option value="live_verified">Live (Verified)</option>
               <option value="pending">Waiting for approval</option>
+              <option value="draft">Draft</option>
               <option value="info_requested">Info requested</option>
               <option value="rejected">Rejected</option>
               <option value="suspended">Suspended</option>
@@ -281,7 +319,10 @@ export default function Schools() {
               value={chosenAction}
               onChange={(e) => setChosenAction(e.target.value)}
             >
-              <option value="approve">Approve selected schools (Publish live)</option>
+              <option value="approve">Approve selected schools (Publish live as Verified)</option>
+              <option value="approve_unverified">Publish live (Not Verified)</option>
+              <option value="mark_verified">Mark selected as Verified</option>
+              <option value="mark_unverified">Mark selected as Not Verified</option>
               <option value="suspended">Suspend selected schools</option>
               <option value="archive">Archive selected schools</option>
               <option value="restore">Restore selected schools</option>
@@ -383,15 +424,40 @@ export default function Schools() {
                     {s.city}, {s.state}
                   </td>
                   <td className="px-3 py-2">{s.type}</td>
-                  <td className="px-3 py-2">{s.verified ? "Yes" : "No"}</td>
                   <td className="px-3 py-2">
-                    <Badge
-                      value={
+                    <button
+                      type="button"
+                      onClick={() => toggleVerify(s)}
+                      title={`Click to switch to ${s.verified ? "Not Verified" : "Verified"}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                        s.verified
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100"
+                          : "bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100"
+                      }`}
+                    >
+                      {s.verified ? "✓ Verified" : "⏳ Not Verified"}
+                    </button>
+                  </td>
+                  <td className="px-3 py-2">
+                    <select
+                      value={s.status || "approved"}
+                      onChange={(e) => changeStatus(s, e.target.value)}
+                      title="Change school publication status"
+                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer border ${
                         s.status === "approved"
-                          ? "approved"
-                          : (s.status ?? "approved")
-                      }
-                    />
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                          : s.status === "suspended"
+                          ? "bg-rose-50 text-rose-800 border-rose-200"
+                          : "bg-slate-50 text-slate-700 border-slate-200"
+                      }`}
+                    >
+                      <option value="approved">Live (Approved)</option>
+                      <option value="pending">Pending</option>
+                      <option value="draft">Draft</option>
+                      <option value="info_requested">Info Requested</option>
+                      <option value="rejected">Rejected</option>
+                      <option value="suspended">Suspended</option>
+                    </select>
                   </td>
                   <td className="flex flex-wrap gap-1 px-3 py-2">
                     {tab === "archived" ? (

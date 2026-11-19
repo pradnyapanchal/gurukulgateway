@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 
@@ -74,9 +74,8 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     id: 'leads',
     title: 'Leads and admissions',
     items: [
-      { href: '/super-admin/enquiries', label: 'Enquiries', Icon: IconBell, count: 'newEnquiries' },
+      { href: '/super-admin/enquiries', label: 'Parent enquiries & leads', Icon: IconBell, count: 'newEnquiries' },
       { href: '/super-admin/admissions', label: 'Applications', Icon: IconClipboard },
-      { href: '/super-admin/register-prompt', label: 'Counselling', Icon: IconUsers },
     ],
   },
   {
@@ -101,14 +100,16 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     id: 'content',
     title: 'Content and SEO',
     items: [
+      { href: '/super-admin/top-schools', label: 'Top Schools & Curated Lists', Icon: IconStar },
       { href: '/super-admin/seo', label: 'Listing page content', Icon: IconSearch },
       { href: '/super-admin/landing-pages', label: 'SEO Landing Pages Hub', Icon: IconLayers },
-      { href: '/super-admin/news-desk', label: 'Blogs, News and Updates', Icon: IconFileText },
+      { href: '/super-admin/news-desk', label: 'Blogs Management', Icon: IconFileText },
       { href: '/super-admin/pages', label: 'Legal pages', Icon: IconFileText },
       { href: '/super-admin/placements', label: 'Featured schools', Icon: IconStar },
       { href: '/super-admin/home-sections', label: 'Locations & Home', Icon: IconLayers },
-      { href: '/super-admin/why-us', label: 'Videos, Stories & Press', Icon: IconStar },
+      { href: '/super-admin/why-us', label: 'Videos & Parent Stories', Icon: IconStar },
       { href: '/super-admin/faqs', label: 'FAQs', Icon: IconClipboard },
+      { href: '/super-admin/admission-process', label: 'Admission Process Steps', Icon: IconLayers },
       { href: '/super-admin/careers', label: 'Careers & Hiring', Icon: IconFileText },
     ],
   },
@@ -154,8 +155,8 @@ const titleFor = (path: string) => {
 export default function SuperAdminShell({ children }: Readonly<{ children: ReactNode }>) {
 
   const path = usePathname()
-
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   const [me, setMe] = useState<SaUser | null>(null)
 
@@ -472,8 +473,28 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                 {(isGroupOpen || collapsed) && (
                   <div className="space-y-1 pl-0.5">
                     {filteredItems.map(({ href, label, Icon, count }) => {
-                      const cleanHref = href.split('?')[0]
-                      const active = href === '/super-admin' ? path === href : path === cleanHref || path.startsWith(cleanHref + '/')
+                      const cleanHref = href.split('?')[0] || ''
+                      const currentTab = searchParams?.get('tab') || ''
+                      let active = false
+
+                      if (href === '/super-admin') {
+                        active = path === '/super-admin'
+                      } else if (href === '/super-admin/submissions') {
+                        // Approval inbox: ONLY active when on /super-admin/submissions AND tab is NOT submissions AND tab is NOT edits
+                        active = path === '/super-admin/submissions' && (!currentTab || currentTab === 'inbox' || currentTab === 'all')
+                      } else if (href === '/super-admin/submissions?tab=submissions') {
+                        // School submissions: ONLY active when on /super-admin/submissions AND tab === 'submissions'
+                        active = path === '/super-admin/submissions' && currentTab === 'submissions'
+                      } else if (href === '/super-admin/submissions?tab=edits') {
+                        // Profile changes: ONLY active when on /super-admin/submissions AND tab === 'edits'
+                        active = path === '/super-admin/submissions' && currentTab === 'edits'
+                      } else if (href.includes('?')) {
+                        const currentSearch = searchParams?.toString()
+                        const currentFull = currentSearch ? `${path}?${currentSearch}` : path
+                        active = currentFull === href
+                      } else {
+                        active = path === cleanHref || (path.startsWith(cleanHref + '/') && cleanHref !== '/super-admin')
+                      }
                       const n = count ? (counts[count] ?? 0) : 0
 
                       return (

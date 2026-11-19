@@ -21,7 +21,16 @@ export default function SchoolFacts({
   const place = [school.locality, school.area, school.city, school.state]
     .filter((x, i, a) => x && a.indexOf(x) === i)
     .join(", ");
-  const cleanGender = cleanHighlightText(school.gender)[0] || school.gender;
+  const formatGender = (g?: string) => {
+    if (!g) return "Co-ed";
+    const cleaned = cleanHighlightText(g);
+    const lower = cleaned.trim().toLowerCase();
+    if (lower === "c" || lower === "co-ed" || lower === "coed") return "Co-ed";
+    if (lower === "b" || lower === "boys") return "Boys";
+    if (lower === "g" || lower === "girls") return "Girls";
+    return cleaned;
+  };
+  const cleanGender = formatGender(school.gender);
   const rows: readonly [string, string | undefined][] = [
     ["Location", place],
     ["Pincode", school.pincode],

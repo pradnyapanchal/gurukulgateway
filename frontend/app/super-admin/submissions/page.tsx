@@ -237,7 +237,8 @@ export default function ApprovalsAndSubmissionsPage() {
 
     // 2. Process local edits (from owner simulator / local storage queue)
     for (const le of localEdits) {
-      const submittedDate = le.submittedAt ? new Date(le.submittedAt) : new Date()
+      const parsedTime = Date.parse(le.submittedAt)
+      const submittedDate = !isNaN(parsedTime) ? new Date(parsedTime) : new Date()
       const ageHours = Math.max(0, Math.floor((Date.now() - submittedDate.getTime()) / (3600 * 1000)))
 
       const diff: UnifiedChangeItem['diff'] = []
@@ -551,6 +552,17 @@ export default function ApprovalsAndSubmissionsPage() {
         }
       }
 
+      if (decision === 'approved' && (item.sectionTitle?.includes('Important Dates') || item.rawPayload?.applicationDeadline)) {
+        try {
+          localStorage.setItem(`school_admission_dates_${item.schoolId}`, JSON.stringify(item.rawPayload))
+          window.dispatchEvent(
+            new CustomEvent('school_admission_dates_approved', {
+              detail: { schoolId: item.schoolId, dates: item.rawPayload },
+            })
+          )
+        } catch {}
+      }
+
       // Trigger local and cross-tab update
       window.dispatchEvent(new Event('gurukul_approval_updated'))
 
@@ -596,9 +608,15 @@ export default function ApprovalsAndSubmissionsPage() {
     <div className="space-y-6 pb-16 text-(--ad-ink) max-w-[1400px] mx-auto">
       {/* Top Header Bar */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-(--ad-ink)">Profile changes</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-(--ad-ink)">
+          {topTab === 'submissions' ? 'School Submissions' : (rawTab === 'inbox' ? 'Approval Inbox' : 'Profile Changes')}
+        </h1>
         <p className="mt-1 text-xs sm:text-sm text-(--ad-muted)">
-          Edits to live schools waiting for review.
+          {topTab === 'submissions'
+            ? 'New school registrations waiting for initial approval.'
+            : (rawTab === 'inbox'
+                ? 'Central inbox for pending school registrations and live profile change reviews.'
+                : 'Edits to live schools waiting for review.')}
         </p>
       </div>
 
@@ -961,14 +979,20 @@ export default function ApprovalsAndSubmissionsPage() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewItem(item)}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setPreviewItem(item)
+                                }}
                                 className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) transition cursor-pointer"
                               >
                                 Preview page
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setTechnicalDataItem(item)}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setTechnicalDataItem(item)
+                                }}
                                 className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) transition cursor-pointer"
                               >
                                 Technical data
@@ -1027,13 +1051,19 @@ export default function ApprovalsAndSubmissionsPage() {
                           )}
 
                           {/* Decision Action Bar */}
-                          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-(--ad-line)">
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-(--ad-line)"
+                          >
                             <div className="flex flex-wrap items-center gap-2">
                               {/* Approve Button (Emerald Green) */}
                               <button
                                 type="button"
                                 disabled={Boolean(busyId)}
-                                onClick={() => handleDecide(item, 'approved')}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleDecide(item, 'approved')
+                                }}
                                 className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {busyId === item.id ? 'Processing...' : 'Approve'}
@@ -1043,7 +1073,10 @@ export default function ApprovalsAndSubmissionsPage() {
                               <button
                                 type="button"
                                 disabled={Boolean(busyId)}
-                                onClick={() => handleDecide(item, 'info_requested')}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleDecide(item, 'info_requested')
+                                }}
                                 className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-4 py-2 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 Request info
@@ -1053,6 +1086,7 @@ export default function ApprovalsAndSubmissionsPage() {
                               <select
                                 disabled={Boolean(busyId)}
                                 value={rejectReasons[item.id] || REJECT_REASONS[0]}
+                                onClick={(e) => e.stopPropagation()}
                                 onChange={(e) =>
                                   setRejectReasons({
                                     ...rejectReasons,
@@ -1071,7 +1105,10 @@ export default function ApprovalsAndSubmissionsPage() {
                               <button
                                 type="button"
                                 disabled={Boolean(busyId)}
-                                onClick={() => handleDecide(item, 'rejected')}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleDecide(item, 'rejected')
+                                }}
                                 className="rounded-xl bg-rose-600 hover:bg-rose-700 px-3 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {busyId === item.id ? 'Rejecting...' : 'Confirm Reject'}

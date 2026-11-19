@@ -15,6 +15,11 @@ import {
   saveHomepageImagesConfig,
   type HomepageImagesConfig,
   DEFAULT_HOMEPAGE_IMAGES,
+  getUnansweredFaqs,
+  deleteUnansweredFaq,
+  resolveUnansweredFaq,
+  clearUnansweredFaqs,
+  type UnansweredFaqQuery,
 } from '@/lib/site-settings-store'
 
 const CATEGORIES = [
@@ -46,8 +51,9 @@ const IMAGE_PRESETS = [
 ]
 
 export default function SuperAdminFaqsPage() {
-  const [activeTab, setActiveTab] = useState<'faqs' | 'about' | 'images'>('faqs')
+  const [activeTab, setActiveTab] = useState<'faqs' | 'unanswered' | 'about' | 'images'>('faqs')
   const [faqs, setFaqs] = useState<FaqItem[]>([])
+  const [unanswered, setUnanswered] = useState<UnansweredFaqQuery[]>([])
   const [editingFaq, setEditingFaq] = useState<Partial<FaqItem> | null>(null)
   const [isNew, setIsNew] = useState(false)
   const [msg, setMsg] = useState('')
@@ -59,16 +65,25 @@ export default function SuperAdminFaqsPage() {
   // Homepage Images state
   const [imagesConfig, setImagesConfig] = useState<HomepageImagesConfig>(DEFAULT_HOMEPAGE_IMAGES)
 
+  const syncUnanswered = () => setUnanswered(getUnansweredFaqs())
+
   useEffect(() => {
     setFaqs(getStoredFaqs())
     setAboutForm(getAboutBesideFaqContent())
     setImagesConfig(getHomepageImagesConfig())
+    syncUnanswered()
+    window.addEventListener('gg-unanswered-faqs-updated', syncUnanswered)
+
     api<{ data?: { faqs?: FaqItem[]; about?: AboutBesideFaqContent } }>('/admin/site/faqs')
       .then((res) => {
         if (res?.data?.faqs && res.data.faqs.length > 0) setFaqs(res.data.faqs)
         if (res?.data?.about && res.data.about.title) setAboutForm(res.data.about)
       })
       .catch(() => {})
+
+    return () => {
+      window.removeEventListener('gg-unanswered-faqs-updated', syncUnanswered)
+    }
   }, [])
 
   const notify = (text: string) => {
@@ -177,6 +192,22 @@ export default function SuperAdminFaqsPage() {
         </button>
         <button
           type="button"
+          onClick={() => setActiveTab('unanswered')}
+          className={`pb-3 text-sm font-semibold transition flex items-center gap-1.5 ${
+            activeTab === 'unanswered'
+              ? 'border-b-2 border-blue-600 text-blue-600'
+              : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <span>Parent Searches &amp; Unanswered</span>
+          {unanswered.filter((u) => u.status === 'pending').length > 0 && (
+            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+              {unanswered.filter((u) => u.status === 'pending').length}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('about')}
           className={`pb-3 text-sm font-semibold transition ${
             activeTab === 'about'
@@ -195,7 +226,7 @@ export default function SuperAdminFaqsPage() {
               : 'text-slate-500 hover:text-slate-900'
           }`}
         >
-          Counselling Photo & Images
+          Counselling Photo &amp; Images
         </button>
       </div>
 
@@ -258,6 +289,100 @@ export default function SuperAdminFaqsPage() {
                     <p className="text-xs text-slate-600 leading-relaxed pl-1">{item.answer}</p>
                   </div>
                 ))
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* TAB: UNANSWERED PARENT SEARCHES */}
+      {activeTab === 'unanswered' && (
+        <div className="space-y-4">
+          <Card>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              <div>
+                <h3 className="font-serif text-base font-bold text-(--ad-ink)">
+                  Parent Search Queries &amp; Unanswered FAQ Requests
+                </h3>
+                <p className="text-xs text-(--ad-muted) mt-0.5">
+                  When parents search the FAQ knowledge base and find no results, their questions are automatically recorded here so you can analyze search intent and add official answers.
+                </p>
+              </div>
+              {unanswered.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm('Clear all logged search queries?')) {
+                      clearUnansweredFaqs()
+                      notify('Cleared all search queries.')
+                    }
+                  }}
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer self-start sm:self-auto shrink-0"
+                >
+                  Clear All Logs
+                </button>
+              )}
+            </div>
+
+            <div className="pt-4">
+              {unanswered.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  <span className="text-2xl block mb-2">🎉</span>
+                  No unanswered parent searches! Whenever a parent searches for something not in your FAQs, it will appear here instantly.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {unanswered.map((u) => (
+                    <div key={u.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 p-2 rounded-xl transition">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-[#0e1f4d] text-sm">&ldquo;{u.query}&rdquo;</span>
+                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 border border-blue-200/60">
+                            Asked {u.count} {u.count === 1 ? 'time' : 'times'}
+                          </span>
+                          {u.status === 'resolved' && (
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200/60">
+                              ✓ Answered
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-400">
+                          Last searched: {new Date(u.lastAskedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsNew(true)
+                            setEditingFaq({
+                              id: `faq-${Date.now()}`,
+                              category: CATEGORIES[0] ?? 'Admissions & Shortlisting',
+                              question: u.query.charAt(0).toUpperCase() + u.query.slice(1),
+                              answer: '',
+                              order: faqs.length,
+                            })
+                            resolveUnansweredFaq(u.id)
+                          }}
+                          className="rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 shadow-2xs transition cursor-pointer"
+                        >
+                          + Add as FAQ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteUnansweredFaq(u.id)
+                            notify('Removed query log.')
+                          }}
+                          className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </Card>

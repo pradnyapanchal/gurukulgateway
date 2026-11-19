@@ -4,7 +4,7 @@ import { Badge, Card, PageHeader, State, Table, useLoad } from '@/components/adm
 import { api } from '@/lib/admin-api'
 
 type Row = { id: string; action: string; targetId: string; meta: { reason?: string; ua?: string } | null; ip: string | null; createdAt: string; actor: { email: string } | null }
-type Sec = { recent: Row[]; failedLast24h: number; lockedNow: string[]; idleMinutes: number; limits: { perAccount: number; perIp: number; windowMinutes: number }; captchaRequired: boolean; emailCodeEnabled: boolean; activeSessions: number }
+type Sec = { recent: Row[]; failedLast24h: number; lockedNow: string[]; idleMinutes: number; limits: { perAccount: number; perIp: number; windowMinutes: number }; captchaRequired: boolean; emailCodeEnabled: boolean; signInAlertEmailEnabled?: boolean; activeSessions: number }
 const LABEL: Record<string, string> = { 'sa.login.ok': 'Signed in', 'sa.login.fail': 'Wrong password', 'sa.login.captcha': 'Wrong image code', 'sa.login.locked': 'Account locked', 'sa.password.change': 'Password changed', 'sa.email.change': 'E-mail changed', 'sa.sessions.revoke_all': 'Signed out everywhere', 'sa.settings.update': 'Protection changed' }
 const tone = (a: string) => (a === 'sa.login.ok' ? 'approved' : a.includes('fail') || a.includes('locked') || a.includes('captcha') ? 'rejected' : 'pending')
 
@@ -24,7 +24,7 @@ export default function Security() {
             {tile('Inactivity sign-out', `${s.idleMinutes} min`)}
           </div>
           <Card title="Protection">
-            <p className="text-sm text-(--ad-muted)">Image code: <b>{s.captchaRequired ? 'on' : 'off'}</b> · E-mail code: <b>{s.emailCodeEnabled ? 'on' : 'off'}</b> · Lock after {s.limits.perAccount} wrong passwords per account or {s.limits.perIp} failed attempts per IP, for {s.limits.windowMinutes} minutes.</p>
+            <p className="text-sm text-(--ad-muted)">Image code: <b>{s.captchaRequired ? 'on' : 'off'}</b> · E-mail code: <b>{s.emailCodeEnabled ? 'on' : 'off'}</b> · Login alert emails: <b>{s.signInAlertEmailEnabled ? 'on' : 'off'}</b> · Lock after {s.limits.perAccount} wrong passwords per account or {s.limits.perIp} failed attempts per IP, for {s.limits.windowMinutes} minutes.</p>
           </Card>
           <Card title="Recent activity">
             <Table head={['When', 'Event', 'Account', 'IP', 'Device']}>

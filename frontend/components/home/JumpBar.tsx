@@ -60,7 +60,7 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
       const current = window.location.pathname
       // Only sync address bar when actually on the HomePage (verify #search exists in DOM)
       if (!isHomePath(current) || !document.getElementById('search')) return
-      const target = window.scrollY < 120 ? '/home' : scrolled && !['news', 'counselling', 'faq'].includes(scrolled) ? `/${scrolled}` : null
+      const target = window.scrollY < 120 ? '/home' : scrolled && !['blogs', 'counselling', 'faq'].includes(scrolled) ? `/${scrolled}` : null
       if (target && current !== target) window.history.replaceState(null, '', target)
     }
     const onScroll = () => {

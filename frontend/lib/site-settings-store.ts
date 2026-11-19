@@ -60,6 +60,72 @@ export interface HomepageImagesConfig {
   aboutImageUrl?: string
 }
 
+export interface UnansweredFaqQuery {
+  id: string
+  query: string
+  count: number
+  lastAskedAt: string
+  status: 'pending' | 'resolved'
+}
+
+export interface AdmissionStepItem {
+  step: string
+  title: string
+  desc: string
+  icon?: string
+}
+
+export interface AdmissionProcessContent {
+  eyebrow: string
+  title: string
+  subtitle: string
+  steps: AdmissionStepItem[]
+}
+
+export const DEFAULT_ADMISSION_PROCESS: AdmissionProcessContent = {
+  eyebrow: 'Admissions Roadmap',
+  title: 'Step-by-Step School Admission Process',
+  subtitle: 'A comprehensive, transparent roadmap guiding parents from school discovery through final seat confirmation across India.',
+  steps: [
+    {
+      step: '01',
+      title: 'Shortlisting & Curriculum Fit',
+      desc: 'Evaluate schools based on child learning pace, curriculum goals (CBSE for national entrance, IB/Cambridge for global mobility, ICSE for languages/sciences), boarding vs day preference, and annual fee budgets.',
+      icon: '🎯',
+    },
+    {
+      step: '02',
+      title: 'Direct Counselor Consultation',
+      desc: 'Speak directly with admission counselors on GuruKul Gateway to verify real boarding facilities, hostel wardens, security systems, and student-teacher ratios without commercial bias.',
+      icon: '💬',
+    },
+    {
+      step: '03',
+      title: 'Campus Tour & Interactive Visit',
+      desc: 'Schedule a visit to inspect dining facilities, boarding rooms, science laboratories, and sports grounds. Meet the headmaster and housemasters.',
+      icon: '🏫',
+    },
+    {
+      step: '04',
+      title: 'Application Submission & Documentation',
+      desc: 'Submit official application forms along with birth certificate, previous report cards, transfer certificate (TC), and immunization records.',
+      icon: '📄',
+    },
+    {
+      step: '05',
+      title: 'Interaction or Assessment',
+      desc: 'Schools conduct age-appropriate readiness evaluations or informal parent-student interactions to understand child interests and behavioral readiness.',
+      icon: '📝',
+    },
+    {
+      step: '06',
+      title: 'Fee Payment & Admission Confirmation',
+      desc: 'Upon receipt of the official offer letter, complete the admission fee deposit directly to the school account to secure the allotted seat.',
+      icon: '🎓',
+    },
+  ],
+}
+
 export const DEFAULT_ABOUT_BESIDE_FAQ: AboutBesideFaqContent = {
   eyebrow: 'About',
   title: 'Simplifying school admissions in India',
@@ -213,6 +279,8 @@ const STORAGE_KEYS = {
   LIMITS: 'gurukul_content_limits',
   ABOUT_FAQ: 'gurukul_about_faq_content',
   HOME_IMAGES: 'gurukul_home_images_config',
+  UNANSWERED_FAQS: 'gurukul_unanswered_faqs_v1',
+  ADMISSION_PROCESS: 'gurukul_admission_process_v1',
 }
 
 // Helpers
@@ -314,4 +382,82 @@ export function getHomepageImagesConfig(): HomepageImagesConfig {
 export function saveHomepageImagesConfig(cfg: HomepageImagesConfig) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.HOME_IMAGES, JSON.stringify(cfg))
+}
+
+export function getUnansweredFaqs(): UnansweredFaqQuery[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.UNANSWERED_FAQS)
+    if (raw) return JSON.parse(raw)
+  } catch {}
+  return []
+}
+
+export function saveUnansweredFaqs(items: UnansweredFaqQuery[]) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.UNANSWERED_FAQS, JSON.stringify(items))
+  window.dispatchEvent(new Event('gg-unanswered-faqs-updated'))
+}
+
+export function logUnansweredFaqQuery(query: string) {
+  const q = query.trim()
+  if (!q || q.length < 3) return
+  if (typeof window === 'undefined') return
+
+  const list = getUnansweredFaqs()
+  const existing = list.find((item) => item.query.toLowerCase() === q.toLowerCase())
+  const now = new Date().toISOString()
+
+  let next: UnansweredFaqQuery[]
+  if (existing) {
+    next = list.map((item) =>
+      item.id === existing.id
+        ? { ...item, count: item.count + 1, lastAskedAt: now, status: 'pending' as const }
+        : item
+    )
+  } else {
+    next = [
+      {
+        id: `u-faq-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        query: q,
+        count: 1,
+        lastAskedAt: now,
+        status: 'pending',
+      },
+      ...list,
+    ]
+  }
+
+  saveUnansweredFaqs(next)
+}
+
+export function resolveUnansweredFaq(id: string) {
+  const list = getUnansweredFaqs()
+  const next = list.map((item) => (item.id === id ? { ...item, status: 'resolved' as const } : item))
+  saveUnansweredFaqs(next)
+}
+
+export function deleteUnansweredFaq(id: string) {
+  const list = getUnansweredFaqs()
+  const next = list.filter((item) => item.id !== id)
+  saveUnansweredFaqs(next)
+}
+
+export function clearUnansweredFaqs() {
+  saveUnansweredFaqs([])
+}
+
+export function getAdmissionProcessContent(): AdmissionProcessContent {
+  if (typeof window === 'undefined') return DEFAULT_ADMISSION_PROCESS
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ADMISSION_PROCESS)
+    if (raw) return { ...DEFAULT_ADMISSION_PROCESS, ...JSON.parse(raw) }
+  } catch {}
+  return DEFAULT_ADMISSION_PROCESS
+}
+
+export function saveAdmissionProcessContent(content: AdmissionProcessContent) {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(STORAGE_KEYS.ADMISSION_PROCESS, JSON.stringify(content))
+  window.dispatchEvent(new Event('gg-admission-process-updated'))
 }

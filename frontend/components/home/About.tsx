@@ -5,18 +5,18 @@ import Link from 'next/link'
 export default function About() {
   const PILLARS = [
     {
-      icon: '🛡️',
-      title: 'Institutional Documentary Verification',
-      desc: 'Every school profile undergoes a strict 5-stage documentary audit: verified UDISE registration, state and central board affiliations (CBSE, ICSE, IB, Cambridge), itemized fee disclosures, and genuine on-campus photography.',
-      href: '/about/verification',
-      linkText: 'How We Verify Schools →',
+      icon: '🗺️',
+      title: 'Step-by-Step Admission Process',
+      desc: 'Transparent, structured admission roadmap helping parents seamlessly navigate campus shortlisting, entrance assessments, document checklists, and seat confirmations with zero confusion.',
+      href: '/admissions/process',
+      linkText: 'View Admission Roadmap →',
     },
     {
-      icon: '📊',
-      title: 'Transparent 100% Objective Rankings',
-      desc: 'Rankings are computed mathematically from 6 neutral parameters: profile completeness, pastoral safety, verified parent reviews, board pass rate, and teacher-student ratio. No institution can buy rank or pay for promotion.',
-      href: '/about/rankings',
-      linkText: 'Our Ranking Methodology →',
+      icon: '🏫',
+      title: 'Curated School Exploration',
+      desc: 'Explore India’s premier residential campuses, day schools, and early childhood centers filtered by authentic curriculum, fee structure, boarding facilities, and extracurricular excellence.',
+      href: '/explore-schools',
+      linkText: 'Explore Verified Campuses →',
     },
     {
       icon: '👨‍🏫',
@@ -29,8 +29,8 @@ export default function About() {
       icon: '🤝',
       title: 'Direct Institution Admissions Connect',
       desc: 'We cut out middlemen and call center brokers. Parents can call or message official admissions desks directly, schedule verified campus visits, and track their application progress with zero hidden fees.',
-      href: '/explore-schools',
-      linkText: 'Explore Verified Schools →',
+      href: '/admissions',
+      linkText: 'Admissions Desk Hub →',
     },
   ]
 
@@ -89,16 +89,16 @@ export default function About() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              href="/top-schools"
+              href="/explore-schools"
               className="btn-shine rounded-xl bg-amber-400 px-6 py-3 text-xs sm:text-sm font-bold text-[#0e1f4d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
             >
-              Explore Top 20 School Rankings →
+              Explore Schools Directory →
             </Link>
             <Link
-              href="/about/verification"
+              href="/admissions/process"
               className="btn-shine btn-shine-light rounded-xl border border-white/60 bg-white/10 px-6 py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-xs transition duration-200 hover:bg-white hover:text-[#0e1f4d]"
             >
-              How We Verify Schools
+              Admission Process Roadmap
             </Link>
           </div>
         </div>
@@ -226,18 +226,18 @@ export default function About() {
           <h3 className="text-base font-bold text-[#0e1f4d]">Explore GurukulGateway Resources</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <Link
-              href="/about/rankings"
+              href="/admissions/process"
               className="rounded-xl border border-slate-200 p-4 transition-all hover:border-[#3441d6] hover:bg-slate-50"
             >
-              <p className="text-sm font-bold text-[#0e1f4d]">Ranking Rubric &amp; Formula</p>
-              <p className="mt-1 text-xs text-slate-500">Inspect the 6 transparent factor weights used to score schools.</p>
+              <p className="text-sm font-bold text-[#0e1f4d]">Admission Process Roadmap</p>
+              <p className="mt-1 text-xs text-slate-500">Step-by-step guidance for school admissions and documentation.</p>
             </Link>
             <Link
-              href="/about/verification"
+              href="/explore-schools"
               className="rounded-xl border border-slate-200 p-4 transition-all hover:border-[#3441d6] hover:bg-slate-50"
             >
-              <p className="text-sm font-bold text-[#0e1f4d]">5-Stage Institutional Audit</p>
-              <p className="mt-1 text-xs text-slate-500">How our compliance auditors verify UDISE, boards, and campus grounds.</p>
+              <p className="text-sm font-bold text-[#0e1f4d]">Curated Campus Directory</p>
+              <p className="mt-1 text-xs text-slate-500">Compare day, boarding, and play schools across Indian cities.</p>
             </Link>
             <Link
               href="/counselling"

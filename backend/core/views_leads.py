@@ -17,6 +17,7 @@ from .models import (
     School,
     User,
     AuditLog,
+    Enquiry,
 )
 from .lead_service import (
     get_stage_maps,
@@ -785,3 +786,40 @@ def owner_leads_templates(request):
 
 def owner_leads_template_delete(request, id: str):
     return handle_leads_template_delete(request, id, is_superadmin=False)
+
+
+def public_lead_submit(request):
+    """Public lead & counselling enquiry submission handler."""
+    if request.method != 'POST':
+        raise ApiError(405, 'POST required')
+    data = json_body(request)
+    parent_name = data.get('parent_name') or data.get('name') or 'Prospective Parent'
+    phone = data.get('phone') or ''
+    email = data.get('email') or ''
+    class_seeking = data.get('class_seeking') or data.get('classApplying') or 'General'
+    message = data.get('message') or ''
+    source = data.get('source') or 'Free Counselling'
+    city = data.get('city') or ''
+
+    default_school = School.objects.filter(status='approved').first()
+    enquiry = Enquiry.objects.create(
+        school=default_school,
+        parent_name=parent_name,
+        email=email or None,
+        phone=phone,
+        class_applying=class_seeking,
+        message=f"{message} | City: {city}" if city else message,
+        status='new',
+    )
+    try:
+        from .lead_service import sync_lead_for_enquiry
+        sync_lead_for_enquiry(enquiry)
+    except Exception as ex:
+        print('[public lead submit sync error]:', ex)
+
+    return JsonResponse({
+        'success': True,
+        'id': str(enquiry.pk),
+        'message': 'Admissions counselling enquiry received successfully',
+    })
+

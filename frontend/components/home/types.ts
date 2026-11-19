@@ -32,6 +32,8 @@ export interface Article {
   readonly content?: string | undefined
   readonly sections?: ReadonlyArray<{ readonly title: string; readonly body: string }> | undefined
   readonly relatedSchoolSlugs?: readonly string[] | undefined
+  readonly icon?: string | undefined
+  readonly badgeTitle?: string | undefined
 }
 
 export interface FaqItem {

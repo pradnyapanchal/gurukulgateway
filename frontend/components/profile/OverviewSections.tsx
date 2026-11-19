@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import Reveal from '@/components/home/Reveal'
 import type { ListedSchool } from '@/components/schools/types'
-import { levelTone, TONE, type SchoolProfile, type Tone } from './data'
+import { classRange, levelTone, TONE, type SchoolProfile, type Tone } from './data'
 import { IconCalendar, IconCap, IconCheck, IconClock, IconList, IconTrend, IconUser } from './ProfileIcons'
 import { AnimatedNumber } from './motion'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
@@ -173,13 +173,21 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
   const [highlightsExpanded, setHighlightsExpanded] = useState(false)
   const [showFullAbout, setShowFullAbout] = useState(false)
 
-  const fullDesc = school.description || school.about || ''
-  const isLongDesc = fullDesc.length > 320
-  const hasExtraAbout = Boolean(school.about && school.about.trim() !== '' && school.about !== school.description)
+  const fallbackBio = `${school.name} is a renowned ${school.type ? school.type.toLowerCase() : 'educational institution'} located in ${school.city}, ${school.state}. Offering ${school.boards?.length ? school.boards.join(', ') : 'comprehensive'} curriculum for ${school.classes ? `classes ${school.classes}` : 'all levels'}, the school fosters academic excellence, leadership, holistic co-curricular development, and individual student care.`
+  const fullDesc = school.description?.trim() || school.about?.trim() || fallbackBio
+  const isLongDesc = fullDesc.length > 280
+  const hasExtraAbout = Boolean(school.about && school.about.trim() !== '' && school.about.trim() !== school.description?.trim())
 
   const allHighlights = profile.highlights || []
   const initialHighlightsCount = 8
   const displayedHighlights = highlightsExpanded ? allHighlights : allHighlights.slice(0, initialHighlightsCount)
+
+  const effectiveClassLevels =
+    school.classLevels && school.classLevels.length > 0
+      ? school.classLevels
+      : school.classes
+        ? classRange(school.classes)
+        : ['Primary', 'Middle', 'Secondary', 'Senior Secondary']
 
   return (
     <Reveal variant="left" as="article" className={PANEL}>
@@ -188,38 +196,40 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
 
       {fullDesc && (
         <div className="mt-4">
-          <p className={`text-[clamp(0.831rem,0.83rem+0.35vw,1.01rem)] leading-[1.65] text-slate-700 whitespace-pre-line ${
-            !descExpanded && isLongDesc ? 'line-clamp-4' : ''
-          }`}>
+          <p
+            className={`text-[clamp(0.831rem,0.83rem+0.35vw,1.01rem)] leading-[1.65] text-slate-700 whitespace-pre-line transition-all duration-300 ${
+              !descExpanded && isLongDesc ? 'line-clamp-4' : ''
+            }`}
+          >
             {fullDesc}
           </p>
           {isLongDesc && (
             <button
               type="button"
               onClick={() => setDescExpanded((p) => !p)}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+              className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
             >
-              <span>{descExpanded ? 'Show less ↑' : 'Read more →'}</span>
+              <span>{descExpanded ? 'Read less ↑' : 'Read more →'}</span>
             </button>
           )}
         </div>
       )}
 
       {hasExtraAbout && (
-        <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-          <button
-            type="button"
-            onClick={() => setShowFullAbout((p) => !p)}
-            className="flex w-full items-center justify-between text-xs font-bold text-[#0e1f4d] cursor-pointer"
-          >
-            <span>Campus Overview &amp; Heritage History</span>
-            <span className="text-blue-600 font-semibold">{showFullAbout ? 'Hide ▴' : 'View more ▾'}</span>
-          </button>
-          {showFullAbout && (
-            <p className="mt-2 text-xs leading-relaxed text-slate-600 whitespace-pre-line border-t border-slate-200/60 pt-2 animate-in fade-in duration-200">
-              {school.about}
-            </p>
-          )}
+        <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Campus Overview &amp; Heritage History</h4>
+            <button
+              type="button"
+              onClick={() => setShowFullAbout((p) => !p)}
+              className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+            >
+              {showFullAbout ? 'Read less ↑' : 'Read more →'}
+            </button>
+          </div>
+          <p className={`mt-2 text-xs leading-relaxed text-slate-600 whitespace-pre-line transition-all duration-300 ${!showFullAbout ? 'line-clamp-3' : ''}`}>
+            {school.about}
+          </p>
         </div>
       )}
 
@@ -258,7 +268,7 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
         <div className="md:pr-8">
           <h3 className="text-[1.05rem] font-bold text-[#0e1f4d]">Class levels offered</h3>
           <ul className="mt-3.5 flex flex-wrap gap-2.5">
-            {school.classLevels.map((l, i) => {
+            {effectiveClassLevels.map((l, i) => {
               const t = TONE[levelTone(l)]
               return (
                 <Reveal as="li" key={`${l}-${i}`} variant="zoom" delay={i * 60}>
@@ -323,6 +333,44 @@ function HowToApply() {
 }
 
 function ImportantDatesCard({ school }: Readonly<{ school: ListedSchool }>) {
+  const [dates, setDates] = useState<{
+    session?: string
+    applicationDeadline?: string
+    entranceAssessmentDate?: string
+    interviewSchedule?: string
+    meritListDate?: string
+  }>({
+    session: school.session || '2027-28',
+    applicationDeadline: '30 Nov 2026',
+    entranceAssessmentDate: '15 Dec 2026',
+    interviewSchedule: '20 Dec 2026',
+    meritListDate: '05 Jan 2027',
+  })
+
+  useEffect(() => {
+    try {
+      const stored =
+        localStorage.getItem(`school_admission_dates_${school.id}`) ||
+        localStorage.getItem(`school_admission_dates_${school.slug}`)
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        setDates((prev) => ({ ...prev, ...parsed }))
+      }
+    } catch {}
+
+    const handleApproved = (e: any) => {
+      if (
+        e.detail?.schoolId === String(school.id) ||
+        e.detail?.schoolId === school.slug ||
+        e.detail?.schoolId === 'welham-girls-school-dehradun'
+      ) {
+        setDates((prev) => ({ ...prev, ...e.detail.dates }))
+      }
+    }
+    window.addEventListener('school_admission_dates_approved', handleApproved as EventListener)
+    return () => window.removeEventListener('school_admission_dates_approved', handleApproved as EventListener)
+  }, [school.id, school.slug])
+
   return (
     <Reveal variant="fade" delay={130} as="div" className="rounded-2xl border border-amber-200/90 bg-gradient-to-br from-[#fffbeb] via-[#fefce8] to-white p-5 shadow-xs">
       <div className="flex items-center justify-between">
@@ -336,18 +384,24 @@ function ImportantDatesCard({ school }: Readonly<{ school: ListedSchool }>) {
           </div>
         </div>
         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-          {school.session}
+          {dates.session || school.session}
         </span>
       </div>
       <div className="mt-3.5 space-y-2">
         <div className="flex items-center justify-between rounded-xl bg-white/80 p-2.5 border border-amber-200/60 text-xs">
           <span className="font-semibold text-slate-800">Application Deadline</span>
-          <span className="font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-md">30 Nov 2026</span>
+          <span className="font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-md">{dates.applicationDeadline}</span>
         </div>
         <div className="flex items-center justify-between rounded-xl bg-white/80 p-2.5 border border-amber-200/60 text-xs">
           <span className="font-semibold text-slate-800">Entrance Assessment</span>
-          <span className="font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md">15 Dec 2026</span>
+          <span className="font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md">{dates.entranceAssessmentDate}</span>
         </div>
+        {dates.interviewSchedule && (
+          <div className="flex items-center justify-between rounded-xl bg-white/80 p-2.5 border border-amber-200/60 text-xs">
+            <span className="font-semibold text-slate-800">Principal Interview</span>
+            <span className="font-bold text-purple-900 bg-purple-50 px-2 py-0.5 rounded-md">{dates.interviewSchedule}</span>
+          </div>
+        )}
       </div>
       <a
         href="#admissions"
@@ -416,6 +470,7 @@ export function Overview({ school, profile }: Readonly<{ school: ListedSchool; p
   return (
     <section id="overview" className={`${WRAP} ${SCROLL} space-y-4 pt-3`}>
       <Reveal variant="fade"><Gallery school={school} /></Reveal>
+      {/* Balanced 2-Column Section */}
       <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-4">
           <About school={school} profile={profile} />
@@ -424,9 +479,13 @@ export function Overview({ school, profile }: Readonly<{ school: ListedSchool; p
         <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <HowToApply />
           <ImportantDatesCard school={school} />
-          <AdmissionsCounselCard school={school} />
-          <ClaimSchoolCard school={school} />
         </div>
+      </div>
+
+      {/* Balanced 2-Column Action Banners (Zero Whitespace Gap on Left) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <AdmissionsCounselCard school={school} />
+        <ClaimSchoolCard school={school} />
       </div>
     </section>
   )

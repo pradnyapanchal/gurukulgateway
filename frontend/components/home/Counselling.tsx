@@ -59,7 +59,46 @@ export default function Counselling() {
     if (Object.keys(found).length === 0) {
       setBusy(true)
       try {
-        await new Promise((r) => setTimeout(r, 600))
+        const newEnquiry = {
+          id: `enq_${Date.now()}`,
+          schoolName: city ? `Admissions Desk (${city})` : 'GurukulGateway Admissions Desk',
+          parentName: values.name,
+          phone: values.phone,
+          email: values.email || '',
+          classApplying: values.classLevel || 'Not Specified',
+          message: `Free Admissions Counselling request for ${values.classLevel || 'General Admission'}${city ? ` in ${city}` : ''}`,
+          status: 'new',
+          source: 'Free Counselling (Homepage)',
+          createdAt: new Date().toISOString(),
+        }
+
+        // Store client-side so it appears immediately in Super Admin Enquiries
+        try {
+          const raw = localStorage.getItem('gg_local_enquiries_v1')
+          const existing = raw ? JSON.parse(raw) : []
+          const updated = [newEnquiry, ...(Array.isArray(existing) ? existing : [])]
+          localStorage.setItem('gg_local_enquiries_v1', JSON.stringify(updated))
+          window.dispatchEvent(new CustomEvent('gg_new_enquiry', { detail: newEnquiry }))
+        } catch {}
+
+        // Attempt server lead endpoint
+        try {
+          await fetch('/api/leads/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              parent_name: values.name,
+              phone: values.phone,
+              email: values.email || undefined,
+              class_seeking: values.classLevel,
+              city: city || undefined,
+              source: 'Free Counselling (Homepage)',
+              message: `Free Admissions Counselling for ${values.classLevel || 'General Admission'}`,
+            }),
+          }).catch(() => null)
+        } catch {}
+
+        await new Promise((r) => setTimeout(r, 400))
         setSent(true)
         setValues(EMPTY)
       } finally {

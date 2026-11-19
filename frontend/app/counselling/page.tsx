@@ -29,6 +29,27 @@ export default function CounsellingPage() {
     setLoading(true)
 
     try {
+      const newEnquiry = {
+        id: `enq_${Date.now()}`,
+        schoolName: city ? `Admissions Desk (${city})` : 'GurukulGateway Admissions Desk',
+        parentName,
+        phone,
+        email: email || '',
+        classApplying: targetClass,
+        message: `${message ? message + ' | ' : ''}Student: ${studentName || 'Not specified'} | Boarding: ${boardingType} | Budget: ${budget}`,
+        status: 'new',
+        source: 'Free Counselling Page',
+        createdAt: new Date().toISOString(),
+      }
+
+      try {
+        const raw = localStorage.getItem('gg_local_enquiries_v1')
+        const existing = raw ? JSON.parse(raw) : []
+        const updated = [newEnquiry, ...(Array.isArray(existing) ? existing : [])]
+        localStorage.setItem('gg_local_enquiries_v1', JSON.stringify(updated))
+        window.dispatchEvent(new CustomEvent('gg_new_enquiry', { detail: newEnquiry }))
+      } catch {}
+
       await api('/leads/submit', 'POST', {
         parent_name: parentName,
         phone,
@@ -39,7 +60,7 @@ export default function CounsellingPage() {
         boarding_type: boardingType,
         source: 'Free Counselling Page',
         message: `${message ? message + ' | ' : ''}Budget: ${budget}`,
-      })
+      }).catch(() => null)
       setSubmitted(true)
     } catch {
       // In case server endpoint is offline, still grant immediate confirmation

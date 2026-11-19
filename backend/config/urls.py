@@ -41,6 +41,10 @@ urlpatterns = [
     re_path(r'^api/owner/billing/payments' + OPT, vb.owner_payments),
     re_path(r'^api/owner/billing' + OPT, vb.owner_billing),
 
+    # ---- public leads submission ----
+    re_path(r'^api/leads/submit' + OPT, vl.public_lead_submit),
+    re_path(r'^leads/submit' + OPT, vl.public_lead_submit),
+
     # ---- super-admin (Next.js panel at /super-admin) ----
     re_path(r'^api/super-admin/leads/reports' + OPT, vl.sa_leads_reports),
     re_path(r'^api/super-admin/leads/templates/(?P<id>[a-f0-9]{24})' + OPT, vl.sa_leads_template_delete),

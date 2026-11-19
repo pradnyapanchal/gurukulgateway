@@ -4,7 +4,14 @@ export interface PendingEditItem {
   id: string
   schoolId: string
   schoolName: string
-  entityType: 'Media & Photos' | 'Profile Details' | 'Board Results' | 'Fee Structure' | 'School Registration' | 'Space Customization'
+  entityType:
+    | 'Media & Photos'
+    | 'Profile Details'
+    | 'Board Results'
+    | 'Fee Structure'
+    | 'School Registration'
+    | 'Space Customization'
+    | 'Admission Important Dates'
   title: string
   summary: string
   payload: Record<string, any>
@@ -15,6 +22,18 @@ export interface PendingEditItem {
 
 const PENDING_EDITS_KEY = 'gurukul_pending_edits'
 const APPROVAL_EVENT = 'gurukul_approval_updated'
+
+export function formatSubmittedAt(isoOrText: string): string {
+  if (!isoOrText) return 'Recently'
+  const parsed = Date.parse(isoOrText)
+  if (isNaN(parsed)) return isoOrText
+  return new Date(parsed).toLocaleDateString('en-IN', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 export function getPendingEdits(): PendingEditItem[] {
   if (typeof window === 'undefined') return []
@@ -37,7 +56,24 @@ export function getPendingEdits(): PendingEditItem[] {
         photosCount: 3,
         videosCount: 1,
       },
-      submittedAt: 'Today at ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      submittedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+      status: 'pending',
+    },
+    {
+      id: 'edit-2',
+      schoolId: 'welham-girls-school-dehradun',
+      schoolName: 'Welham Girls School',
+      entityType: 'Admission Important Dates',
+      title: 'Admission Important Dates & Entrance Schedule Update',
+      summary: 'Updated Application Deadline to 30 Nov 2026 and Entrance Assessment to 15 Dec 2026 for session 2027-28.',
+      payload: {
+        session: '2027-28',
+        applicationDeadline: '30 Nov 2026',
+        entranceAssessmentDate: '15 Dec 2026',
+        interviewSchedule: '20 Dec 2026',
+        meritListDate: '05 Jan 2027',
+      },
+      submittedAt: new Date(Date.now() - 3600000 * 5).toISOString(),
       status: 'pending',
     },
   ]
@@ -60,7 +96,7 @@ export function submitOwnerEdit(
     title,
     summary,
     payload,
-    submittedAt: 'Today at ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    submittedAt: new Date().toISOString(),
     status: 'pending',
   }
 
@@ -88,20 +124,17 @@ export function decidePendingEdit(
     if (!target) return
 
     target.status = decision
-    target.reviewerNote = reviewerNote
+    if (reviewerNote) target.reviewerNote = reviewerNote
 
-    // If approved, apply the payload to live school storage
-    if (decision === 'approved' && target.payload) {
-      if (target.entityType === 'Media & Photos') {
-        localStorage.setItem(`school_media_${target.schoolId}`, JSON.stringify(target.payload))
-      } else if (target.entityType === 'Board Results') {
-        localStorage.setItem(`school_results_config_${target.schoolId}`, JSON.stringify(target.payload))
-      } else {
-        localStorage.setItem(`school_profile_edits_${target.schoolId}`, JSON.stringify(target.payload))
-      }
+    // If it's an Admission Important Dates approval, apply to school_admission_dates_<schoolId>
+    if (decision === 'approved' && target.entityType === 'Admission Important Dates') {
+      try {
+        localStorage.setItem(`school_admission_dates_${target.schoolId}`, JSON.stringify(target.payload))
+        window.dispatchEvent(new CustomEvent('school_admission_dates_approved', { detail: { schoolId: target.schoolId, dates: target.payload } }))
+      } catch {}
     }
 
     localStorage.setItem(PENDING_EDITS_KEY, JSON.stringify(list))
-    window.dispatchEvent(new CustomEvent(APPROVAL_EVENT, { detail: { editId, decision, reviewerNote } }))
+    window.dispatchEvent(new CustomEvent(APPROVAL_EVENT, { detail: target }))
   } catch {}
 }

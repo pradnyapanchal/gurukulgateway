@@ -8,11 +8,10 @@ import CountUp from "./CountUp";
 import { Pin } from "./Icons";
 import ParentStoryCard from "./ParentStoryCard";
 import SectionHeading from "./SectionHeading";
-import type { PressItem, SchoolType, VideoItem, ParentStory } from "./types";
+import type { SchoolType, VideoItem, ParentStory } from "./types";
 import {
   fetchSiteMediaFromApi,
   getStoredMediaSettings,
-  getStoredPress,
   getStoredStories,
   getStoredVideos,
   type MediaSortOrder,
@@ -93,54 +92,6 @@ function VideoTile({ video }: Readonly<{ video: VideoItem }>) {
   );
 }
 
-function PressCard({ item }: Readonly<{ item: PressItem }>) {
-  return (
-    <article className="group relative flex h-[230px] w-[min(88vw,350px)] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 text-[#0e1f4d] shadow-[0_4px_20px_rgba(14,31,77,.06)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(14,31,77,.12)]">
-      {/* Top accent gradient line */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-amber-400 via-orange-400 to-blue-600 transition-opacity group-hover:h-[4px]"
-      />
-
-      <div>
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs text-amber-300 shadow-xs">
-              📰
-            </span>
-            <span className="text-[0.82rem] font-bold text-[#0e1f4d] tracking-tight">
-              {item.outlet}
-            </span>
-          </div>
-          <span className="rounded-full border border-amber-200/70 bg-amber-50/80 px-2.5 py-0.5 text-[0.68rem] font-bold text-amber-900">
-            {item.tag}
-          </span>
-        </div>
-
-        <div className="relative mt-3">
-          <p className="text-[0.85rem] leading-relaxed text-slate-600 line-clamp-3 font-medium">
-            <span className="text-amber-500 font-serif font-bold text-base mr-1">&ldquo;</span>
-            {item.text}
-            <span className="text-amber-500 font-serif font-bold text-base ml-0.5">&rdquo;</span>
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-        <a
-          href={item.url || "/press"}
-          target={item.url ? "_blank" : undefined}
-          rel={item.url ? "noopener noreferrer" : undefined}
-          className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-[#1e40af] transition-colors group-hover:text-amber-600"
-        >
-          <span>Read full coverage on {item.outlet}</span>
-          <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-        </a>
-      </div>
-    </article>
-  );
-}
-
 const TYPE_TABS: (SchoolType | "All")[] = [
   "All",
   "Boarding School",
@@ -154,14 +105,12 @@ export default function WhyUs() {
 
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [stories, setStories] = useState<ParentStory[]>([]);
-  const [press, setPress] = useState<PressItem[]>([]);
   const [activeType, setActiveType] = useState<SchoolType | "All">("All");
   const [displayMode, setDisplayMode] = useState<MediaSortOrder>("popular");
 
   const syncData = () => {
     setVideos(getStoredVideos());
     setStories(getStoredStories());
-    setPress(getStoredPress());
     const settings = getStoredMediaSettings();
     if (settings.displayMode) setDisplayMode(settings.displayMode);
   };
@@ -171,7 +120,6 @@ export default function WhyUs() {
     fetchSiteMediaFromApi().then((d) => {
       setVideos(d.videos);
       setStories(d.stories);
-      setPress(d.press);
       if (d.settings?.displayMode) setDisplayMode(d.settings.displayMode);
     });
     window.addEventListener("gg-media-updated", syncData);
@@ -331,44 +279,7 @@ export default function WhyUs() {
           </div>
         )}
 
-        {/* Education & Schools in the Press (Hidden if empty) */}
-        {press.length > 0 && (
-          <div className="mt-14 border-t border-white/10 pt-8 flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-3 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold">
-              <span className="h-[2px] w-8 bg-linear-to-r from-red-500 to-orange-400" />
-              Education & Schools in the press
-            </p>
-            <div className="flex items-center gap-3">
-              <Link
-                href="/press"
-                className="text-xs font-semibold text-[#7fa6ff] hover:text-white transition"
-              >
-                All Press Coverage →
-              </Link>
-            </div>
-          </div>
-        )}
       </div>
-
-      {press.length > 0 && (
-        <div className="container-x mt-6">
-          <div className="overflow-hidden mask-[linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] motion-reduce:overflow-x-auto">
-            <div className="flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
-              {[0, 1].map((copy) => (
-                <div
-                  key={copy}
-                  className="flex shrink-0 gap-5 pr-5"
-                  aria-hidden={copy === 1}
-                >
-                  {press.map((p) => (
-                    <PressCard key={`${p.outlet}-${copy}`} item={p} />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

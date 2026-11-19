@@ -1,7 +1,10 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import ArticleDetailPage from '@/app/news/[slug]/page'
-
-export default function GuideDetailPage() {
-  return <ArticleDetailPage />
+export default async function GuideDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  redirect(slug ? `/blogs/${slug}` : '/blogs')
 }

@@ -931,7 +931,15 @@ def admin_schools(request):
         if r.GET.get('q'):
             qs = qs.filter(Q(name__icontains=r.GET['q']) | Q(city__icontains=r.GET['q']))
         st = r.GET.get('status')
-        if st and st != 'all':
+        if st == 'live_unverified':
+            qs = qs.filter(status='approved', verified=False)
+        elif st == 'live_verified':
+            qs = qs.filter(status='approved', verified=True)
+        elif st == 'unverified':
+            qs = qs.filter(verified=False).exclude(status='archived')
+        elif st == 'verified':
+            qs = qs.filter(verified=True).exclude(status='archived')
+        elif st and st != 'all':
             qs = qs.filter(status=st)
         elif not st:
             qs = qs.exclude(status='archived')  # default list: everything except archived (see the Archived tab)
@@ -980,9 +988,13 @@ def admin_school(request, id):
 @admin_view
 def admin_school_status(request, id):
     s = get_school(id)
-    s.status = parse(SchoolStatusBody, json_body(request))['status']
+    b = json_body(request)
+    if 'status' in b:
+        s.status = b['status']
+    if 'verified' in b:
+        s.verified = bool(b['verified'])
     s.save()
-    audit(request.me, 'school.status', 'School', s.pk, {'status': s.status}, request)
+    audit(request.me, 'school.status', 'School', s.pk, {'status': s.status, 'verified': s.verified}, request)
     return done(school_json(s))
 
 

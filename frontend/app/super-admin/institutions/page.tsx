@@ -178,7 +178,18 @@ export default function InstitutionUsersPage() {
   }
 
   const handleUpdateStatus = (id: string, newStatus: 'APPROVED' | 'PENDING' | 'REJECTED' | 'SUSPENDED') => {
-    const updated = items.map((u) => (u.id === id ? { ...u, status: newStatus } : u))
+    const updated = items.map((u) => {
+      if (u.id === id) {
+        if (typeof window !== 'undefined') {
+          const isVerified = newStatus === 'APPROVED'
+          localStorage.setItem(`gg_school_verified_${u.slug}`, String(isVerified))
+          localStorage.setItem(`gg_school_verified_${u.id}`, String(isVerified))
+          window.dispatchEvent(new CustomEvent('gg_school_verification_changed', { detail: { slug: u.slug, isVerified } }))
+        }
+        return { ...u, status: newStatus }
+      }
+      return u
+    })
     persist(updated)
     setFeedback(`Updated status of institution to ${newStatus}`)
     setTimeout(() => setFeedback(null), 3000)

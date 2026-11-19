@@ -14,7 +14,7 @@ export const JUMP: readonly (readonly [label: string, id: string])[] = [
   ['Search', 'search'], ['Categories', 'categories'], ['Boards', 'boards'],
   ['Featured', 'featured'], ['Recommended', 'recommended'], ['Why us', 'why-us'],
   ['Budget', 'budget'], ['Rankings', 'rankings'], ['Counselling', 'counselling'],
-  ['News & Blogs', 'news'], ['FAQ', 'faq'],
+  ['Blogs', 'blogs'], ['FAQ', 'faq'],
 ]
 
 export const NAV: readonly NavItemData[] = [
@@ -25,8 +25,6 @@ export const NAV: readonly NavItemData[] = [
     href: '/about',
     menu: [
       { label: 'Our Story', href: '/about', description: 'Who we are and our mission' },
-      { label: 'How We Verify', href: '/about/verification', description: '5-step institutional audit' },
-      { label: 'How Rankings Work', href: '/about/rankings', description: 'Transparent rubric' },
       { label: 'Top 20 Rankings', href: '/top-schools', description: 'Curated school lists' },
     ],
   },
@@ -43,10 +41,9 @@ export const NAV: readonly NavItemData[] = [
   },
   {
     label: 'Resources',
-    href: '/news',
+    href: '/blogs',
     menu: [
-      { label: 'Education News & Press', href: '/news', description: 'Latest news, updates & press coverage' },
-      { label: 'Parenting Blogs', href: '/blogs', description: 'Guides & insights' },
+      { label: 'Blogs & Insights', href: '/blogs', description: 'Parenting guides & insights' },
       { label: 'Campus Videos', href: '/videos', description: 'Walkthroughs & tours' },
       { label: 'Parent Stories', href: '/stories', description: 'Verified experiences' },
       { label: 'FAQs', href: '/faq', description: 'Quick answers' },
@@ -131,13 +128,13 @@ export const CLASS_OPTIONS = [
   ...Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`),
 ] as const
 
-// ---- News & blogs. Photos go in /public/blog/. ----
+// ---- Blogs. Photos go in /public/blog/. ----
 export const ARTICLES: readonly Article[] = [
-  { id: 1, tag: 'Admissions', tone: 'blue', title: 'School admissions 2027–28: what changes this year', excerpt: 'Key dates, age cut-offs and documents parents should keep ready.', href: '/news', image: '/blog/admissions-2027.jpg', fallbackColor: '#b08a3e', schoolType: 'Boarding School', isPopular: true, views: 0 },
-  { id: 2, tag: 'Guides', tone: 'green', title: 'How to read a school fee structure', excerpt: 'Break down tuition, development and transport charges.', href: '/news', image: '/blog/fee-structure.jpg', fallbackColor: '#e9e2d0', schoolType: 'Day School', isPopular: true, views: 0 },
-  { id: 3, tag: 'Guides', tone: 'green', title: 'CBSE vs ICSE vs IB: choosing a board', excerpt: 'A plain-language comparison for primary and secondary years.', href: '/news', image: '/schools/svis.jpg', fallbackColor: '#6f7f8f', schoolType: 'Boarding School', views: 0 },
-  { id: 4, tag: 'Early Childhood', tone: 'blue', title: 'Choosing the right play school & nursery environment', excerpt: 'Safety standards, learning through play, and emotional readiness.', href: '/news', fallbackColor: '#d9780b', schoolType: 'Play School', isPopular: true, views: 0 },
-  { id: 5, tag: 'Day Schools', tone: 'green', title: 'Top 10 criteria parents look for in local day schools', excerpt: 'Commute times, extracurricular balance, and teacher retention.', href: '/news', fallbackColor: '#0f766e', schoolType: 'Day School', views: 0 },
+  { id: 1, tag: 'Admissions', tone: 'blue', title: 'School admissions 2027–28: what changes this year', excerpt: 'Key dates, age cut-offs and documents parents should keep ready.', href: '/blogs', image: '/blog/admissions-2027.jpg', fallbackColor: '#b08a3e', schoolType: 'Boarding School', isPopular: true, views: 0 },
+  { id: 2, tag: 'Guides', tone: 'green', title: 'How to read a school fee structure', excerpt: 'Break down tuition, development and transport charges.', href: '/blogs', image: '/blog/fee-structure.jpg', fallbackColor: '#e9e2d0', schoolType: 'Day School', isPopular: true, views: 0 },
+  { id: 3, tag: 'Guides', tone: 'green', title: 'CBSE vs ICSE vs IB: choosing a board', excerpt: 'A plain-language comparison for primary and secondary years.', href: '/blogs', image: '/schools/svis.jpg', fallbackColor: '#6f7f8f', schoolType: 'Boarding School', views: 0 },
+  { id: 4, tag: 'Early Childhood', tone: 'blue', title: 'Choosing the right play school & nursery environment', excerpt: 'Safety standards, learning through play, and emotional readiness.', href: '/blogs', fallbackColor: '#d9780b', schoolType: 'Play School', isPopular: true, views: 0 },
+  { id: 5, tag: 'Day Schools', tone: 'green', title: 'Top 10 criteria parents look for in local day schools', excerpt: 'Commute times, extracurricular balance, and teacher retention.', href: '/blogs', fallbackColor: '#0f766e', schoolType: 'Day School', views: 0 },
 ]
 
 // ---- FAQ ----
@@ -163,7 +160,6 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
       { label: 'Day schools', href: '/schools-in/india/day' },
       { label: 'Boarding schools', href: '/schools-in/india/boarding' },
       { label: 'Compare schools', href: '/compare' },
-      { label: 'How Rankings Work', href: '/about/rankings' },
     ],
   },
   {
@@ -172,7 +168,7 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
       { label: 'Admission guide', href: '/admissions/process' },
       { label: 'Important dates', href: '/admissions/dates' },
       { label: 'Scholarships', href: '/admissions/scholarships' },
-      { label: 'News and blogs', href: '/news' },
+      { label: 'Blogs', href: '/blogs' },
       { label: 'FAQs', href: '/faq' },
     ],
   },
@@ -189,7 +185,6 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
     title: 'Company',
     links: [
       { label: 'About us', href: '/about' },
-      { label: 'How rankings work', href: '/rankings' },
       { label: 'Careers', href: '/careers' },
       { label: 'Contact us', href: '/counselling' },
     ],

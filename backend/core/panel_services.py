@@ -125,16 +125,20 @@ def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: s
     if decision == 'approved':
         if reg.status == 'approved':
             raise ApiError(409, 'Already approved')
+        from .models import User
+        owner = User.objects.filter(pk=reg.owner_id).first() if reg.owner_id else None
+        # School is only verified if owner is verified (email or phone verified); otherwise published as Live (Not Verified)
+        is_owner_verified = bool(owner and (owner.email_verified or owner.phone_verified))
         school = School.objects.filter(pk=reg.school_id).first() if reg.school_id else None
         if school:
             school.status = 'approved'
             school.owner_id = reg.owner_id
-            school.verified = True
+            school.verified = is_owner_verified
             school.save()
         else:
             school = School(name=reg.school_name, city=reg.city, state=reg.state, area=reg.locality, type=reg.school_type, classes='Nursery - 12',
                             address=reg.address, email=reg.school_email, phone=reg.school_phone, website=reg.website, owner_id=reg.owner_id,
-                            status='approved', verified=True, slug=unique_slug(reg.school_name, reg.locality or '', reg.city))
+                            status='approved', verified=is_owner_verified, slug=unique_slug(reg.school_name, reg.locality or '', reg.city))
             school.save()
             reg.school = school
         reg.status = 'approved'

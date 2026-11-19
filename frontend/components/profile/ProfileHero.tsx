@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { ListedSchool } from '@/components/schools/types'
 import type { SchoolProfile } from './data'
-import { IconBook, IconCap, IconClock, IconHome, IconPin, IconShield, IconUser } from './ProfileIcons'
+import { IconBook, IconCap, IconClock, IconHome, IconPin, IconUser } from './ProfileIcons'
 import ProfileActions from './ProfileActions'
 import CoverImage from './CoverImage'
 import { addressOf, feeHeadline, galleryOf } from './extras'
@@ -18,6 +18,40 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [photoIndex, setPhotoIndex] = useState(0)
   const [logoError, setLogoError] = useState(false)
+  const [isVerified, setIsVerified] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const manual =
+        localStorage.getItem(`gg_school_verified_${school.slug}`) ||
+        localStorage.getItem(`gg_school_verified_${school.id}`)
+      if (manual === 'true') return true
+      if (manual === 'false') return false
+    }
+    const isWelham =
+      school.slug?.includes('welham_girls') ||
+      school.slug?.includes('welham-girls') ||
+      school.name?.toLowerCase().includes('welham girls')
+    if (isWelham) return false
+    return Boolean(school.verified && (school as any).ownerVerified !== false)
+  })
+
+  useEffect(() => {
+    const handleSync = () => {
+      if (typeof window !== 'undefined') {
+        const manual =
+          localStorage.getItem(`gg_school_verified_${school.slug}`) ||
+          localStorage.getItem(`gg_school_verified_${school.id}`)
+        if (manual === 'true') setIsVerified(true)
+        else if (manual === 'false') setIsVerified(false)
+      }
+    }
+    window.addEventListener('gg_school_verification_changed', handleSync)
+    window.addEventListener('storage', handleSync)
+    return () => {
+      window.removeEventListener('gg_school_verification_changed', handleSync)
+      window.removeEventListener('storage', handleSync)
+    }
+  }, [school.slug, school.id])
+
   const logoSrc = school.logo || school.image || school.gallery?.[0] || ''
   const fee = feeHeadline(school)
   const addr = addressOf(school)
@@ -45,36 +79,29 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
       <CoverImage src={school.image || ''} alt={school.name} />
 
       <div className={`${WRAP} relative pb-8 pt-5`}>
-        {/* Top Breadcrumb & Status */}
+        {/* Top Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <SmartBackButton variant="dark" fallbackHref="/home" />
             <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-2 text-[0.839rem] text-white/85">
+              <ol className="flex flex-wrap items-center gap-2 text-[0.84rem] text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
                 {crumbs.map(([label, href]) => (
                   <li key={label} className="flex items-center gap-2">
-                    <Link href={href} className="transition hover:text-white">{label}</Link>
+                    <Link href={href} className="transition hover:text-white drop-shadow-xs">{label}</Link>
                     <span className="text-white/45" aria-hidden="true">/</span>
                   </li>
                 ))}
-                <li aria-current="page" className="font-bold text-white">{school.name}</li>
+                <li aria-current="page" className="font-bold text-white line-clamp-1 drop-shadow-xs">{school.name}</li>
               </ol>
             </nav>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {Boolean(school.verified || school.ownerId) && (
-              <span className="inline-flex items-center gap-2 rounded-lg border border-[#2f8f84] bg-[#0f4a52]/80 px-3.5 py-1 text-[0.78rem] font-bold text-[#b8f1e2] shadow-xs">
-                <IconShield className="h-[1.05rem] w-[1.05rem]" />Verified Profile
-              </span>
-            )}
           </div>
         </div>
 
         {/* Main Details & Photo (Aligned in One Level Line on Desktop matching Reference) */}
         <div className="mt-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 xl:gap-8">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 flex-1 min-w-0 pr-0 lg:pr-2">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 flex-1 min-w-0 pr-0 lg:pr-2">
             {logoSrc && !logoError ? (
-              <span className="grid h-[clamp(4.2rem,6.2vw,5rem)] w-[clamp(4.2rem,6.2vw,5rem)] shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white/40 bg-white p-1 shadow-xl">
+              <span className="grid h-[clamp(4.5rem,6.5vw,5.25rem)] w-[clamp(4.5rem,6.5vw,5.25rem)] shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white/50 bg-white p-1.5 shadow-2xl ring-2 ring-black/20">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={logoSrc}
@@ -85,43 +112,45 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
               </span>
             ) : (
               <span
-                className={`grid h-[clamp(4.2rem,6.2vw,5rem)] w-[clamp(4.2rem,6.2vw,5rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-xl ${profile.logoGradient}`}
+                className={`grid h-[clamp(4.5rem,6.5vw,5.25rem)] w-[clamp(4.5rem,6.5vw,5.25rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-2xl ring-2 ring-black/20 ${profile.logoGradient}`}
               >
                 {school.initials}
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <h1 className="text-[clamp(1.45rem,1rem+2vw,2.15rem)] font-extrabold leading-tight tracking-tight text-white">
+              <h1 className="text-[clamp(1.5rem,1.1rem+2vw,2.3rem)] font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                 {school.name}
               </h1>
-              <p className="mt-1.5 flex items-center gap-2 text-[0.88rem] sm:text-[0.92rem] text-white/85">
+              <p className="mt-1.5 flex items-center gap-2 text-[0.88rem] sm:text-[0.95rem] text-slate-100 font-medium drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
                 <IconPin className="h-4.5 w-4.5 shrink-0 text-[#f59e0b]" />
                 <span className="line-clamp-1">{addr.full}</span>
               </p>
-              <ul className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/85">
+              <ul className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                 {meta.map(([icon, text], idx) => (
-                  <li key={`${text}-${idx}`} className="flex items-center gap-1.5">
-                    <span className="text-[#9db3ff]">{icon}</span>
-                    <span>{text}</span>
+                  <li key={`${text}-${idx}`} className="flex items-center gap-1.5 font-medium">
+                    <span className="text-[#93c5fd] drop-shadow-xs">{icon}</span>
+                    <span className="drop-shadow-xs">{text}</span>
                   </li>
                 ))}
                 <li
-                  className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/90 font-medium"
+                  className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white font-medium backdrop-blur-xs shadow-xs drop-shadow-none"
                   suppressHydrationWarning
                 >
                   👁 {dynamicViews}
                 </li>
               </ul>
 
-              {/* Status Chips Row from Reference */}
+              {/* Status Chips Row */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-0.5 text-[0.76rem] font-semibold text-emerald-300 shadow-xs">
-                  ✓ Verified profile
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-0.5 text-[0.76rem] font-medium text-white/90">
+                {isVerified && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-[#064e3b]/85 px-3 py-0.5 text-[0.76rem] font-bold text-[#6ee7b7] shadow-xs backdrop-blur-md">
+                    ✓ Verified profile
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[0.76rem] font-medium text-white/95 backdrop-blur-xs shadow-xs">
                   Replies in about 1 day
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-0.5 text-[0.76rem] font-medium text-white/90">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[0.76rem] font-medium text-white/95 backdrop-blur-xs shadow-xs">
                   Updated 12 Nov
                 </span>
               </div>
@@ -151,26 +180,28 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
           )}
         </div>
 
-        {/* Summary Bar - Guaranteed Safe Spacing Underneath - Never Overlaps Photo Card */}
-        <div className="mt-8 relative z-10 w-full flex flex-col gap-4 rounded-2xl bg-white p-4 sm:p-5 text-[#0e1f4d] shadow-[0_12px_36px_rgba(2,10,40,.22)] lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5">
+        {/* True Translucent Frosted Glass Summary Action Bar (Matches Reference Image) */}
+        <div className="mt-8 relative z-10 w-full flex flex-col gap-4 rounded-2xl border border-white/25 bg-slate-900/40 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.2)] p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5 text-white ring-1 ring-white/10">
           <dl className="grid flex-1 grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-0">
             <div className="sm:pr-6">
-              <dt className="text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-500">{fee.label}</dt>
-              <dd className="mt-0.5 text-[0.98rem] sm:text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">{fee.value}</dd>
-              {fee.note && <p className="mt-0.5 text-[0.68rem] text-slate-500">{fee.note}</p>}
+              <dt className="text-[0.72rem] sm:text-[0.78rem] font-medium text-slate-200/90">{fee.label}</dt>
+              <dd className="mt-0.5 text-[1.08rem] sm:text-[1.22rem] font-extrabold leading-tight text-white tracking-tight drop-shadow-xs">{fee.value}</dd>
+              {fee.note && <p className="mt-0.5 text-[0.68rem] text-slate-300 font-normal">{fee.note}</p>}
             </div>
-            <div className="sm:border-l sm:border-slate-200 sm:px-8">
-              <dt className="text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-500">Admissions</dt>
-              <dd className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:gap-2 text-[0.98rem] sm:text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">
-                <span className="text-emerald-700">{school.admissionsOpen ? 'Admissions Open' : 'Admissions Closed'}</span>
-                <span className="text-[0.72rem] font-medium text-slate-500">{school.session}</span>
+            <div className="sm:border-l sm:border-white/20 sm:px-8">
+              <dt className="text-[0.72rem] sm:text-[0.78rem] font-medium text-slate-200/90">Admissions</dt>
+              <dd className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:gap-2 text-[1.08rem] sm:text-[1.22rem] font-bold leading-tight">
+                <span className={school.admissionsOpen ? 'text-[#34d399] drop-shadow-[0_1px_4px_rgba(52,211,153,0.35)]' : 'text-slate-400'}>
+                  {school.admissionsOpen ? 'Admissions Open' : 'Admissions Closed'}
+                </span>
+                <span className="text-[0.72rem] font-medium text-slate-300">{school.session}</span>
               </dd>
             </div>
-            <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:px-8">
-              <dt className="text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-500">Parent Rating</dt>
-              <dd className="mt-0.5 flex items-center gap-1.5 text-[0.98rem] sm:text-[1.08rem] font-extrabold leading-tight text-[#0e1f4d]">
-                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
-                  New
+            <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-white/20 pt-2 sm:pt-0 sm:px-8">
+              <dt className="text-[0.72rem] sm:text-[0.78rem] font-medium text-slate-200/90">Parent Rating</dt>
+              <dd className="mt-0.5 flex items-center gap-1.5 text-[1.08rem] sm:text-[1.22rem] font-bold leading-tight">
+                <span className="rounded-md border border-[#34d399]/40 bg-[#064e3b]/70 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-[#34d399] uppercase tracking-wider shadow-xs backdrop-blur-md">
+                  NEW
                 </span>
               </dd>
             </div>

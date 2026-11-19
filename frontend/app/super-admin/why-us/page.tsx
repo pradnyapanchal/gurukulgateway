@@ -246,7 +246,7 @@ export default function WhyUsSuperAdminPage() {
     <div className="space-y-6">
       <PageHeader
         title="Why Us, Videos & Parent Stories Manager"
-        subtitle="Control homepage YouTube campus tours, parent stories, and press coverage for Boarding, Day, and Play schools."
+        subtitle="Control homepage YouTube campus tours, parent stories, and display settings for Boarding, Day, and Play schools."
       />
 
       {msg && (
@@ -278,17 +278,6 @@ export default function WhyUsSuperAdminPage() {
           }`}
         >
           Parent Stories ({stories.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("press")}
-          className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-            tab === "press" ?
-              "bg-[#0e1f4d] text-white"
-            : "bg-white text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          Press Coverage ({press.length})
         </button>
         <button
           type="button"

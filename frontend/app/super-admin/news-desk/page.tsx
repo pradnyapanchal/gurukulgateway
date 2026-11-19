@@ -22,8 +22,11 @@ import {
   type BulkDateSavePayload,
   type SingleDateSavePayload,
 } from '@/components/admin/BlogDateModal'
+import { getStoredNews, saveStoredNews } from '@/lib/media-content-store'
+import type { Article, SchoolType } from '@/components/home/types'
+import { ARTICLES } from '@/components/home/data'
 
-type TopTab = 'posts' | 'calendar' | 'images' | 'taxonomies' | 'history'
+type TopTab = 'posts' | 'cards' | 'calendar' | 'images' | 'taxonomies' | 'history'
 type StatusTab = 'all' | 'draft' | 'scheduled' | 'published' | 'archived' | 'trashed'
 
 interface AdminBlogsBundle {
@@ -91,6 +94,16 @@ export default function SuperAdminBlogsPage() {
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  // Home blog cards state (Logo & Title options)
+  const [homeArticles, setHomeArticles] = useState<Article[]>([])
+
+  useEffect(() => {
+    setHomeArticles(getStoredNews())
+    const onUpd = () => setHomeArticles(getStoredNews())
+    window.addEventListener('gg-media-updated', onUpd)
+    return () => window.removeEventListener('gg-media-updated', onUpd)
+  }, [])
 
   // Posts list filters & selection
   const [statusTab, setStatusTab] = useState<StatusTab>('all')
@@ -591,6 +604,7 @@ export default function SuperAdminBlogsPage() {
       <div className="flex flex-wrap gap-2 border-b border-(--ad-line) pb-3 text-xs font-bold">
         {[
           ['posts', `✍️ Posts & Editor (${counts.all})`],
+          ['cards', `🎴 Home Blog Cards (Logo & Badges)`],
           ['calendar', `📅 Calendar View (${counts.scheduled} scheduled)`],
           ['images', `🖼️ Image Library (${bundle?.images.length ?? 0})`],
           ['taxonomies', `🏷️ Categories, Tags & Authors`],
@@ -1475,6 +1489,291 @@ export default function SuperAdminBlogsPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== TAB: HOME BLOG CARDS (LOGO & TITLE OPTIONS) */}
+      {topTab === 'cards' && (
+        <div className="space-y-6">
+          <div className="rounded-3xl border border-(--ad-line) bg-(--ad-card) p-6 shadow-xs space-y-4 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-(--ad-line)">
+              <div>
+                <h2 className="text-lg font-extrabold text-(--ad-ink)">
+                  Homepage Blog Cards: Logo &amp; Title Customization
+                </h2>
+                <p className="text-(--ad-muted) mt-1">
+                  Customize the badge logo icon and title tag displayed on each card in the homepage Blogs marquee carousel. Changes reflect live immediately.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const fresh: Article = {
+                      id: Date.now(),
+                      tag: 'Guides',
+                      badgeTitle: 'Guides',
+                      icon: '📚',
+                      tone: 'blue',
+                      title: 'New Educational Guide Article',
+                      excerpt: 'Summary of the admissions and campus curriculum guidance.',
+                      href: '/blogs',
+                      schoolType: 'Boarding School',
+                      fallbackColor: '#2b4fd8',
+                    }
+                    setHomeArticles([...homeArticles, fresh])
+                    notify('Added new card draft.')
+                  }}
+                  className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700 shadow-xs transition cursor-pointer"
+                >
+                  + Add New Card
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm('Reset home blog cards to default?')) {
+                      setHomeArticles([...ARTICLES])
+                      saveStoredNews([...ARTICLES])
+                      notify('Reset to default cards.')
+                    }
+                  }}
+                  className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-3 py-2 font-semibold text-(--ad-muted) hover:text-(--ad-ink) transition cursor-pointer"
+                >
+                  Reset Defaults
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveStoredNews(homeArticles)
+                    notify('✓ All Blog Card Logos & Titles saved live to homepage!')
+                  }}
+                  className="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white hover:bg-emerald-700 shadow-xs transition cursor-pointer"
+                >
+                  💾 Save Live to Website
+                </button>
+              </div>
+            </div>
+
+            {/* Live Cards Grid */}
+            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 pt-2">
+              {homeArticles.map((art, idx) => {
+                const currentIcon =
+                  art.icon ||
+                  (art.tag?.toLowerCase().includes('admission') ? '✍️'
+                  : art.tag?.toLowerCase().includes('fee') ? '💳'
+                  : art.tag?.toLowerCase().includes('guide') || art.tag?.toLowerCase().includes('board') ? '📚'
+                  : art.tag?.toLowerCase().includes('child') || art.tag?.toLowerCase().includes('play') ? '🎒'
+                  : '📖')
+
+                const currentBadgeTitle = art.badgeTitle || art.tag || 'Guides'
+
+                return (
+                  <div
+                    key={`${art.id}-${idx}`}
+                    className="rounded-2xl border border-(--ad-line) bg-slate-50/50 p-5 space-y-4 hover:border-blue-400 transition"
+                  >
+                    {/* Live Preview of the Card Header matching screenshot */}
+                    <div>
+                      <div className="flex items-center justify-between pb-2 text-[11px] font-bold text-(--ad-muted) uppercase tracking-wider">
+                        <span>Card #{idx + 1} Preview</span>
+                        <span className="text-blue-600">Live Homepage Layout</span>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs text-amber-300 shadow-xs">
+                              {currentIcon}
+                            </span>
+                            <span className="text-[0.82rem] font-bold text-[#0e1f4d] tracking-tight">
+                              {currentBadgeTitle}
+                            </span>
+                          </div>
+                          <span className="rounded-full border border-amber-200/70 bg-amber-50/80 px-2.5 py-0.5 text-[0.68rem] font-bold text-amber-900">
+                            {art.schoolType || 'Blog'}
+                          </span>
+                        </div>
+                        <h4 className="mt-2.5 font-bold text-[#0e1f4d] text-xs line-clamp-1">
+                          {art.title}
+                        </h4>
+                        <p className="mt-1 text-[11px] text-slate-500 line-clamp-2">
+                          {art.excerpt}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Edit Form */}
+                    <div className="space-y-3 pt-2 border-t border-(--ad-line)">
+                      {/* Logo / Icon Option Selector */}
+                      <div>
+                        <label className="block text-[11px] font-bold text-(--ad-ink) mb-1.5">
+                          Logo / Icon Option:
+                        </label>
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                          {[
+                            ['📚', 'Books/Guides'],
+                            ['✍️', 'Admissions'],
+                            ['💳', 'Fees/Costs'],
+                            ['🎒', 'Play/Nursery'],
+                            ['🏫', 'Campus'],
+                            ['🎓', 'Academic'],
+                            ['📑', 'Curriculum'],
+                            ['🛡️', 'Safety'],
+                            ['🌟', 'Featured'],
+                            ['📖', 'General'],
+                          ].map(([ico, lbl]) => (
+                            <button
+                              key={ico}
+                              type="button"
+                              onClick={() => {
+                                const next = [...homeArticles]
+                                next[idx] = { ...art, icon: ico }
+                                setHomeArticles(next)
+                              }}
+                              className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition cursor-pointer ${
+                                currentIcon === ico
+                                  ? 'bg-blue-600 text-white font-bold'
+                                  : 'border border-(--ad-line) bg-white text-(--ad-ink) hover:bg-slate-100'
+                              }`}
+                              title={lbl}
+                            >
+                              <span>{ico}</span>
+                              <span className="text-[10px] hidden sm:inline">{lbl}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          value={art.icon || ''}
+                          onChange={(e) => {
+                            const next = [...homeArticles]
+                            next[idx] = { ...art, icon: e.target.value }
+                            setHomeArticles(next)
+                          }}
+                          placeholder="Or type custom emoji / icon symbol (e.g. 📚, 🏆, 💡)"
+                          className="w-full rounded-xl border border-(--ad-line) bg-white p-2 text-xs"
+                        />
+                      </div>
+
+                      {/* Title Option (Badge Tag Title) */}
+                      <div>
+                        <label className="block text-[11px] font-bold text-(--ad-ink) mb-1">
+                          Title Option (Badge Text beside Logo):
+                        </label>
+                        <div className="flex flex-wrap gap-1 mb-1.5">
+                          {['Guides', 'Admissions', 'Fee Structure', 'Curriculum', 'Early Childhood', 'Day Schools', 'Boarding'].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => {
+                                const next = [...homeArticles]
+                                next[idx] = { ...art, badgeTitle: preset, tag: preset }
+                                setHomeArticles(next)
+                              }}
+                              className="rounded-md bg-white border border-(--ad-line) px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-blue-50 hover:border-blue-300 transition cursor-pointer"
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          value={art.badgeTitle || art.tag || ''}
+                          onChange={(e) => {
+                            const next = [...homeArticles]
+                            next[idx] = { ...art, badgeTitle: e.target.value, tag: e.target.value }
+                            setHomeArticles(next)
+                          }}
+                          placeholder="e.g. Guides, Admissions, Fees, Campus Life"
+                          className="w-full rounded-xl border border-(--ad-line) bg-white p-2 text-xs font-bold"
+                        />
+                      </div>
+
+                      {/* Category Pill Option */}
+                      <div>
+                        <label className="block text-[11px] font-bold text-(--ad-ink) mb-1">
+                          Category Pill (Right Badge):
+                        </label>
+                        <select
+                          value={art.schoolType || 'Boarding School'}
+                          onChange={(e) => {
+                            const next = [...homeArticles]
+                            next[idx] = { ...art, schoolType: e.target.value as SchoolType }
+                            setHomeArticles(next)
+                          }}
+                          className="w-full rounded-xl border border-(--ad-line) bg-white p-2 text-xs"
+                        >
+                          <option value="Boarding School">Boarding School</option>
+                          <option value="Day School">Day School</option>
+                          <option value="Play School">Play School</option>
+                        </select>
+                      </div>
+
+                      {/* Article Title */}
+                      <div>
+                        <label className="block text-[11px] font-bold text-(--ad-ink) mb-1">
+                          Article Title:
+                        </label>
+                        <input
+                          type="text"
+                          value={art.title}
+                          onChange={(e) => {
+                            const next = [...homeArticles]
+                            next[idx] = { ...art, title: e.target.value }
+                            setHomeArticles(next)
+                          }}
+                          className="w-full rounded-xl border border-(--ad-line) bg-white p-2 text-xs font-semibold"
+                        />
+                      </div>
+
+                      {/* Article Excerpt */}
+                      <div>
+                        <label className="block text-[11px] font-bold text-(--ad-ink) mb-1">
+                          Excerpt / Summary:
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={art.excerpt}
+                          onChange={(e) => {
+                            const next = [...homeArticles]
+                            next[idx] = { ...art, excerpt: e.target.value }
+                            setHomeArticles(next)
+                          }}
+                          className="w-full rounded-xl border border-(--ad-line) bg-white p-2 text-xs"
+                        />
+                      </div>
+
+                      <div className="flex justify-between items-center pt-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm('Delete this card from homepage?')) {
+                              const next = homeArticles.filter((_, i) => i !== idx)
+                              setHomeArticles(next)
+                              saveStoredNews(next)
+                              notify('Removed card.')
+                            }
+                          }}
+                          className="text-rose-600 text-xs font-bold hover:underline cursor-pointer"
+                        >
+                          Delete Card
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            saveStoredNews(homeArticles)
+                            notify(`✓ Card #${idx + 1} updated and saved!`)
+                          }}
+                          className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer"
+                        >
+                          Save Card
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>

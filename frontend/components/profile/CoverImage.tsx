@@ -26,34 +26,34 @@ export default function CoverImage({ src }: CoverImageProps) {
     return (
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-br from-[#1b3678] via-[#254799] to-[#17306b]"
+        className="absolute inset-0 -z-10 bg-linear-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]"
       />
     )
   }
 
   return (
-    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden select-none pointer-events-none bg-[#1d356b]">
-      {/* Bright crisp campus photo layer */}
+    <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden select-none pointer-events-none bg-[#0a1124]">
+      {/* Background campus photo layer: vivid and visible so the frosted glass bar reflects true campus scenery */}
       <div
         className={`absolute inset-0 bg-cover bg-center brightness-105 contrast-105 transition-opacity duration-500 ${
-          loaded ? 'opacity-100' : 'opacity-80'
+          loaded ? 'opacity-90' : 'opacity-60'
         }`}
         style={{ backgroundImage: `url(${src})` }}
       />
 
-      {/* Light, clean directional scrim ONLY for legible white hero text — keeps the right/center campus bright */}
+      {/* Balanced directional scrim: protects hero text legibility while letting campus colors show through the glass bar */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(95deg, rgba(15, 29, 64, 0.56) 0%, rgba(15, 29, 64, 0.34) 48%, rgba(15, 29, 64, 0.14) 100%)',
+            'linear-gradient(90deg, rgba(8, 15, 33, 0.78) 0%, rgba(8, 15, 33, 0.60) 45%, rgba(8, 15, 33, 0.30) 75%, rgba(8, 15, 33, 0.15) 100%)',
         }}
       />
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(to top, rgba(15, 29, 64, 0.42) 0%, rgba(15, 29, 64, 0.08) 55%, rgba(15, 29, 64, 0.22) 100%)',
+            'linear-gradient(to top, rgba(8, 15, 33, 0.70) 0%, rgba(8, 15, 33, 0.15) 50%, rgba(8, 15, 33, 0.35) 100%)',
         }}
       />
     </div>

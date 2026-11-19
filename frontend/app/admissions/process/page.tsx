@@ -1,44 +1,25 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
+'use client'
 
-export const metadata: Metadata = {
-  title: 'School Admission Process & Step-by-Step Guide | GuruKul Gateway',
-  description: 'Complete step-by-step roadmap for boarding and day school admissions across CBSE, ICSE, Cambridge and IB schools in India.',
-}
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import {
+  getAdmissionProcessContent,
+  type AdmissionProcessContent,
+  DEFAULT_ADMISSION_PROCESS,
+} from '@/lib/site-settings-store'
 
 export default function AdmissionProcessPage() {
-  const steps = [
-    {
-      step: '01',
-      title: 'Shortlisting & Curriculum Fit',
-      desc: 'Evaluate schools based on child learning pace, curriculum goals (CBSE for national entrance, IB/Cambridge for global mobility, ICSE for languages/sciences), boarding vs day preference, and annual fee budgets.',
-    },
-    {
-      step: '02',
-      title: 'Direct Counselor Consultation',
-      desc: 'Speak directly with admission counselors on GuruKul Gateway to verify real boarding facilities, hostel wardens, security systems, and student-teacher ratios without commercial bias.',
-    },
-    {
-      step: '03',
-      title: 'Campus Tour & Interactive Visit',
-      desc: 'Schedule a visit to inspect dining facilities, boarding rooms, science laboratories, and sports grounds. Meet the headmaster and housemasters.',
-    },
-    {
-      step: '04',
-      title: 'Application Submission & Documentation',
-      desc: 'Submit official application forms along with birth certificate, previous report cards, transfer certificate (TC), and immunization records.',
-    },
-    {
-      step: '05',
-      title: 'Interaction or Assessment',
-      desc: 'Schools conduct age-appropriate readiness evaluations or informal parent-student interactions to understand child interests and behavioral readiness.',
-    },
-    {
-      step: '06',
-      title: 'Fee Payment & Admission Confirmation',
-      desc: 'Upon receipt of the official offer letter, complete the admission fee deposit directly to the school account to secure the allotted seat.',
-    },
-  ]
+  const [data, setData] = useState<AdmissionProcessContent>(DEFAULT_ADMISSION_PROCESS)
+
+  const sync = () => setData(getAdmissionProcessContent())
+
+  useEffect(() => {
+    sync()
+    window.addEventListener('gg-admission-process-updated', sync)
+    return () => window.removeEventListener('gg-admission-process-updated', sync)
+  }, [])
+
+  const { eyebrow, title, subtitle, steps } = data
 
   return (
     <main className="min-h-screen bg-[#f8fafc] py-8 sm:py-12">
@@ -66,24 +47,27 @@ export default function AdmissionProcessPage() {
 
         <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-10 shadow-[0_4px_24px_rgba(14,34,80,.04)]">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-brand">
-            Admissions Roadmap
+            {eyebrow || 'Admissions Roadmap'}
           </span>
           <h1 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0e1f4d]">
-            Step-by-Step School Admission Process
+            {title || 'Step-by-Step School Admission Process'}
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-3xl">
-            A comprehensive, transparent roadmap guiding parents from school discovery through final seat confirmation across India.
+          <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
+            {subtitle || 'A comprehensive, transparent roadmap guiding parents from school discovery through final seat confirmation across India.'}
           </p>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {steps.map((s) => (
+            {steps.map((s, idx) => (
               <div
-                key={s.step}
+                key={s.step || idx}
                 className="flex flex-col items-start gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-6 transition hover:border-blue-300 hover:bg-white hover:shadow-md"
               >
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand text-lg font-black text-white shadow-md shadow-blue-900/20">
-                  {s.step}
-                </span>
+                <div className="flex w-full items-center justify-between">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#1d4ed8] to-[#0e1f4d] text-lg font-black text-white shadow-md shadow-blue-900/20">
+                    {s.step || String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span className="text-xl">{s.icon || '🎯'}</span>
+                </div>
                 <div>
                   <h3 className="text-base font-bold text-[#0e1f4d]">{s.title}</h3>
                   <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-600">{s.desc}</p>
