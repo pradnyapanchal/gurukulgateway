@@ -59,10 +59,10 @@ from .views import (
 
 
 def _require_user(request) -> User:
-    """Authenticate and require parent or student role."""
+    """Authenticate and require valid user."""
     user = authenticate(request)
-    if user.role not in ['parent', 'student', 'admin']:
-        raise ApiError(403, 'This portal is for parents and students.')
+    if user.role not in ['parent', 'student', 'admin', 'school_owner']:
+        raise ApiError(403, 'This portal is for registered users.')
     return user
 
 
@@ -1076,32 +1076,48 @@ def parent_saved(request):
     user = _require_user(request)
     if request.method == 'GET':
         items = SavedSchool.objects.filter(user=user).select_related('school').order_by('-created_at')
-        res = [{
-            'id': item.id,
-            'schoolId': item.school_id,
-            'schoolName': item.school.name,
-            'city': item.school.city,
-            'state': item.school.state,
-            'board': item.school.board,
-            'shortlistName': item.shortlist_name,
-            'notes': item.notes,
-            'alertFee': item.alert_fee,
-            'alertAdmission': item.alert_admission,
-            'createdAt': item.created_at.isoformat(),
-        } for item in items]
+        res = []
+        for item in items:
+            s = item.school
+            if not s:
+                continue
+            boards_val = getattr(s, 'boards', None)
+            board_str = boards_val[0] if (isinstance(boards_val, (list, tuple)) and len(boards_val) > 0) else (getattr(s, 'board', '') or 'CBSE')
+            res.append({
+                'id': item.id,
+                'schoolId': s.id,
+                'schoolName': s.name,
+                'city': s.city,
+                'state': s.state,
+                'board': board_str,
+                'shortlistName': item.shortlist_name or 'Default',
+                'notes': item.notes or '',
+                'alertFee': bool(item.alert_fee),
+                'alertAdmission': bool(item.alert_admission),
+                'createdAt': item.created_at.isoformat() if item.created_at else '',
+            })
         return ok({'count': len(res), 'saved': res})
 
     if request.method == 'POST':
         b = json_body(request)
-        school_id = b.get('schoolId')
-        school = School.objects.filter(id=school_id).first()
+        school_id = b.get('schoolId') or b.get('school_id')
+        if not school_id:
+            raise ApiError(400, 'schoolId is required')
+
+        if isinstance(school_id, str) and school_id.isdigit():
+            school_id = int(school_id)
+
+        school = School.objects.filter(id=int(school_id)).first() if str(school_id).isdigit() else School.objects.filter(slug=str(school_id)).first()
         if not school:
             raise ApiError(404, 'School not found')
 
         item, created = SavedSchool.objects.get_or_create(
             user=user,
             school=school,
-            defaults={'shortlistName': b.get('shortlistName') or 'Default', 'notes': b.get('notes') or ''},
+            defaults={
+                'shortlist_name': b.get('shortlistName') or b.get('shortlist_name') or 'Default',
+                'notes': b.get('notes') or '',
+            },
         )
         return ok({'success': True, 'savedId': item.id, 'created': created})
 
@@ -1125,10 +1141,16 @@ def parent_saved_item(request, id: str):
             item.notes = b['notes']
         if 'shortlistName' in b:
             item.shortlist_name = b['shortlistName']
+        elif 'shortlist_name' in b:
+            item.shortlist_name = b['shortlist_name']
         if 'alertFee' in b:
             item.alert_fee = bool(b['alertFee'])
+        elif 'alert_fee' in b:
+            item.alert_fee = bool(b['alert_fee'])
         if 'alertAdmission' in b:
             item.alert_admission = bool(b['alertAdmission'])
+        elif 'alert_admission' in b:
+            item.alert_admission = bool(b['alert_admission'])
         item.save()
         return ok({'success': True})
 
