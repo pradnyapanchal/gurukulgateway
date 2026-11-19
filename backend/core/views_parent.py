@@ -1329,9 +1329,10 @@ def parent_overview(request):
     recent_app = Admission.objects.filter(applicant=user).select_related('school').order_by('-updated_at').first()
     continue_action = None
     if recent_app:
+        school_name = recent_app.school.name if getattr(recent_app, 'school', None) else 'School'
         continue_action = {
-            'title': f'Application for {recent_app.student_name} at {recent_app.school.name}',
-            'status': recent_app.status,
+            'title': f'Application for {recent_app.student_name} at {school_name}',
+            'status': recent_app.status or 'submitted',
             'link': '/account/applications',
         }
     elif basket_count > 0:
@@ -1342,19 +1343,57 @@ def parent_overview(request):
         }
 
     # Recommended schools matching active child
-    rec_qs = School.objects.filter(status='approved')
-    if child and child.board:
-        rec_qs = rec_qs.filter(boards__contains=[child.board]) if (child and child.board) else rec_qs
-    rec_schools = [{
-        'id': s.id,
-        'slug': s.slug,
-        'name': s.name,
-        'city': s.city,
-        'state': s.state,
-        'board': (s.boards[0] if getattr(s, 'boards', None) else 'CBSE'),
-        'rating': getattr(s, 'rating_avg', 4.5) or 4.5,
-        'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'Boarding School',
-    } for s in rec_qs.order_by('-rating_avg')[:4]]
+    rec_schools = []
+    try:
+        from .views import HIDDEN_SCHOOL_STATUSES
+        rec_qs = School.objects.exclude(status__in=HIDDEN_SCHOOL_STATUSES)
+    except Exception:
+        rec_qs = School.objects.filter(status__in=['approved', 'published'])
+
+    try:
+        if child and getattr(child, 'board', None):
+            rec_qs = rec_qs.filter(boards__contains=[child.board])
+        items = list(rec_qs.order_by('-rating', '-reviews', 'id')[:4])
+        for s in items:
+            boards_val = getattr(s, 'boards', None)
+            board_str = boards_val[0] if (isinstance(boards_val, (list, tuple)) and len(boards_val) > 0) else 'CBSE'
+            rec_schools.append({
+                'id': s.id,
+                'slug': s.slug or str(s.id),
+                'name': s.name,
+                'city': s.city or '',
+                'state': s.state or '',
+                'board': board_str,
+                'rating': getattr(s, 'rating', 4.5) or 4.5,
+                'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'Boarding School',
+            })
+    except Exception as e:
+        print('Recommended schools query note:', e)
+
+    upcoming_visit_dict = None
+    if upcoming_visit:
+        try:
+            school_name = upcoming_visit.school.name if getattr(upcoming_visit, 'school', None) else 'School'
+            upcoming_visit_dict = {
+                'schoolName': school_name,
+                'date': upcoming_visit.visit_date.isoformat() if upcoming_visit.visit_date else '',
+                'time': upcoming_visit.visit_time or '10:00 AM',
+                'status': upcoming_visit.status or 'requested',
+            }
+        except Exception:
+            upcoming_visit_dict = None
+
+    upcoming_test_dict = None
+    if upcoming_test:
+        try:
+            school_name = upcoming_test.school.name if getattr(upcoming_test, 'school', None) else 'School'
+            upcoming_test_dict = {
+                'schoolName': school_name,
+                'slot': upcoming_test.test_slot.isoformat() if upcoming_test.test_slot else '',
+                'status': upcoming_test.test_status or 'scheduled',
+            }
+        except Exception:
+            upcoming_test_dict = None
 
     return ok({
         'counts': {
@@ -1369,17 +1408,8 @@ def parent_overview(request):
             'name': child.name if child else user.first_name,
             'classApplying': child.class_applying if child else 'Not specified',
         } if child else None,
-        'upcomingVisit': {
-            'schoolName': upcoming_visit.school.name,
-            'date': upcoming_visit.visit_date.isoformat(),
-            'time': upcoming_visit.visit_time,
-            'status': upcoming_visit.status,
-        } if upcoming_visit else None,
-        'upcomingTest': {
-            'schoolName': upcoming_test.school.name,
-            'slot': upcoming_test.test_slot.isoformat(),
-            'status': upcoming_test.test_status,
-        } if upcoming_test else None,
+        'upcomingVisit': upcoming_visit_dict,
+        'upcomingTest': upcoming_test_dict,
         'continueAction': continue_action,
         'recommendedSchools': rec_schools,
     })
