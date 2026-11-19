@@ -63,8 +63,8 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
   const allPhotos = heroPhotos.length > 0 ? heroPhotos : galleryOf(school)
   const crumbs: readonly [label: string, href: string][] = [
     ['Home', '/home'],
-    ['Schools', '/explore-schools'],
-    [school.city, `/explore-schools?location=${encodeURIComponent(school.city)}`],
+    ['Schools', '/top-schools'],
+    [school.city, `/top-schools`],
   ]
   const meta: readonly (readonly [icon: ReactNode, text: string])[] = [
     [<IconBook key="b" className="h-[1.15rem] w-[1.15rem]" />, profile.metaBoard],

@@ -15,8 +15,8 @@ export default function About() {
       icon: '🏫',
       title: 'Curated School Exploration',
       desc: 'Explore India’s premier residential campuses, day schools, and early childhood centers filtered by authentic curriculum, fee structure, boarding facilities, and extracurricular excellence.',
-      href: '/explore-schools',
-      linkText: 'Explore Verified Campuses →',
+      href: '/top-schools',
+      linkText: 'Explore Top Ranked Schools →',
     },
     {
       icon: '👨‍🏫',
@@ -89,10 +89,10 @@ export default function About() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              href="/explore-schools"
+              href="/top-schools"
               className="btn-shine rounded-xl bg-amber-400 px-6 py-3 text-xs sm:text-sm font-bold text-[#0e1f4d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
             >
-              Explore Schools Directory →
+              Explore Top Ranked Schools →
             </Link>
             <Link
               href="/admissions/process"

@@ -12,5 +12,5 @@ export default async function SearchRedirectPage({
     else if (v !== undefined) params.append(k, v);
   }
   const qs = params.toString();
-  redirect(qs ? `/explore-schools?${qs}` : "/explore-schools");
+  redirect(qs ? `/explore-schools?${qs}` : "/top-schools");
 }
