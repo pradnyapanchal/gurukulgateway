@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import SmartBackButton from '@/components/ui/SmartBackButton'
 import { formatIstDateShort, type BlogCategory, type BlogPost } from '@/lib/blog-types'
+import { getStoredBlogPosts } from '@/lib/blog-client-store'
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
@@ -17,13 +18,18 @@ const API_URL = (
   .replace(/\/+$/, '')
 
 export default function BlogsHomePage() {
-  const [posts, setPosts] = useState<BlogPost[]>([])
-  const [categories, setCategories] = useState<BlogCategory[]>([])
+  const [posts, setPosts] = useState<BlogPost[]>(() => getStoredBlogPosts())
+  const [categories, setCategories] = useState<BlogCategory[]>([
+    { id: 'cat-boarding', name: 'Boarding Schools', slug: 'boarding-schools' },
+    { id: 'cat-fees', name: 'Fees & Budgeting', slug: 'fees-and-budgeting' },
+    { id: 'cat-admissions', name: 'Admissions & Dates', slug: 'admissions-and-dates' },
+    { id: 'cat-curriculum', name: 'Curriculum Comparisons', slug: 'curriculum-comparisons' },
+  ])
   const [activeCategory, setActiveCategory] = useState('All')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -31,17 +37,31 @@ export default function BlogsHomePage() {
     if (activeCategory !== 'All') qs.set('category', activeCategory)
     if (search.trim()) qs.set('q', search.trim())
 
-    setLoading(true)
     fetch(`${API_URL}/blogs?${qs.toString()}`, { signal: ctrl.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
-        if (body && Array.isArray(body.data)) {
+        if (body && Array.isArray(body.data) && body.data.length > 0) {
           setPosts(body.data as BlogPost[])
-          if (Array.isArray(body.categories)) setCategories(body.categories)
+          if (Array.isArray(body.categories) && body.categories.length > 0) setCategories(body.categories)
           setTotalPages(body.meta?.pages ?? 1)
+        } else {
+          // Fallback to local stored posts
+          const local = getStoredBlogPosts()
+          const filtered = local.filter((p) => {
+            const matchesCat = activeCategory === 'All' || p.categoryId === activeCategory
+            const matchesQ =
+              !search.trim() ||
+              p.title.toLowerCase().includes(search.toLowerCase()) ||
+              p.excerpt.toLowerCase().includes(search.toLowerCase())
+            return matchesCat && matchesQ
+          })
+          setPosts(filtered)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        const local = getStoredBlogPosts()
+        setPosts(local)
+      })
       .finally(() => {
         if (!ctrl.signal.aborted) setLoading(false)
       })
@@ -60,16 +80,22 @@ export default function BlogsHomePage() {
             <SmartBackButton variant="dark" fallbackHref="/home" />
             <div className="flex items-center gap-2">
               <Link
+                href="/super-admin/news-desk"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/20 transition"
+              >
+                ⚙️ Manage in Super Admin
+              </Link>
+              <Link
                 href="/blogs/rss.xml"
                 className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-amber-200 hover:bg-white/20 transition"
               >
                 RSS Feed
               </Link>
               <Link
-                href="/explore-schools"
+                href="/top-schools"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/20 transition"
               >
-                Explore Schools →
+                Top Ranked Schools →
               </Link>
             </div>
           </div>
