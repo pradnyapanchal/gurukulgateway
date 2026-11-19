@@ -202,9 +202,11 @@ export default function SuperAdminOurStoryPage() {
                 <span className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-[#0e1f4d] shadow-sm">
                   {content.primaryBtnText}
                 </span>
-                <span className="rounded-xl border border-white/60 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xs">
-                  {content.secondaryBtnText}
-                </span>
+                {Boolean(content.secondaryBtnText) && (
+                  <span className="rounded-xl border border-white/60 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xs">
+                    {content.secondaryBtnText}
+                  </span>
+                )}
               </div>
             </div>
           </div>

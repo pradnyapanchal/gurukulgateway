@@ -105,8 +105,8 @@ export const DEFAULT_OUR_STORY: OurStoryContent = {
     'GurukulGateway was founded with a single mission: to replace confusing school marketing with verified facts, honest fee structures, and transparent rankings for boarding, day, and play schools across India.',
   primaryBtnText: 'Explore Top Ranked Schools →',
   primaryBtnHref: '/top-schools',
-  secondaryBtnText: 'Admission Process Roadmap',
-  secondaryBtnHref: '/admissions/process',
+  secondaryBtnText: '',
+  secondaryBtnHref: '',
   stats: [
     { value: '1,440+', label: 'Verified Campuses', note: 'Across Boarding, Day & Play' },
     { value: '28', label: 'Indian States Covered', note: 'From Dehradun to Ooty' },

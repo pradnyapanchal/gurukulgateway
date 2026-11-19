@@ -42,7 +42,7 @@ export default function About() {
     <div className="min-h-screen bg-[#f8fafc] pb-24 w-full">
       {/* Hero Header - High-Fidelity Deep Sapphire with Wallpaper & Ambient Glow */}
       <section
-        className="relative overflow-hidden bg-cover bg-center py-16 text-white md:py-24 w-full shadow-md"
+        className="relative overflow-hidden bg-cover bg-center pt-6 pb-16 sm:pt-8 md:pt-10 md:pb-24 text-white w-full shadow-md"
         style={{
           backgroundImage: `linear-gradient(to bottom, rgba(11, 31, 77, 0.88), rgba(10, 24, 61, 0.95)), url('${storyContent.wallpaperUrl || DEFAULT_OUR_STORY.wallpaperUrl}')`,
         }}
@@ -52,14 +52,8 @@ export default function About() {
         <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
 
         <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
-          <div className="mb-6 flex items-center justify-between">
+          <div className="mb-5 sm:mb-7">
             <SmartBackButton variant="dark" fallbackHref="/home" />
-            <Link
-              href="/super-admin/our-story"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition backdrop-blur-xs shadow-xs"
-            >
-              ⚙️ Edit in Super Admin
-            </Link>
           </div>
 
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-4 py-1.5 text-xs font-semibold text-blue-200 backdrop-blur-xs">
@@ -82,12 +76,6 @@ export default function About() {
               className="btn-shine rounded-xl bg-amber-400 px-6 py-3 text-xs sm:text-sm font-bold text-[#0e1f4d] shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
             >
               {storyContent.primaryBtnText}
-            </Link>
-            <Link
-              href={storyContent.secondaryBtnHref || '/admissions/process'}
-              className="btn-shine btn-shine-light rounded-xl border border-white/60 bg-white/10 px-6 py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-xs transition duration-200 hover:bg-white hover:text-[#0e1f4d]"
-            >
-              {storyContent.secondaryBtnText}
             </Link>
           </div>
         </div>
