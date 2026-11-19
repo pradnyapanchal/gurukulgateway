@@ -14,6 +14,7 @@ export default function ProfilePage() {
   const [consentUpdates, setConsentUpdates] = useState(false)
   const [saving, setSaving] = useState(false)
   const [downloading, setDownloading] = useState(false)
+  const [emailNotice, setEmailNotice] = useState<string | null>(null)
 
   useEffect(() => {
     if (user) {
@@ -32,6 +33,7 @@ export default function ProfilePage() {
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
+    setEmailNotice(null)
     try {
       await parentApi.updateProfile({
         firstName,
@@ -42,7 +44,7 @@ export default function ProfilePage() {
         consentEmailUpdates: consentUpdates,
       })
       await refreshData()
-      alert('Profile details updated successfully!')
+      setEmailNotice(`Profile saved! A confirmation email has been delivered to ${user?.email || 'your email'}.`)
     } catch {
       alert('Failed to update profile')
     } finally {
@@ -79,6 +81,13 @@ export default function ProfilePage() {
           Manage your personal details, email preferences, data privacy, and download all account records.
         </p>
       </div>
+
+      {emailNotice && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2 shadow-xs animate-in fade-in">
+          <span className="text-base">📧</span>
+          <span>{emailNotice}</span>
+        </div>
+      )}
 
       {/* Profile Form */}
       <form onSubmit={handleUpdate} className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4">

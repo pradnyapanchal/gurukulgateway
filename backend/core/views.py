@@ -2787,7 +2787,20 @@ def school_reviews(request, key):
         return _page(_review_qs(r, q, _school_id(key)), q, review_json)
 
     def post(r, key):  # parents may post reviews; held as "pending" until an admin publishes them
-        body = public_review_body(json_body(r))
+        raw = json_body(r)
+        body = public_review_body(raw)
+        u = None
+        try:
+            from .auth import authenticate
+            u = authenticate(r)
+        except Exception:
+            pass
+        if u:
+            body['source'] = f"parent:{u.email}"[:80]
+            if not body.get('author') or body['author'] == 'Anonymous Parent':
+                body['author'] = f"{u.first_name} {u.last_name}".strip() or u.email
+        elif raw.get('email'):
+            body['source'] = f"parent:{raw.get('email').strip().lower()}"[:80]
         review = Review.objects.create(school_id=_school_id(key), **body)
         return ok(review_json(review), status=201)
     return route(request, {'GET': get, 'POST': post}, key)

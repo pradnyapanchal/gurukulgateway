@@ -157,7 +157,7 @@ urlpatterns = [
 
     # --- public helpers for the wizard / profile ---
     re_path(r'^api/facility-catalog' + OPT, p.facility_catalog),
-    re_path(r'^api/schools/(?P<key>[^/]+)/enquiries' + OPT, p.school_enquiry_create),
+    re_path(r'^api/schools/(?P<key>[^/]+)/enquir(y|ies)' + OPT, p.school_enquiry_create),
 
     # --- parent leads ---
     re_path(r'^api/leads/mine' + OPT, vl.handle_parent_my_leads),
@@ -176,6 +176,8 @@ urlpatterns = [
     re_path(r'^api/owner/school' + OPT, p.owner_school),
     re_path(r'^api/owner/institution' + OPT, p.owner_institution),
     re_path(r'^api/owner/website/check' + OPT, p.owner_check_website),
+    re_path(r'^api/owner/visits/(?P<id>[^/]+)' + OPT, p.owner_visit_detail),
+    re_path(r'^api/owner/visits' + OPT, p.owner_visits),
     re_path(r'^api/owner/enquiries/(?P<id>[^/]+)' + OPT, p.owner_enquiry),
     re_path(r'^api/owner/enquiries' + OPT, p.owner_enquiries),
     re_path(r'^api/owner/photos/bulk-watermark' + OPT, vwm.owner_bulk_watermark),

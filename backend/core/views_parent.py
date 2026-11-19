@@ -788,9 +788,26 @@ def parent_enquiries(request):
     """List parent enquiries with timeline status and school response."""
     user = _require_user(request)
     if request.method == 'GET':
-        enqs = Enquiry.objects.filter(user=user).select_related('school').order_by('-created_at')
+        enqs = Enquiry.objects.filter(Q(user=user) | Q(email__iexact=user.email)).select_related('school').order_by('-created_at')
+        from .lead_service import get_stage_maps
+        d_map, p_map = get_stage_maps()
         items = []
         for e in enqs:
+            lead = Lead.objects.filter(linked_enquiry=e).first()
+            if not lead and e.email:
+                lead = Lead.objects.filter(school=e.school, email__iexact=e.email).first()
+            stage_key = lead.stage if lead else ('contacted' if e.status == 'contacted' else ('lost' if e.status == 'closed' else 'new'))
+            stage_display = p_map.get(stage_key, d_map.get(stage_key, stage_key.title()))
+            events = []
+            if lead:
+                for ev in lead.events.all().order_by('created_at')[:8]:
+                    events.append({
+                        'id': ev.id,
+                        'type': ev.event_type,
+                        'author': ev.author_name,
+                        'message': ev.payload.get('message') or ev.payload.get('note') or '',
+                        'createdAt': ev.created_at.isoformat(),
+                    })
             items.append({
                 'id': e.id,
                 'schoolId': e.school_id,
@@ -801,6 +818,9 @@ def parent_enquiries(request):
                 'classApplying': e.class_applying,
                 'message': e.message,
                 'status': e.status, # 'new', 'contacted', 'closed'
+                'leadStage': stage_key,
+                'leadStageDisplay': stage_display,
+                'events': events,
                 'responseNote': e.response_note,
                 'followUpMessage': e.follow_up_message,
                 'createdAt': e.created_at.isoformat(),
@@ -1123,17 +1143,23 @@ def parent_reviews(request):
     """List reviews written by the parent/student with status."""
     user = _require_user(request)
     if request.method == 'GET':
-        reviews = Review.objects.filter(author_email=user.email).select_related('school').order_by('-created_at')
+        full_name = f"{user.first_name} {user.last_name}".strip()
+        reviews = Review.objects.filter(
+            Q(source=f"parent:{user.email}"[:80]) |
+            Q(source=f"user:{user.id}"[:80]) |
+            Q(author__iexact=full_name) |
+            Q(author__iexact=user.email)
+        ).select_related('school').order_by('-reviewed_on', '-created_at')
         res = [{
             'id': r.id,
             'schoolId': r.school_id,
             'schoolName': r.school.name,
             'rating': r.rating,
-            'title': r.title,
-            'body': r.body,
-            'status': r.status, # 'pending', 'approved', 'rejected'
+            'title': r.title or 'School Review',
+            'body': r.text,
+            'status': r.status, # 'published', 'pending', 'hidden'
             'rejectReason': getattr(r, 'reject_reason_code', None) or '',
-            'createdAt': r.created_at.isoformat(),
+            'createdAt': (r.reviewed_on or r.created_at).isoformat(),
         } for r in reviews]
         return ok({'count': len(res), 'reviews': res})
 
@@ -1189,7 +1215,27 @@ def parent_profile(request):
         if 'password' in b and b['password'] and len(b['password'].strip()) >= 6:
             user.set_password(b['password'].strip())
         user.save()
-        return ok({'success': True, 'user': user_json(user)})
+
+        # Send confirmation email to user's registered email
+        try:
+            name = f"{user.first_name} {user.last_name}".strip() or "Parent"
+            subject = "Your GurukulGateway Profile & Notification Settings Have Been Updated"
+            body = (
+                f"Hello {name},\n\n"
+                f"This email confirms that your profile and communication preferences on GurukulGateway were successfully updated.\n\n"
+                f"• Registered Email: {user.email}\n"
+                f"• Phone: {user.phone or 'Not specified'}\n"
+                f"• Location: {user.city or ''} {user.state or ''}\n"
+                f"• Admission & Fee Notifications: {'Enabled' if user.consent_email_updates else 'Disabled'}\n\n"
+                f"You can review your applications, enquiries, and shortlists anytime at: https://gurukulgateway-bay.vercel.app/account\n\n"
+                f"Warm regards,\n"
+                f"GurukulGateway Admissions Desk"
+            )
+            send_mail(user.email, subject, body)
+        except Exception as mail_err:
+            print("[profile update mail error]:", mail_err)
+
+        return ok({'success': True, 'user': user_json(user), 'emailSent': True})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 

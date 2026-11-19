@@ -13,6 +13,7 @@ interface OwnerNavProps {
 const NAV_ITEMS = [
   { href: '/owner/dashboard', label: 'Dashboard', icon: '📊' },
   { href: '/owner/enquiries', label: 'Enquiries', icon: '📬' },
+  { href: '/owner/visits', label: 'Campus Visits', icon: '🏫' },
   { href: '/owner/admissions', label: 'Admissions', icon: '🎓' },
   { href: '/owner/reviews', label: 'Reviews', icon: '⭐' },
   { href: '/owner/analytics', label: 'Analytics', icon: '📈' },

@@ -305,8 +305,24 @@ def school_enquiry_create(request, key):
     if not s or s.status != 'approved':
         raise ApiError(404, 'School not found')
     d = parse(EnquiryBody, json_body(request))
-    e = Enquiry.objects.create(school=s, parent_name=d['parentName'], email=d.get('email'), phone=d['phone'],
-                               class_applying=d.get('classApplying'), message=d.get('message') or '')
+    user = None
+    try:
+        user = authenticate(request)
+    except Exception:
+        pass
+    if not user and d.get('email'):
+        user = User.objects.filter(email__iexact=d.get('email').strip().lower()).first()
+
+    e = Enquiry.objects.create(
+        school=s,
+        user=user,
+        parent_name=d['parentName'],
+        email=d.get('email'),
+        phone=d['phone'],
+        class_applying=d.get('classApplying'),
+        message=d.get('message') or '',
+        status='new',
+    )
     try:
         from .lead_service import sync_lead_for_enquiry
         sync_lead_for_enquiry(e)
@@ -707,9 +723,118 @@ def owner_enquiry(request, id):
     e = Enquiry.objects.filter(pk=oid(id), school__owner=request.me).first()
     if not e:
         raise ApiError(404, 'Enquiry not found')
-    e.status = parse(EnquiryPatch, json_body(request))['status']
+    body = json_body(request)
+    if 'status' in body:
+        e.status = body['status']
+    if 'responseNote' in body:
+        e.response_note = body['responseNote']
     e.save()
+    from .models import Lead
+    lead = Lead.objects.filter(linked_enquiry=e).first()
+    if lead:
+        new_stage = 'contacted' if e.status == 'contacted' else ('lost' if e.status == 'closed' else 'new')
+        lead.stage = new_stage
+        lead.save(update_fields=['stage', 'last_activity_at'])
     return done(enquiry_json(e))
+
+
+@owner_view
+def owner_visits(request):
+    """List or schedule campus visits for owner's schools."""
+    from .models import CampusVisit
+    if request.me.role in ('admin', 'super_admin'):
+        qs = CampusVisit.objects.all()
+    else:
+        qs = CampusVisit.objects.filter(school__owner=request.me)
+
+    status = request.GET.get('status')
+    if status:
+        qs = qs.filter(status=status)
+    school_id = request.GET.get('schoolId')
+    if school_id and school_id.isdigit():
+        qs = qs.filter(school_id=int(school_id))
+    search = request.GET.get('search', '').strip()
+    if search:
+        qs = qs.filter(Q(student_name__icontains=search) | Q(school__name__icontains=search))
+
+    qs = qs.select_related('school', 'user').order_by('-visit_date', '-created_at')
+    page, limit = paging(request)
+    total = qs.count()
+    rows = []
+    for v in qs[(page - 1) * limit: page * limit]:
+        rows.append({
+            'id': v.id,
+            'schoolId': v.school_id,
+            'schoolName': v.school.name,
+            'studentName': v.student_name,
+            'parentName': f"{v.user.first_name} {v.user.last_name}".strip() or v.user.email,
+            'parentEmail': v.user.email,
+            'parentPhone': v.user.phone or '',
+            'visitDate': v.visit_date.isoformat(),
+            'visitTime': v.visit_time,
+            'status': v.status,
+            'notes': v.notes,
+            'rescheduleReason': v.reschedule_reason,
+            'createdAt': v.created_at.isoformat(),
+        })
+    return done(rows, meta=meta(total, page, limit))
+
+
+@owner_view
+def owner_visit_detail(request, id):
+    """Owner manages a specific campus visit: confirm, reschedule, complete, or cancel."""
+    from .models import CampusVisit
+    if request.me.role in ('admin', 'super_admin'):
+        visit = CampusVisit.objects.filter(id=id).select_related('school', 'user').first()
+    else:
+        visit = CampusVisit.objects.filter(id=id, school__owner=request.me).select_related('school', 'user').first()
+    if not visit:
+        raise ApiError(404, 'Campus visit not found')
+
+    if request.method in ('PATCH', 'PUT'):
+        body = json_body(request)
+        action = body.get('action')
+        if action == 'confirm' or body.get('status') == 'confirmed':
+            visit.status = 'confirmed'
+        elif action == 'reschedule' or body.get('status') == 'rescheduled':
+            visit.status = 'rescheduled'
+            if body.get('visitDate'):
+                from datetime import datetime
+                visit.visit_date = datetime.strptime(body['visitDate'], '%Y-%m-%d').date()
+            if body.get('visitTime'):
+                visit.visit_time = body['visitTime']
+            if body.get('reason'):
+                visit.reschedule_reason = body['reason']
+        elif action == 'complete' or body.get('status') == 'completed':
+            visit.status = 'completed'
+        elif action == 'cancel' or body.get('status') == 'cancelled':
+            visit.status = 'cancelled'
+            if body.get('reason'):
+                visit.reschedule_reason = body['reason']
+
+        if body.get('notes'):
+            visit.notes = body['notes']
+        visit.save()
+
+        # In-app notification to the parent
+        from .models import Notification
+        Notification.objects.create(
+            user=visit.user,
+            type='visit_update',
+            title=f'Campus Visit {visit.status.title()}: {visit.school.name}',
+            body=f'Your campus visit is now {visit.status} for {visit.visit_date} at {visit.visit_time}.',
+            link='/account/visits',
+        )
+
+        return done({
+            'success': True,
+            'status': visit.status,
+            'visitDate': visit.visit_date.isoformat(),
+            'visitTime': visit.visit_time,
+            'notes': visit.notes,
+        })
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
 
 
 # ================================================================== ADMIN API

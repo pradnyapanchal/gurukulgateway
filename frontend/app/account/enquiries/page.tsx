@@ -4,12 +4,43 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { parentApi, type ParentEnquiry } from '@/lib/parent-api'
 
+const STAGES = [
+  { key: 'new', label: '1. Enquiry Sent' },
+  { key: 'contacted', label: '2. School in Touch' },
+  { key: 'visit_planned', label: '3. Campus Tour' },
+  { key: 'applied', label: '4. Application Review' },
+  { key: 'admitted', label: '5. Admission Offered' },
+]
+
+function getStageStep(stage?: string): number {
+  if (!stage) return 1
+  switch (stage) {
+    case 'new':
+      return 1
+    case 'contacted':
+    case 'in_discussion':
+      return 2
+    case 'visit_planned':
+      return 3
+    case 'applied':
+      return 4
+    case 'admitted':
+      return 5
+    case 'lost':
+    case 'closed':
+      return -1
+    default:
+      return 2
+  }
+}
+
 export default function EnquiriesPage() {
   const [enquiries, setEnquiries] = useState<ParentEnquiry[]>([])
   const [loading, setLoading] = useState(true)
   const [activeEnquiry, setActiveEnquiry] = useState<ParentEnquiry | null>(null)
   const [followUpText, setFollowUpText] = useState('')
   const [sendingFollowUp, setSendingFollowUp] = useState(false)
+  const [expandedTimelineId, setExpandedTimelineId] = useState<string | null>(null)
 
   const loadEnquiries = () => {
     setLoading(true)
@@ -33,7 +64,7 @@ export default function EnquiriesPage() {
       setFollowUpText('')
       setActiveEnquiry(null)
       loadEnquiries()
-    } catch (err) {
+    } catch {
       alert('Failed to send follow-up message')
     } finally {
       setSendingFollowUp(false)
@@ -44,9 +75,9 @@ export default function EnquiriesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900">Enquiries & School Responses</h1>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">Enquiries & Real-Time Tracking</h1>
           <p className="text-xs text-slate-500 mt-1">
-            Track inquiries sent to schools, view responses from school admission officers, and post follow-ups.
+            Real-time step-by-step progress tracking synced with School Owner & Admissions Desk.
           </p>
         </div>
         <Link
@@ -70,71 +101,166 @@ export default function EnquiriesPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4">
-          {enquiries.map((enq) => (
-            <div key={enq.id} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 hover:shadow-xs transition">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{enq.schoolName}</h3>
-                  <p className="text-xs text-slate-500">{enq.city} · Class: {enq.classApplying || 'General'}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-bold capitalize ${
-                      enq.status === 'contacted'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : enq.status === 'closed'
-                        ? 'bg-slate-100 text-slate-600'
-                        : 'bg-blue-50 text-blue-700 border border-blue-200'
-                    }`}
-                  >
-                    {enq.status === 'contacted' ? 'School Has Replied' : enq.status}
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    {new Date(enq.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              </div>
+        <div className="grid gap-5">
+          {enquiries.map((enq) => {
+            const currentStep = getStageStep(enq.leadStage || enq.status)
+            const isClosed = currentStep === -1
+            const isExpanded = expandedTimelineId === enq.id
 
-              {/* Original Parent Enquiry */}
-              <div className="p-3 rounded-xl bg-slate-50 text-xs text-slate-700">
-                <p className="font-bold text-slate-900 mb-1">Your Message:</p>
-                <p>{enq.message || 'General admissions enquiry.'}</p>
-              </div>
-
-              {/* School Response */}
-              {enq.responseNote ? (
-                <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 space-y-1">
-                  <p className="font-bold text-blue-900 flex items-center gap-1.5">
-                    <span>🏫</span> Response from Admissions Desk:
-                  </p>
-                  <p className="leading-relaxed">{enq.responseNote}</p>
+            return (
+              <div
+                key={enq.id}
+                className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5 hover:shadow-xs transition"
+              >
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">{enq.schoolName}</h3>
+                    <p className="text-xs text-slate-500">
+                      {enq.city} · Class: {enq.classApplying || 'General'} · Student/Parent: {enq.parentName}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold capitalize border ${
+                        isClosed
+                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          : currentStep >= 4
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-blue-50 text-blue-700 border-blue-200'
+                      }`}
+                    >
+                      {enq.leadStageDisplay || (enq.status === 'contacted' ? 'School in Touch' : enq.status)}
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {new Date(enq.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
                 </div>
-              ) : (
-                <p className="text-xs text-slate-400 italic">Waiting for school admissions officer to reply...</p>
-              )}
 
-              {/* Follow-up if sent */}
-              {enq.followUpMessage && (
-                <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950">
-                  <p className="font-bold text-amber-900 mb-1">Your Follow-up:</p>
-                  <p>{enq.followUpMessage}</p>
-                </div>
-              )}
-
-              {/* Action buttons */}
-              <div className="pt-2 flex items-center justify-end gap-2">
-                {!enq.followUpMessage && (
-                  <button
-                    onClick={() => setActiveEnquiry(enq)}
-                    className="px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition"
-                  >
-                    Send 1 Follow-up Message
-                  </button>
+                {/* Real-Time Stepper Bar */}
+                {!isClosed ? (
+                  <div className="space-y-2 py-1">
+                    <div className="grid grid-cols-5 gap-1.5 sm:gap-2 text-center">
+                      {STAGES.map((s, idx) => {
+                        const stepNum = idx + 1
+                        const isDone = currentStep >= stepNum
+                        const isCurrent = currentStep === stepNum
+                        return (
+                          <div key={s.key} className="space-y-1">
+                            <div
+                              className={`h-2 rounded-full transition-all duration-300 ${
+                                isDone ? 'bg-blue-600' : 'bg-slate-200'
+                              } ${isCurrent ? 'ring-2 ring-blue-300' : ''}`}
+                            />
+                            <p
+                              className={`text-[9px] sm:text-[10px] font-bold leading-tight ${
+                                isCurrent
+                                  ? 'text-blue-700 font-black'
+                                  : isDone
+                                  ? 'text-slate-800'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {s.label}
+                            </p>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-xl bg-slate-50 text-xs text-slate-600 italic">
+                    This inquiry thread has been marked closed or archived.
+                  </div>
                 )}
+
+                {/* Original Parent Enquiry */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 text-xs text-slate-700">
+                  <p className="font-bold text-slate-900 mb-1">Your Initial Message:</p>
+                  <p className="leading-relaxed">{enq.message || 'General admissions inquiry.'}</p>
+                </div>
+
+                {/* School Response */}
+                {enq.responseNote ? (
+                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 space-y-1.5 shadow-2xs">
+                    <p className="font-bold text-blue-900 flex items-center gap-1.5">
+                      <span>🏫</span> Official Response from School Admissions Desk:
+                    </p>
+                    <p className="leading-relaxed font-medium">{enq.responseNote}</p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400 italic">
+                    Waiting for school admissions officer to reply directly via portal / phone...
+                  </p>
+                )}
+
+                {/* Parent Follow-up */}
+                {enq.followUpMessage && (
+                  <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950">
+                    <p className="font-bold text-amber-900 mb-1">Your Follow-up:</p>
+                    <p className="leading-relaxed">{enq.followUpMessage}</p>
+                  </div>
+                )}
+
+                {/* Real-time Timeline History (expandable) */}
+                {enq.events && enq.events.length > 0 && (
+                  <div className="border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedTimelineId(isExpanded ? null : enq.id)}
+                      className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>{isExpanded ? '▲ Hide Step-by-Step Activity' : `▼ View Real-Time Process Steps (${enq.events.length})`}</span>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="mt-3 space-y-2 pl-3 border-l-2 border-blue-200 animate-in fade-in">
+                        {enq.events.map((ev) => (
+                          <div key={ev.id} className="text-xs space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-800">{ev.author}</span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {new Date(ev.createdAt).toLocaleString()}
+                              </span>
+                            </div>
+                            {ev.message && <p className="text-slate-600">{ev.message}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Action buttons */}
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/schools/${enq.schoolId}`}
+                      className="text-xs font-semibold text-slate-500 hover:text-blue-600 transition"
+                    >
+                      View School Profile →
+                    </Link>
+                    <Link
+                      href="/account/visits"
+                      className="text-xs font-semibold text-blue-600 hover:underline"
+                    >
+                      Schedule Campus Visit
+                    </Link>
+                  </div>
+
+                  {!enq.followUpMessage && (
+                    <button
+                      onClick={() => setActiveEnquiry(enq)}
+                      className="px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                    >
+                      Send Follow-up Message
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

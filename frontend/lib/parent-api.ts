@@ -79,6 +79,15 @@ export interface ParentEnquiry {
   classApplying?: string | undefined
   message: string
   status: 'new' | 'contacted' | 'closed'
+  leadStage?: string | undefined
+  leadStageDisplay?: string | undefined
+  events?: Array<{
+    id: string
+    type: string
+    author: string
+    message: string
+    createdAt: string
+  }> | undefined
   responseNote?: string | undefined
   followUpMessage?: string | undefined
   createdAt: string

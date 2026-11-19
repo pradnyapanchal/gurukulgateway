@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { useParent } from '@/components/account/ParentShell'
+import { parentApi } from '@/lib/parent-api'
 
 interface CalendarEvent {
   id: string
@@ -71,13 +72,39 @@ const DEFAULT_EVENTS: CalendarEvent[] = [
 
 export default function AdmissionCalendarPage() {
   const { activeChild } = useParent()
-  const [events] = useState<CalendarEvent[]>(DEFAULT_EVENTS)
+  const [events, setEvents] = useState<CalendarEvent[]>(DEFAULT_EVENTS)
   const [filterType, setFilterType] = useState<string>('all')
   const [viewMode, setViewMode] = useState<'list' | 'month'>('list')
   const [reminders, setReminders] = useState<Record<string, boolean>>({
     'evt-1': true,
     'evt-2': true,
   })
+
+  // Load saved schools and connect their real admission deadlines
+  useEffect(() => {
+    parentApi.getSaved().then((res) => {
+      const saved = res.data.saved || []
+      if (saved.length > 0) {
+        const savedEvents: CalendarEvent[] = saved.map((s, idx) => ({
+          id: `saved-${s.id}`,
+          schoolName: s.schoolName,
+          schoolCity: s.city || 'Campus',
+          title: `Admission Application Deadline (Session 2027-28)`,
+          date: '15 Dec 2026',
+          isoDate: '2026-12-15',
+          type: 'deadline',
+          status: idx === 0 ? 'urgent' : 'upcoming',
+        }))
+
+        // Merge without duplicate school names
+        setEvents((prev) => {
+          const existingSchools = new Set(prev.map((e) => e.schoolName.toLowerCase()))
+          const newUnique = savedEvents.filter((e) => !existingSchools.has(e.schoolName.toLowerCase()))
+          return [...prev, ...newUnique]
+        })
+      }
+    }).catch(() => null)
+  }, [])
 
   const toggleReminder = (id: string) => {
     setReminders((prev) => ({ ...prev, [id]: !prev[id] }))

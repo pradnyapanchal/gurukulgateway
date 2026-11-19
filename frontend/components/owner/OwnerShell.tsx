@@ -55,7 +55,7 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/owner/leads', label: 'Leads & enquiries', Icon: IconUsers, badge: 'Live' },
       { href: '/owner/admissions', label: 'Applications', Icon: IconClipboard },
       { href: '/owner/selection', label: 'Selection board', Icon: IconStar },
-      { href: '/owner/admissions?tab=visits', label: 'Visits & tests', Icon: IconClock },
+      { href: '/owner/visits', label: 'Campus visits', Icon: IconClock, badge: 'Live' },
     ],
   },
   {

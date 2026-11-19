@@ -26,6 +26,7 @@ import Pagination from "./Pagination";
 import DirectorySeoContent from "./DirectorySeoContent";
 import SmartBackButton from "@/components/ui/SmartBackButton";
 import type { DynamicLandingPage } from "@/lib/landing-cms";
+import { parentApi } from "@/lib/parent-api";
 
 interface Props {
   /** First page, loaded on the server (so the page is not empty before the browser asks again). */
@@ -101,6 +102,14 @@ export default function SchoolListing({
   const [drawer, setDrawer] = useState(false);
   const [toast, setToast] = useState("");
   const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    parentApi.getSaved().then((res) => {
+      if (res.data?.saved) {
+        setSavedIds(res.data.saved.map((s) => s.schoolId));
+      }
+    }).catch(() => null);
+  }, []);
 
   // Everything the visitor chose is in the address bar + locked scope.
   const f: FilterState = useMemo(() => {
@@ -416,10 +425,27 @@ export default function SchoolListing({
       remove: () => patch({ feeFrom: "", feeTo: "" }),
     });
 
-  const toggleSaved = (id: number) =>
-    setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+  const toggleSaved = async (id: number) => {
+    try {
+      const isSaved = savedIds.includes(id);
+      if (isSaved) {
+        setSavedIds((prev) => prev.filter((x) => x !== id));
+        const res = await parentApi.getSaved().catch(() => null);
+        const match = res?.data?.saved?.find((s) => s.schoolId === id);
+        if (match) await parentApi.removeSaved(match.id);
+        say("School removed from your saved list");
+      } else {
+        await parentApi.saveSchool(id);
+        setSavedIds((prev) => [...prev, id]);
+        say("School saved to your portal shortlist!");
+      }
+    } catch {
+      const nextUrl = typeof window !== 'undefined' ? window.location.pathname : '/explore-schools';
+      if (confirm('Please log in to save schools to your shortlist in the Student & Parent portal.\n\nWould you like to log in now?')) {
+        router.push(`/login?next=${encodeURIComponent(nextUrl)}`);
+      }
+    }
+  };
 
   const toggleCompare = (id: number) =>
     setCompared((prev) => {

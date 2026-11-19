@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation'
 
 /**
  * Compact, reliable inline Back button.
- * Goes back in browser history when the user navigated from within this site;
- * falls back to `fallbackHref` (default "/home") when opened directly in a new tab so it ALWAYS works.
+ * Seamlessly returns to the previous page in history (such as Student Portal or prior search filters).
+ * Falls back to portal or fallbackHref only if opened directly with no history.
  */
 export default function SmartBackButton({
   fallbackHref = '/home',
@@ -20,11 +20,14 @@ export default function SmartBackButton({
 
   const handleBack = () => {
     if (typeof window !== 'undefined') {
-      const sameOriginReferrer =
-        Boolean(document.referrer) &&
-        document.referrer.startsWith(window.location.origin)
-      if (sameOriginReferrer && window.history.length > 1) {
-        router.back()
+      // If user navigated within browser session, go back directly
+      if (window.history.length > 1) {
+        window.history.back()
+        return
+      }
+      const portalReturn = sessionStorage.getItem('last_portal_path')
+      if (portalReturn) {
+        router.push(portalReturn)
         return
       }
     }
@@ -40,7 +43,7 @@ export default function SmartBackButton({
     <button
       type="button"
       onClick={handleBack}
-      aria-label="Go back"
+      aria-label="Go back to previous page"
       className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] sm:text-xs font-bold transition cursor-pointer ${tone} ${className}`}
     >
       ← Back

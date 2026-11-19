@@ -150,7 +150,7 @@ export default function EnquiryModal({
     try {
       if (isLoggedIn) {
         // Direct authenticated enquiry
-        await api(`/schools/${schoolId}/enquiry`, 'POST', {
+        await api(`/schools/${schoolId}/enquiries`, 'POST', {
           parentName: parentName.trim(),
           phone: cleanPhone,
           email: email.trim().toLowerCase(),
