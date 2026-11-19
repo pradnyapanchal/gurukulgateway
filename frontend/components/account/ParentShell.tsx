@@ -1,10 +1,11 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { api, type AppUser } from '@/lib/admin-api'
 import { parentApi, type Child } from '@/lib/parent-api'
+import { GURUKUL_STUDENT_DEFAULT_THEME, type StudentThemeConfig } from '@/app/account/appearance/page'
 
 interface ParentContextType {
   user: AppUser | null
@@ -43,6 +44,86 @@ export default function ParentShell({ children }: { children: ReactNode }) {
   const [showNotifMenu, setShowNotifMenu] = useState(false)
 
   const [showUserMenu, setShowUserMenu] = useState(false)
+
+  // Live Student/Parent Theme State (syncs with Appearance Studio & localStorage)
+  const [themeConfig, setThemeConfig] = useState<StudentThemeConfig>(GURUKUL_STUDENT_DEFAULT_THEME)
+
+  useEffect(() => {
+    const syncTheme = () => {
+      try {
+        const saved = localStorage.getItem('gurukul_student_theme_config')
+        if (saved) {
+          const parsed = JSON.parse(saved)
+          setThemeConfig(parsed)
+        }
+      } catch {}
+    }
+    syncTheme()
+    window.addEventListener('student-theme-changed', syncTheme)
+    window.addEventListener('storage', syncTheme)
+    return () => {
+      window.removeEventListener('student-theme-changed', syncTheme)
+      window.removeEventListener('storage', syncTheme)
+    }
+  }, [])
+
+  // Dynamic Sidebar Theme Palette: Automatically derived from theme accent & background
+  const sidebarTheme = useMemo(() => {
+    const hex = themeConfig.accentColor || '#2563eb'
+    let clean = hex.replace('#', '').trim()
+    if (clean.length === 3) clean = clean.split('').map((c) => c + c).join('')
+    const r = parseInt(clean.substring(0, 2), 16) / 255 || 0
+    const g = parseInt(clean.substring(2, 4), 16) / 255 || 0
+    const b = parseInt(clean.substring(4, 6), 16) / 255 || 0
+
+    const max = Math.max(r, g, b)
+    const min = Math.min(r, g, b)
+    let h = 0
+    let s = 0
+    const l = (max + min) / 2
+
+    if (max !== min) {
+      const d = max - min
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0)
+          break
+        case g:
+          h = (b - r) / d + 2
+          break
+        case b:
+          h = (r - g) / d + 4
+          break
+      }
+      h = Math.round(h * 60)
+    }
+    const sat = Math.round(s * 100)
+    const clampedS = Math.min(Math.max(sat, 36), 52)
+    const topL = 14
+    const bottomL = 10
+
+    const customBg = themeConfig.sidebarBg
+    const background =
+      customBg ||
+      `linear-gradient(180deg, hsl(${h}, ${clampedS}%, ${topL}%) 0%, hsl(${h}, ${Math.max(
+        clampedS - 6,
+        26
+      )}%, ${bottomL}%) 100%)`
+    const borderRight = `hsla(${h}, ${clampedS}%, 28%, 0.45)`
+
+    return {
+      background,
+      borderRight,
+      textPrimary: '#ffffff',
+      textMuted: 'rgba(255, 255, 255, 0.72)',
+      cardBg: 'rgba(255, 255, 255, 0.08)',
+      cardBorder: 'rgba(255, 255, 255, 0.15)',
+      divider: 'rgba(255, 255, 255, 0.12)',
+      hoverBg: 'rgba(255, 255, 255, 0.12)',
+      activeItemGlow: `0 2px 10px ${hex}40`,
+    }
+  }, [themeConfig.accentColor, themeConfig.sidebarBg])
 
   // Add child modal state
   const [newChildName, setNewChildName] = useState('')
@@ -217,18 +298,42 @@ export default function ParentShell({ children }: { children: ReactNode }) {
 
   return (
     <ParentContext.Provider value={{ user, activeChild, children: childList, basketCount, refreshData, switchChild, logout }}>
-      <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased flex flex-col md:flex-row">
+      <div
+        className="min-h-screen transition-colors duration-200 font-sans antialiased flex flex-col md:flex-row"
+        style={{
+          backgroundColor: themeConfig.backgroundColor,
+          color: themeConfig.fontColor,
+          fontFamily: themeConfig.fontFamily,
+        }}
+      >
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex w-64 flex-col bg-slate-900 text-slate-100 border-r border-slate-800 shrink-0 sticky top-0 h-screen">
+        <aside
+          style={{
+            background: sidebarTheme.background,
+            borderColor: sidebarTheme.borderRight,
+          }}
+          className="hidden md:flex w-64 flex-col text-slate-100 border-r shrink-0 sticky top-0 h-screen transition-all duration-300 ease-in-out"
+        >
           {/* Logo & Portal Tag */}
-          <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+          <div
+            className="p-4 border-b flex items-center justify-between"
+            style={{ borderColor: sidebarTheme.borderRight }}
+          >
             <Link href="/home" className="flex items-center gap-2 group">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white font-black shadow-md shadow-blue-500/20 group-hover:scale-105 transition">
+              <span
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-white font-black shadow-md transition"
+                style={{ backgroundColor: themeConfig.accentColor }}
+              >
                 G
               </span>
               <div>
                 <span className="block text-sm font-bold tracking-tight text-white leading-tight">GurukulGateway</span>
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-blue-400">Student & Parent</span>
+                <span
+                  className="block text-[10px] font-semibold uppercase tracking-wider"
+                  style={{ color: sidebarTheme.textMuted }}
+                >
+                  Student &amp; Parent
+                </span>
               </div>
             </Link>
           </div>
@@ -244,14 +349,18 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     onClick={() => toggleSection(sec.title)}
-                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-slate-200 transition cursor-pointer select-none"
+                    style={{ color: sidebarTheme.textMuted }}
+                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-black uppercase tracking-wider hover:text-white transition cursor-pointer select-none"
                   >
                     <span className="flex items-center gap-1.5">
-                      <span className={`w-1.5 h-1.5 rounded-full ${hasActiveItem ? 'bg-blue-400' : 'bg-slate-600'}`} />
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: hasActiveItem ? themeConfig.accentColor : 'rgba(255,255,255,0.4)' }}
+                      />
                       <span>{sec.title}</span>
                     </span>
                     <svg
-                      className={`w-3 h-3 text-slate-500 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}
+                      className={`w-3 h-3 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -269,11 +378,18 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                           <Link
                             key={link.href}
                             href={link.href}
-                            className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+                            style={
                               active
-                                ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
-                                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                            }`}
+                                ? {
+                                    backgroundColor: themeConfig.accentColor,
+                                    color: '#ffffff',
+                                    boxShadow: sidebarTheme.activeItemGlow,
+                                  }
+                                : {
+                                    color: sidebarTheme.textMuted,
+                                  }
+                            }
+                            className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition hover:bg-white/10"
                           >
                             <div className="flex items-center gap-2.5">
                               <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -282,7 +398,10 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                               <span>{link.label}</span>
                             </div>
                             {link.badge !== undefined && (
-                              <span className="px-2 py-0.2 text-[10px] font-bold rounded-full bg-blue-500 text-white">
+                              <span
+                                className="px-2 py-0.2 text-[10px] font-bold rounded-full text-white"
+                                style={{ backgroundColor: themeConfig.accentColor }}
+                              >
                                 {link.badge}
                               </span>
                             )}
@@ -297,15 +416,18 @@ export default function ParentShell({ children }: { children: ReactNode }) {
           </nav>
 
           {/* Quick Sign Out Footer */}
-          <div className="p-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <div
+            className="p-3 border-t flex items-center justify-between text-xs"
+            style={{ borderColor: sidebarTheme.borderRight, color: sidebarTheme.textMuted }}
+          >
             <div className="truncate">
-              <p className="font-semibold text-slate-200 truncate">{user?.firstName} {user?.lastName}</p>
-              <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+              <p className="font-semibold text-white truncate">{user?.firstName} {user?.lastName}</p>
+              <p className="text-[10px] truncate" style={{ color: sidebarTheme.textMuted }}>{user?.email}</p>
             </div>
             <button
               onClick={logout}
               title="Sign Out"
-              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition"
+              className="p-1.5 rounded-lg hover:bg-white/10 text-white/70 hover:text-rose-400 transition"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -317,22 +439,37 @@ export default function ParentShell({ children }: { children: ReactNode }) {
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
           {/* Top Header */}
-          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs">
+          <header
+            style={{
+              backgroundColor: themeConfig.cardColor,
+              borderColor: themeConfig.inputBorder,
+              color: themeConfig.fontColor,
+            }}
+            className="sticky top-0 z-30 backdrop-blur border-b px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs"
+          >
             {/* Child Switcher Dropdown */}
             <div className="relative">
               <button
                 onClick={() => setShowChildPicker(!showChildPicker)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 transition"
+                style={{
+                  backgroundColor: themeConfig.inputBg,
+                  borderColor: themeConfig.inputBorder,
+                  color: themeConfig.fontColor,
+                }}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition hover:opacity-90"
               >
-                <span className="text-slate-400 font-normal">Applying for:</span>
-                <span className="font-bold text-blue-700 flex items-center gap-1">
+                <span className="opacity-70 font-normal">Applying for:</span>
+                <span className="font-bold flex items-center gap-1" style={{ color: themeConfig.accentColor }}>
                   {activeChild ? activeChild.name : 'Select Student'}
-                  <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </span>
                 {activeChild && (
-                  <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">
+                  <span
+                    className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-bold"
+                    style={{ backgroundColor: `${themeConfig.accentColor}20`, color: themeConfig.accentColor }}
+                  >
                     {activeChild.classApplying}
                   </span>
                 )}
@@ -340,9 +477,16 @@ export default function ParentShell({ children }: { children: ReactNode }) {
 
               {/* Child Switcher Popover */}
               {showChildPicker && (
-                <div className="absolute left-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="px-3 py-2 border-b border-slate-100">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Child Profiles</p>
+                <div
+                  className="absolute left-0 mt-2 w-64 rounded-2xl border shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100"
+                  style={{
+                    backgroundColor: themeConfig.cardColor,
+                    borderColor: themeConfig.inputBorder,
+                    color: themeConfig.fontColor,
+                  }}
+                >
+                  <div className="px-3 py-2 border-b" style={{ borderColor: themeConfig.inputBorder }}>
+                    <p className="text-[11px] font-bold uppercase tracking-wider opacity-60">Child Profiles</p>
                   </div>
                   <div className="py-1 max-h-56 overflow-y-auto space-y-1">
                     {childList.map((ch) => (
@@ -350,26 +494,38 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                         key={ch.id}
                         onClick={() => switchChild(ch.id)}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition ${
-                          activeChildId === ch.id ? 'bg-blue-50 text-blue-700 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                          activeChildId === ch.id
+                            ? 'font-bold'
+                            : 'hover:opacity-80'
                         }`}
+                        style={
+                          activeChildId === ch.id
+                            ? { backgroundColor: `${themeConfig.accentColor}18`, color: themeConfig.accentColor }
+                            : { color: themeConfig.fontColor }
+                        }
                       >
                         <div>
                           <p className="font-bold">{ch.name}</p>
-                          <p className="text-[10px] text-slate-500">{ch.classApplying} · {ch.board || 'Any Board'}</p>
+                          <p className="text-[10px] opacity-70">{ch.classApplying} · {ch.board || 'Any Board'}</p>
                         </div>
                         {activeChildId === ch.id && (
-                          <span className="text-blue-600 font-black">✓</span>
+                          <span className="font-black" style={{ color: themeConfig.accentColor }}>✓</span>
                         )}
                       </button>
                     ))}
                   </div>
-                  <div className="pt-2 border-t border-slate-100">
+                  <div className="pt-2 border-t" style={{ borderColor: themeConfig.inputBorder }}>
                     <button
                       onClick={() => {
                         setShowChildPicker(false)
                         setShowAddChildModal(true)
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition"
+                      style={{
+                        backgroundColor: themeConfig.inputBg,
+                        borderColor: themeConfig.inputBorder,
+                        color: themeConfig.fontColor,
+                      }}
+                      className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border text-xs font-semibold transition hover:opacity-90 cursor-pointer"
                     >
                       <span>+</span> Add Child Profile
                     </button>
@@ -378,44 +534,76 @@ export default function ParentShell({ children }: { children: ReactNode }) {
               )}
             </div>
 
-            {/* Right Tools: Bell Notifications + User */}
+            {/* Right Tools: Theme Studio Shortcut + Bell Notifications + User */}
             <div className="flex items-center gap-2">
+              {/* Appearance & Theme Studio Quick Shortcut Button */}
+              <Link
+                href="/account/appearance"
+                title="Customize Theme & Appearance Studio"
+                style={{
+                  backgroundColor: themeConfig.inputBg,
+                  borderColor: themeConfig.inputBorder,
+                  color: themeConfig.fontColor,
+                }}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold hover:opacity-90 transition"
+              >
+                <span>🎨</span>
+                <span className="hidden md:inline">Theme Studio</span>
+              </Link>
+
               {/* Notification Bell */}
               <div className="relative">
                 <button
                   onClick={() => setShowNotifMenu(!showNotifMenu)}
-                  className="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition"
+                  style={{
+                    backgroundColor: themeConfig.inputBg,
+                    borderColor: themeConfig.inputBorder,
+                    color: themeConfig.fontColor,
+                  }}
+                  className="relative p-2 rounded-xl border hover:opacity-90 transition cursor-pointer"
                   aria-label="Notifications"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>
                   {unreadNotifs > 0 && (
-                    <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-600 ring-2 ring-white" />
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-rose-600 ring-2 ring-white" />
                   )}
                 </button>
 
                 {/* Notifications Dropdown */}
                 {showNotifMenu && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-white border border-slate-200 shadow-xl p-3 z-50">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                      <p className="text-xs font-bold text-slate-800">Notifications ({unreadNotifs})</p>
+                  <div
+                    className="absolute right-0 mt-2 w-80 rounded-2xl border shadow-xl p-3 z-50"
+                    style={{
+                      backgroundColor: themeConfig.cardColor,
+                      borderColor: themeConfig.inputBorder,
+                      color: themeConfig.fontColor,
+                    }}
+                  >
+                    <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: themeConfig.inputBorder }}>
+                      <p className="text-xs font-bold">Notifications ({unreadNotifs})</p>
                       <Link
                         href="/account/notifications"
                         onClick={() => setShowNotifMenu(false)}
-                        className="text-[11px] font-semibold text-blue-600 hover:underline"
+                        className="text-[11px] font-semibold hover:underline"
+                        style={{ color: themeConfig.accentColor }}
                       >
                         View all
                       </Link>
                     </div>
                     <div className="py-2 max-h-64 overflow-y-auto space-y-2">
                       {notifications.length === 0 ? (
-                        <p className="text-xs text-slate-400 text-center py-4">No notifications yet.</p>
+                        <p className="text-xs opacity-60 text-center py-4">No notifications yet.</p>
                       ) : (
                         notifications.slice(0, 5).map((n) => (
-                          <div key={n.id} className="p-2 rounded-xl bg-slate-50 text-xs">
-                            <p className="font-bold text-slate-800">{n.title}</p>
-                            <p className="text-[11px] text-slate-600 line-clamp-2 mt-0.5">{n.body}</p>
+                          <div
+                            key={n.id}
+                            className="p-2 rounded-xl text-xs"
+                            style={{ backgroundColor: themeConfig.inputBg }}
+                          >
+                            <p className="font-bold">{n.title}</p>
+                            <p className="text-[11px] opacity-75 line-clamp-2 mt-0.5">{n.body}</p>
                           </div>
                         ))
                       )}
@@ -424,41 +612,61 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              {/* User Dropdown Menu matching Reference */}
+              {/* User Dropdown Menu */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center gap-2 pl-2 border-l border-slate-200 cursor-pointer"
+                  className="flex items-center gap-2 pl-2 border-l cursor-pointer"
+                  style={{ borderColor: themeConfig.inputBorder }}
                   aria-label="User account menu"
                 >
-                  <div className="h-8 w-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                  <div
+                    className="h-8 w-8 rounded-full text-white font-bold text-xs flex items-center justify-center shadow-xs"
+                    style={{ backgroundColor: themeConfig.accentColor }}
+                  >
                     {user?.firstName?.[0] || 'P'}
                   </div>
-                  <span className="hidden sm:inline text-xs font-semibold text-slate-700">
+                  <span className="hidden sm:inline text-xs font-semibold" style={{ color: themeConfig.fontColor }}>
                     {user?.firstName || 'Account'} ▾
                   </span>
                 </button>
 
                 {showUserMenu && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-                    <div className="px-3 py-2 border-b border-slate-100">
-                      <p className="text-xs font-bold text-slate-800">{user?.firstName} {user?.lastName}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+                  <div
+                    className="absolute right-0 mt-2 w-56 rounded-2xl border shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100"
+                    style={{
+                      backgroundColor: themeConfig.cardColor,
+                      borderColor: themeConfig.inputBorder,
+                      color: themeConfig.fontColor,
+                    }}
+                  >
+                    <div className="px-3 py-2 border-b" style={{ borderColor: themeConfig.inputBorder }}>
+                      <p className="text-xs font-bold">{user?.firstName} {user?.lastName}</p>
+                      <p className="text-[10px] opacity-60 truncate">{user?.email}</p>
                     </div>
-                    <div className="py-1 space-y-0.5 text-xs font-semibold text-slate-700">
+                    <div className="py-1 space-y-0.5 text-xs font-semibold">
                       <Link
                         href="/account"
                         onClick={() => setShowUserMenu(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition"
                       >
                         <span>📊</span>
                         <span>My Dashboard</span>
                       </Link>
                       <Link
+                        href="/account/appearance"
+                        onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition font-bold"
+                        style={{ color: themeConfig.accentColor }}
+                      >
+                        <span>🎨</span>
+                        <span>Appearance &amp; Theme Studio</span>
+                      </Link>
+                      <Link
                         href="/account/profile"
                         onClick={() => setShowUserMenu(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition"
                       >
                         <span>⚙️</span>
                         <span>My Account Settings</span>
@@ -466,23 +674,15 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                       <Link
                         href="/account/counselling"
                         onClick={() => setShowUserMenu(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition"
                       >
                         <span>💬</span>
                         <span>Admission &amp; Chat</span>
                       </Link>
                       <Link
-                        href="/account/profile"
-                        onClick={() => setShowUserMenu(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
-                      >
-                        <span>💳</span>
-                        <span>Current Membership</span>
-                      </Link>
-                      <Link
                         href="/account/support"
                         onClick={() => setShowUserMenu(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition"
                       >
                         <span>📞</span>
                         <span>Contact Us</span>
@@ -506,41 +706,58 @@ export default function ParentShell({ children }: { children: ReactNode }) {
           </header>
 
           {/* Page Body */}
-          <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+          <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto" style={{ color: themeConfig.fontColor }}>
             {children}
           </main>
 
-          {/* Required Platform Disclaimer Footer */}
-          <footer className="border-t border-slate-200/80 bg-white py-3 px-4 text-center text-xs text-slate-500">
+          {/* Platform Disclaimer Footer */}
+          <footer
+            className="border-t py-3 px-4 text-center text-xs opacity-75"
+            style={{
+              backgroundColor: themeConfig.cardColor,
+              borderColor: themeConfig.inputBorder,
+              color: themeConfig.fontColor,
+            }}
+          >
             <p>
-              GurukulGateway Student &amp; Parent Workspace · <span className="font-semibold text-slate-700">The platform does not decide admission or promise a seat.</span> All admissions remain subject to school policies, eligibility criteria, and verification.
+              GurukulGateway Student &amp; Parent Workspace · <span className="font-semibold">The platform does not decide admission or promise a seat.</span> All admissions remain subject to school policies, eligibility criteria, and verification.
             </p>
           </footer>
         </div>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <nav
+          className="md:hidden fixed bottom-0 inset-x-0 border-t z-40 px-2 py-1.5 flex items-center justify-around shadow-lg"
+          style={{
+            backgroundColor: themeConfig.cardColor,
+            borderColor: themeConfig.inputBorder,
+          }}
+        >
           {mobileNav.map((link) => {
             const active = pathname === link.href
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition ${
-                  active ? 'text-blue-600 font-bold' : 'text-slate-500 hover:text-slate-900'
-                }`}
+                className="flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition"
+                style={{
+                  color: active ? themeConfig.accentColor : 'rgba(100, 116, 139, 0.9)',
+                }}
               >
                 <div className="relative">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={active ? 2.2 : 1.8} d={link.icon} />
                   </svg>
                   {link.badge !== undefined && (
-                    <span className="absolute -top-1 -right-2 h-4 min-w-4 px-1 rounded-full bg-blue-600 text-white text-[9px] font-black flex items-center justify-center">
+                    <span
+                      className="absolute -top-1 -right-2 h-4 min-w-4 px-1 rounded-full text-white text-[9px] font-black flex items-center justify-center"
+                      style={{ backgroundColor: themeConfig.accentColor }}
+                    >
                       {link.badge}
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] leading-none">{link.label}</span>
+                <span className={`text-[10px] leading-none ${active ? 'font-bold' : ''}`}>{link.label}</span>
               </Link>
             )
           })}
