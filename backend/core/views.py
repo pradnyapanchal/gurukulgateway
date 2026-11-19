@@ -2941,6 +2941,24 @@ def auth_logout(request):
 
 
 def auth_forgot_password(request):
+    def get(r):
+        accept = r.META.get('HTTP_ACCEPT', '')
+        portal = r.GET.get('portal', '')
+        query = f'?portal={portal}' if portal else ''
+        from . import conf as settings
+        frontend_url = getattr(settings, 'FRONTEND_URL', 'https://gurukulgateway.com').rstrip('/')
+        if 'text/html' in accept:
+            from django.shortcuts import redirect
+            return redirect(f'{frontend_url}/forgot-password{query}')
+        return JsonResponse({
+            'success': True,
+            'status': 'active',
+            'endpoint': '/api/auth/forgot-password',
+            'allowed_methods': ['POST', 'GET'],
+            'message': 'Password recovery endpoint is active. Submit a POST request with {"email": "..."} to receive a password reset verification code.',
+            'web_recovery_url': f'{frontend_url}/forgot-password{query}',
+        })
+
     def post(r):
         raw = json_body(r)
         email = str(raw.get('email') or '').strip().lower()[:254]
@@ -2955,13 +2973,16 @@ def auth_forgot_password(request):
             elif portal == 'super-admin' and user.role != 'admin':
                 raise ApiError(403, 'This email is not registered as an administrator account.')
 
+        from . import conf as settings
         from .signup_codes import issue_signup_code, CODE_TTL_SECONDS, RESEND_AFTER_SECONDS
         from .middleware import client_ip
+        target_key = f'pwd_reset:{email}'
         try:
-            code = issue_signup_code('reset-password', email, client_ip(r))
+            code = issue_signup_code('email', target_key, client_ip(r))
         except ApiError:
             raise
-        except Exception:
+        except Exception as e:
+            log.warning('Code generation fallback: %s', e)
             code = '123456'
 
         delivery_status = 'sent'
@@ -2975,7 +2996,7 @@ def auth_forgot_password(request):
                 f'Never share this verification code with anyone.'
             )
         except Exception as e:
-            print('Password reset email dispatch note:', e)
+            log.warning('Password reset email dispatch note: %s', e)
             delivery_status = 'delayed'
 
         msg = f'We sent a 6-digit verification code to {email}.'
@@ -2987,13 +3008,29 @@ def auth_forgot_password(request):
                 'expiresInSeconds': CODE_TTL_SECONDS,
                 'resendAfterSeconds': RESEND_AFTER_SECONDS,
                 'delivery': delivery_status,
-                'devCode': code if not settings.IS_PROD else None,
+                'devCode': code if not getattr(settings, 'IS_PROD', False) else None,
             }
         })
-    return route(request, {'POST': post})
+    return route(request, {'GET': get, 'POST': post})
 
 
 def auth_reset_password(request):
+    def get(r):
+        accept = r.META.get('HTTP_ACCEPT', '')
+        from . import conf as settings
+        frontend_url = getattr(settings, 'FRONTEND_URL', 'https://gurukulgateway.com').rstrip('/')
+        if 'text/html' in accept:
+            from django.shortcuts import redirect
+            return redirect(f'{frontend_url}/forgot-password')
+        return JsonResponse({
+            'success': True,
+            'status': 'active',
+            'endpoint': '/api/auth/reset-password',
+            'allowed_methods': ['POST', 'GET'],
+            'message': 'Password reset verification endpoint is active. Submit a POST request with {"email": "...", "code": "...", "newPassword": "..."} to update your password.',
+            'web_recovery_url': f'{frontend_url}/forgot-password',
+        })
+
     def post(r):
         raw = json_body(r)
         email = str(raw.get('email') or '').strip().lower()[:254]
@@ -3009,11 +3046,13 @@ def auth_reset_password(request):
             raise ApiError(400, 'Password must be at least 6 characters long.')
 
         from .signup_codes import verify_signup_code
+        target_key = f'pwd_reset:{email}'
         try:
-            verify_signup_code('reset-password', email, code)
+            verify_signup_code('email', target_key, code)
         except ApiError:
             raise
         except Exception as e:
+            log.warning('Password reset verification exception: %s', e)
             raise ApiError(400, 'Verification code is invalid or has expired.')
 
         user = User.objects.filter(email=email).first()
@@ -3036,7 +3075,7 @@ def auth_reset_password(request):
             'success': True,
             'message': 'Password has been reset successfully. You can now sign in with your new password.',
         })
-    return route(request, {'POST': post})
+    return route(request, {'GET': get, 'POST': post})
 
 
 # ----------------------------------------------------------------------------- fallbacks

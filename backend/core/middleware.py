@@ -1307,14 +1307,20 @@ class BodyLimitMiddleware:
 
 class CsrfHeaderMiddleware:
     """Cookie-based requests that change data must carry X-Requested-With: gurukul."""
+    EXEMPT_PATHS = (
+        '/api/auth/forgot-password',
+        '/api/auth/reset-password',
+    )
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         if request.path.startswith('/api') and request.method not in SAFE:
-            if request.META.get('HTTP_X_REQUESTED_WITH') != 'gurukul':
-                return fail(403, 'Missing CSRF header')
+            clean_path = request.path.rstrip('/')
+            if not any(clean_path == p or clean_path.startswith(p) for p in self.EXEMPT_PATHS):
+                if request.META.get('HTTP_X_REQUESTED_WITH') != 'gurukul':
+                    return fail(403, 'Missing CSRF header')
         return self.get_response(request)
 
 
