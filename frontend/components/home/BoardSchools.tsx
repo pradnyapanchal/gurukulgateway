@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import { TYPE_FILTERS } from "./data";
@@ -131,11 +132,19 @@ export default function BoardSchools() {
           </div>
         )}
 
-        <div className="mt-6 flex flex-col items-center gap-2">
+        <div className="mt-8 flex flex-col items-center gap-3">
           <p className="text-[0.78rem] text-slate-500" aria-live="polite">
             Showing <b className="text-[#0e1f4d]">{shown.length}</b> of{" "}
             <b className="text-[#0e1f4d]">{visible.length}</b> matching schools
           </p>
+          {visible.length > shown.length && (
+            <Link
+              href={`/explore-schools?type=${encodeURIComponent(activeType)}${effectiveBoard ? `&board=${encodeURIComponent(effectiveBoard)}` : ''}`}
+              className="btn-shine rounded-xl border-2 border-[#0e1f4d] bg-white px-6 py-2.5 text-[0.84rem] font-bold text-[#0e1f4d] transition duration-200 hover:bg-[#0e1f4d] hover:text-white"
+            >
+              Explore all {visible.length} {effectiveBoard || activeType} schools →
+            </Link>
+          )}
         </div>
       </div>
     </section>

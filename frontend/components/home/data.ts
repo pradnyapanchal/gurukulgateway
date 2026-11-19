@@ -19,6 +19,7 @@ export const JUMP: readonly (readonly [label: string, id: string])[] = [
 
 export const NAV: readonly NavItemData[] = [
   { label: 'Home', href: '/home' },
+  { label: 'Explore Schools', href: '/explore-schools' },
   {
     label: 'About Us',
     href: '/about',

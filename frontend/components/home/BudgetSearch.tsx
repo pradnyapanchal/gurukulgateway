@@ -121,27 +121,10 @@ export default function BudgetSearch() {
   const [gender, setGender] = useState<Gender | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
 
-  // Ensure at least one filter is active by default so we never dump all schools at once
-  const hasAnySelected =
-    (fee !== null && FEE_BANDS.some((f) => f.label === fee)) ||
-    (board !== null && BOARDS.some((b) => b.label === board)) ||
-    (gender !== null && GENDERS.some((g) => g.label === gender)) ||
-    (category !== null && CATEGORIES.some((c) => c.label === category));
-
-  const effectiveFee =
-    fee && FEE_BANDS.some((f) => f.label === fee)
-      ? fee
-      : !hasAnySelected
-        ? (FEE_BANDS[0]?.label ?? null)
-        : null;
+  const effectiveFee = fee && FEE_BANDS.some((f) => f.label === fee) ? fee : null;
   const effectiveBoard = board && BOARDS.some((b) => b.label === board) ? board : null;
   const effectiveGender = gender && GENDERS.some((g) => g.label === gender) ? gender : null;
-  const effectiveCategory =
-    category && CATEGORIES.some((c) => c.label === category)
-      ? category
-      : !hasAnySelected && !effectiveFee
-        ? (CATEGORIES[0]?.label ?? null)
-        : null;
+  const effectiveCategory = category && CATEGORIES.some((c) => c.label === category) ? category : null;
 
   const matches = SCHOOLS.filter(
     (s) =>
@@ -252,6 +235,17 @@ export default function BudgetSearch() {
           >
             No schools match these filters yet. Try choosing a different option above.
           </p>
+        )}
+
+        {matches.length > shown.length && (
+          <div className="mt-6 flex justify-center">
+            <Link
+              href={`/explore-schools?type=${encodeURIComponent(type)}${effectiveBoard ? `&board=${encodeURIComponent(effectiveBoard)}` : ''}`}
+              className="btn-shine rounded-xl border-2 border-[#0e1f4d] bg-white px-6 py-2.5 text-[0.84rem] font-bold text-[#0e1f4d] transition duration-200 hover:bg-[#0e1f4d] hover:text-white"
+            >
+              Explore all {matches.length} matching {type}s →
+            </Link>
+          </div>
         )}
       </div>
     </section>
