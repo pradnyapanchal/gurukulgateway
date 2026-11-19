@@ -44,6 +44,31 @@ export default function ParentShell({ children }: { children: ReactNode }) {
   const [showNotifMenu, setShowNotifMenu] = useState(false)
 
   const [showUserMenu, setShowUserMenu] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+
+  // Persist and load collapsed sidebar on desktop
+  useEffect(() => {
+    try {
+      const savedCollapsed = localStorage.getItem('gurukul_student_sidebar_collapsed')
+      if (savedCollapsed === 'true') setCollapsed(true)
+    } catch {}
+  }, [])
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('gurukul_student_sidebar_collapsed', String(next))
+      } catch {}
+      return next
+    })
+  }
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setOpen(false)
+  }, [pathname])
 
   // Live Student/Parent Theme State (syncs with Appearance Studio & localStorage)
   const [themeConfig, setThemeConfig] = useState<StudentThemeConfig>(GURUKUL_STUDENT_DEFAULT_THEME)
@@ -280,7 +305,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
     { href: '/top-schools', label: 'Top Schools', icon: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' },
     { href: '/account/basket', label: 'Basket', icon: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z', badge: basketCount > 0 ? basketCount : undefined },
     { href: '/account/applications', label: 'Applied', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
-    { href: '/account/profile', label: 'Profile', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+    { href: '#menu', label: 'Menu', icon: 'M4 6h16M4 12h16M4 18h16', isMenu: true },
   ]
 
   const unreadNotifs = notifications.filter((n) => !n.readAt).length
@@ -306,71 +331,151 @@ export default function ParentShell({ children }: { children: ReactNode }) {
           fontFamily: themeConfig.fontFamily,
         }}
       >
-        {/* Desktop Sidebar */}
+        {/* Mobile Backdrop Overlay */}
+        {open && (
+          <button
+            type="button"
+            aria-label="Close menu"
+            className="fixed inset-0 z-40 bg-[#0f1b3d]/60 backdrop-blur-xs md:hidden"
+            onClick={() => setOpen(false)}
+          />
+        )}
+
+        {/* Sidebar: Responsive Drawer on Mobile/Tablet (< md) & Collapsible Sticky Bar on Desktop (>= md) */}
         <aside
           style={{
             background: sidebarTheme.background,
             borderColor: sidebarTheme.borderRight,
           }}
-          className="hidden md:flex w-64 flex-col text-slate-100 border-r shrink-0 sticky top-0 h-screen transition-all duration-300 ease-in-out"
+          className={`fixed inset-y-0 left-0 z-50 flex flex-col text-slate-100 border-r transition-all duration-300 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 ${
+            open ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+          } ${collapsed ? 'md:w-[72px] p-2.5' : 'w-72 max-w-[85vw] md:w-64 p-3.5'}`}
         >
-          {/* Logo & Portal Tag */}
+          {/* Logo & Portal Header with Controls */}
           <div
-            className="p-4 border-b flex items-center justify-between"
+            className={`pb-3 mb-2 border-b flex items-center shrink-0 ${collapsed ? 'justify-center' : 'justify-between'}`}
             style={{ borderColor: sidebarTheme.borderRight }}
           >
-            <Link href="/home" className="flex items-center gap-2 group">
-              <span
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-white font-black shadow-md transition"
-                style={{ backgroundColor: themeConfig.accentColor }}
-              >
-                G
-              </span>
-              <div>
-                <span className="block text-sm font-bold tracking-tight text-white leading-tight">GurukulGateway</span>
-                <span
-                  className="block text-[10px] font-semibold uppercase tracking-wider"
-                  style={{ color: sidebarTheme.textMuted }}
-                >
-                  Student &amp; Parent
-                </span>
+            {!collapsed ? (
+              <div className="flex items-center justify-between w-full gap-2">
+                <Link href="/home" className="flex items-center gap-2 group min-w-0" onClick={() => setOpen(false)}>
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white font-black shadow-md transition"
+                    style={{ backgroundColor: themeConfig.accentColor }}
+                  >
+                    G
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-sm font-bold tracking-tight text-white leading-tight truncate">GurukulGateway</span>
+                    <span
+                      className="block text-[10px] font-semibold uppercase tracking-wider truncate"
+                      style={{ color: sidebarTheme.textMuted }}
+                    >
+                      Student &amp; Parent
+                    </span>
+                  </div>
+                </Link>
+
+                <div className="flex items-center gap-1">
+                  {/* Desktop Collapse Toggle */}
+                  <button
+                    type="button"
+                    onClick={toggleCollapsed}
+                    title="Collapse sidebar"
+                    aria-label="Collapse sidebar"
+                    style={{
+                      backgroundColor: sidebarTheme.cardBg,
+                      borderColor: sidebarTheme.cardBorder,
+                      color: sidebarTheme.textPrimary,
+                    }}
+                    className="hidden md:grid h-7 w-7 shrink-0 place-items-center rounded-lg border hover:bg-white/20 transition cursor-pointer"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                    </svg>
+                  </button>
+
+                  {/* Mobile Close Button */}
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    title="Close sidebar"
+                    aria-label="Close sidebar"
+                    className="grid md:hidden h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-            </Link>
+            ) : (
+              <div className="flex flex-col items-center gap-2 w-full py-1">
+                <Link href="/home" className="flex items-center justify-center" title="GurukulGateway">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white font-black shadow-md transition"
+                    style={{ backgroundColor: themeConfig.accentColor }}
+                  >
+                    G
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={toggleCollapsed}
+                  title="Expand sidebar"
+                  aria-label="Expand sidebar"
+                  style={{
+                    backgroundColor: sidebarTheme.cardBg,
+                    borderColor: sidebarTheme.cardBorder,
+                    color: sidebarTheme.textPrimary,
+                  }}
+                  className="grid h-7 w-7 place-items-center rounded-lg border hover:bg-white/20 transition cursor-pointer"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Grouped & Collapsible Sidebar Nav with Ultra-Thin Auto-Hiding Scrollbar */}
-          <nav className="ad-scroll flex-1 px-3 py-3 space-y-3 overflow-y-auto">
+          <nav className="ad-scroll flex-1 px-1 py-1 space-y-3 overflow-y-auto">
             {navSections.map((sec) => {
               const isCollapsed = Boolean(collapsedSections[sec.title])
               const hasActiveItem = sec.items.some((item) => pathname === item.href)
               return (
                 <div key={sec.title} className="space-y-1">
                   {/* Collapsible Group Header Button */}
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(sec.title)}
-                    style={{ color: sidebarTheme.textMuted }}
-                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-black uppercase tracking-wider hover:text-white transition cursor-pointer select-none"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <span
-                        className="w-1.5 h-1.5 rounded-full"
-                        style={{ backgroundColor: hasActiveItem ? themeConfig.accentColor : 'rgba(255,255,255,0.4)' }}
-                      />
-                      <span>{sec.title}</span>
-                    </span>
-                    <svg
-                      className={`w-3 h-3 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+                  {!collapsed ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(sec.title)}
+                      style={{ color: sidebarTheme.textMuted }}
+                      className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-black uppercase tracking-wider hover:text-white transition cursor-pointer select-none"
                     >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: hasActiveItem ? themeConfig.accentColor : 'rgba(255,255,255,0.4)' }}
+                        />
+                        <span className="truncate">{sec.title}</span>
+                      </span>
+                      <svg
+                        className={`w-3 h-3 transition-transform duration-200 shrink-0 ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                  ) : (
+                    <div className="h-px bg-white/10 my-2 mx-1" />
+                  )}
 
                   {/* Section items list */}
-                  {!isCollapsed && (
+                  {(!isCollapsed || collapsed) && (
                     <div className="space-y-0.5 animate-in fade-in duration-150">
                       {sec.items.map((link) => {
                         const active = pathname === link.href
@@ -378,6 +483,8 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                           <Link
                             key={link.href}
                             href={link.href}
+                            onClick={() => setOpen(false)}
+                            title={collapsed ? link.label : undefined}
                             style={
                               active
                                 ? {
@@ -389,21 +496,29 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                                     color: sidebarTheme.textMuted,
                                   }
                             }
-                            className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition hover:bg-white/10"
+                            className={`flex items-center ${
+                              collapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-1.5'
+                            } rounded-xl text-xs font-semibold transition hover:bg-white/10`}
                           >
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={link.icon} />
                               </svg>
-                              <span>{link.label}</span>
+                              {!collapsed && <span className="truncate">{link.label}</span>}
                             </div>
-                            {link.badge !== undefined && (
+                            {!collapsed && link.badge !== undefined && (
                               <span
-                                className="px-2 py-0.2 text-[10px] font-bold rounded-full text-white"
+                                className="px-2 py-0.2 text-[10px] font-bold rounded-full text-white shrink-0"
                                 style={{ backgroundColor: themeConfig.accentColor }}
                               >
                                 {link.badge}
                               </span>
+                            )}
+                            {collapsed && link.badge !== undefined && (
+                              <span
+                                className="absolute top-1 right-1 h-2 w-2 rounded-full"
+                                style={{ backgroundColor: themeConfig.accentColor }}
+                              />
                             )}
                           </Link>
                         )
@@ -417,17 +532,19 @@ export default function ParentShell({ children }: { children: ReactNode }) {
 
           {/* Quick Sign Out Footer */}
           <div
-            className="p-3 border-t flex items-center justify-between text-xs"
+            className={`p-3 border-t flex items-center text-xs shrink-0 ${collapsed ? 'justify-center' : 'justify-between'}`}
             style={{ borderColor: sidebarTheme.borderRight, color: sidebarTheme.textMuted }}
           >
-            <div className="truncate">
-              <p className="font-semibold text-white truncate">{user?.firstName} {user?.lastName}</p>
-              <p className="text-[10px] truncate" style={{ color: sidebarTheme.textMuted }}>{user?.email}</p>
-            </div>
+            {!collapsed && (
+              <div className="truncate min-w-0 pr-2">
+                <p className="font-semibold text-white truncate">{user?.firstName} {user?.lastName}</p>
+                <p className="text-[10px] truncate" style={{ color: sidebarTheme.textMuted }}>{user?.email}</p>
+              </div>
+            )}
             <button
               onClick={logout}
               title="Sign Out"
-              className="p-1.5 rounded-lg hover:bg-white/10 text-white/70 hover:text-rose-400 transition"
+              className="p-1.5 rounded-lg hover:bg-white/10 text-white/70 hover:text-rose-400 transition cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -447,8 +564,27 @@ export default function ParentShell({ children }: { children: ReactNode }) {
             }}
             className="sticky top-0 z-30 backdrop-blur border-b px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs"
           >
-            {/* Child Switcher Dropdown */}
-            <div className="relative">
+            <div className="flex items-center gap-2">
+              {/* Mobile / Tablet Hamburger Toggle */}
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                title="Open navigation menu"
+                aria-label="Open navigation menu"
+                style={{
+                  backgroundColor: themeConfig.inputBg,
+                  borderColor: themeConfig.inputBorder,
+                  color: themeConfig.fontColor,
+                }}
+                className="md:hidden grid h-9 w-9 shrink-0 place-items-center rounded-xl border hover:opacity-90 transition cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+
+              {/* Child Switcher Dropdown */}
+              <div className="relative">
               <button
                 onClick={() => setShowChildPicker(!showChildPicker)}
                 style={{
@@ -532,6 +668,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
               )}
+            </div>
             </div>
 
             {/* Right Tools: Theme Studio Shortcut + Bell Notifications + User */}
@@ -734,6 +871,26 @@ export default function ParentShell({ children }: { children: ReactNode }) {
           }}
         >
           {mobileNav.map((link) => {
+            const isMenu = (link as { isMenu?: boolean }).isMenu
+            if (isMenu) {
+              return (
+                <button
+                  key={link.label}
+                  type="button"
+                  onClick={() => setOpen(!open)}
+                  className="flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition cursor-pointer"
+                  style={{
+                    color: open ? themeConfig.accentColor : 'rgba(100, 116, 139, 0.9)',
+                  }}
+                  aria-label="Toggle navigation menu"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={open ? 2.2 : 1.8} d={link.icon} />
+                  </svg>
+                  <span className={`text-[10px] leading-none ${open ? 'font-bold' : ''}`}>{link.label}</span>
+                </button>
+              )
+            }
             const active = pathname === link.href
             return (
               <Link
