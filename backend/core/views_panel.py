@@ -722,10 +722,11 @@ def owner_enquiries(request):
         j['country'] = 'India'
         j['city'] = e.school.city
         j['isMasked'] = is_free
+        j['contactLocked'] = is_free
         if is_free:
-            j['phone'] = ''
-            j['email'] = ''
-            j['message'] = ''
+            j['phone'] = None
+            j['email'] = None
+            j['message'] = None
         rows.append(j)
     return done(rows, meta=meta(total, page, limit))
 

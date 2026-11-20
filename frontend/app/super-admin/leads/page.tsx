@@ -36,11 +36,6 @@ function getSchoolPlanInfo(schoolId: string | number): SchoolPlanData {
       if (raw === 'paid') return { plan: 'paid', isPaid: true, label: 'Paid Plan', startDate: '01 Nov 2026', endDate: '31 Oct 2027' }
     }
   }
-  // Known sample schools
-  const sId = String(schoolId)
-  if (sId === '255' || sId === '1' || sId.includes('welham')) {
-    return { plan: 'paid', isPaid: true, label: 'Paid Plan', startDate: '01 Nov 2026', endDate: '31 Oct 2027' }
-  }
   return { plan: 'free', isPaid: false, label: 'Free Plan', startDate: null, endDate: null }
 }
 
@@ -54,6 +49,12 @@ function setSchoolPlan(schoolId: string | number, schoolName: string, plan: 'fre
     endDate: plan === 'paid' ? '31 Oct 2027' : null,
   }
   localStorage.setItem(`gg_school_plan_${schoolId}`, JSON.stringify(data))
+
+  // Sync to Backend Subscription API
+  api(`/super-admin/subscriptions/${schoolId}/change-plan`, 'POST', {
+    planCode: plan,
+    reason: `${actor} manually updated school plan to ${plan}`,
+  }).catch(() => null)
 
   // Audit Log
   try {

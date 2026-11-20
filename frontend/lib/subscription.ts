@@ -155,7 +155,17 @@ export function getActiveSubscription(schoolId?: string | number): ActiveSubscri
 
   try {
     const sid = schoolId ? String(schoolId) : 'default'
-    const storedKey = localStorage.getItem(`school_plan_${sid}`) || localStorage.getItem('gurukul_active_subscription_plan')
+    let storedKey = localStorage.getItem(`school_plan_${sid}`) || localStorage.getItem('gurukul_active_subscription_plan')
+    
+    const ggRaw = localStorage.getItem(`gg_school_plan_${sid}`)
+    if (ggRaw) {
+      try {
+        const parsed = JSON.parse(ggRaw)
+        if (parsed.plan) storedKey = parsed.plan
+      } catch {
+        if (ggRaw === 'paid' || ggRaw === 'free') storedKey = ggRaw
+      }
+    }
     
     // Also check global active subscription record if any
     let activeKey = storedKey || 'free'
@@ -247,9 +257,11 @@ export function useSchoolSubscription(schoolId?: string | number) {
     refresh()
     const handleUpdate = () => refresh()
     window.addEventListener(SUBSCRIPTION_EVENT, handleUpdate)
+    window.addEventListener('gg_school_plan_changed', handleUpdate)
     window.addEventListener('storage', handleUpdate)
     return () => {
       window.removeEventListener(SUBSCRIPTION_EVENT, handleUpdate)
+      window.removeEventListener('gg_school_plan_changed', handleUpdate)
       window.removeEventListener('storage', handleUpdate)
     }
   }, [refresh])

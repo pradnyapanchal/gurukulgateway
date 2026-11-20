@@ -124,11 +124,11 @@ export default function LeadsList({
                     <td className="p-3">
                       <div className="font-bold text-slate-900">{lead.parentName}</div>
                       <div className="text-[11px] text-slate-500">
-                        {lead.childName ? `Child: ${lead.childName}` : 'Student'}
+                        {lead.childName ? `Student: ${lead.childName}` : 'Student'}
                         {isFreePlan ? (
-                          <span className="ml-2 text-slate-400 font-medium">🔒 Upgrade to see</span>
+                          <span className="ml-2 text-amber-700 font-semibold">🔒 Upgrade to view</span>
                         ) : (
-                          <span className="ml-2 font-mono text-slate-700">{lead.phone}</span>
+                          lead.phone ? <span className="ml-2 font-mono text-slate-700">{lead.phone}</span> : null
                         )}
                       </div>
                     </td>
@@ -138,11 +138,10 @@ export default function LeadsList({
                       </td>
                     )}
                     <td className="p-3 text-slate-600">
-                      {isFreePlan ? (
-                        <span className="text-slate-400 text-[11px]">🔒 Available on paid plans</span>
-                      ) : (
-                        lead.classApplying || '—'
-                      )}
+                      <div className="font-medium text-slate-900">{lead.classApplying || 'Class 6'}</div>
+                      <div className="text-[10px] text-slate-500">
+                        {[lead.city || lead.schoolCity, lead.country || 'India'].filter(Boolean).join(', ')}
+                      </div>
                     </td>
                     <td className="p-3">
                       <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 uppercase">
@@ -150,13 +149,9 @@ export default function LeadsList({
                       </span>
                     </td>
                     <td className="p-3">
-                      {isFreePlan ? (
-                        <span className="text-slate-400 text-[11px]">🔒 Available on paid plans</span>
-                      ) : (
-                        <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
-                          {lead.stageLabel}
-                        </span>
-                      )}
+                      <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                        {lead.stageLabel || 'New'}
+                      </span>
                     </td>
                     <td className="p-3">
                       {lead.followUpAt ? (

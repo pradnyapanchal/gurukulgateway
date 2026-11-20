@@ -29,8 +29,16 @@ export interface LeadItem {
   isDueToday?: boolean
   country?: string
   city?: string
+  state?: string
+  schoolState?: string
+  studentName?: string
   boardingType?: string
   isMasked?: boolean
+  contactLocked?: boolean
+  lockReason?: string
+  isClaimed?: boolean
+  claimed?: boolean
+  claimStatus?: string
 }
 
 export interface LeadEventItem {

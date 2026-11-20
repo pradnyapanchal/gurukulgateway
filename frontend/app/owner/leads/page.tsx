@@ -212,25 +212,25 @@ export default function OwnerLeadsPage() {
         </div>
       </div>
 
-      {/* Free Plan Banner matching 6_owner_free_plan.png */}
+      {/* Free Plan Upgrade Prompt */}
       {isFreePlan && (
-        <div className="relative overflow-hidden rounded-2xl border border-blue-200/90 bg-gradient-to-r from-blue-50 via-indigo-50/60 to-amber-50/40 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="relative overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/60 to-blue-50/40 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 uppercase tracking-wide">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 uppercase tracking-wide">
               <span>Free Starter Plan Active</span>
             </div>
             <h3 className="text-sm sm:text-base font-bold text-[#0e1f4d]">
-              Direct Contact Masking Enforced
+              You have {leads.length} lead{leads.length !== 1 ? 's' : ''}, upgrade to contact them
             </h3>
             <p className="text-xs text-slate-600 max-w-xl">
-              You are viewing the basic 5-field preview (Student, Parent, Country, City, Boarding type). Upgrade to Paid Plan to reveal verified mobile numbers, parent emails, and enable direct calling.
+              Student name, parent name, standard/class, and location are visible. Upgrade to a Paid Plan to unlock parent phone numbers, verified emails, direct calling, and instant admissions follow-ups.
             </p>
           </div>
           <Link
             href="/owner/subscription"
-            className="shrink-0 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#1d4ed8] transition text-center"
+            className="shrink-0 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition text-center"
           >
-            Upgrade to Paid Plan →
+            Upgrade to Contact Leads →
           </Link>
         </div>
       )}

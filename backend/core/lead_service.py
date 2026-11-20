@@ -93,6 +93,13 @@ def sync_lead_for_enquiry(enquiry: Enquiry) -> Lead:
         school=enquiry.school, email__iexact=email, is_merged=False
     ).first() if email else None
 
+    child_name = ''
+    if enquiry.message:
+        import re
+        st_m = re.search(r'\[?Student:\s*([^,\]]+)', enquiry.message)
+        if st_m and st_m.group(1).strip() and st_m.group(1).strip().lower() != 'n/a':
+            child_name = st_m.group(1).strip()
+
     if lead:
         lead.linked_enquiry = enquiry
         if not lead.phone and enquiry.phone:
@@ -101,6 +108,8 @@ def sync_lead_for_enquiry(enquiry: Enquiry) -> Lead:
             lead.parent_name = enquiry.parent_name
         if not lead.class_applying and enquiry.class_applying:
             lead.class_applying = enquiry.class_applying
+        if not lead.child_name and child_name:
+            lead.child_name = child_name
         lead.last_activity_at = timezone.now()
         lead.save()
 
@@ -120,7 +129,7 @@ def sync_lead_for_enquiry(enquiry: Enquiry) -> Lead:
             parent_name=enquiry.parent_name or 'Parent',
             phone=enquiry.phone or '',
             email=email,
-            child_name='',
+            child_name=child_name,
             class_applying=enquiry.class_applying or '',
             session='2027-28',
             message=enquiry.message or '',
@@ -498,20 +507,54 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
         if age_hours >= 48:
             is_48h_unreplied = True
 
+    # Parse student location and child name from message metadata if present
+    city = lead.school.city or ''
+    state = lead.school.state or ''
+    country = 'India'
+    boarding_type = 'Residential'
+
+    import re
+    msg = lead.message or ''
+    if msg:
+        c_m = re.search(r'City:\s*([^,\]]+)', msg)
+        if c_m and c_m.group(1).strip() and c_m.group(1).strip().lower() != 'n/a':
+            city = c_m.group(1).strip()
+        cnt_m = re.search(r'Country:\s*([^,\]]+)', msg)
+        if cnt_m and cnt_m.group(1).strip() and cnt_m.group(1).strip().lower() != 'n/a':
+            country = cnt_m.group(1).strip()
+        b_m = re.search(r'Boarding:\s*([^,\]]+)', msg)
+        if b_m and b_m.group(1).strip() and b_m.group(1).strip().lower() != 'n/a':
+            boarding_type = b_m.group(1).strip()
+
+    child_name = lead.child_name
+    if not child_name and msg:
+        st_m = re.search(r'\[?Student:\s*([^,\]]+)', msg)
+        if st_m and st_m.group(1).strip() and st_m.group(1).strip().lower() != 'n/a':
+            child_name = st_m.group(1).strip()
+
     base = {
         'id': lead.id,
         'schoolId': lead.school_id,
         'schoolName': lead.school.name,
         'schoolCity': lead.school.city,
-        'country': 'India',
-        'boardingType': 'Residential',
+        'schoolState': lead.school.state,
+        'city': city,
+        'state': state,
+        'country': country,
+        'boardingType': boarding_type,
         'source': lead.source,
         'stage': lead.stage,
         'stageDisplay': stage_display,
+        'stageLabel': stage_display,
         'parentLabel': parent_label,
-        'childName': lead.child_name,
-        'classApplying': lead.class_applying if not is_free_owner else '',
+        'childName': child_name or lead.child_name or '',
+        'studentName': child_name or lead.child_name or '',
+        'parentName': lead.parent_name,
+        'classApplying': lead.class_applying or '',
         'session': lead.session,
+        'claimed': bool(lead.school.owner_id),
+        'claimStatus': 'claimed' if lead.school.owner_id else 'unclaimed',
+        'isClaimed': bool(lead.school.owner_id),
         'createdAt': lead.created_at.isoformat(),
         'lastActivityAt': lead.last_activity_at.isoformat(),
     }
@@ -525,15 +568,16 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
     is_due_today = bool(lead.follow_up_date and lead.follow_up_date == today)
 
     if is_free_owner:
-        # Strict 5-Field Masking Rule for Free School Owners:
-        # 1. Student Name, 2. Parent Name, 3. Country, 4. City, 5. Boarding Type
-        # Phone, Email, Message, and Address are NEVER sent over the wire.
+        # Strict Server Masking for Free School Owners:
+        # Student Name, Parent Name, Standard / Class, City, State, Country are returned.
+        # Phone, Email, and raw Message are NEVER sent over the wire (null / omitted).
         base.update({
-            'parentName': lead.parent_name,
-            'phone': '',  # Locked
-            'email': '',  # Locked
-            'message': '',  # Locked
+            'phone': None,
+            'email': None,
+            'message': None,
             'isMasked': True,
+            'contactLocked': True,
+            'lockReason': 'Upgrade to Paid Plan to view parent phone and email',
             'lostReason': '',
             'followUpDate': str(lead.follow_up_date) if lead.follow_up_date else None,
             'isOverdue': is_overdue,
@@ -551,11 +595,11 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
 
     # Paid Owner & Super Admin Full View
     base.update({
-        'parentName': lead.parent_name,
         'phone': lead.phone,
         'email': lead.email,
         'message': lead.message,
         'isMasked': False,
+        'contactLocked': False,
         'lostReason': lead.lost_reason,
         'followUpDate': str(lead.follow_up_date) if lead.follow_up_date else None,
         'isOverdue': is_overdue,

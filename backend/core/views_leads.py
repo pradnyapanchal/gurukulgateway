@@ -59,16 +59,26 @@ def _require_owner(request) -> User:
 def _check_is_free_owner(request, is_superadmin: bool) -> bool:
     if is_superadmin:
         return False
-    plan_param = (request.GET.get('plan') or request.headers.get('X-Gurukul-Plan', '')).lower()
-    if plan_param in ('paid', 'growth', 'enterprise'):
-        return False
     u = getattr(request, 'me', None)
+    if not u and hasattr(request, 'get_user'):
+        u = request.get_user()
+    if not u:
+        from .auth import load_user
+        u = load_user(request)
+    if u and u.role == 'admin':
+        return False
     if u and u.role == 'school_owner':
         from core.billing_service import get_school_plan
-        school = School.objects.filter(owner=u).first()
+        school_id = request.GET.get('schoolId')
+        school = None
+        if school_id and str(school_id).isdigit():
+            school = School.objects.filter(id=int(school_id), owner=u).first()
+        if not school:
+            school = School.objects.filter(owner=u).first()
         if school:
             p_info = get_school_plan(school)
-            return not p_info.get('is_paid', False)
+            can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
+            return not can_see
         return True
     return False
 
@@ -308,11 +318,14 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
         events = list(lead.events.all().order_by('created_at'))
         timeline = []
         for ev in events:
+            payload = ev.payload or {}
+            if is_free and isinstance(payload, dict):
+                payload = {k: v for k, v in payload.items() if k not in ('phone', 'email')}
             timeline.append({
                 'id': ev.id,
                 'eventType': ev.event_type,
                 'authorName': ev.author_name,
-                'payload': ev.payload,
+                'payload': payload,
                 'createdAt': ev.created_at.isoformat(),
             })
 

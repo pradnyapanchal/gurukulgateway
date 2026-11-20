@@ -378,26 +378,46 @@ export default function LeadDrawer({
 
               {/* Action Buttons: Call, Email, Direct Action OR Free Plan Masking */}
               {isFreePlan ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 space-y-2">
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-amber-900 text-xs flex items-center gap-1.5">
-                      <span>🔒</span> Free Plan 5-Field Masking Enforced
+                      <span>🔒</span> Free Plan Contact Masking
                     </span>
                     <Link
                       href="/owner/subscription"
-                      className="rounded-lg bg-[#2563eb] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-700 shadow-2xs"
+                      className="rounded-lg bg-[#2563eb] px-3 py-1 text-xs font-bold text-white hover:bg-blue-700 shadow-2xs transition"
                     >
                       Upgrade to Paid →
                     </Link>
                   </div>
                   <p className="text-[11px] text-amber-800">
-                    Direct phone calling, verified email, and messaging are locked on the Free Starter plan.
+                    Parent phone number and verified email address are hidden on the Free plan. Upgrade to unlock direct contact details for all current and future leads.
                   </p>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700 pt-1 border-t border-amber-200/60">
-                    <div>Phone: <span className="font-mono text-slate-400 font-semibold">+91 ••••• •••••</span></div>
-                    <div>Email: <span className="font-mono text-slate-400 font-semibold">p•••••@••••.com</span></div>
-                    <div>Student: <span className="font-semibold text-slate-800">{lead.childName || 'Applicant'}</span></div>
-                    <div>Boarding: <span className="font-semibold text-slate-800">Residential</span></div>
+                  <div className="space-y-1.5 text-xs text-slate-700 pt-2 border-t border-amber-200/60">
+                    <div className="flex items-center justify-between py-0.5">
+                      <span className="text-slate-500 font-medium">Student Name:</span>
+                      <span className="font-bold text-slate-900">{lead.childName || lead.studentName || 'Student'}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-0.5">
+                      <span className="text-slate-500 font-medium">Parent / Guardian:</span>
+                      <span className="font-bold text-slate-900">{lead.parentName || 'Parent'}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-0.5">
+                      <span className="text-slate-500 font-medium">Admission Class:</span>
+                      <span className="font-bold text-slate-900">{lead.classApplying || 'Class 6'}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-0.5">
+                      <span className="text-slate-500 font-medium">Location:</span>
+                      <span className="font-bold text-slate-900">{[lead.city || lead.schoolCity, lead.state || lead.schoolState, lead.country || 'India'].filter(Boolean).join(', ')}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-0.5 bg-amber-100/50 px-2 rounded-lg">
+                      <span className="text-slate-600 font-medium">Phone number:</span>
+                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view contact details</span>
+                    </div>
+                    <div className="flex items-center justify-between py-0.5 bg-amber-100/50 px-2 rounded-lg">
+                      <span className="text-slate-600 font-medium">Email address:</span>
+                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view contact details</span>
+                    </div>
                   </div>
                 </div>
               ) : (
