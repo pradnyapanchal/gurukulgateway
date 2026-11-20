@@ -52,7 +52,6 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     defaultOpen: true,
     items: [
       { href: '/super-admin/submissions', label: 'Approval inbox', Icon: IconClipboard, count: 'pendingSubmissions' },
-      { href: '/super-admin/owners', label: 'Owners', Icon: IconUsers, count: 'pendingOwners' },
       { href: '/super-admin/school-registrations', label: 'School registrations and claims', Icon: IconClipboard, count: 'pendingRegistrations' },
       { href: '/super-admin/submissions?tab=submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
       { href: '/super-admin/submissions?tab=edits', label: 'Profile changes', Icon: IconFileText, count: 'pendingEdits' },
