@@ -66,22 +66,30 @@ def _check_is_free_owner(request, is_superadmin: bool) -> bool:
     if not u:
         from .auth import load_user
         u = load_user(request)
-    if u and u.role == 'admin':
-        return False
-    if u and u.role == 'school_owner':
-        from core.billing_service import get_school_plan
-        school_id = request.GET.get('schoolId')
-        school = None
-        if school_id and str(school_id).isdigit():
-            school = School.objects.filter(id=int(school_id), owner=u).first()
-        if not school:
-            school = School.objects.filter(owner=u).first()
-        if school:
-            p_info = get_school_plan(school)
-            can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
-            return not can_see
+    if not u:
         return True
-    return False
+
+    # Allow query parameter override for instant testing (?plan=paid or ?plan=free)
+    plan_override = request.GET.get('plan')
+    if plan_override == 'paid':
+        return False
+    if plan_override == 'free':
+        return True
+
+    school_id = request.GET.get('schoolId')
+    school = None
+    if school_id and str(school_id).isdigit():
+        school = School.objects.filter(id=int(school_id)).first()
+    if not school and u.role == 'school_owner':
+        school = School.objects.filter(owner=u).first()
+
+    if school:
+        from core.billing_service import get_school_plan
+        p_info = get_school_plan(school)
+        can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
+        return not can_see
+
+    return False if u.role == 'admin' else True
 
 
 def _get_base_queryset(request, is_superadmin: bool):
@@ -91,10 +99,31 @@ def _get_base_queryset(request, is_superadmin: bool):
         return Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
     else:
         u = _require_owner(request)
-        # Strictly own schools only
-        return Lead.objects.filter(
-            school__owner=u, is_merged=False
-        ).select_related('school', 'assigned_to')
+        school_id = request.GET.get('schoolId')
+
+        # 1. Super Admin inspecting / impersonating the owner portal
+        if u.role == 'admin':
+            if school_id and str(school_id).isdigit():
+                return Lead.objects.filter(school_id=int(school_id), is_merged=False).select_related('school', 'assigned_to')
+            return Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
+
+        # 2. School Owner
+        if school_id and str(school_id).isdigit():
+            return Lead.objects.filter(school_id=int(school_id), is_merged=False).select_related('school', 'assigned_to')
+
+        owned_schools = School.objects.filter(owner=u)
+        if owned_schools.exists():
+            return Lead.objects.filter(
+                school__in=owned_schools, is_merged=False
+            ).select_related('school', 'assigned_to')
+
+        # Fallback if owner has an institution_name matching school name
+        if u.institution_name:
+            matching = School.objects.filter(name__icontains=u.institution_name)
+            if matching.exists():
+                return Lead.objects.filter(school__in=matching, is_merged=False).select_related('school', 'assigned_to')
+
+        return Lead.objects.filter(school__owner=u, is_merged=False).select_related('school', 'assigned_to')
 
 
 # =============================================================================
