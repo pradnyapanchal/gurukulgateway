@@ -52,16 +52,7 @@ function SupportContent() {
     api<{ data: TicketItem[] }>('/owner/support/tickets')
       .then((r) => setTickets(r.data || []))
       .catch(() => {
-        setTickets([
-          {
-            id: 'TICK-4819',
-            subject: 'Assistance with CBSE Affiliation Document Verification',
-            category: 'Verification',
-            status: 'resolved',
-            createdAt: '11 Nov 2026',
-            lastReply: 'Admin: Your affiliation details have been verified and approved.',
-          },
-        ])
+        setTickets([])
       })
   }, [owner])
 
@@ -69,8 +60,8 @@ function SupportContent() {
     e.preventDefault()
     setMsg(null)
     try {
-      await api('/owner/support/tickets', 'POST', form).catch(() => null)
-      const newTicket: TicketItem = {
+      const res = await api<{ data: TicketItem }>('/owner/support/tickets', 'POST', form)
+      const newTicket: TicketItem = res?.data || {
         id: `TICK-${Math.floor(1000 + Math.random() * 9000)}`,
         subject: form.subject,
         category: form.category,
@@ -114,31 +105,16 @@ function SupportContent() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
           <h2 className="text-base font-bold text-navy">New Support Ticket</h2>
           <form onSubmit={handleCreate} className="space-y-4 text-xs">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Subject</label>
-                <input
-                  type="text"
-                  required
-                  value={form.subject}
-                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  placeholder="Brief description of your issue or question"
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-navy focus:border-brand focus:outline-hidden"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Category</label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value as any })}
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-navy focus:border-brand focus:outline-hidden"
-                >
-                  <option value="Verification">School Verification &amp; Documents</option>
-                  <option value="Listing Updates">Profile Edits &amp; Approvals</option>
-                  <option value="Billing">Billing, Plans &amp; Invoices</option>
-                  <option value="Technical">Technical Support &amp; Errors</option>
-                </select>
-              </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Subject</label>
+              <input
+                type="text"
+                required
+                value={form.subject}
+                onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                placeholder="Brief description of your issue or question"
+                className="w-full rounded-xl border border-slate-300 p-2.5 text-navy focus:border-brand focus:outline-hidden"
+              />
             </div>
 
             <div>

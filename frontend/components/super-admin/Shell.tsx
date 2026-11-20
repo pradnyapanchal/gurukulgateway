@@ -11,7 +11,7 @@ import PageLoader from '@/components/ui/Loading'
 import { api, type Stats } from '@/lib/admin-api'
 import { getThemeById, applyThemeToDom } from '@/lib/admin-theme'
 
-import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
+import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconInfo, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
 import DirectPortalLoginModal from './DirectPortalLoginModal'
 
 
@@ -67,6 +67,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/schools', label: 'Schools directory', Icon: IconSchool },
       { href: '/super-admin/owners', label: 'Owners', Icon: IconUsers },
       { href: '/super-admin/users', label: 'Parents and students', Icon: IconUsers },
+      { href: '/super-admin/support', label: 'Support Tickets', Icon: IconInfo },
       { href: '/super-admin/duplicates', label: 'Duplicates', Icon: IconSearch },
     ],
   },

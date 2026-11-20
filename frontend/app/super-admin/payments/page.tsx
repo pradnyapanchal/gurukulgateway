@@ -59,48 +59,7 @@ export default function SuperAdminPaymentsPage() {
         setPayments(Array.isArray(raw) ? raw : [])
       })
       .catch(() => {
-        // Fallback demo data
-        setPayments([
-          {
-            id: 'pay-01',
-            schoolId: 101,
-            schoolName: 'Dhruv Global School',
-            amount: 4999,
-            currency: 'INR',
-            method: 'upi',
-            reference: 'UPI-9842104921',
-            status: 'success',
-            paidAt: '2026-11-12T10:30:00Z',
-            recordedBy: 'admin@gurukulgateway.com',
-            notes: 'Annual growth renewal verified by accountant.',
-          },
-          {
-            id: 'pay-02',
-            schoolId: 103,
-            schoolName: 'Bishop Cotton School',
-            amount: 14999,
-            currency: 'INR',
-            method: 'bank_transfer',
-            reference: 'NEFT-AXIS-0091823',
-            status: 'success',
-            paidAt: '2026-11-01T15:20:00Z',
-            recordedBy: 'admin@gurukulgateway.com',
-            notes: 'Enterprise plan bank wire confirmation received.',
-          },
-          {
-            id: 'pay-03',
-            schoolId: 104,
-            schoolName: 'Mayo College',
-            amount: 4999,
-            currency: 'INR',
-            method: 'cheque',
-            reference: 'CHQ-882194',
-            status: 'refunded',
-            paidAt: '2026-10-18T11:00:00Z',
-            recordedBy: 'admin@gurukulgateway.com',
-            notes: 'Cheque cleared, later refunded due to multi-campus consolidation.',
-          },
-        ])
+        setPayments([])
       })
       .finally(() => setLoading(false))
   }, [q, statusFilter, methodFilter])
@@ -113,12 +72,7 @@ export default function SuperAdminPaymentsPage() {
         if (Array.isArray(list)) setSchools(list)
       })
       .catch(() => {
-        setSchools([
-          { id: 101, name: 'Dhruv Global School', city: 'Pune' },
-          { id: 102, name: 'The Doon School', city: 'Dehradun' },
-          { id: 103, name: 'Bishop Cotton School', city: 'Shimla' },
-          { id: 104, name: 'Mayo College', city: 'Ajmer' },
-        ])
+        setSchools([])
       })
   }, [loadPayments])
 

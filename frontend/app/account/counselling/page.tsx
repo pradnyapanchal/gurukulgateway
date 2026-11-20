@@ -32,6 +32,12 @@ export default function CounsellingPage() {
     loadCounselling()
   }, [])
 
+  useEffect(() => {
+    if (activeChild?.name && !studentName) setStudentName(activeChild.name)
+    if (user?.phone && !phone) setPhone(user.phone)
+    if (activeChild?.classApplying && !classApplying) setClassApplying(activeChild.classApplying)
+  }, [activeChild, user])
+
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault()
     setRequesting(true)

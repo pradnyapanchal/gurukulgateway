@@ -687,6 +687,11 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
               value={captchaText}
               onChange={(e) => updateCaptchaText(e.target.value)}
               maxLength={12}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-lpignore="true"
               placeholder="Type characters"
               className={`${fieldInput} text-center font-mono text-xs sm:text-sm font-bold uppercase tracking-wider`}
             />

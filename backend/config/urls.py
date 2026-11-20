@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -164,6 +164,10 @@ urlpatterns = [
     # --- public helpers for the wizard / profile ---
     re_path(r'^api/facility-catalog' + OPT, p.facility_catalog),
     re_path(r'^api/schools/(?P<key>[^/]+)/enquir(y|ies)' + OPT, p.school_enquiry_create),
+
+    # --- support tickets ---
+    re_path(r'^api/super-admin/support/tickets' + OPT, vsupp.sa_support_tickets),
+    re_path(r'^api/owner/support/tickets' + OPT, vsupp.owner_support_tickets),
 
     # --- parent leads ---
     re_path(r'^api/leads/mine' + OPT, vl.handle_parent_my_leads),

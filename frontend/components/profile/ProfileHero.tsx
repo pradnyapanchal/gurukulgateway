@@ -124,27 +124,13 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
               </ul>
 
               {/* Status Chips Row */}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {claimStatus === 'claimed' && sections.header && (
+              {claimStatus === 'claimed' && sections.header && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-[#064e3b]/85 px-3 py-0.5 text-[0.76rem] font-bold text-[#6ee7b7] shadow-xs backdrop-blur-md">
                     ✓ Verified profile
                   </span>
-                )}
-                {claimStatus === 'unclaimed' && (
-                  <a
-                    href={`/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/50 bg-blue-600/90 hover:bg-blue-600 px-3 py-0.5 text-[0.76rem] font-bold text-white shadow-xs backdrop-blur-md transition"
-                  >
-                    Claim this school
-                  </a>
-                )}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[0.76rem] font-medium text-white/95 backdrop-blur-xs shadow-xs">
-                  Replies in about 1 day
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[0.76rem] font-medium text-white/95 backdrop-blur-xs shadow-xs">
-                  Updated 12 Nov
-                </span>
-              </div>
+                </div>
+              )}
             </div>
           </div>
 

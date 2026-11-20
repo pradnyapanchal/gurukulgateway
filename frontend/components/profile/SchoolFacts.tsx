@@ -63,7 +63,7 @@ export default function SchoolFacts({
         title="School at a glance"
       />
       {shown.length > 0 && (
-        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3.5 sm:grid-cols-2 md:grid-cols-3">
+        <dl className="mt-5 grid grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-3.5 md:grid-cols-3">
           {shown.map(([k, v]) => (
             <div key={k} className="min-w-0 border-b border-slate-100 pb-2.5">
               <dt className="text-[0.78rem] text-slate-500">{k}</dt>

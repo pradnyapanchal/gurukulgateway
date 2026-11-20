@@ -127,6 +127,34 @@ def get_school(id) -> School:
 # ================================================================== notifications
 @user_view
 def notifications(request):
+    if request.me.role == 'school_owner':
+        try:
+            schools = School.objects.filter(owner=request.me)
+            for s in schools:
+                if s.claim_status in ('approved', 'claimed', 'verified') or s.status in ('live', 'active', 'published'):
+                    if not Notification.objects.filter(user=request.me, link='/owner/profile').exists():
+                        Notification.objects.create(
+                            user=request.me,
+                            type='approval',
+                            title=f'{s.name} Profile Approved',
+                            body='Your institution profile has been verified and approved by administration.',
+                            link='/owner/profile'
+                        )
+                from core.models import Lead
+                recent_leads = Lead.objects.filter(school=s).order_by('-created_at')[:5]
+                for ld in recent_leads:
+                    lead_title = f"New Enquiry: {ld.student_name or 'Prospective Student'}"
+                    if not Notification.objects.filter(user=request.me, title=lead_title).exists():
+                        Notification.objects.create(
+                            user=request.me,
+                            type='lead',
+                            title=lead_title,
+                            body=f"New admissions enquiry received for Class {ld.class_applying or 'N/A'}.",
+                            link='/owner/leads'
+                        )
+        except Exception:
+            pass
+
     qs = Notification.objects.filter(user=request.me).order_by('-created_at')
     return JsonResponse({'success': True, 'data': [notification_json(n) for n in qs[:30]],
                          'unread': Notification.objects.filter(user=request.me, read_at__isnull=True).count()})
@@ -1313,5 +1341,7 @@ def admin_enquiries(request):
         j['parentName'] = e.parent_name
         j['classApplying'] = e.class_applying or ''
         j['createdAt'] = e.created_at.isoformat() if e.created_at else None
+        if 'counselling' in (e.message or '').lower():
+            j['source'] = 'counselling'
         rows.append(j)
     return done(rows, meta=meta(total, page, limit))

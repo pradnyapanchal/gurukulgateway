@@ -10,17 +10,14 @@ import { OwnerProvider, useOwner } from './OwnerContext'
 import { api } from '@/lib/admin-api'
 import { useSchoolSubscription } from '@/lib/subscription'
 import {
-  IconBell,
   IconClipboard,
   IconDashboard,
   IconFileText,
-  IconInfo,
   IconLogout,
   IconMenu,
   IconPalette,
   IconPhoto,
   IconSchool,
-  IconShield,
   IconStar,
   IconUsers,
   IconChevronsLeft,
@@ -85,12 +82,7 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
 
 // Pinned bottom block "Settings" (separated by a divider, always visible)
 const PINNED_SETTINGS_ITEMS: ReadonlyArray<NavItem> = [
-  { href: '/owner/leads#auto-reply', label: 'Enquiry alerts & auto-reply', Icon: IconBell, tag: 'instant' },
   { href: '/owner/appearance', label: 'Appearance & theme', Icon: IconPalette, tag: 'instant' },
-  { href: '/owner/team', label: 'Team members', Icon: IconUsers },
-  { href: '/owner/team#notifications', label: 'Notifications', Icon: IconBell },
-  { href: '/owner/profile?tab=leadership#credentials', label: 'Account & security', Icon: IconShield },
-  { href: '/owner/support', label: 'Help & support', Icon: IconInfo },
 ]
 
 const ALL_NAV_ITEMS = [

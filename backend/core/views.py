@@ -2695,15 +2695,22 @@ def _page(qs, q, to_json):
 
 def _review_qs(request, q, school_id=None):
     qs = Review.objects.all()
-    # Only admins may read unpublished reviews (the Express list endpoint let anyone ask for ?status=pending).
-    status = q['status'] if (q['status'] and is_admin(request)) else 'published'
-    qs = qs.filter(status=status)
-    if q['minRating']:
-        qs = qs.filter(rating__gte=q['minRating'])
-    sid = school_id or q['schoolId']
+    # Only admins may read unpublished reviews
+    if is_admin(request):
+        status = q.get('status') if isinstance(q, dict) else getattr(q, 'get', lambda k, d=None: None)('status')
+        if status and status != 'all':
+            qs = qs.filter(status=status)
+    else:
+        qs = qs.filter(status='published')
+    min_rating = q.get('minRating') if isinstance(q, dict) else None
+    if min_rating:
+        qs = qs.filter(rating__gte=min_rating)
+    sid = school_id or (q.get('schoolId') if isinstance(q, dict) else None)
     if sid:
         qs = qs.filter(school_id=sid)
-    return qs.order_by(*REVIEW_ORDER[q['sort']], 'id')
+    sort_key = q.get('sort', 'newest') if isinstance(q, dict) else 'newest'
+    order = REVIEW_ORDER.get(sort_key, ('-created_at',))
+    return qs.order_by(*order, 'id')
 
 
 def _facility_qs(q, school_id=None):

@@ -1070,6 +1070,21 @@ def parent_counselling(request):
             linked_user=user,
         )
 
+        if school:
+            try:
+                Enquiry.objects.create(
+                    school=school,
+                    user=user,
+                    parent_name=parent_name,
+                    phone=phone,
+                    email=user.email,
+                    class_applying=class_applying,
+                    message=lead_message,
+                    status='new',
+                )
+            except Exception:
+                pass
+
         LeadEvent.objects.create(
             lead=lead,
             author_name=parent_name,

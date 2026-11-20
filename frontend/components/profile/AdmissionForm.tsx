@@ -82,6 +82,28 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
     }
   }, [school.id])
 
+  const [syncedNotice, setSyncedNotice] = useState(false)
+
+  const handleSyncCalendar = () => {
+    try {
+      const existing = JSON.parse(localStorage.getItem('gurukul_parent_calendar_events') || '[]')
+      const newItems = importantDates.map((item) => ({
+        id: `sync-${school.id}-${item.id}`,
+        schoolName: school.name,
+        schoolCity: school.city,
+        title: `${item.title} - ${school.name}`,
+        date: item.date,
+        isoDate: new Date().toISOString().split('T')[0],
+        type: item.status === 'closing_soon' ? 'deadline' : 'opening',
+        status: item.status === 'closing_soon' ? 'urgent' : 'upcoming',
+      }))
+      const combined = [...newItems, ...existing.filter((x: any) => !String(x.id).startsWith(`sync-${school.id}-`))]
+      localStorage.setItem('gurukul_parent_calendar_events', JSON.stringify(combined))
+      setSyncedNotice(true)
+      setTimeout(() => setSyncedNotice(false), 4000)
+    } catch {}
+  }
+
   const facts: readonly [label: string, value: string][] = [
     ['Session', school.session.replace('-', '–')],
     ['Status', school.admissionsOpen ? 'Admissions Open' : 'Admissions Closed'],
@@ -106,20 +128,9 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
             </button>
           )}
 
-          <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {facts.map(([label, value], i) => (
-              <Reveal key={label} delay={i * 70}>
-                <div className="h-full rounded-lg border border-slate-200 border-l-[3px] bg-white px-4 py-3 transition duration-200 hover:shadow-md" style={{ borderLeftColor: BORDER[i] ?? '#3441d6' }}>
-                  <dt className="text-[0.796rem] text-slate-500">{label}</dt>
-                  <dd className="mt-0.5 text-[0.989rem] font-bold text-[#0e1f4d]">{value}</dd>
-                </div>
-              </Reveal>
-            ))}
-          </dl>
-
-          {/* Important Dates & Deadlines Section */}
+          {/* Important Dates & Deadlines Section (Positioned at Top of Admissions) */}
           {importantDates.length > 0 && (
-            <div className="mt-6 rounded-2xl border border-blue-200/90 bg-linear-to-b from-blue-50/50 via-white to-white p-4 sm:p-5 shadow-2xs">
+            <div className="mt-5 rounded-2xl border border-blue-200/90 bg-linear-to-b from-blue-50/50 via-white to-white p-4 sm:p-5 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-blue-100">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-sm text-white shadow-xs">
@@ -127,20 +138,28 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
                   </span>
                   <div>
                     <h3 className="text-[0.96rem] font-bold text-[#0e1f4d]">
-                      Important Dates & Admission Deadlines
+                      Important Dates &amp; Admission Deadlines
                     </h3>
                     <p className="text-[0.74rem] text-slate-500">
                       Official milestones updated directly by {school.name} admissions department
                     </p>
                   </div>
                 </div>
-                <Link
-                  href="/account/calendar"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#3441d6] hover:underline"
-                >
-                  <span>Sync with My Calendar</span>
-                  <span>↗</span>
-                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSyncCalendar}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+                  >
+                    <span>{syncedNotice ? '✓ Synced to Calendar!' : '📅 Sync with My Calendar'}</span>
+                  </button>
+                  <Link
+                    href="/account/calendar"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#3441d6] hover:underline"
+                  >
+                    <span>Open ↗</span>
+                  </Link>
+                </div>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -192,6 +211,17 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
               </div>
             </div>
           )}
+
+          <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {facts.map(([label, value], i) => (
+              <Reveal key={label} delay={i * 70}>
+                <div className="h-full rounded-lg border border-slate-200 border-l-[3px] bg-white px-4 py-3 transition duration-200 hover:shadow-md" style={{ borderLeftColor: BORDER[i] ?? '#3441d6' }}>
+                  <dt className="text-[0.796rem] text-slate-500">{label}</dt>
+                  <dd className="mt-0.5 text-[0.989rem] font-bold text-[#0e1f4d]">{value}</dd>
+                </div>
+              </Reveal>
+            ))}
+          </dl>
 
           <div className="mt-6 flex gap-3" role="tablist" aria-label="Session">
             {SESSIONS.map((s) => (

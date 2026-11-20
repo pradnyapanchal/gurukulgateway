@@ -43,7 +43,11 @@ export default function EnquiryModal({
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [country, setCountry] = useState('India')
-  const [city, setCity] = useState(schoolCity || '')
+  const [city, setCity] = useState(
+    typeof window !== 'undefined'
+      ? localStorage.getItem('gurukul_user_city') || ''
+      : ''
+  )
   const [boardingType, setBoardingType] = useState('Residential')
   const [classApplying, setClassApplying] = useState(initialClass)
   const [hasSubscription, setHasSubscription] = useState<boolean | null>(null)
@@ -93,6 +97,8 @@ export default function EnquiryModal({
           setParentName(`${u.firstName || ''} ${u.lastName || ''}`.trim())
           setEmail(u.email || '')
           setPhone(u.phone || '')
+          if ((u as any).city) setCity((u as any).city)
+          else if ((u as any).location) setCity((u as any).location)
         }
       })
       .catch(() => {

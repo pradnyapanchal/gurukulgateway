@@ -204,7 +204,16 @@ export default function OwnerRecord() {
             <Card
               title="Account"
               action={
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {r.schools.length > 0 && r.schools[0] && (
+                    <Link
+                      href={`/schools/${r.schools[0].slug || r.schools[0].id}`}
+                      target="_blank"
+                      className="rounded-lg border border-blue-600 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100 flex items-center gap-1 transition"
+                    >
+                      👁️ Complete Profile Preview ↗
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={handleImpersonation}
@@ -317,6 +326,13 @@ export default function OwnerRecord() {
                       </b>
                       <span className="flex items-center gap-2">
                         <Badge value={s.status} />
+                        <Link
+                          href={`/schools/${s.slug || s.id}`}
+                          target="_blank"
+                          className="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                        >
+                          👁️ Complete Preview ↗
+                        </Link>
                         <Link className={btn} href={`/super-admin/schools/${s.id}`}>
                           Edit
                         </Link>

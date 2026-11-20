@@ -120,6 +120,8 @@ export function AdmissionsModalProvider({
           setCounselParent(fullName)
           setCounselEmail(u.email)
           if (u.phone) setCounselPhone(u.phone)
+          if ((u as any).city) setCounselCity((u as any).city)
+          else if ((u as any).location) setCounselCity((u as any).location)
 
           // Also fetch children profile if available
           parentApi
@@ -159,6 +161,8 @@ export function AdmissionsModalProvider({
               setCounselParent(fullName)
               setCounselEmail(u.email)
               if (u.phone) setCounselPhone(u.phone)
+              if ((u as any).city) setCounselCity((u as any).city)
+              else if ((u as any).location) setCounselCity((u as any).location)
             }
           })
           .catch(() => {
@@ -178,7 +182,11 @@ export function AdmissionsModalProvider({
   const [counselStudent, setCounselStudent] = useState('')
   const [counselClass, setCounselClass] = useState('Class 6')
   const [counselBoard, setCounselBoard] = useState(school.boards?.[0] || 'CBSE')
-  const [counselCity, setCounselCity] = useState(school.city || '')
+  const [counselCity, setCounselCity] = useState(
+    typeof window !== 'undefined'
+      ? localStorage.getItem('gurukul_user_city') || ''
+      : ''
+  )
   const [counselMessage, setCounselMessage] = useState('')
   const [counselBusy, setCounselBusy] = useState(false)
   const [counselDone, setCounselDone] = useState(false)
@@ -292,7 +300,7 @@ export function AdmissionsModalProvider({
         email: counselEmail.trim() || undefined,
         student_name: counselStudent.trim() || undefined,
         class_seeking: counselClass,
-        city: counselCity.trim() || school.city,
+        city: counselCity.trim() || undefined,
         boarding_type: school.type,
         source: 'Profile Free Counselling Modal',
         message: `Board: ${counselBoard}. Notes: ${counselMessage || 'Requested free expert counselling session.'}`,

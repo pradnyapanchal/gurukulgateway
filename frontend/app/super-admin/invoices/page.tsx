@@ -43,49 +43,7 @@ export default function SuperAdminInvoicesPage() {
         setInvoices(Array.isArray(raw) ? raw : [])
       })
       .catch(() => {
-        // Fallback demo invoices
-        setInvoices([
-          {
-            id: 'inv-01',
-            invoiceNumber: 'GKG/2026/1001',
-            schoolId: 101,
-            schoolName: 'Dhruv Global School',
-            billingName: 'Dhruv Education Trust',
-            billingAddress: 'Sus Road, Pune, Maharashtra 411021',
-            gstin: '27AABCD1234E1Z6',
-            billingEmail: 'accounts@dhruv.edu.in',
-            planName: 'Paid Growth',
-            period: '12 Nov 2026 to 12 Nov 2027',
-            subtotal: 4236,
-            taxRate: 18.0,
-            taxAmount: 763,
-            totalAmount: 4999,
-            taxSplit: { cgst: 9.0, sgst: 9.0, cgst_amount: 381, sgst_amount: 382 },
-            status: 'paid',
-            issuedAt: '2026-11-12T10:30:00Z',
-            paymentReference: 'UPI-9842104921',
-          },
-          {
-            id: 'inv-02',
-            invoiceNumber: 'GKG/2026/1002',
-            schoolId: 103,
-            schoolName: 'Bishop Cotton School',
-            billingName: 'Bishop Cotton School Society',
-            billingAddress: 'Shimla, Himachal Pradesh 171002',
-            gstin: '02AABCB4321F1Z1',
-            billingEmail: 'bursar@bishopcotton.edu',
-            planName: 'Paid Enterprise',
-            period: '01 Nov 2026 to 01 Nov 2027',
-            subtotal: 12711,
-            taxRate: 18.0,
-            taxAmount: 2288,
-            totalAmount: 14999,
-            taxSplit: { cgst: 9.0, sgst: 9.0, cgst_amount: 1144, sgst_amount: 1144 },
-            status: 'paid',
-            issuedAt: '2026-11-01T15:20:00Z',
-            paymentReference: 'NEFT-AXIS-0091823',
-          },
-        ])
+        setInvoices([])
       })
       .finally(() => setLoading(false))
   }, [q])

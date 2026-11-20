@@ -33,85 +33,10 @@ interface ReviewModerationItem {
   }
 }
 
-const SAMPLE_REVIEWS: ReviewModerationItem[] = [
-  {
-    id: 'rev-1',
-    schoolId: 255,
-    schoolName: 'Dhruv Global School',
-    schoolCity: 'Pune',
-    schoolBoard: 'CBSE',
-    schoolType: 'Boarding School',
-    authorName: 'Rajesh Kulkarni',
-    authorRole: 'Parent',
-    isVerifiedParent: true,
-    overallRating: 5,
-    recommended: true,
-    submittedAt: 'Today 10:24 AM',
-    status: 'new',
-    text: 'Outstanding campus environment and very dedicated teaching faculty. The boarding care and sports infrastructure are second to none in Pune.',
-    redactedWords: [],
-    categories: {
-      academics: 5,
-      infrastructure: 5,
-      safety: 5,
-      sports: 4,
-      valueForMoney: 4,
-      teachers: 5,
-    },
-  },
-  {
-    id: 'rev-2',
-    schoolId: 256,
-    schoolName: 'Green Valley International',
-    schoolCity: 'Dehradun',
-    schoolBoard: 'ICSE',
-    schoolType: 'Boarding School',
-    authorName: 'Sneha Deshmukh',
-    authorRole: 'Parent',
-    isVerifiedParent: false,
-    overallRating: 2,
-    recommended: false,
-    submittedAt: 'Yesterday',
-    status: 'reported',
-    reportReason: 'School Owner flagged: Competitor review claiming hostel food is substandard.',
-    text: 'Hostel mess food quality is completely pathetic and unhygienic. Management charges exorbitant hidden fees without informing parents during admission.',
-    redactedWords: [],
-    categories: {
-      academics: 3,
-      infrastructure: 2,
-      safety: 3,
-      valueForMoney: 1,
-    },
-  },
-  {
-    id: 'rev-3',
-    schoolId: 257,
-    schoolName: 'Sunrise Public School',
-    schoolCity: 'Mumbai',
-    schoolBoard: 'CBSE',
-    schoolType: 'Day School',
-    authorName: 'Vikram Mehta',
-    authorRole: 'Parent',
-    isVerifiedParent: true,
-    overallRating: 1,
-    recommended: false,
-    submittedAt: '2 days ago',
-    status: 'removal_requested',
-    removalReason: 'Owner requested removal: Contains personal naming and defamatory allegations against staff.',
-    text: 'The principal Mrs. Sharma is incompetent and rude. Staff never answers calls and admission office is a scam.',
-    redactedWords: ['incompetent', 'rude', 'scam'],
-    categories: {
-      academics: 2,
-      infrastructure: 2,
-      safety: 2,
-      teachers: 1,
-    },
-  },
-]
-
 export default function SuperAdminReviewsPage() {
   const [tab, setTab] = useState<'new' | 'reported' | 'removal_requested' | 'deleted'>('new')
-  const [reviews, setReviews] = useState<ReviewModerationItem[]>(SAMPLE_REVIEWS)
+  const [reviews, setReviews] = useState<ReviewModerationItem[]>([])
+  const [loading, setLoading] = useState(true)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
   const [cityFilter, setCityFilter] = useState('')
@@ -140,34 +65,38 @@ export default function SuperAdminReviewsPage() {
     } catch {}
   }
 
-  useEffect(() => {
-    api<{ data: any[] }>('/reviews?status=pending&limit=50')
+  const loadReviews = () => {
+    setLoading(true)
+    api<{ data: any[] }>('/reviews?status=all&limit=100')
       .then((res) => {
         const rows = res?.data || []
-        if (rows.length > 0) {
-          const mapped: ReviewModerationItem[] = rows.map((r: any) => ({
-            id: `db-${r.id}`,
-            dbId: Number(r.id),
-            schoolId: Number(r.schoolId || 0),
-            schoolName: r.schoolName || `School #${r.schoolId}`,
-            schoolCity: r.city || 'India',
-            schoolBoard: Array.isArray(r.board) ? r.board[0] || 'CBSE' : r.board || 'CBSE',
-            schoolType: r.type || 'Day School',
-            authorName: r.author || 'Parent',
-            authorRole: (r.role === 'Alumnus' || r.role === 'Student' ? r.role : 'Parent') as 'Parent' | 'Alumnus' | 'Student',
-            isVerifiedParent: Boolean(r.verified),
-            overallRating: Number(r.rating || 5),
-            recommended: Number(r.rating || 5) >= 4,
-            submittedAt: r.reviewedOn ? new Date(r.reviewedOn).toLocaleDateString('en-IN') : 'Recently',
-            status: 'new',
-            text: r.text || r.title || '',
-            redactedWords: [],
-            categories: r.ratings || {},
-          }))
-          setReviews([...mapped, ...SAMPLE_REVIEWS])
-        }
+        const mapped: ReviewModerationItem[] = rows.map((r: any) => ({
+          id: `db-${r.id}`,
+          dbId: Number(r.id),
+          schoolId: Number(r.schoolId || 0),
+          schoolName: r.schoolName || `School #${r.schoolId}`,
+          schoolCity: r.city || 'India',
+          schoolBoard: Array.isArray(r.board) ? r.board[0] || 'CBSE' : r.board || 'CBSE',
+          schoolType: r.type || 'Day School',
+          authorName: r.author || 'Parent',
+          authorRole: (r.role === 'Alumnus' || r.role === 'Student' ? r.role : 'Parent') as 'Parent' | 'Alumnus' | 'Student',
+          isVerifiedParent: Boolean(r.verified),
+          overallRating: Number(r.rating || 5),
+          recommended: Number(r.rating || 5) >= 4,
+          submittedAt: r.reviewedOn ? new Date(r.reviewedOn).toLocaleDateString('en-IN') : 'Recently',
+          status: r.status === 'published' ? 'approved' : r.status === 'rejected' || r.status === 'deleted' ? 'deleted' : r.status === 'reported' ? 'reported' : r.status === 'removal_requested' ? 'removal_requested' : 'new',
+          text: r.text || r.title || '',
+          redactedWords: [],
+          categories: r.ratings || {},
+        }))
+        setReviews(mapped)
       })
-      .catch(() => null)
+      .catch(() => setReviews([]))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    loadReviews()
   }, [])
 
   // Local word redaction toggle
@@ -501,7 +430,11 @@ export default function SuperAdminReviewsPage() {
 
       {/* Reviews List */}
       <div className="space-y-4">
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="text-center py-12 rounded-2xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) text-xs">
+            Loading reviews...
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="text-center py-12 rounded-2xl border border-(--ad-line) bg-(--ad-card) text-(--ad-muted) text-xs">
             No reviews found matching your filters.
           </div>

@@ -1002,7 +1002,7 @@ export default function ApprovalsAndSubmissionsPage() {
         >
           <span>Profile changes</span>
           <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${topTab === 'edits' ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'}`}>
-            {pendingCount || 76}
+            {pendingCount}
           </span>
         </button>
 

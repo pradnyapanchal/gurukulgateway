@@ -74,8 +74,24 @@ export default function NotificationBell() {
     void load();
   };
 
+  const bellRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    if (open) {
+      document.addEventListener("mousedown", handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [open]);
+
   return (
-    <div className="relative">
+    <div ref={bellRef} className="relative">
       <button
         aria-label={`Notifications, ${unread} unread`}
         onClick={() => setOpen(!open)}

@@ -83,8 +83,10 @@ export default function OwnerLogin() {
                 name="captcha"
                 required
                 autoComplete="off"
-                autoCapitalize="characters"
+                autoCorrect="off"
+                autoCapitalize="off"
                 spellCheck={false}
+                data-lpignore="true"
                 maxLength={8}
                 placeholder="TYPE LETTERS SHOWN ABOVE"
                 className={`${authInput} mt-1 uppercase tracking-widest font-mono text-center text-xs sm:text-sm font-bold`}
