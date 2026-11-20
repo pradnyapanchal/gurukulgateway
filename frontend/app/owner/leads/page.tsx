@@ -130,17 +130,19 @@ export default function OwnerLeadsPage() {
     if (noReplyOnly) params.set('noreply', '1')
     if (view === 'today') params.set('followup', 'today')
 
-    api<{ data: { leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean } }>(`/owner/leads?${params.toString()}`)
-      .then((res) => {
-        const list = res?.data?.leads || res?.data?.items || []
+    api<{ data?: { leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean }; leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean }>(`/owner/leads?${params.toString()}`)
+      .then((res: any) => {
+        const list = res?.data?.leads || res?.data?.items || res?.leads || res?.items || []
         setLeads(Array.isArray(list) ? list : [])
         if (res?.data?.isFreePlan !== undefined) {
           setServerIsFree(res.data.isFreePlan)
+        } else if (res?.isFreePlan !== undefined) {
+          setServerIsFree(res.isFreePlan)
         }
       })
       .catch(() => setLeads([]))
       .finally(() => setLoading(false))
-  }, [q, stageFilter, sourceFilter, noReplyOnly, view, primarySchool?.id, planFilter])
+  }, [q, stageFilter, sourceFilter, noReplyOnly, view, primarySchool?.id, schools, isSuperAdmin, planFilter])
 
   useEffect(() => {
     loadTemplates()
