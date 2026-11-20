@@ -12,6 +12,7 @@ import { api, type Stats } from '@/lib/admin-api'
 import { getThemeById, applyThemeToDom } from '@/lib/admin-theme'
 
 import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
+import DirectPortalLoginModal from './DirectPortalLoginModal'
 
 
 
@@ -201,12 +202,10 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   }
 
   const [theme, setTheme] = useState<string>('executive-light')
-
   const [accent, setAccent] = useState<string>('blue')
-
   const [clockTime, setClockTime] = useState<string>('')
-
   const [clockDate, setClockDate] = useState<string>('')
+  const [showDirectLoginModal, setShowDirectLoginModal] = useState(false)
 
 
 
@@ -623,6 +622,15 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
           <div className="flex items-center gap-2 sm:gap-3">
 
+            <button
+              type="button"
+              onClick={() => setShowDirectLoginModal(true)}
+              className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900 transition shadow-2xs cursor-pointer"
+              title="Sign in directly to any School Owner panel or Parent portal"
+            >
+              <span>🔑 Login as Owner / Parent</span>
+            </button>
+
             <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-2 text-sm font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98] sm:inline-block">View website ↗</a>
 
             <Link href="/super-admin/submissions" aria-label={`${counts.pendingSubmissions} submissions waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98]">
@@ -666,6 +674,12 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
           <span className="absolute -left-1 top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
         </div>
       )}
+
+      {/* Super Admin Direct Portal Login Modal */}
+      <DirectPortalLoginModal
+        isOpen={showDirectLoginModal}
+        onClose={() => setShowDirectLoginModal(false)}
+      />
 
     </div>
 

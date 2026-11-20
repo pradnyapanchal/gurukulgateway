@@ -239,6 +239,23 @@ export default function ApprovalsAndSubmissionsPage() {
     }
   })
 
+  // Per-field decisions: itemId -> fieldKey -> 'accept' | 'reject'
+  const [fieldDecisions, setFieldDecisions] = useState<Record<string, Record<string, 'accept' | 'reject'>>>({})
+
+  const getFieldDecision = (itemId: string, fieldKey: string): 'accept' | 'reject' => {
+    return fieldDecisions[itemId]?.[fieldKey] ?? 'accept'
+  }
+
+  const setFieldDecision = (itemId: string, fieldKey: string, decision: 'accept' | 'reject') => {
+    setFieldDecisions((prev) => ({
+      ...prev,
+      [itemId]: {
+        ...(prev[itemId] || {}),
+        [fieldKey]: decision,
+      },
+    }))
+  }
+
   // Data fetching
   const [serverEdits, setServerEdits] = useState<PendingSchoolEdit[]>([])
   const [localEdits, setLocalEdits] = useState<PendingEditItem[]>([])
@@ -788,6 +805,88 @@ export default function ApprovalsAndSubmissionsPage() {
       title: decision === 'approved' ? 'BULK APPROVED SUCCESSFULLY' : 'BULK REJECTED',
       description: `${itemsToProcess.length} school submission item(s) decided successfully.`,
     })
+  }
+
+  // Partial Decision Handler (Accept specific fields and reject others)
+  const handlePartialDecide = async (item: UnifiedChangeItem) => {
+    const decisions = fieldDecisions[item.id] || {}
+    const modifiedDiffs = item.diff.filter(
+      (d) => formatVal(d.currentValue) !== formatVal(d.proposedValue)
+    )
+    const acceptedDiffs = modifiedDiffs.filter((d) => (decisions[d.key] ?? 'accept') === 'accept')
+    const rejectedDiffs = modifiedDiffs.filter((d) => (decisions[d.key] ?? 'accept') === 'reject')
+
+    if (acceptedDiffs.length === 0 && rejectedDiffs.length === 0) {
+      alert('No modified fields to decide.')
+      return
+    }
+
+    setBusyId(item.id)
+    try {
+      const acceptedPayload: Record<string, unknown> = {}
+      for (const d of acceptedDiffs) {
+        acceptedPayload[d.key] = d.proposedValue
+      }
+
+      if (item.isLocal) {
+        decidePendingEdit(
+          item.id.replace('loc-', ''),
+          acceptedDiffs.length > 0 ? 'approved' : 'rejected',
+          undefined,
+          `Partial Decision: Accepted ${acceptedDiffs.length} field(s) [${acceptedDiffs.map((d) => d.label).join(', ')}]. Rejected ${rejectedDiffs.length} field(s) [${rejectedDiffs.map((d) => d.label).join(', ')}].`
+        )
+      } else if (item.id.startsWith('srv-')) {
+        const rawId = item.id.replace('srv-', '')
+        await api(`/admin/pending-edits/${rawId}/decide`, 'POST', {
+          decision: acceptedDiffs.length > 0 ? 'approve' : 'reject',
+          acceptedFields: acceptedDiffs.map((d) => d.key),
+          rejectedFields: rejectedDiffs.map((d) => d.key),
+          note: `Super Admin partial approval: ${acceptedDiffs.length} accepted, ${rejectedDiffs.length} rejected.`,
+        }).catch(() => null)
+      }
+
+      // Persist accepted fields to live school
+      if (typeof window !== 'undefined' && item.schoolId) {
+        try {
+          const liveKey = `gg_school_live_fields_${item.schoolId}`
+          const existingLive = JSON.parse(localStorage.getItem(liveKey) || '{}')
+          const updatedLive = { ...existingLive, ...acceptedPayload }
+          localStorage.setItem(liveKey, JSON.stringify(updatedLive))
+        } catch {}
+      }
+
+      // Log to Audit History
+      try {
+        const auditLogs = JSON.parse(localStorage.getItem('gurukul_audit_history_v2') || '[]')
+        auditLogs.unshift({
+          id: `audit-${Date.now()}`,
+          action: 'PARTIAL_FIELD_UPDATE',
+          schoolId: String(item.schoolId),
+          schoolName: item.schoolName,
+          details: `Super Admin accepted [${acceptedDiffs.map((d) => d.label).join(', ') || 'none'}] and rejected [${rejectedDiffs.map((d) => d.label).join(', ') || 'none'}].`,
+          actor: 'Super Admin',
+          timestamp: new Date().toISOString(),
+        })
+        localStorage.setItem('gurukul_audit_history_v2', JSON.stringify(auditLogs.slice(0, 100)))
+      } catch {}
+
+      triggerGlobalToast({
+        type: 'success',
+        title: 'PARTIAL UPDATE APPLIED',
+        description: `Accepted ${acceptedDiffs.length} field(s) and rejected ${rejectedDiffs.length} field(s) for "${item.schoolName}".`,
+      })
+
+      window.dispatchEvent(new Event('gurukul_approval_updated'))
+      reloadData()
+    } catch (e) {
+      triggerGlobalToast({
+        type: 'error',
+        title: 'UPDATE FAILED',
+        description: e instanceof Error ? e.message : 'Could not apply partial updates.',
+      })
+    } finally {
+      setBusyId(null)
+    }
   }
 
   const pendingCount = unifiedEdits.filter((e) => e.status === 'pending').length
@@ -1390,7 +1489,7 @@ export default function ApprovalsAndSubmissionsPage() {
                                   <th className="py-2.5 px-3 w-1/4">FIELD &amp; RESTRICTIONS</th>
                                   <th className="py-2.5 px-3 w-1/3">BEFORE (Current Live on Website)</th>
                                   <th className="py-2.5 px-3 w-1/3">AFTER (Proposed Change)</th>
-                                  <th className="py-2.5 px-3 w-1/4">CHANGE DETAILS</th>
+                                  <th className="py-2.5 px-3 w-1/4">SUPER ADMIN FIELD ACTION</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-(--ad-line)">
@@ -1453,16 +1552,52 @@ export default function ApprovalsAndSubmissionsPage() {
                                         </div>
                                       </td>
 
-                                      {/* CHANGE SUMMARY BADGE */}
-                                      <td className="py-3 px-3 align-top">
+                                      {/* SUPER ADMIN FIELD ACTION (PER-FIELD ACCEPT VS REJECT) */}
+                                      <td className="py-3 px-3 align-top min-w-[210px]">
                                         {hasChanged ? (
-                                          <div className="rounded-lg bg-blue-50 border border-blue-200 p-2 text-[11px] text-blue-900">
-                                            <div className="font-bold flex items-center gap-1">
-                                              <span>✏️ Value Modified</span>
+                                          <div className="space-y-2">
+                                            <div className="rounded-lg bg-blue-50/80 border border-blue-200 p-2 text-[11px] text-blue-900">
+                                              <div className="font-bold flex items-center gap-1">
+                                                <span>✏️ Value Modified</span>
+                                              </div>
+                                              <p className="text-[10px] text-blue-700 mt-0.5 break-words">
+                                                {isCurEmpty ? 'Sets new value' : `Changes from "${formatVal(d.currentValue)}"`} to &quot;{formatVal(d.proposedValue)}&quot;
+                                              </p>
                                             </div>
-                                            <p className="text-[10px] text-blue-700 mt-0.5 break-words">
-                                              {isCurEmpty ? 'Sets new value' : `Changes from "${formatVal(d.currentValue)}"`} to &quot;{formatVal(d.proposedValue)}&quot;
-                                            </p>
+
+                                            {/* Individual Accept / Reject Buttons */}
+                                            <div className="flex items-center gap-1.5 pt-0.5">
+                                              <button
+                                                type="button"
+                                                onClick={() => setFieldDecision(item.id, d.key, 'accept')}
+                                                className={`flex-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                                                  getFieldDecision(item.id, d.key) === 'accept'
+                                                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                                                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                                }`}
+                                              >
+                                                <span>✓ Accept</span>
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => setFieldDecision(item.id, d.key, 'reject')}
+                                                className={`flex-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                                                  getFieldDecision(item.id, d.key) === 'reject'
+                                                    ? 'bg-rose-600 text-white border-rose-700 shadow-xs'
+                                                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                                }`}
+                                              >
+                                                <span>✕ Reject</span>
+                                              </button>
+                                            </div>
+
+                                            <div className="text-[10px] font-medium text-center">
+                                              {getFieldDecision(item.id, d.key) === 'accept' ? (
+                                                <span className="text-emerald-700 font-bold">✓ Will update live website</span>
+                                              ) : (
+                                                <span className="text-rose-700 font-bold">✕ Will keep current live value</span>
+                                              )}
+                                            </div>
                                           </div>
                                         ) : (
                                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 rounded-md px-2 py-1">
@@ -1492,7 +1627,37 @@ export default function ApprovalsAndSubmissionsPage() {
                             className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-(--ad-line)"
                           >
                             <div className="flex flex-wrap items-center gap-2">
-                              {/* Approve Button (Emerald Green) */}
+                              {/* Partial Accept Button: Only applies when fields were chosen */}
+                              {(() => {
+                                const modified = item.diff.filter(
+                                  (d) => formatVal(d.currentValue) !== formatVal(d.proposedValue)
+                                )
+                                const accCount = modified.filter(
+                                  (d) => getFieldDecision(item.id, d.key) === 'accept'
+                                ).length
+                                const rejCount = modified.filter(
+                                  (d) => getFieldDecision(item.id, d.key) === 'reject'
+                                ).length
+
+                                return modified.length > 0 ? (
+                                  <button
+                                    type="button"
+                                    disabled={Boolean(busyId)}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handlePartialDecide(item)
+                                    }}
+                                    className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+                                    title="Approve and apply only the fields marked Accept, and drop the fields marked Reject"
+                                  >
+                                    {busyId === item.id
+                                      ? 'Applying...'
+                                      : `Apply Field Decision (${accCount} Accept, ${rejCount} Reject)`}
+                                  </button>
+                                ) : null
+                              })()}
+
+                              {/* Approve All Button (Emerald Green) */}
                               <button
                                 type="button"
                                 disabled={Boolean(busyId)}
@@ -1502,7 +1667,7 @@ export default function ApprovalsAndSubmissionsPage() {
                                 }}
                                 className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                {busyId === item.id ? 'Processing...' : 'Approve'}
+                                {busyId === item.id ? 'Processing...' : 'Approve All Fields'}
                               </button>
 
                               {/* Request info Button */}

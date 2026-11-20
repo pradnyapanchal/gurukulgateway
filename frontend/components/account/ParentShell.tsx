@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { api, type AppUser } from '@/lib/admin-api'
 import { parentApi, type Child } from '@/lib/parent-api'
 import { GURUKUL_STUDENT_DEFAULT_THEME, type StudentThemeConfig } from '@/app/account/appearance/page'
+import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
 
 interface ParentContextType {
   user: AppUser | null
@@ -323,6 +324,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
 
   return (
     <ParentContext.Provider value={{ user, activeChild, children: childList, basketCount, refreshData, switchChild, logout }}>
+      <ImpersonationBanner />
       <div
         className="min-h-screen transition-colors duration-200 font-sans antialiased flex flex-col md:flex-row"
         style={{
