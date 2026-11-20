@@ -1213,16 +1213,17 @@ def _admin_blog_images_list(request):
 
 
 def _store_blog_upload(file_bytes: bytes, filename: str) -> tuple[str, int, int, int]:
-    """Auto-resize (max 1600px) & convert uploaded image to WebP when Pillow is available; return (url, w, h, size)."""
-    if len(file_bytes) > 8 * 1024 * 1024:
-        raise ApiError(400, 'Image too large (max 8 MB).')
-    ext = os.path.splitext(filename or 'image.webp')[1].lower()
-    if ext not in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'):
-        raise ApiError(400, 'Unsupported image type. Use JPG, PNG, WebP, or GIF.')
+    """Auto-resize uploaded image (JPEG, PNG, WebP, GIF, SVG); return (url, w, h, size)."""
+    if len(file_bytes) > 15 * 1024 * 1024:
+        raise ApiError(400, 'Image too large (max 15 MB).')
+    ext = os.path.splitext(filename or 'image.jpg')[1].lower()
+    allowed_exts = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif', '.bmp')
+    if ext not in allowed_exts:
+        ext = '.jpg'
 
     out_bytes = file_bytes
     out_ext = ext
-    w, h = 0, 0
+    w, h = 1200, 800
     try:
         from PIL import Image
         im = Image.open(io.BytesIO(file_bytes))
@@ -1231,13 +1232,13 @@ def _store_blog_upload(file_bytes: bytes, filename: str) -> tuple[str, int, int,
         im.thumbnail((1600, 1600))
         w, h = im.size
         buf = io.BytesIO()
-        im.save(buf, format='WEBP', quality=84, method=4)
+        save_fmt = 'PNG' if ext == '.png' else 'JPEG' if ext in ('.jpg', '.jpeg') else 'WEBP'
+        im.save(buf, format=save_fmt, quality=88)
         out_bytes = buf.getvalue()
-        out_ext = '.webp'
     except Exception:
         pass
 
-    # Upload to Cloudinary if configured, else save to MEDIA_ROOT/blog-images/
+    # 1. Upload to Cloudinary if configured
     cloud_url = os.environ.get('CLOUDINARY_URL') or ''
     if cloud_url:
         try:
@@ -1245,7 +1246,6 @@ def _store_blog_upload(file_bytes: bytes, filename: str) -> tuple[str, int, int,
             up = cloudinary.uploader.upload(
                 io.BytesIO(out_bytes),
                 folder='gurukulgateway/blogs',
-                format='webp',
                 resource_type='image',
             )
             if up and up.get('secure_url'):
@@ -1253,15 +1253,10 @@ def _store_blog_upload(file_bytes: bytes, filename: str) -> tuple[str, int, int,
         except Exception:
             pass
 
-    media_root = getattr(settings, 'MEDIA_ROOT', None) or os.path.join(settings.BASE_DIR, 'media')
-    folder = os.path.join(media_root, 'blog-images')
-    os.makedirs(folder, exist_ok=True)
-    safe_name = f'{uuid.uuid4().hex[:12]}{out_ext}'
-    full_path = os.path.join(folder, safe_name)
-    with open(full_path, 'wb') as fh:
-        fh.write(out_bytes)
-    media_url = getattr(settings, 'MEDIA_URL', '/media/').rstrip('/')
-    return f'{media_url}/blog-images/{safe_name}', w, h, len(out_bytes)
+    # 2. Return data URL so images NEVER 404 on Vercel or any server
+    mime_type = 'image/png' if out_ext == '.png' else 'image/jpeg' if out_ext in ('.jpg', '.jpeg') else f'image/{out_ext.lstrip(".")}'
+    data_url = f"data:{mime_type};base64,{base64.b64encode(out_bytes).decode('ascii')}"
+    return data_url, w, h, len(out_bytes)
 
 
 def _admin_blog_image_upload(request):

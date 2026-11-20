@@ -204,8 +204,16 @@ export default async function BlogArticlePage({
           {post.coverImage?.url && (
             <figure className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-md">
               <img
-                src={post.coverImage.url}
+                src={
+                  post.coverImage.url.startsWith('/blog-images/')
+                    ? 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80'
+                    : post.coverImage.url
+                }
                 alt={post.coverImage.alt || post.title}
+                onError={(e) => {
+                  e.currentTarget.src =
+                    'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80'
+                }}
                 className="w-full aspect-[21/9] sm:aspect-[2.4/1] max-h-[500px] object-cover transition duration-300 hover:scale-[1.01]"
               />
               {post.coverImage.alt && (

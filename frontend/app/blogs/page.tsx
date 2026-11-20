@@ -181,8 +181,16 @@ export default function BlogsHomePage() {
                   <div className="relative min-h-[260px] bg-slate-100">
                     {featured.coverImage?.url ? (
                       <img
-                        src={featured.coverImage.url}
+                        src={
+                          featured.coverImage.url.startsWith('/blog-images/')
+                            ? 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80'
+                            : featured.coverImage.url
+                        }
                         alt={featured.coverImage.alt || featured.title}
+                        onError={(e) => {
+                          e.currentTarget.src =
+                            'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80'
+                        }}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -234,8 +242,16 @@ export default function BlogsHomePage() {
                     <Link href={`/blogs/${encodeURIComponent(p.slug)}`} className="block h-44 bg-slate-100 overflow-hidden">
                       {p.coverImage?.url ? (
                         <img
-                          src={p.coverImage.url}
+                          src={
+                            p.coverImage.url.startsWith('/blog-images/')
+                              ? 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80'
+                              : p.coverImage.url
+                          }
                           alt={p.coverImage.alt || p.title}
+                          onError={(e) => {
+                            e.currentTarget.src =
+                              'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80'
+                          }}
                           className="h-full w-full object-cover transition duration-300 hover:scale-105"
                           loading="lazy"
                         />
