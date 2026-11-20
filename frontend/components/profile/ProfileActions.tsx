@@ -20,13 +20,11 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null)
   const [saved, setSaved] = useState(false)
   const [savedId, setSavedId] = useState<string | null>(null)
-  const [inBasket, setInBasket] = useState(false)
   const [loadingAction, setLoadingAction] = useState(false)
   const [showLoginModal, setShowLoginModal] = useState(false)
-  const [loginModalAction, setLoginModalAction] = useState<'save' | 'basket'>('save')
 
   useEffect(() => {
-    // Check if user is logged in and whether school is saved / in basket
+    // Check if user is logged in and whether school is saved
     api<{ data: AppUser }>('/auth/me')
       .then((res) => {
         if (res.data) {
@@ -39,11 +37,6 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
                 setSavedId(match.id)
               }
             }).catch(() => null)
-
-            parentApi.getBasket().then((bRes) => {
-              const inB = (bRes.data.items || []).some((item) => item.schoolId === Number(school.id))
-              if (inB) setInBasket(true)
-            }).catch(() => null)
           }
         }
       })
@@ -54,7 +47,6 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
 
   const handleSaveToggle = async () => {
     if (!currentUser) {
-      setLoginModalAction('save')
       setShowLoginModal(true)
       return
     }
@@ -75,26 +67,6 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
       }
     } catch {
       say('Could not update saved schools')
-    } finally {
-      setLoadingAction(false)
-    }
-  }
-
-  const handleAddToBasket = async () => {
-    if (!currentUser) {
-      setLoginModalAction('basket')
-      setShowLoginModal(true)
-      return
-    }
-
-    if (!school?.id) return
-    setLoadingAction(true)
-    try {
-      await parentApi.addToBasket(Number(school.id))
-      setInBasket(true)
-      say('Added to your Application Basket! View in Portal.')
-    } catch (err) {
-      say(err instanceof Error ? err.message : 'Could not add to basket')
     } finally {
       setLoadingAction(false)
     }
@@ -126,17 +98,6 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
           className="btn-shine flex-1 sm:flex-none text-center rounded-xl bg-gradient-to-r from-[#ff9900] via-[#f59e0b] to-[#ea580c] px-6 sm:px-7 py-2 sm:py-2.5 text-xs sm:text-[0.87rem] font-bold text-white shadow-[0_4px_24px_rgba(245,158,11,0.55)] transition duration-200 hover:brightness-110 hover:shadow-[0_4px_28px_rgba(245,158,11,0.7)] active:scale-95 cursor-pointer"
         >
           Apply now
-        </button>
-
-        {/* Application Basket Button */}
-        <button
-          type="button"
-          onClick={handleAddToBasket}
-          disabled={loadingAction}
-          className={`${OUTLINE} ${inBasket ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-200' : ''}`}
-          title="Add to Application Basket to apply with one common form"
-        >
-          <span>{inBasket ? '✓ In Basket' : '+ Basket'}</span>
         </button>
 
         <Link
@@ -180,16 +141,14 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 text-center space-y-4">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl font-black shadow-inner">
-              {loginModalAction === 'save' ? '⭐' : '🎒'}
+              ⭐
             </div>
             <div>
               <h3 className="text-lg font-black text-slate-900">
-                {loginModalAction === 'save' ? 'Log in to Save School' : 'Log in to Add to Basket'}
+                Log in to Save School
               </h3>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                {loginModalAction === 'save'
-                  ? 'Saving schools allows you to bookmark institutes, compare verified fees, receive admission deadlines, and manage your shortlists directly in your Student & Parent Portal.'
-                  : 'Add up to 5 schools to your basket and submit a single unified admission application across all of them from your Student & Parent Portal.'}
+                Saving schools allows you to bookmark institutes, compare verified fees, receive admission deadlines, and manage your shortlists directly in your Student & Parent Portal.
               </p>
             </div>
 

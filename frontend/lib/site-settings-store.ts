@@ -175,7 +175,7 @@ export const DEFAULT_OUR_STORY: OurStoryContent = {
     {
       icon: '🤝',
       title: 'Direct Institution Admissions Connect',
-      desc: 'We cut out middlemen and call center brokers. Parents can call or message official admissions desks directly, schedule verified campus visits, and track their application progress with zero hidden fees.',
+      desc: 'We cut out middlemen and call center brokers. Parents can call or message official admissions desks directly, connect directly with admission coordinators, and track their application progress with zero hidden fees.',
       href: '/admissions',
       linkText: 'Admissions Desk Hub →',
     },
@@ -311,7 +311,7 @@ export const DEFAULT_LEGAL_PAGES: Record<string, LegalPageContent> = {
       },
       {
         title: 'Parent Application Fees',
-        content: 'GurukulGateway does not collect mandatory school admission application fees on behalf of institutions. Any fees paid directly to schools for prospectuses, entrance exams, or campus visits are governed exclusively by each school’s refund terms.',
+        content: 'GurukulGateway does not collect mandatory school admission application fees on behalf of institutions. Any fees paid directly to schools for prospectuses or entrance assessments are governed exclusively by each school’s refund terms.',
       },
     ],
   },

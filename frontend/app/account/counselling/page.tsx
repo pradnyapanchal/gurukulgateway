@@ -56,7 +56,7 @@ export default function CounsellingPage() {
       const res = await parentApi.applyAllRecommended()
       await refreshData()
       alert(res.data.message)
-      router.push('/account/basket')
+      router.push('/account/applications')
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to add recommended schools')
     }

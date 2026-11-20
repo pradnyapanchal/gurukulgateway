@@ -9,8 +9,6 @@ export default function AccountDashboard() {
   const { user, activeChild } = useParent()
   const [data, setData] = useState<ParentOverviewData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [addingToBasket, setAddingToBasket] = useState<number | null>(null)
-  const [addedSuccess, setAddedSuccess] = useState<number | null>(null)
 
   useEffect(() => {
     parentApi.getOverview()
@@ -18,19 +16,6 @@ export default function AccountDashboard() {
       .catch((e) => console.error('Overview error:', e))
       .finally(() => setLoading(false))
   }, [activeChild])
-
-  const handleQuickAdd = async (schoolId: number) => {
-    setAddingToBasket(schoolId)
-    try {
-      await parentApi.addToBasket(schoolId, activeChild?.id)
-      setAddedSuccess(schoolId)
-      setTimeout(() => setAddedSuccess(null), 2500)
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to add to basket')
-    } finally {
-      setAddingToBasket(null)
-    }
-  }
 
   if (loading) {
     return (
@@ -80,12 +65,12 @@ export default function AccountDashboard() {
               Explore Schools →
             </Link>
             <Link
-              href="/account/basket"
+              href="/account/applications"
               className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/20 text-white text-xs font-bold backdrop-blur transition flex items-center gap-1.5"
             >
-              <span>Application Basket</span>
-              {counts.basket > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-blue-500 text-[10px] font-black">{counts.basket}</span>
+              <span>Application Tracker</span>
+              {counts.applications > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-blue-500 text-[10px] font-black">{counts.applications}</span>
               )}
             </Link>
             <Link
@@ -223,38 +208,25 @@ export default function AccountDashboard() {
       </div>
 
       {/* Critical Alerts / Upcoming Events */}
-      {(data?.upcomingVisit || data?.upcomingTest) && (
+      {data?.upcomingTest && (
         <div className="grid gap-4 sm:grid-cols-2">
-          {data.upcomingVisit && (
-            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <span className="p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">🏛️</span>
-              <div className="text-xs">
-                <p className="font-bold text-emerald-900">Upcoming Campus Visit</p>
-                <p className="text-emerald-700 mt-0.5">{data.upcomingVisit.schoolName}</p>
-                <p className="text-slate-600 mt-1 font-medium">Date: {data.upcomingVisit.date} at {data.upcomingVisit.time} ({data.upcomingVisit.status})</p>
-              </div>
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+            <span className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">📋</span>
+            <div className="text-xs">
+              <p className="font-bold text-amber-900">Test / Interview Scheduled</p>
+              <p className="text-amber-700 mt-0.5">{data.upcomingTest.schoolName}</p>
+              <p className="text-slate-600 mt-1 font-medium">Slot: {new Date(data.upcomingTest.slot).toLocaleDateString()} ({data.upcomingTest.status})</p>
             </div>
-          )}
-          {data.upcomingTest && (
-            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-              <span className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">📋</span>
-              <div className="text-xs">
-                <p className="font-bold text-amber-900">Test / Interview Scheduled</p>
-                <p className="text-amber-700 mt-0.5">{data.upcomingTest.schoolName}</p>
-                <p className="text-slate-600 mt-1 font-medium">Slot: {new Date(data.upcomingTest.slot).toLocaleDateString()} ({data.upcomingTest.status})</p>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
       )}
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {[
           { label: 'Applications', count: counts.applications, href: '/account/applications', color: 'text-blue-600', icon: '📝' },
           { label: 'Enquiries Sent', count: counts.enquiries, href: '/account/enquiries', color: 'text-indigo-600', icon: '💬' },
           { label: 'Saved Schools', count: counts.saved, href: '/account/saved', color: 'text-amber-600', icon: '⭐' },
-          { label: 'Basket Items', count: counts.basket, href: '/account/basket', color: 'text-purple-600', icon: '🎒' },
         ].map((card) => (
           <Link
             key={card.label}
@@ -332,19 +304,14 @@ export default function AccountDashboard() {
                   href={`/schools/${s.slug}`}
                   className="text-xs font-semibold text-slate-600 hover:text-slate-900"
                 >
-                  Details
+                  View Overview
                 </Link>
-                <button
-                  onClick={() => handleQuickAdd(s.id)}
-                  disabled={addingToBasket === s.id}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
-                    addedSuccess === s.id
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-900 hover:bg-blue-600 text-white'
-                  }`}
+                <Link
+                  href={`/schools/${s.slug}`}
+                  className="px-3 py-1 rounded-xl text-xs font-bold transition bg-slate-900 hover:bg-blue-600 text-white"
                 >
-                  {addedSuccess === s.id ? '✓ In Basket' : addingToBasket === s.id ? 'Adding...' : '+ Add to Basket'}
-                </button>
+                  Apply / Enquire →
+                </Link>
               </div>
             </div>
           ))}

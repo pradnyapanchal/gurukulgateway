@@ -544,12 +544,6 @@ function CompareContent() {
                         >
                           View Full Profile →
                         </Link>
-                        <Link
-                          href={`/account/basket`}
-                          className="inline-block text-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-                        >
-                          Add to Basket
-                        </Link>
                       </div>
                     </td>
                   ))}

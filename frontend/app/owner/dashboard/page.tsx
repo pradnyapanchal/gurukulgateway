@@ -245,7 +245,7 @@ export default function OwnerDashboard() {
                 <span className="text-sm font-bold text-[#0e1f4d]">Admission Leads Pipeline</span>
                 <span className="rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5">NEW</span>
               </div>
-              <p className="text-xs text-slate-600">Track and respond to incoming family enquiries, campus visits, and applications.</p>
+              <p className="text-xs text-slate-600">Track and respond to incoming family enquiries and admission applications.</p>
             </div>
 
             <div className="flex items-center gap-3 flex-wrap">

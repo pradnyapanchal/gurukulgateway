@@ -86,11 +86,10 @@ export default function SavedSchoolsPage() {
                   Remove
                 </button>
                 <Link
-                  href={`/account/basket`}
-                  onClick={() => parentApi.addToBasket(s.schoolId)}
+                  href={`/schools/${s.schoolSlug || s.slug || s.schoolId}`}
                   className="font-bold text-blue-600 hover:underline"
                 >
-                  + Add to Basket
+                  Enquire / Apply →
                 </Link>
               </div>
             </div>

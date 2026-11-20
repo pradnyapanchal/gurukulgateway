@@ -27,7 +27,7 @@ export default function OwnerLeadsPage() {
 
   // Enquiry Notification & Auto-Reply Settings (Instant Save)
   const [enquiryTitle, setEnquiryTitle] = useState('Enquire for Admission')
-  const [enquirySubtitle, setEnquirySubtitle] = useState('Connect directly with our admissions team for campus visits, prospectus, and fee structure.')
+  const [enquirySubtitle, setEnquirySubtitle] = useState('Connect directly with our admissions team for admission details, prospectus, and fee structure.')
   const [enquiryNoticeEmail, setEnquiryNoticeEmail] = useState('')
   const [enquiryWhatsapp, setEnquiryWhatsapp] = useState('')
   const [autoReplyText, setAutoReplyText] = useState('Thank you for your enquiry with our institution. Our admissions desk will call you within 24–48 hours.')
@@ -295,7 +295,6 @@ export default function OwnerLeadsPage() {
             <option value="">All Sources</option>
             <option value="enquiry">Enquiry Form</option>
             <option value="application">Online Application</option>
-            <option value="visit">Campus Visit</option>
             <option value="callback">Callback</option>
             <option value="counselling">Counselling</option>
             <option value="manual">Manual Entry</option>

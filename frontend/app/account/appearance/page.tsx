@@ -801,12 +801,12 @@ export default function StudentAppearancePage() {
               </p>
             </div>
 
-            {/* Application Basket Simulation */}
+            {/* Application Tracker Simulation */}
             <div
               className="p-3.5 rounded-xl border shadow-2xs space-y-1"
               style={{ backgroundColor: config.backgroundColor, borderColor: config.inputBorder }}
             >
-              <span className="text-[11px] font-semibold opacity-70">Application Basket &amp; Tracker</span>
+              <span className="text-[11px] font-semibold opacity-70">Applications &amp; Enquiries Tracker</span>
               <div className="flex items-baseline justify-between">
                 <p className="text-2xl font-bold" style={{ color: config.fontColor }}>
                   4 Applications
@@ -815,7 +815,7 @@ export default function StudentAppearancePage() {
                   className="text-xs font-bold px-2 py-0.5 rounded-md"
                   style={{ backgroundColor: `${config.accentColor}20`, color: config.accentColor }}
                 >
-                  2 Offers Ready
+                  Active Tracking
                 </span>
               </div>
             </div>
@@ -844,7 +844,7 @@ export default function StudentAppearancePage() {
                 style={{ backgroundColor: config.accentColor }}
                 className="w-full h-9 rounded-xl text-white text-xs font-bold shadow-xs hover:brightness-110 active:brightness-95 transition cursor-pointer"
               >
-                Submit Common Application
+                Track Live Status
               </button>
 
               <button
@@ -856,7 +856,7 @@ export default function StudentAppearancePage() {
                 }}
                 className="w-full h-9 rounded-xl border text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
               >
-                Book Campus Visit
+                Send School Enquiry
               </button>
             </div>
 

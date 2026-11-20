@@ -21,7 +21,7 @@ export default function OwnerLogin() {
       points={[
         'Verified admission leads directly in your panel',
         'Real-time enquiry inbox with 48-hour alerts',
-        'Direct parent communication & campus visit scheduler',
+        'Direct parent communication & enquiry management',
       ]}
     >
       <div className="text-center mb-2 sm:mb-2.5">

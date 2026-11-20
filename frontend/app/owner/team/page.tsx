@@ -305,7 +305,7 @@ export default function OwnerTeamPage() {
                 >
                   <option value="Counselor">Admissions Counselor</option>
                   <option value="Admissions Head">Admissions Head</option>
-                  <option value="Coordinator">Campus Visit Coordinator</option>
+                  <option value="Coordinator">Admissions Coordinator</option>
                 </select>
               </div>
 

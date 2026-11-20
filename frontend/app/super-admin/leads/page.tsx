@@ -229,7 +229,7 @@ export default function SuperAdminLeadsPage() {
             Unified Parent Leads
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real-time enquiries, application basket submissions, and callbacks categorized by institutional claim &amp; plan.
+            Real-time enquiries, online applications, and callbacks categorized by institutional claim &amp; plan.
           </p>
         </div>
 

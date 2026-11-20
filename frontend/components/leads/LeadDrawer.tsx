@@ -874,7 +874,7 @@ export default function LeadDrawer({
                     onChange={(e) => setManualEntryType(e.target.value)}
                     className="h-9 w-full rounded-xl border border-slate-300 px-3 outline-none focus:border-blue-600 bg-white"
                   >
-                    <option value="contact_outside_call">Contact Outside Call (Campus Visit / Walk-in / Direct Email)</option>
+                    <option value="contact_outside_call">Contact Outside Call (Walk-in / Direct Email)</option>
                     <option value="call_made_earlier">Call Made Earlier (Back-dated entry)</option>
                     <option value="custom_tag">Custom Tag / Categorization</option>
                     <option value="manual_reminder">Manual Reminder / Follow-up</option>

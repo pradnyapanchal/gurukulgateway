@@ -127,14 +127,14 @@ export function AdmissionsModalProvider({
       }
       localStorage.setItem('gurukul_parent_user', JSON.stringify(parentUser))
 
-      // 3. Shortlist / favorite the school in parent basket
+      // 3. Shortlist / favorite the school in saved schools
       if (addToFavorites) {
-        const basketKey = 'gurukul_parent_basket'
-        const existing = JSON.parse(localStorage.getItem(basketKey) || '[]')
+        const savedKey = 'gurukul_parent_saved'
+        const existing = JSON.parse(localStorage.getItem(savedKey) || '[]')
         const alreadyIn = existing.some((b: any) => b.schoolId === school.id)
         if (!alreadyIn) {
           const item = {
-            id: `b_${Date.now()}`,
+            id: `s_${Date.now()}`,
             schoolId: school.id,
             schoolName: school.name,
             city: school.city,
@@ -143,7 +143,7 @@ export function AdmissionsModalProvider({
             board: school.boards?.[0] || 'CBSE',
             addedAt: new Date().toISOString(),
           }
-          localStorage.setItem(basketKey, JSON.stringify([item, ...existing]))
+          localStorage.setItem(savedKey, JSON.stringify([item, ...existing]))
         }
       }
 
@@ -364,7 +364,7 @@ export function AdmissionsModalProvider({
                   <label htmlFor="fav-check" className="text-xs text-slate-700 cursor-pointer">
                     <strong>Shortlist {school.name} in my Student Panel</strong>
                     <span className="block text-[11px] text-slate-500">
-                      Instantly adds this school to your compare shortlist and application basket.
+                      Instantly adds this school to your compare shortlist and saved schools.
                     </span>
                   </label>
                 </div>

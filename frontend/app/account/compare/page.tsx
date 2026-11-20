@@ -95,15 +95,12 @@ export default function ComparePage() {
                 <td className="p-4 font-bold text-slate-700 bg-slate-50/50">Action</td>
                 {compared.map((s) => (
                   <td key={s.id} className="p-4">
-                    <button
-                      onClick={async () => {
-                        await parentApi.addToBasket(s.schoolId)
-                        alert(`Added ${s.schoolName} to your basket!`)
-                      }}
-                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition"
+                    <Link
+                      href={`/schools/${s.schoolSlug || s.slug || s.schoolId}`}
+                      className="inline-block px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition"
                     >
-                      + Add to Basket
-                    </button>
+                      Enquire / Apply →
+                    </Link>
                   </td>
                 ))}
               </tr>

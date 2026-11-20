@@ -144,6 +144,8 @@ export interface SavedSchoolItem {
   id: string
   schoolId: number
   schoolName: string
+  schoolSlug?: string | undefined
+  slug?: string | undefined
   city: string
   state: string
   board: string

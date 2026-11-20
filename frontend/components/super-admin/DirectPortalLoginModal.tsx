@@ -294,7 +294,7 @@ export default function DirectPortalLoginModal({ isOpen, onClose }: Readonly<Dir
                     <span>👨‍👩‍👧 Parent &amp; Student Portal</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Search schools, view application basket, profile completion &amp; preferences.
+                    Search schools, track applications, enquiries, profile completion &amp; preferences.
                   </p>
                 </button>
               </div>

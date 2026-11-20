@@ -78,7 +78,7 @@ export default function ApplicationsTrackerPage() {
           <span className="text-4xl">📝</span>
           <h3 className="mt-3 text-sm font-bold text-slate-900">No applications submitted yet</h3>
           <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-            Choose schools into your basket and submit your common application in one click.
+            Explore verified schools and submit your enquiries and applications directly.
           </p>
           <Link
             href="/explore-schools"

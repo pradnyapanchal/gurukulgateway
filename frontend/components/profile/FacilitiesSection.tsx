@@ -133,7 +133,7 @@ export default function Facilities({
               </div>
 
               <p className="mt-3.5 text-xs text-slate-500">
-                {total} facilities listed for this school. Please confirm details on a campus visit.
+                {total} facilities listed for this school. Please confirm details directly with school admissions.
               </p>
             </>
           ) : (
