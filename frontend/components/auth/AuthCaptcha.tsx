@@ -42,6 +42,23 @@ export default function AuthCaptcha({
   }, [error])
 
   useEffect(() => {
+    const handleAuthError = () => {
+      setReload((n) => n + 1)
+      if (typeof document !== 'undefined') {
+        const inp = document.querySelector<HTMLInputElement>('input[name="captcha"]')
+        if (inp) {
+          inp.value = ''
+          inp.focus()
+        }
+      }
+    }
+    window.addEventListener('gurukul_auth_error', handleAuthError)
+    return () => {
+      window.removeEventListener('gurukul_auth_error', handleAuthError)
+    }
+  }, [])
+
+  useEffect(() => {
     let live = true
     let timer: ReturnType<typeof setTimeout> | undefined
     setLoading(true)

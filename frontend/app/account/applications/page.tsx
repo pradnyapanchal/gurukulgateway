@@ -45,11 +45,11 @@ export default function ApplicationsTrackerPage() {
   }, {} as Record<string, ParentApplication[]>)
 
   const steps = [
-    { num: 1, label: 'Submitted' },
-    { num: 2, label: 'Received' },
+    { num: 1, label: 'Enquiry Submitted' },
+    { num: 2, label: 'Received by School' },
     { num: 3, label: 'Under Review' },
-    { num: 4, label: 'Test / Interview' },
-    { num: 5, label: 'Decision' },
+    { num: 4, label: 'Contact & Counselling' },
+    { num: 5, label: 'Admission Decision' },
   ]
 
   return (
@@ -58,7 +58,7 @@ export default function ApplicationsTrackerPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900">Applications Tracker</h1>
           <p className="text-xs text-slate-500 mt-1">
-            Track stage updates, test slots, and decisions across all schools applied for {activeChild ? activeChild.name : 'your child'}.
+            Track status updates, direct school responses, and admission guidance for {activeChild ? activeChild.name : 'your child'}.
           </p>
         </div>
         <Link

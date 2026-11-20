@@ -18,59 +18,6 @@ export interface EnquiryRow {
   counsellorNote?: string
 }
 
-const DEFAULT_STARTER_ENQUIRIES: EnquiryRow[] = [
-  {
-    id: 'enq-seed-1',
-    schoolName: 'GurukulGateway Admissions Desk',
-    parentName: 'Vikramaditya Rathore',
-    phone: '+91 98201 54321',
-    email: 'vikram.rathore@gmail.com',
-    classApplying: 'Class 7 (Grade VII)',
-    message: 'Seeking top CBSE boarding school near Dehradun with sports facilities. Annual budget under ₹6 Lakhs.',
-    status: 'new',
-    source: 'Free Counselling',
-    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
-  },
-  {
-    id: 'enq-seed-2',
-    schoolName: 'Welham Girls School',
-    parentName: 'Sunita Mehra',
-    phone: '+91 98112 34567',
-    email: 'sunita.mehra@hotmail.com',
-    classApplying: 'Class 6 (Grade VI)',
-    message: 'Enquiry for academic session 2027-28 entrance exam syllabus and hostel registration details.',
-    status: 'contacted',
-    source: 'School Profile Page',
-    createdAt: new Date(Date.now() - 3600000 * 18).toISOString(),
-    counsellorNote: 'Called on WhatsApp. Shared admission brochure.',
-  },
-  {
-    id: 'enq-seed-3',
-    schoolName: 'The Doon School',
-    parentName: 'Rajesh & Pooja Singhania',
-    phone: '+91 99870 12345',
-    email: 'rajesh.singhania@corp.in',
-    classApplying: 'Class 8 (Grade VIII)',
-    message: 'Interested in all-boys residential admissions for 2027-28 session. Need guidance on entrance preparation.',
-    status: 'counselled',
-    source: 'Free Counselling',
-    createdAt: new Date(Date.now() - 3600000 * 36).toISOString(),
-    counsellorNote: 'Counselling completed. Recommended 3 matching schools.',
-  },
-  {
-    id: 'enq-seed-4',
-    schoolName: 'GurukulGateway Admissions Desk (Pune)',
-    parentName: 'Dr. Anand Joshi',
-    phone: '+91 97654 32109',
-    email: 'dranand.joshi@clinic.org',
-    classApplying: 'Class 11 (Grade XI)',
-    message: 'Looking for integrated science coaching with CBSE boarding near Pune or Maharashtra.',
-    status: 'new',
-    source: 'Free Counselling (Homepage)',
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-]
-
 export default function AdminEnquiries() {
   const [enquiries, setEnquiries] = useState<EnquiryRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -102,27 +49,40 @@ export default function AdminEnquiries() {
       } catch {}
     }
 
-    // Merge: local newest first, then remote, fallback to default seed
-    const combined = [...localEnquiries, ...remoteEnquiries]
-    if (combined.length === 0) {
-      setEnquiries(DEFAULT_STARTER_ENQUIRIES)
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('gg_local_enquiries_v1', JSON.stringify(DEFAULT_STARTER_ENQUIRIES))
-        } catch {}
-      }
-    } else {
-      // Deduplicate by ID
-      const seen = new Set<string>()
-      const deduped: EnquiryRow[] = []
-      for (const item of combined) {
-        if (!seen.has(item.id)) {
-          seen.add(item.id)
-          deduped.push(item)
-        }
-      }
-      setEnquiries(deduped)
+    // Clean any seed enquiries from local storage
+    localEnquiries = localEnquiries.filter((e) => !String(e.id).startsWith('enq-seed-'))
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('gg_local_enquiries_v1', JSON.stringify(localEnquiries))
+      } catch {}
     }
+
+    // Merge: local newest first, then remote
+    const combined = [...localEnquiries, ...remoteEnquiries]
+    const seen = new Set<string>()
+    const deduped: EnquiryRow[] = []
+    for (const raw of combined) {
+      const r = raw as any
+      if (String(r.id).startsWith('enq-seed-')) continue
+      const id = String(r.id)
+      if (!seen.has(id)) {
+        seen.add(id)
+        deduped.push({
+          id,
+          schoolName: r.schoolName || r.school_name || (r.school && r.school.name) || 'School',
+          parentName: r.parentName || r.parent_name || 'Parent',
+          phone: r.phone || '',
+          email: r.email || '',
+          classApplying: r.classApplying || r.class_applying || '',
+          message: r.message || '',
+          status: r.status || 'new',
+          source: r.source || 'School Profile Page',
+          createdAt: r.createdAt || r.created_at || new Date().toISOString(),
+          counsellorNote: r.counsellorNote || '',
+        })
+      }
+    }
+    setEnquiries(deduped)
     setLoading(false)
   }, [])
 

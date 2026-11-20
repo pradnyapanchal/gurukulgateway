@@ -1290,5 +1290,8 @@ def admin_enquiries(request):
     for e in qs[(page - 1) * limit: page * limit]:
         j = enquiry_json(e)
         j['schoolName'] = e.school.name
+        j['parentName'] = e.parent_name
+        j['classApplying'] = e.class_applying or ''
+        j['createdAt'] = e.created_at.isoformat() if e.created_at else None
         rows.append(j)
     return done(rows, meta=meta(total, page, limit))

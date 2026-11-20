@@ -18,7 +18,7 @@ interface ReviewModerationItem {
   overallRating: number
   recommended: boolean
   submittedAt: string
-  status: 'new' | 'reported' | 'removal_requested' | 'approved' | 'rejected'
+  status: 'new' | 'reported' | 'removal_requested' | 'approved' | 'rejected' | 'deleted'
   reportReason?: string
   removalReason?: string
   text: string
@@ -110,7 +110,7 @@ const SAMPLE_REVIEWS: ReviewModerationItem[] = [
 ]
 
 export default function SuperAdminReviewsPage() {
-  const [tab, setTab] = useState<'new' | 'reported' | 'removal_requested' | 'decided'>('new')
+  const [tab, setTab] = useState<'new' | 'reported' | 'removal_requested' | 'deleted'>('new')
   const [reviews, setReviews] = useState<ReviewModerationItem[]>(SAMPLE_REVIEWS)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
@@ -187,12 +187,16 @@ export default function SuperAdminReviewsPage() {
   const handleDecide = async (id: string, decision: 'approve' | 'reject' | 'delete') => {
     const target = reviews.find((r) => r.id === id)
     if (target?.dbId) {
-      await api(`/reviews/${target.dbId}`, 'PATCH', {
-        status: decision === 'approve' ? 'published' : 'hidden',
-      }).catch(() => null)
+      if (decision === 'delete') {
+        await api(`/reviews/${target.dbId}`, 'DELETE').catch(() => null)
+      } else {
+        await api(`/reviews/${target.dbId}`, 'PATCH', {
+          status: decision === 'approve' ? 'published' : 'hidden',
+        }).catch(() => null)
+      }
     }
     setReviews((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: decision === 'approve' ? 'approved' : 'rejected' } : r))
+      prev.map((r) => (r.id === id ? { ...r, status: decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'deleted' } : r))
     )
     setSelectedIds((prev) => {
       const next = new Set(prev)
@@ -209,25 +213,31 @@ export default function SuperAdminReviewsPage() {
     setTimeout(() => setMsg(null), 4000)
   }
 
-  const handleBulkAction = async (decision: 'approve' | 'reject') => {
+  const handleBulkAction = async (decision: 'approve' | 'reject' | 'delete') => {
     if (selectedIds.size === 0) return
     const ids = Array.from(selectedIds)
     for (const id of ids) {
       const target = reviews.find((r) => r.id === id)
       if (target?.dbId) {
-        await api(`/reviews/${target.dbId}`, 'PATCH', {
-          status: decision === 'approve' ? 'published' : 'hidden',
-        }).catch(() => null)
+        if (decision === 'delete') {
+          await api(`/reviews/${target.dbId}`, 'DELETE').catch(() => null)
+        } else {
+          await api(`/reviews/${target.dbId}`, 'PATCH', {
+            status: decision === 'approve' ? 'published' : 'hidden',
+          }).catch(() => null)
+        }
       }
     }
     setReviews((prev) =>
-      prev.map((r) => (selectedIds.has(r.id) ? { ...r, status: decision === 'approve' ? 'approved' : 'rejected' } : r))
+      prev.map((r) => (selectedIds.has(r.id) ? { ...r, status: decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'deleted' } : r))
     )
     setSelectedIds(new Set())
     setMsg(
       decision === 'approve'
         ? `✓ Bulk approved ${ids.length} review(s).`
-        : `✕ Bulk hidden ${ids.length} review(s).`
+        : decision === 'reject'
+        ? `✕ Bulk hidden ${ids.length} review(s).`
+        : `🗑 Bulk deleted ${ids.length} review(s).`
     )
     setTimeout(() => setMsg(null), 4000)
   }
@@ -236,7 +246,7 @@ export default function SuperAdminReviewsPage() {
     if (tab === 'new' && r.status !== 'new') return false
     if (tab === 'reported' && r.status !== 'reported') return false
     if (tab === 'removal_requested' && r.status !== 'removal_requested') return false
-    if (tab === 'decided' && r.status !== 'approved' && r.status !== 'rejected') return false
+    if (tab === 'deleted' && r.status !== 'deleted') return false
 
     if (search.trim()) {
       const q = search.toLowerCase()
@@ -350,7 +360,7 @@ export default function SuperAdminReviewsPage() {
           { key: 'new', label: 'Pending Reviews', count: reviews.filter((r) => r.status === 'new').length },
           { key: 'reported', label: 'Reported by Users', count: reviews.filter((r) => r.status === 'reported').length },
           { key: 'removal_requested', label: 'Owner Removal Requests', count: reviews.filter((r) => r.status === 'removal_requested').length },
-          { key: 'decided', label: 'Decided Archive', count: reviews.filter((r) => ['approved', 'rejected'].includes(r.status)).length },
+          { key: 'deleted', label: 'Deleted Reviews', count: reviews.filter((r) => r.status === 'deleted').length },
         ].map((t) => (
           <button
             key={t.key}
@@ -599,8 +609,20 @@ export default function SuperAdminReviewsPage() {
                 <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-(--ad-line)">
                   <button
                     type="button"
+                    onClick={() => {
+                      if (confirm(`Delete review from "${r.authorName}" for ${r.schoolName}?`)) {
+                        handleDecide(r.id, 'delete')
+                      }
+                    }}
+                    className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer flex items-center gap-1"
+                    title="Permanently remove review from school"
+                  >
+                    <span>🗑 Delete Review</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleDecide(r.id, 'reject')}
-                    className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                    className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                   >
                     Hide Review
                   </button>

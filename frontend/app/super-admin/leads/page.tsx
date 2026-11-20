@@ -73,136 +73,6 @@ function setSchoolPlan(schoolId: string | number, schoolName: string, plan: 'fre
   window.dispatchEvent(new CustomEvent('gg_school_plan_changed', { detail: { schoolId, plan } }))
 }
 
-// Fallback high-quality mock leads for demo and instant inspection
-const SEED_LEADS: LeadItem[] = [
-  {
-    id: 'lead-sa-1',
-    schoolId: 255,
-    schoolName: "Welham Girls' School",
-    schoolCity: 'Dehradun',
-    source: 'enquiry',
-    parentName: 'Pradnya Panchal',
-    phone: '+91 8291692317',
-    email: 'pradnya@example.com',
-    childName: 'Ruhi Patil',
-    classApplying: 'Class 6',
-    session: '2027-2028',
-    message: 'Seeking residential boarding admission details and fee structure.',
-    stage: 'new',
-    stageLabel: 'New',
-    createdAt: new Date().toISOString(),
-    lastActivityAt: new Date().toISOString(),
-    noReply48h: false,
-    city: 'Dehradun',
-    country: 'India',
-  },
-  {
-    id: 'lead-sa-2',
-    schoolId: 101,
-    schoolName: 'The Doon School',
-    schoolCity: 'Dehradun',
-    source: 'application',
-    parentName: 'Vikramaditya Rao',
-    phone: '+91 9820011223',
-    email: 'vikram.rao@enterprise.com',
-    childName: 'Aryan Rao',
-    classApplying: 'Class 7',
-    session: '2027-2028',
-    message: 'Submitted registration form for entrance examination.',
-    stage: 'contacted',
-    stageLabel: 'Contacted',
-    createdAt: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
-    lastActivityAt: new Date(Date.now() - 12 * 3600 * 1000).toISOString(),
-    noReply48h: false,
-    city: 'Dehradun',
-    country: 'India',
-  },
-  {
-    id: 'lead-sa-3',
-    schoolId: 202,
-    schoolName: 'Don Bosco Academy',
-    schoolCity: 'Ranchi',
-    source: 'enquiry',
-    parentName: 'Ananya Deshmukh',
-    phone: '+91 9845012345',
-    email: 'ananya.desh@gmail.com',
-    childName: 'Kabir Deshmukh',
-    classApplying: 'Class 5',
-    session: '2027-2028',
-    message: 'Requesting prospectus and fee schedule for upcoming session.',
-    stage: 'new',
-    stageLabel: 'New',
-    createdAt: new Date(Date.now() - 14 * 3600 * 1000).toISOString(),
-    lastActivityAt: new Date(Date.now() - 14 * 3600 * 1000).toISOString(),
-    noReply48h: false,
-    city: 'Ranchi',
-    country: 'India',
-  },
-  {
-    id: 'lead-sa-4',
-    schoolId: 303,
-    schoolName: 'Rashtriya Military School',
-    schoolCity: 'Ajmer',
-    source: 'callback',
-    parentName: 'Sanjay Rawat',
-    phone: '+91 9411122233',
-    email: 'sanjay.rawat@defense.gov.in',
-    childName: 'Aarav Rawat',
-    classApplying: 'Class 6',
-    session: '2027-2028',
-    message: 'Wants admission counselor call regarding hostel facilities.',
-    stage: 'new',
-    stageLabel: 'New',
-    createdAt: new Date(Date.now() - 50 * 3600 * 1000).toISOString(),
-    lastActivityAt: new Date(Date.now() - 50 * 3600 * 1000).toISOString(),
-    noReply48h: true,
-    city: 'Ajmer',
-    country: 'India',
-  },
-  {
-    id: 'lead-sa-5',
-    schoolId: 404,
-    schoolName: 'Akash International School',
-    schoolCity: 'Bangalore',
-    source: 'enquiry',
-    parentName: 'Meenakshi Sundaram',
-    phone: '+91 9880199887',
-    email: 'meenakshi.s@techcorp.in',
-    childName: 'Diya Sundaram',
-    classApplying: 'Class 8',
-    session: '2027-2028',
-    message: 'Interested in ICSE curriculum and weekly boarding.',
-    stage: 'visit_planned',
-    stageLabel: 'Visit Planned',
-    createdAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString(),
-    lastActivityAt: new Date(Date.now() - 20 * 3600 * 1000).toISOString(),
-    noReply48h: false,
-    city: 'Bangalore',
-    country: 'India',
-  },
-  {
-    id: 'lead-sa-6',
-    schoolId: 202,
-    schoolName: 'Don Bosco Academy',
-    schoolCity: 'Ranchi',
-    source: 'visit',
-    parentName: 'Rajesh Verma',
-    phone: '+91 9771123456',
-    email: 'rajesh.verma@ranchi.co.in',
-    childName: 'Priya Verma',
-    classApplying: 'Class 9',
-    session: '2027-2028',
-    message: 'Scheduled weekend campus tour.',
-    stage: 'new',
-    stageLabel: 'New',
-    createdAt: new Date(Date.now() - 8 * 3600 * 1000).toISOString(),
-    lastActivityAt: new Date(Date.now() - 8 * 3600 * 1000).toISOString(),
-    noReply48h: false,
-    city: 'Ranchi',
-    country: 'India',
-  },
-]
-
 export default function SuperAdminLeadsPage() {
   const [activeTab, setActiveTab] = useState<LeadTab>('all')
   const [leads, setLeads] = useState<LeadItem[]>([])
@@ -226,15 +96,10 @@ export default function SuperAdminLeadsPage() {
     api<{ data: { leads?: LeadItem[]; items?: LeadItem[] } }>('/super-admin/leads')
       .then((res) => {
         const fetched = res?.data?.leads || res?.data?.items || []
-        if (fetched.length > 0) {
-          setLeads(fetched)
-        } else {
-          // If server database has no records yet, use seed leads for immediate viewing
-          setLeads(SEED_LEADS)
-        }
+        setLeads(fetched)
       })
       .catch(() => {
-        setLeads(SEED_LEADS)
+        setLeads([])
       })
       .finally(() => setLoading(false))
   }, [])

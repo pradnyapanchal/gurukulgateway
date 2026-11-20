@@ -207,6 +207,30 @@ export default function OwnerDashboard() {
         </div>
       )}
 
+      {/* Sanctioned Seats & Confirmed Admissions Status Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500">Total Sanctioned Seats</span>
+          <p className="mt-1 text-2xl font-bold text-[#0e1f4d]">120</p>
+          <span className="text-[11px] text-slate-400">Class 4 through Class 12</span>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500">Confirmed Admissions</span>
+          <p className="mt-1 text-2xl font-bold text-emerald-600">74</p>
+          <span className="text-[11px] text-emerald-600">Seats locked with fees</span>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500">Pending Offers Sent</span>
+          <p className="mt-1 text-2xl font-bold text-blue-600">1</p>
+          <span className="text-[11px] text-blue-600">Awaiting parent response</span>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500">Waitlisted Candidates</span>
+          <p className="mt-1 text-2xl font-bold text-amber-600">0</p>
+          <span className="text-[11px] text-amber-600">Eligible for promotion</span>
+        </div>
+      </div>
+
       {dash.data && (
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-4">

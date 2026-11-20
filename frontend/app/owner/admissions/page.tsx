@@ -412,15 +412,11 @@ export default function OwnerAdmissions() {
           <h1 className="text-2xl font-bold text-navy tracking-tight">
             {activeTab === 'applications'
               ? 'Admission Applications'
-              : activeTab === 'visits'
-              ? 'Campus Visits & Entrance Tests'
               : 'Admission Important Dates & Official Schedule'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {activeTab === 'applications'
               ? "Review, verify, and decide incoming parent applications for your institution's admissions."
-              : activeTab === 'visits'
-              ? 'Manage scheduled campus tours, entrance assessment tests, and leadership interviews.'
               : 'Manage official entrance examination dates, application deadlines, and schedules. Changes require Super Admin approval.'}
           </p>
         </div>
@@ -443,25 +439,6 @@ export default function OwnerAdmissions() {
               }`}
             >
               {data?.data?.length ?? 0}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('visits')}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition cursor-pointer ${
-              activeTab === 'visits'
-                ? 'bg-white text-navy shadow-xs border border-slate-200/80'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <span>Visits &amp; Tests</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                activeTab === 'visits' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-700'
-              }`}
-            >
-              {visits.length}
             </span>
           </button>
 

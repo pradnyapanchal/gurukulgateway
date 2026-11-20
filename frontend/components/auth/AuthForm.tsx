@@ -229,6 +229,9 @@ export function AuthForm({
       await api(path, 'POST', body)
       onDone()
     } catch (err) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('gurukul_auth_error', { detail: err }))
+      }
       if (err instanceof ApiFail) {
         setError(err.message)
         setErrors(err.details)

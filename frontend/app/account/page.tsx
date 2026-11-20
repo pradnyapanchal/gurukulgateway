@@ -249,10 +249,9 @@ export default function AccountDashboard() {
       )}
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Applications', count: counts.applications, href: '/account/applications', color: 'text-blue-600', icon: '📝' },
-          { label: 'Offers Received', count: counts.offers, href: '/account/offers', color: 'text-emerald-600', icon: '🏆' },
           { label: 'Enquiries Sent', count: counts.enquiries, href: '/account/enquiries', color: 'text-indigo-600', icon: '💬' },
           { label: 'Saved Schools', count: counts.saved, href: '/account/saved', color: 'text-amber-600', icon: '⭐' },
           { label: 'Basket Items', count: counts.basket, href: '/account/basket', color: 'text-purple-600', icon: '🎒' },

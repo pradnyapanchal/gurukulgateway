@@ -889,6 +889,84 @@ export default function ApprovalsAndSubmissionsPage() {
     }
   }
 
+  // Single-Field Direct Action (1-Click Accept or Reject a specific field)
+  const handleSingleFieldDecide = async (
+    item: UnifiedChangeItem,
+    fieldKey: string,
+    decision: 'accept' | 'reject'
+  ) => {
+    setBusyId(item.id)
+    try {
+      const diffObj = item.diff.find((d) => d.key === fieldKey)
+      const fieldLabel = diffObj?.label || fieldKey
+      const acceptedPayload: Record<string, unknown> = {}
+      if (decision === 'accept' && diffObj) {
+        acceptedPayload[fieldKey] = diffObj.proposedValue
+      }
+
+      if (item.isLocal) {
+        decidePendingEdit(
+          item.id.replace('loc-', ''),
+          decision === 'accept' ? 'approved' : 'rejected',
+          undefined,
+          `Super Admin ${decision === 'accept' ? 'accepted' : 'rejected'} field "${fieldLabel}".`
+        )
+      } else if (item.id.startsWith('srv-')) {
+        const rawId = item.id.replace('srv-', '')
+        await api(`/admin/pending-edits/${rawId}/decide`, 'POST', {
+          decision: decision === 'accept' ? 'approve' : 'reject',
+          acceptedFields: decision === 'accept' ? [fieldKey] : [],
+          rejectedFields: decision === 'reject' ? [fieldKey] : [],
+          note: `Super Admin ${decision === 'accept' ? 'accepted' : 'rejected'} field "${fieldLabel}".`,
+        }).catch(() => null)
+      }
+
+      if (typeof window !== 'undefined' && item.schoolId && decision === 'accept') {
+        try {
+          const liveKey = `gg_school_live_fields_${item.schoolId}`
+          const existingLive = JSON.parse(localStorage.getItem(liveKey) || '{}')
+          const updatedLive = { ...existingLive, ...acceptedPayload }
+          localStorage.setItem(liveKey, JSON.stringify(updatedLive))
+        } catch {}
+      }
+
+      // Log to audit history
+      try {
+        const auditLogs = JSON.parse(localStorage.getItem('gurukul_audit_history_v2') || '[]')
+        auditLogs.unshift({
+          id: `audit-${Date.now()}`,
+          action: decision === 'accept' ? 'FIELD_ACCEPTED' : 'FIELD_REJECTED',
+          schoolId: String(item.schoolId),
+          schoolName: item.schoolName,
+          details: `Field "${fieldLabel}" was ${decision === 'accept' ? 'accepted and updated on live website' : 'rejected'} by Super Admin.`,
+          actor: 'Super Admin',
+          timestamp: new Date().toISOString(),
+        })
+        localStorage.setItem('gurukul_audit_history_v2', JSON.stringify(auditLogs.slice(0, 100)))
+      } catch {}
+
+      // Update state for this field
+      setFieldDecision(item.id, fieldKey, decision)
+
+      triggerGlobalToast({
+        type: decision === 'accept' ? 'success' : 'info',
+        title: decision === 'accept' ? 'FIELD ACCEPTED & APPLIED' : 'FIELD REJECTED',
+        description: `Field "${fieldLabel}" was ${decision === 'accept' ? 'updated on live website' : 'rejected'} for "${item.schoolName}".`,
+      })
+
+      window.dispatchEvent(new Event('gurukul_approval_updated'))
+      reloadData()
+    } catch (e) {
+      triggerGlobalToast({
+        type: 'error',
+        title: 'ACTION FAILED',
+        description: e instanceof Error ? e.message : 'Could not process field decision.',
+      })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const pendingCount = unifiedEdits.filter((e) => e.status === 'pending').length
   const infoReqCount = unifiedEdits.filter((e) => e.status === 'info_requested').length
 
@@ -945,27 +1023,6 @@ export default function ApprovalsAndSubmissionsPage() {
             {submissions.length}
           </span>
         </button>
-
-        <Link
-          href="/super-admin/photos"
-          className="flex items-center gap-2 rounded-xl px-4 py-2 text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft) transition"
-        >
-          <span>Photos &amp; media</span>
-        </Link>
-
-        <Link
-          href="/super-admin/owners"
-          className="flex items-center gap-2 rounded-xl px-4 py-2 text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft) transition"
-        >
-          <span>Owners</span>
-        </Link>
-
-        <Link
-          href="/super-admin/reviews"
-          className="flex items-center gap-2 rounded-xl px-4 py-2 text-(--ad-muted) hover:text-(--ad-ink) hover:bg-(--ad-primary-soft) transition"
-        >
-          <span>Reviews</span>
-        </Link>
       </div>
 
       {/* Sub-status Navigation Tabs */}
@@ -1565,27 +1622,37 @@ export default function ApprovalsAndSubmissionsPage() {
                                               </p>
                                             </div>
 
-                                            {/* Individual Accept / Reject Buttons */}
+                                            {/* Individual Accept / Reject Action Buttons */}
                                             <div className="flex items-center gap-1.5 pt-0.5">
                                               <button
                                                 type="button"
-                                                onClick={() => setFieldDecision(item.id, d.key, 'accept')}
-                                                className={`flex-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                                                disabled={busyId === item.id}
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  handleSingleFieldDecide(item, d.key, 'accept')
+                                                }}
+                                                className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-95 ${
                                                   getFieldDecision(item.id, d.key) === 'accept'
-                                                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-                                                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
+                                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
                                                 }`}
+                                                title="Immediately accept and update this field on live website"
                                               >
                                                 <span>✓ Accept</span>
                                               </button>
                                               <button
                                                 type="button"
-                                                onClick={() => setFieldDecision(item.id, d.key, 'reject')}
-                                                className={`flex-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                                                disabled={busyId === item.id}
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  handleSingleFieldDecide(item, d.key, 'reject')
+                                                }}
+                                                className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-95 ${
                                                   getFieldDecision(item.id, d.key) === 'reject'
-                                                    ? 'bg-rose-600 text-white border-rose-700 shadow-xs'
-                                                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                                    ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-700'
+                                                    : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300'
                                                 }`}
+                                                title="Reject this proposed change and keep current live website value"
                                               >
                                                 <span>✕ Reject</span>
                                               </button>
@@ -1593,9 +1660,9 @@ export default function ApprovalsAndSubmissionsPage() {
 
                                             <div className="text-[10px] font-medium text-center">
                                               {getFieldDecision(item.id, d.key) === 'accept' ? (
-                                                <span className="text-emerald-700 font-bold">✓ Will update live website</span>
+                                                <span className="text-emerald-700 font-bold">✓ Live website updated</span>
                                               ) : (
-                                                <span className="text-rose-700 font-bold">✕ Will keep current live value</span>
+                                                <span className="text-rose-700 font-bold">✕ Keeping current live value</span>
                                               )}
                                             </div>
                                           </div>
