@@ -85,6 +85,7 @@ export default function SuperAdminLeadsPage() {
   const [cityFilter, setCityFilter] = useState('')
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7d' | '30d'>('all')
   const [planFilter, setPlanFilter] = useState<'all' | 'free' | 'paid'>('all')
+  const [sourceFilter, setSourceFilter] = useState<string>('all')
 
   // Modals & Drawer
   const [activeLeadId, setActiveLeadId] = useState<string | null>(null)
@@ -162,9 +163,12 @@ export default function SuperAdminLeadsPage() {
         if (dateFilter === '30d' && now - leadDate > 30 * 24 * 3600 * 1000) return false
       }
 
+      // Source / Type filter
+      if (sourceFilter !== 'all' && l.source !== sourceFilter) return false
+
       return true
     })
-  }, [enhancedLeads, activeTab, cityFilter, searchQuery, planFilter, dateFilter])
+  }, [enhancedLeads, activeTab, cityFilter, searchQuery, planFilter, dateFilter, sourceFilter])
 
   // Unclaimed Leads Grouped by School
   const unclaimedGrouped = useMemo(() => {
@@ -355,6 +359,18 @@ export default function SuperAdminLeadsPage() {
               <option value="paid">Paid Plan</option>
             </select>
           )}
+
+          <select
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value)}
+            className="h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs text-slate-700 outline-none cursor-pointer"
+          >
+            <option value="all">Type: All Sources</option>
+            <option value="counselling">Admissions Counselling</option>
+            <option value="enquiry">Enquiry Form</option>
+            <option value="application">Online Application</option>
+            <option value="callback">Callback Request</option>
+          </select>
         </div>
 
         <div className="text-xs text-slate-500 font-medium">
@@ -545,9 +561,18 @@ export default function SuperAdminLeadsPage() {
                             month: 'short',
                             year: 'numeric',
                           })}
-                          <span className="block text-[10px] text-slate-400 uppercase mt-0.5">
+                          <span className={`inline-block text-[10px] uppercase font-bold mt-0.5 rounded px-1.5 py-0.2 ${
+                            lead.source === 'counselling'
+                              ? 'bg-purple-100 text-purple-800 border border-purple-200'
+                              : 'text-slate-400'
+                          }`}>
                             via {lead.source}
                           </span>
+                          {lead.source === 'counselling' && lead.message && (
+                            <span className="block text-[10px] text-purple-700 font-medium max-w-[200px] truncate mt-0.5" title={lead.message}>
+                              {lead.message}
+                            </span>
+                          )}
                         </td>
 
                         {/* Col 5: Status & Actions */}

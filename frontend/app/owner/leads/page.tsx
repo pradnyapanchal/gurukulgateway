@@ -220,17 +220,17 @@ export default function OwnerLeadsPage() {
               <span>Free Starter Plan Active</span>
             </div>
             <h3 className="text-sm sm:text-base font-bold text-[#0e1f4d]">
-              You have {leads.length} lead{leads.length !== 1 ? 's' : ''}, upgrade to contact them
+              You have {leads.length} lead{leads.length !== 1 ? 's' : ''}. Upgrade to view phone and email
             </h3>
             <p className="text-xs text-slate-600 max-w-xl">
-              Student name, parent name, standard/class, and location are visible. Upgrade to a Paid Plan to unlock parent phone numbers, verified emails, direct calling, and instant admissions follow-ups.
+              Student name, parent name, class, city, state and country are visible. Upgrade to a Paid Plan to unlock parent phone numbers, verified emails, direct calling, and instant admissions follow-ups.
             </p>
           </div>
           <Link
             href="/owner/subscription"
-            className="shrink-0 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition text-center"
+            className="shrink-0 rounded-xl bg-amber-600 hover:bg-amber-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition text-center"
           >
-            Upgrade to Contact Leads →
+            Upgrade →
           </Link>
         </div>
       )}

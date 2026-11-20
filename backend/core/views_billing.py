@@ -1201,6 +1201,8 @@ def owner_payments(request):
             'method': p.method,
             'reference': p.reference,
             'status': p.status,
+            'reason': p.notes if p.status == 'rejected' else '',
+            'notes': p.notes,
             'date': p.paid_at.strftime('%d %b %Y'),
         }
         for p in payments

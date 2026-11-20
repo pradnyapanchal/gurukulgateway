@@ -412,11 +412,11 @@ export default function LeadDrawer({
                     </div>
                     <div className="flex items-center justify-between py-0.5 bg-amber-100/50 px-2 rounded-lg">
                       <span className="text-slate-600 font-medium">Phone number:</span>
-                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view contact details</span>
+                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view</span>
                     </div>
                     <div className="flex items-center justify-between py-0.5 bg-amber-100/50 px-2 rounded-lg">
                       <span className="text-slate-600 font-medium">Email address:</span>
-                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view contact details</span>
+                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view</span>
                     </div>
                   </div>
                 </div>

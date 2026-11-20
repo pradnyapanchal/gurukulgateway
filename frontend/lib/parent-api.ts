@@ -253,7 +253,7 @@ export const parentApi = {
 
   // Counselling
   getCounselling: () => api<{ data: CounsellingData }>('/parent/counselling'),
-  requestCounselling: (body: { studentName?: string | undefined; phone: string; classApplying?: string | undefined; preferredLocation?: string | undefined; budget?: string | undefined }) => api<{ data: { success: boolean; requestId: string } }>('/parent/counselling', 'POST', body),
+  requestCounselling: (body: { studentName?: string | undefined; phone: string; classApplying?: string | undefined; preferredLocation?: string | undefined; budget?: string | undefined }) => api<{ data: { success: boolean; requestId: string; leadId?: string; message?: string } }>('/parent/counselling', 'POST', body),
   applyAllRecommended: () => api<{ data: { success: boolean; added: number; message: string } }>('/parent/counselling/apply-recommended', 'POST'),
 
   // Saved & Compare

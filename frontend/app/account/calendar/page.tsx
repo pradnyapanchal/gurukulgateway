@@ -12,7 +12,7 @@ interface CalendarEvent {
   title: string
   date: string
   isoDate: string
-  type: 'deadline' | 'exam' | 'document' | 'opening' | 'interview'
+  type: 'deadline' | 'opening'
   status: 'upcoming' | 'urgent' | 'passed'
   childName?: string
 }
@@ -22,7 +22,7 @@ const DEFAULT_EVENTS: CalendarEvent[] = [
     id: 'evt-1',
     schoolName: 'The Doon School',
     schoolCity: 'Dehradun',
-    title: 'Admissions Application Deadline 2027-28',
+    title: 'Admission Application Deadline (Session 2027-28)',
     date: '30 Nov 2026',
     isoDate: '2026-11-30',
     type: 'deadline',
@@ -30,43 +30,43 @@ const DEFAULT_EVENTS: CalendarEvent[] = [
   },
   {
     id: 'evt-2',
-    schoolName: 'Mayo College',
-    schoolCity: 'Ajmer',
-    title: 'Common Entrance Aptitude Assessment',
+    schoolName: 'Welham Girls\' School',
+    schoolCity: 'Dehradun',
+    title: 'Admission Application Deadline (Session 2027-28)',
     date: '15 Dec 2026',
     isoDate: '2026-12-15',
-    type: 'exam',
+    type: 'deadline',
     status: 'upcoming',
   },
   {
     id: 'evt-3',
-    schoolName: 'Scindia School',
-    schoolCity: 'Gwalior',
-    title: 'Interactive Parent & Candidate Interview',
-    date: '10 Jan 2027',
-    isoDate: '2027-01-10',
-    type: 'interview',
+    schoolName: 'Mayo College',
+    schoolCity: 'Ajmer',
+    title: 'Admission Application Deadline (Session 2027-28)',
+    date: '31 Dec 2026',
+    isoDate: '2026-12-31',
+    type: 'deadline',
     status: 'upcoming',
   },
   {
     id: 'evt-4',
-    schoolName: 'Abacus International Montessori School',
-    schoolCity: 'Tiruppur',
-    title: 'Final Document Verification & Fee Confirmation',
-    date: '20 Jan 2027',
-    isoDate: '2027-01-20',
-    type: 'document',
-    status: 'upcoming',
+    schoolName: 'Scindia School',
+    schoolCity: 'Gwalior',
+    title: 'Registration Form Opening for 2027 Session',
+    date: '01 Oct 2026',
+    isoDate: '2026-10-01',
+    type: 'opening',
+    status: 'passed',
   },
   {
     id: 'evt-5',
-    schoolName: 'Welham Girls School',
+    schoolName: 'Welham Girls\' School',
     schoolCity: 'Dehradun',
     title: 'Registration Form Opening for 2027 Session',
-    date: '01 Feb 2027',
-    isoDate: '2027-02-01',
+    date: '01 Nov 2026',
+    isoDate: '2026-11-01',
     type: 'opening',
-    status: 'upcoming',
+    status: 'passed',
   },
 ]
 
@@ -189,9 +189,6 @@ export default function AdmissionCalendarPage() {
           {[
             { key: 'all', label: 'All Dates' },
             { key: 'deadline', label: '⚠️ Deadlines' },
-            { key: 'exam', label: '✍️ Entrance Exams' },
-            { key: 'interview', label: '👥 Interviews' },
-            { key: 'document', label: '📄 Document Due' },
             { key: 'opening', label: '🎉 Form Openings' },
           ].map((tab) => (
             <button

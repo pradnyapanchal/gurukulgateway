@@ -31,6 +31,8 @@ interface PaymentItem {
   method: string
   reference: string
   status: string
+  reason?: string
+  notes?: string
   date: string
 }
 
@@ -73,10 +75,10 @@ export default function OwnerBillingPage() {
   })
 
   const [usage, setUsage] = useState<UsageState>({
-    leadsThisMonth: 12,
-    leadsTotal: 28,
+    leadsThisMonth: 0,
+    leadsTotal: 0,
     leadsUnlocked: 0,
-    leadsMasked: 28,
+    leadsMasked: 0,
     leadLimit: 10,
     teamSeatsUsed: 1,
     teamSeatsLimit: 1,
@@ -120,40 +122,15 @@ export default function OwnerBillingPage() {
       })
       .catch(() => null)
 
-    // Load invoices
+    // Load real invoices from database (starts empty)
     api<{ data: InvoiceItem[] }>('/owner/billing/invoices')
       .then((r) => setInvoices(r?.data || []))
-      .catch(() => {
-        setInvoices([
-          {
-            id: '1',
-            invoiceNumber: 'GKG/2026/1001',
-            date: '12 Nov 2026',
-            plan: 'Paid Growth (Annual)',
-            period: '12 Nov 2026 - 12 Nov 2027',
-            amount: 4999,
-            status: 'paid',
-            reference: 'UPI-9842104921',
-          },
-        ])
-      })
+      .catch(() => setInvoices([]))
 
-    // Load payments
+    // Load real payments from database (starts empty)
     api<{ data: PaymentItem[] }>('/owner/billing/payments')
       .then((r) => setPayments(r?.data || []))
-      .catch(() => {
-        setPayments([
-          {
-            id: '1',
-            amount: 4999,
-            plan: 'Paid Growth',
-            method: 'UPI',
-            reference: 'UPI-9842104921',
-            status: 'success',
-            date: '12 Nov 2026',
-          },
-        ])
-      })
+      .catch(() => setPayments([]))
   }, [owner])
 
   const notify = (text: string) => {
@@ -368,7 +345,7 @@ export default function OwnerBillingPage() {
             </p>
 
             {invoices.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-400 italic">No invoices issued for this school yet.</p>
+              <p className="py-8 text-center text-xs text-slate-400 italic">No payments yet. Once you make a payment, your official GST tax invoice will appear here.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -428,7 +405,7 @@ export default function OwnerBillingPage() {
             </p>
 
             {payments.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-400 italic">No transactions recorded yet.</p>
+              <p className="py-8 text-center text-xs text-slate-400 italic">No payments yet. All transaction history and payment receipts will appear here after making a payment.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -453,15 +430,22 @@ export default function OwnerBillingPage() {
                         <td className="py-3 px-4">
                           <span
                             className={`rounded-full px-2.5 py-0.5 font-bold text-[10px] uppercase ${
-                              p.status === 'success'
+                              p.status === 'paid' || p.status === 'success'
                                 ? 'bg-emerald-100 text-emerald-800'
-                                : p.status === 'refunded'
+                                : p.status === 'rejected'
                                 ? 'bg-rose-100 text-rose-800'
+                                : p.status === 'refunded'
+                                ? 'bg-orange-100 text-orange-800'
                                 : 'bg-slate-100 text-slate-700'
                             }`}
                           >
-                            {p.status}
+                            {p.status === 'success' ? 'PAID' : p.status.toUpperCase()}
                           </span>
+                          {p.status === 'rejected' && (p.reason || p.notes) && (
+                            <span className="block text-[11px] font-semibold text-rose-600 mt-1">
+                              Reason: {p.reason || p.notes}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))}

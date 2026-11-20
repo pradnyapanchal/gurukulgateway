@@ -12,7 +12,6 @@ import { useSchoolSubscription } from '@/lib/subscription'
 import {
   IconBell,
   IconClipboard,
-  IconClock,
   IconDashboard,
   IconFileText,
   IconInfo,
@@ -71,7 +70,6 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
     allowedRoles: ['owner', 'manager', 'viewer'],
     items: [
       { href: '/owner/approvals', label: 'Approval status', Icon: IconClipboard, badge: 'Track' },
-      { href: '/owner/approvals#history', label: 'School history', Icon: IconClock },
     ],
   },
   {
@@ -241,14 +239,9 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
       return !isVisitsTab
     }
 
-    // 4. Approvals vs School History (mutually exclusive)
+    // 4. Approvals
     if (pathPart === '/owner/approvals') {
-      if (pathname !== '/owner/approvals') return false
-      const isHistory = currentHash === '#history' || currentSearch.includes('tab=history')
-      if (hasHash && href.includes('#history')) {
-        return isHistory
-      }
-      return !isHistory
+      return pathname === '/owner/approvals'
     }
 
     // 5. Leads vs Enquiry alerts & auto-reply (mutually exclusive)

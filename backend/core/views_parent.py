@@ -30,6 +30,8 @@ from .models import (
     ChildProfile,
     CounsellingRequest,
     Enquiry,
+    Lead,
+    LeadEvent,
     Notification,
     RefreshSession,
     Review,
@@ -1023,14 +1025,57 @@ def parent_counselling(request):
     if request.method == 'POST':
         b = json_body(request)
         child = _get_active_child(user)
+
+        # Parent name taken from logged-in account
+        parent_name = f"{user.first_name} {user.last_name}".strip() or user.first_name or 'Parent'
+        child_name = (b.get('studentName') or (child.name if child else user.first_name)).strip()
+        phone = (b.get('phone') or user.phone or '').strip()
+        class_applying = (b.get('classApplying') or (child.class_applying if child else 'Class 6')).strip()
+        preferred_loc = (b.get('preferredLocation') or '').strip()
+        budget = (b.get('budget') or '').strip()
+
         req = CounsellingRequest.objects.create(
             user=user,
-            student_name=(b.get('studentName') or (child.name if child else user.first_name)).strip(),
-            phone=(b.get('phone') or user.phone or '').strip(),
-            class_applying=(b.get('classApplying') or (child.class_applying if child else 'Class 6')).strip(),
-            preferred_location=(b.get('preferredLocation') or '').strip(),
-            budget=(b.get('budget') or '').strip(),
+            student_name=child_name,
+            phone=phone,
+            class_applying=class_applying,
+            preferred_location=preferred_loc,
+            budget=budget,
             status='requested',
+        )
+
+        # Match relevant school or fallback
+        school = None
+        if preferred_loc:
+            for loc in preferred_loc.replace(',', ' ').split():
+                if len(loc) >= 4:
+                    school = School.objects.filter(city__icontains=loc).first()
+                    if school:
+                        break
+        if not school:
+            school = School.objects.first()
+
+        lead_message = f"Admissions Counselling Request | Annual Budget: {budget} | Preferred Locations: {preferred_loc}"
+
+        lead = Lead.objects.create(
+            school=school,
+            source='counselling',
+            parent_name=parent_name,
+            phone=phone,
+            email=user.email,
+            child_name=child_name,
+            class_applying=class_applying,
+            message=lead_message,
+            stage='new',
+            linked_user=user,
+        )
+
+        LeadEvent.objects.create(
+            lead=lead,
+            author_name=parent_name,
+            author_user=user,
+            event_type='created',
+            payload={'note': f"Free Admissions Counselling requested by {parent_name} for {child_name} (Class {class_applying}). Budget: {budget}. Locations: {preferred_loc}. Contact: {phone}"},
         )
 
         Notification.objects.create(
@@ -1040,7 +1085,7 @@ def parent_counselling(request):
             body='Our expert education counsellor will review your preferences and contact you within 24 hours.',
             link='/account/counselling',
         )
-        return ok({'success': True, 'requestId': req.id}, status=201)
+        return ok({'success': True, 'requestId': req.id, 'leadId': lead.id, 'message': 'Counselling request submitted successfully! An expert admissions advisor has been assigned to assist you.'}, status=201)
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 

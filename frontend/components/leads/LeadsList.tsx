@@ -122,13 +122,17 @@ export default function LeadsList({
                       />
                     </td>
                     <td className="p-3">
-                      <div className="font-bold text-slate-900">{lead.parentName}</div>
+                      <div className="font-bold text-slate-900">{lead.parentName || 'Parent'}</div>
                       <div className="text-[11px] text-slate-500">
-                        {lead.childName ? `Student: ${lead.childName}` : 'Student'}
+                        <span>Student: <strong className="text-slate-800">{lead.childName || lead.studentName || 'Student'}</strong></span>
                         {isFreePlan ? (
-                          <span className="ml-2 text-amber-700 font-semibold">🔒 Upgrade to view</span>
+                          <div className="text-[10px] text-amber-700 font-semibold mt-0.5">
+                            Phone &amp; Email: <span className="inline-flex items-center gap-1 font-bold">🔒 Upgrade to view</span>
+                          </div>
                         ) : (
-                          lead.phone ? <span className="ml-2 font-mono text-slate-700">{lead.phone}</span> : null
+                          <div className="text-[11px] font-mono text-slate-700 mt-0.5">
+                            {lead.phone || 'No phone'} {lead.email ? `• ${lead.email}` : ''}
+                          </div>
                         )}
                       </div>
                     </td>
@@ -140,7 +144,7 @@ export default function LeadsList({
                     <td className="p-3 text-slate-600">
                       <div className="font-medium text-slate-900">{lead.classApplying || 'Class 6'}</div>
                       <div className="text-[10px] text-slate-500">
-                        {[lead.city || lead.schoolCity, lead.country || 'India'].filter(Boolean).join(', ')}
+                        {[lead.city || lead.schoolCity, lead.state || lead.schoolState, lead.country || 'India'].filter(Boolean).join(', ')}
                       </div>
                     </td>
                     <td className="p-3">

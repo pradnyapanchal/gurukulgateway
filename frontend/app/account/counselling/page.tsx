@@ -11,6 +11,7 @@ export default function CounsellingPage() {
   const [data, setData] = useState<CounsellingData | null>(null)
   const [loading, setLoading] = useState(true)
   const [requesting, setRequesting] = useState(false)
+  const [confirmMsg, setConfirmMsg] = useState<string | null>(null)
 
   // Form
   const [studentName, setStudentName] = useState(activeChild?.name || '')
@@ -34,15 +35,17 @@ export default function CounsellingPage() {
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault()
     setRequesting(true)
+    setConfirmMsg(null)
     try {
-      await parentApi.requestCounselling({
+      const res = await parentApi.requestCounselling({
         studentName,
         phone,
         classApplying,
         preferredLocation,
         budget,
       })
-      alert('Counselling request submitted! An expert admissions advisor has been assigned.')
+      const successText = res?.data?.message || 'Counselling request submitted successfully! An expert admissions advisor has been assigned to assist you.'
+      setConfirmMsg(successText)
       loadCounselling()
     } catch (e) {
       alert('Failed to request counselling')
@@ -142,6 +145,11 @@ export default function CounsellingPage() {
         /* Request Form */
         <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4">
           <h2 className="text-base font-bold text-slate-900">Request Free 1-on-1 Guidance</h2>
+          {confirmMsg && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 shadow-2xs">
+              ✓ {confirmMsg}
+            </div>
+          )}
           <form onSubmit={handleRequest} className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
