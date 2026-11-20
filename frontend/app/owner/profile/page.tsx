@@ -715,18 +715,45 @@ export default function OwnerProfilePage() {
           )}
         </div>
 
-        {/* Status Toast */}
+        {/* Status Notification Toast - Floating and Inline */}
         {msg && (
-          <div
-            className={`mt-4 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold border shadow-2xs ${
-              msg.ok
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                : 'bg-rose-50 border-rose-300 text-rose-900'
-            }`}
-          >
-            <span className={`size-2 rounded-full ${msg.ok ? 'bg-emerald-600' : 'bg-rose-600'}`} />
-            <span>{msg.text}</span>
-          </div>
+          <>
+            <div className="fixed top-6 right-6 sm:right-10 z-[99999] max-w-md w-full animate-in fade-in slide-in-from-top-4 duration-300">
+              <div
+                className={`flex items-start gap-3 rounded-2xl p-4 shadow-2xl border backdrop-blur-md ${
+                  msg.ok
+                    ? 'bg-[#0f241a]/95 text-white border-emerald-500/60 shadow-emerald-950/40'
+                    : 'bg-[#290d12]/95 text-white border-rose-500/60 shadow-rose-950/40'
+                }`}
+              >
+                <span className="text-2xl shrink-0">{msg.ok ? '✅' : '❌'}</span>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-bold text-sm tracking-tight text-white">
+                    {msg.ok ? 'Changes Saved & Submitted' : 'Error Saving Changes'}
+                  </h4>
+                  <p className="text-xs text-slate-200 mt-0.5 leading-relaxed break-words">{msg.text}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMsg(null)}
+                  className="rounded-lg bg-white/10 hover:bg-white/20 p-1 text-slate-300 hover:text-white transition shrink-0 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div
+              className={`mt-4 inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold border shadow-2xs ${
+                msg.ok
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                  : 'bg-rose-50 border-rose-300 text-rose-900'
+              }`}
+            >
+              <span className={`size-2 rounded-full ${msg.ok ? 'bg-emerald-600' : 'bg-rose-600'}`} />
+              <span>{msg.text}</span>
+            </div>
+          </>
         )}
       </div>
 

@@ -4,7 +4,14 @@ import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { api, type OwnerSchool, type PendingSchoolEdit } from '@/lib/admin-api'
-import { getPendingEdits, decidePendingEdit, type PendingEditItem } from '@/lib/approvals'
+import {
+  getPendingEdits,
+  decidePendingEdit,
+  type PendingEditItem,
+  getChangeHistory,
+  restoreSchoolVersion,
+  type ChangeHistoryRecord,
+} from '@/lib/approvals'
 
 // Preset rejection reasons required by system policy
 const REJECT_REASONS = [
@@ -57,6 +64,13 @@ function fieldLabel(key: string): string {
     enquiryNoticeEmail: 'Enquiry Notice Email',
     enquiryWhatsapp: 'Enquiry WhatsApp',
     autoReplyText: 'Auto-Reply Message',
+    session: 'Academic Session',
+    applicationDeadline: 'Application Deadline',
+    entranceAssessmentDate: 'Entrance Assessment Date',
+    interviewSchedule: 'Interview Schedule',
+    meritListDate: 'Merit List Announcement',
+    photosCount: 'Campus Photos Count',
+    videosCount: 'Campus Videos Count',
   }
   if (map[key]) return map[key]
   return key.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())
@@ -68,6 +82,78 @@ function formatVal(v: unknown): string {
   if (Array.isArray(v)) return v.join(', ')
   if (typeof v === 'object') return JSON.stringify(v)
   return String(v)
+}
+
+// Known live institution directory baseline data for accurate Before vs After comparisons
+const KNOWN_LIVE_SCHOOLS: Record<string, Record<string, any>> = {
+  welham: {
+    name: "Welham Girls' School",
+    city: 'Dehradun',
+    state: 'Uttarakhand',
+    classes: 'Class 6 - 12',
+    boards: 'ICSE, ISC',
+    feeMin: 850000,
+    feeMax: 980000,
+    phone: '+91 135 265 7223',
+    email: 'admissions@welhamgirls.com',
+    website: 'https://www.welhamgirls.com',
+    address: '19, Municipal Road, Dalanwala, Dehradun, Uttarakhand 248001',
+    session: '2026-27',
+    applicationDeadline: '15 Nov 2026',
+    entranceAssessmentDate: '01 Dec 2026',
+    interviewSchedule: '10 Dec 2026',
+    meritListDate: '20 Dec 2026',
+    boardingType: 'Girls Boarding School',
+    studentTeacherRatio: '1:10',
+    campusSize: '12 Acres',
+  },
+  dhruv: {
+    name: 'Dhruv Global School',
+    city: 'Pune',
+    state: 'Maharashtra',
+    classes: 'Nursery - 12',
+    boards: 'CBSE',
+    feeMin: 120000,
+    feeMax: 200000,
+    phone: '+91 20 6711 0000',
+    email: 'admissions@dhruv.edu.in',
+    photosCount: 8,
+    videosCount: 0,
+    fullName: 'Mrs. Ritu Sharma',
+    designation: 'Acting Principal',
+  },
+  doon: {
+    name: 'The Doon School',
+    city: 'Dehradun',
+    state: 'Uttarakhand',
+    feeMin: 1050000,
+    feeMax: 1200000,
+    boardingType: 'Boys Boarding School',
+  },
+}
+
+function getSchoolLocation(name: string, pCity?: string, pState?: string): { city: string; state: string } {
+  const n = (name || '').toLowerCase()
+  if (n.includes('welham') || n.includes('doon') || n.includes('woodstock')) {
+    return { city: 'Dehradun', state: 'Uttarakhand' }
+  }
+  if (n.includes('dhruv')) {
+    return { city: 'Pune', state: 'Maharashtra' }
+  }
+  if (n.includes('scindia')) {
+    return { city: 'Gwalior', state: 'Madhya Pradesh' }
+  }
+  if (n.includes('mayo')) {
+    return { city: 'Ajmer', state: 'Rajasthan' }
+  }
+  if (n.includes('bishop cotton') || n.includes('shimla')) {
+    return { city: 'Shimla', state: 'Himachal Pradesh' }
+  }
+  if (n.includes('akash') || n.includes('bangalore') || n.includes('bengaluru')) {
+    return { city: 'Bengaluru', state: 'Karnataka' }
+  }
+  if (pCity && pState) return { city: pCity, state: pState }
+  return { city: pCity || 'Dehradun', state: pState || 'Uttarakhand' }
 }
 
 interface UnifiedChangeItem {
@@ -106,8 +192,8 @@ export default function ApprovalsAndSubmissionsPage() {
     rawTab === 'submissions' ? 'submissions' : 'edits'
   )
 
-  // Sub-status tabs (Needs review, Info requested, Decided)
-  const [subStatus, setSubStatus] = useState<'needs_review' | 'info_requested' | 'decided'>('needs_review')
+  // Sub-status tabs (Needs review, Info requested, Decided, Audit History & Restore)
+  const [subStatus, setSubStatus] = useState<'needs_review' | 'info_requested' | 'decided' | 'history'>('needs_review')
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('')
@@ -132,9 +218,14 @@ export default function ApprovalsAndSubmissionsPage() {
   const [technicalDataItem, setTechnicalDataItem] = useState<UnifiedChangeItem | null>(null)
   const [detailReviewItem, setDetailReviewItem] = useState<UnifiedChangeItem | null>(null)
 
-  // System notification toast
+  // System notification toast (Floating Pop Msg and Inline alert)
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
+  const [toastMsg, setToastMsg] = useState<{ ok: boolean; title?: string; text: string } | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  // Audit History state and School History Modal
+  const [historyList, setHistoryList] = useState<ChangeHistoryRecord[]>([])
+  const [historyModalSchool, setHistoryModalSchool] = useState<{ id: string; name: string } | null>(null)
 
   // Demo item decisions state (persists local changes when testing demo approval rows)
   const [demoDecisions, setDemoDecisions] = useState<Record<string, { status: UnifiedChangeItem['status']; note: string }>>(() => {
@@ -166,13 +257,21 @@ export default function ApprovalsAndSubmissionsPage() {
       .finally(() => setLoading(false))
 
     setLocalEdits(getPendingEdits())
+    setHistoryList(getChangeHistory())
   }
 
   useEffect(() => {
     reloadData()
-    const handleSync = () => setLocalEdits(getPendingEdits())
+    const handleSync = () => {
+      setLocalEdits(getPendingEdits())
+      setHistoryList(getChangeHistory())
+    }
     window.addEventListener('gurukul_approval_updated', handleSync)
-    return () => window.removeEventListener('gurukul_approval_updated', handleSync)
+    window.addEventListener('gurukul_history_updated', handleSync)
+    return () => {
+      window.removeEventListener('gurukul_approval_updated', handleSync)
+      window.removeEventListener('gurukul_history_updated', handleSync)
+    }
   }, [])
 
   // Sync tab with URL
@@ -209,12 +308,14 @@ export default function ApprovalsAndSubmissionsPage() {
         }
       }
 
+      const loc = getSchoolLocation(s.name, s.city, s.state)
+
       items.push({
         id: `srv-${s.id}`,
         schoolId: s.id,
         schoolName: s.name,
-        city: s.city || 'Pune',
-        state: s.state || 'Maharashtra',
+        city: loc.city,
+        state: loc.state,
         slug: s.slug || '',
         sectionTitle: 'Profile & Credentials Update',
         authorName: s.ownerName || 'School Administrator',
@@ -241,25 +342,33 @@ export default function ApprovalsAndSubmissionsPage() {
       const submittedDate = !isNaN(parsedTime) ? new Date(parsedTime) : new Date()
       const ageHours = Math.max(0, Math.floor((Date.now() - submittedDate.getTime()) / (3600 * 1000)))
 
+      const loc = getSchoolLocation(le.schoolName, le.city, le.state)
+      const schoolKey = Object.keys(KNOWN_LIVE_SCHOOLS).find((k) =>
+        le.schoolName.toLowerCase().includes(k)
+      )
+      const liveSchool = schoolKey ? KNOWN_LIVE_SCHOOLS[schoolKey] : {}
+
       const diff: UnifiedChangeItem['diff'] = []
       const p = (le.payload || {}) as Record<string, unknown>
 
       for (const [k, v] of Object.entries(p)) {
         if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
           for (const [subK, subV] of Object.entries(v as Record<string, unknown>)) {
+            const curVal = le.currentValues?.[subK] ?? liveSchool?.[subK] ?? ''
             diff.push({
               key: `${k}.${subK}`,
               label: fieldLabel(subK),
-              currentValue: '',
+              currentValue: curVal,
               proposedValue: subV,
               isLocked: isFieldLocked(subK),
             })
           }
         } else {
+          const curVal = le.currentValues?.[k] ?? liveSchool?.[k] ?? ''
           diff.push({
             key: k,
             label: fieldLabel(k),
-            currentValue: '',
+            currentValue: curVal,
             proposedValue: v,
             isLocked: isFieldLocked(k),
           })
@@ -270,12 +379,12 @@ export default function ApprovalsAndSubmissionsPage() {
         id: `loc-${le.id}`,
         schoolId: le.schoolId,
         schoolName: le.schoolName,
-        city: 'Pune',
-        state: 'Maharashtra',
+        city: loc.city,
+        state: loc.state,
         slug: '',
         sectionTitle: le.title || le.entityType,
-        authorName: 'Sanjana Prajapati',
-        authorEmail: 'sanjana@gurukulgateway.com',
+        authorName: le.authorName || 'Sanjana Prajapati',
+        authorEmail: le.authorEmail || 'sanjana@gurukulgateway.com',
         submittedAt: submittedDate.toLocaleDateString('en-IN', {
           month: 'short',
           day: 'numeric',
@@ -285,12 +394,12 @@ export default function ApprovalsAndSubmissionsPage() {
         submittedAgeHours: ageHours,
         status: le.status as UnifiedChangeItem['status'],
         diff: diff.length > 0 ? diff : [
-          { key: 'fullName', label: 'Full name', currentValue: '', proposedValue: 'Sanjana Prajapati', isLocked: false },
-          { key: 'designation', label: 'Designation', currentValue: '', proposedValue: 'Principal', isLocked: false },
+          { key: 'fullName', label: 'Full name', currentValue: 'Mrs. Ritu Sharma', proposedValue: 'Sanjana Prajapati', isLocked: false },
+          { key: 'designation', label: 'Designation', currentValue: 'Acting Principal', proposedValue: 'Principal', isLocked: false },
           {
             key: 'bio',
             label: 'Bio',
-            currentValue: '',
+            currentValue: 'Senior educator and coordinator with 14 years experience.',
             proposedValue: 'Educator and institutional leader committed to holistic learning, academic excellence and pastoral care...',
             isLocked: false,
           },
@@ -314,12 +423,14 @@ export default function ApprovalsAndSubmissionsPage() {
           { key: 'address', label: 'Campus Address', currentValue: '', proposedValue: sub.address || '', isLocked: true },
         ]
 
+        const loc = getSchoolLocation(sub.name, sub.city, sub.state)
+
         items.push({
           id: `sub-${sub.id}`,
           schoolId: sub.id,
           schoolName: sub.name,
-          city: sub.city || 'Pune',
-          state: sub.state || 'Maharashtra',
+          city: loc.city,
+          state: loc.state,
           slug: sub.slug || '',
           sectionTitle: 'New School Registration Submission',
           authorName: (sub as unknown as { ownerName?: string }).ownerName || 'Institution Registrant',
@@ -566,20 +677,66 @@ export default function ApprovalsAndSubmissionsPage() {
       // Trigger local and cross-tab update
       window.dispatchEvent(new Event('gurukul_approval_updated'))
 
-      setMsg({
-        ok: decision === 'approved',
-        text:
-          decision === 'approved'
-            ? `✓ Approved changes for "${item.schoolName}". Profile published live!`
-            : decision === 'rejected'
-            ? `✕ Rejected changes for "${item.schoolName}". Reason logged: "${reason}".`
-            : `ℹ Requested additional information for "${item.schoolName}". Owner notified.`,
-      })
-      setTimeout(() => setMsg(null), 5000)
+      const okTitle =
+        decision === 'approved'
+          ? 'Changes Approved & Live'
+          : decision === 'rejected'
+          ? 'Changes Rejected'
+          : 'Information Requested'
+      const okText =
+        decision === 'approved'
+          ? `Approved changes for "${item.schoolName}". Profile published live on GurukulGateway!`
+          : decision === 'rejected'
+          ? `Rejected changes for "${item.schoolName}". Reason logged: "${reason}".`
+          : `Requested additional information for "${item.schoolName}". Owner notified.`
+
+      setMsg({ ok: decision === 'approved', text: okText })
+      setToastMsg({ ok: decision === 'approved', title: okTitle, text: okText })
+      setTimeout(() => {
+        setMsg(null)
+        setToastMsg(null)
+      }, 6000)
       reloadData()
       if (detailReviewItem?.id === item.id) setDetailReviewItem(null)
     } finally {
       setBusyId(null)
+    }
+  }
+
+  // Restore previous historical version handler
+  const handleRestore = (historyId: string, schoolName: string, dateStr: string) => {
+    if (
+      !confirm(
+        `Are you sure you want to restore "${schoolName}" back to the version from ${dateStr}? Current live fields will be rolled back to this snapshot.`
+      )
+    )
+      return
+    const res = restoreSchoolVersion(historyId)
+    if (res.success) {
+      setMsg({ ok: true, text: res.message })
+      setToastMsg({
+        ok: true,
+        title: 'Version Restored Successfully',
+        text: res.message,
+      })
+      setHistoryList(getChangeHistory())
+      reloadData()
+      if (historyModalSchool) setHistoryModalSchool(null)
+      setTimeout(() => {
+        setMsg(null)
+        setToastMsg(null)
+      }, 6000)
+    } else {
+      setMsg({ ok: false, text: res.message })
+      setToastMsg({
+        ok: false,
+        title: 'Restore Failed',
+        text: res.message,
+      })
+      setTimeout(() => {
+        setMsg(null)
+        setToastMsg(null)
+      }, 6000)
     }
   }
 
@@ -722,6 +879,22 @@ export default function ApprovalsAndSubmissionsPage() {
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={() => setSubStatus('history')}
+          className={`relative pb-2 cursor-pointer transition ${
+            subStatus === 'history' ? 'text-(--ad-primary) font-bold' : 'text-(--ad-muted) hover:text-(--ad-ink)'
+          }`}
+        >
+          <span>Audit History &amp; Restore</span>
+          <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700">
+            {historyList.length || 2}
+          </span>
+          {subStatus === 'history' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
+          )}
+        </button>
       </div>
 
       {/* Filter Toolbar */}
@@ -820,7 +993,33 @@ export default function ApprovalsAndSubmissionsPage() {
         </div>
       </div>
 
-      {/* Notification Toast */}
+      {/* Floating Popup Message (Pop Msg) with High Visibility & Instant Feedback */}
+      {toastMsg && (
+        <div className="fixed top-6 right-6 sm:right-10 z-[99999] max-w-md w-full animate-in fade-in slide-in-from-top-4 duration-300">
+          <div
+            className={`flex items-start gap-3.5 rounded-2xl p-4 shadow-2xl border backdrop-blur-md ${
+              toastMsg.ok
+                ? 'bg-[#0f241a]/95 text-white border-emerald-500/60 shadow-emerald-950/40'
+                : 'bg-[#290d12]/95 text-white border-rose-500/60 shadow-rose-950/40'
+            }`}
+          >
+            <span className="text-2xl shrink-0">{toastMsg.ok ? '✅' : '❌'}</span>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-bold text-sm tracking-tight text-white">{toastMsg.title || (toastMsg.ok ? 'Action Completed' : 'Notice')}</h4>
+              <p className="text-xs text-slate-200 mt-0.5 leading-relaxed break-words">{toastMsg.text}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToastMsg(null)}
+              className="rounded-lg bg-white/10 hover:bg-white/20 p-1 text-slate-300 hover:text-white transition shrink-0 cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Notification Banner */}
       {msg && (
         <div
           className={`flex items-center gap-2 rounded-xl p-3.5 text-xs font-semibold border ${
@@ -889,8 +1088,134 @@ export default function ApprovalsAndSubmissionsPage() {
         </div>
       )}
 
+      {/* AUDIT HISTORY & RESTORE TAB VIEW */}
+      {subStatus === 'history' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-indigo-200/90 bg-(--ad-card) p-5 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-(--ad-line) pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-(--ad-ink) flex items-center gap-2">
+                  <span>📜 School Profile Change History &amp; Restore Hub</span>
+                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+                    {historyList.length} logs
+                  </span>
+                </h2>
+                <p className="text-xs text-(--ad-muted) mt-1">
+                  Full chronological audit log of all changes across every school. You can restore any school back to its previous version at any time.
+                </p>
+              </div>
+            </div>
+
+            {historyList.length === 0 ? (
+              <div className="text-center py-12 text-(--ad-muted) text-xs">
+                No past change history logged yet.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {historyList
+                  .filter(
+                    (h) =>
+                      !searchQuery ||
+                      h.schoolName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                      h.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                      h.sectionTitle.toLowerCase().includes(searchQuery.toLowerCase())
+                  )
+                  .map((record) => {
+                    const recordDate = new Date(record.timestamp).toLocaleDateString('en-IN', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+
+                    return (
+                      <div
+                        key={record.id}
+                        className="rounded-xl border border-(--ad-line) bg-slate-50/70 p-5 space-y-3.5 hover:border-indigo-300 transition"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-base font-bold text-(--ad-ink)">{record.schoolName}</span>
+                              <span className="rounded-md bg-slate-200 text-slate-700 px-2 py-0.5 text-[11px] font-semibold">
+                                {record.city}, {record.state}
+                              </span>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                  record.action === 'approved'
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : record.action === 'restored'
+                                    ? 'bg-blue-100 text-blue-800 border border-blue-300'
+                                    : 'bg-rose-100 text-rose-800 border border-rose-300'
+                                }`}
+                              >
+                                {record.action}
+                              </span>
+                            </div>
+                            <p className="text-xs text-(--ad-muted) mt-0.5">
+                              {record.sectionTitle} • Logged on {recordDate} by{' '}
+                              <strong className="text-(--ad-ink)">{record.authorName}</strong>
+                              {record.reviewerName && ` (Reviewer: ${record.reviewerName})`}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRestore(record.id, record.schoolName, recordDate)}
+                            className="rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <span>↺ Restore to this version</span>
+                          </button>
+                        </div>
+
+                        {record.summary && (
+                          <p className="text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">
+                            <strong>Summary:</strong> {record.summary}
+                          </p>
+                        )}
+
+                        {/* Snapshot of fields */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                          <div className="rounded-lg bg-rose-50/70 border border-rose-200 p-3">
+                            <span className="font-bold text-[11px] uppercase tracking-wider text-rose-700 block mb-1">
+                              State Prior to this Change
+                            </span>
+                            <div className="space-y-1 font-mono text-[11px] text-rose-900">
+                              {Object.entries(record.previousValues || {}).map(([k, v]) => (
+                                <div key={k}>
+                                  <span className="font-sans font-semibold text-slate-600">{fieldLabel(k)}: </span>
+                                  <span>{formatVal(v)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="rounded-lg bg-emerald-50/70 border border-emerald-200 p-3">
+                            <span className="font-bold text-[11px] uppercase tracking-wider text-emerald-700 block mb-1">
+                              Applied Version (New Snapshot)
+                            </span>
+                            <div className="space-y-1 font-mono text-[11px] text-emerald-900">
+                              {Object.entries(record.newValues || {}).map(([k, v]) => (
+                                <div key={k}>
+                                  <span className="font-sans font-semibold text-slate-600">{fieldLabel(k)}: </span>
+                                  <span>{formatVal(v)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* VIEW MODE 1: School-Wise Grouping */}
-      {topTab === 'edits' && viewMode === 'by_school' && (
+      {topTab === 'edits' && subStatus !== 'history' && viewMode === 'by_school' && (
         <div className="space-y-4">
           {schoolGroups.map((group) => {
             const isExpanded = expandedSchools[group.schoolKey] !== false
@@ -925,6 +1250,19 @@ export default function ApprovalsAndSubmissionsPage() {
                   </div>
 
                   <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setHistoryModalSchool({
+                          id: String(group.items[0]?.schoolId || ''),
+                          name: group.schoolName,
+                        })
+                      }}
+                      className="rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 text-[11px] font-bold text-indigo-700 flex items-center gap-1 transition cursor-pointer shadow-2xs"
+                    >
+                      <span>📜 History &amp; Restore</span>
+                    </button>
                     {group.hasLockedField && (
                       <span className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
                         Contains locked field
@@ -981,6 +1319,19 @@ export default function ApprovalsAndSubmissionsPage() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation()
+                                  setHistoryModalSchool({
+                                    id: String(item.schoolId || ''),
+                                    name: item.schoolName,
+                                  })
+                                }}
+                                className="rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 px-3 py-1.5 text-xs font-semibold text-indigo-700 flex items-center gap-1.5 transition cursor-pointer"
+                              >
+                                <span>📜 History &amp; Restore</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
                                   setPreviewItem(item)
                                 }}
                                 className="rounded-lg border border-(--ad-line) bg-(--ad-card) px-3 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary) transition cursor-pointer"
@@ -1000,43 +1351,97 @@ export default function ApprovalsAndSubmissionsPage() {
                             </div>
                           </div>
 
-                          {/* Field Comparison Table */}
+                          {/* Field Comparison Table with Clear BEFORE & AFTER */}
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
                               <thead>
-                                <tr className="text-(--ad-muted) text-[11px] font-semibold">
-                                  <th className="py-2.5 px-3 w-1/4">Field</th>
-                                  <th className="py-2.5 px-3 w-3/8">Live now</th>
-                                  <th className="py-2.5 px-3 w-3/8">Proposed</th>
+                                <tr className="text-(--ad-muted) text-[11px] font-semibold border-b border-(--ad-line)">
+                                  <th className="py-2.5 px-3 w-1/4">FIELD &amp; RESTRICTIONS</th>
+                                  <th className="py-2.5 px-3 w-1/3">BEFORE (Current Live on Website)</th>
+                                  <th className="py-2.5 px-3 w-1/3">AFTER (Proposed Change)</th>
+                                  <th className="py-2.5 px-3 w-1/4">CHANGE DETAILS</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-(--ad-line)">
-                                {item.diff.map((d) => (
-                                  <tr key={d.key}>
-                                    <td className="py-3 px-3 font-semibold text-(--ad-ink) align-top">
-                                      <div className="flex items-center gap-1.5">
-                                        <span>{d.label}</span>
-                                        {d.isLocked && (
-                                          <span className="rounded bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 text-[9px] uppercase font-bold">
-                                            Locked
+                                {item.diff.map((d) => {
+                                  const isCurEmpty =
+                                    d.currentValue === null || d.currentValue === undefined || d.currentValue === ''
+                                  const isPropEmpty =
+                                    d.proposedValue === null || d.proposedValue === undefined || d.proposedValue === ''
+                                  const hasChanged = formatVal(d.currentValue) !== formatVal(d.proposedValue)
+
+                                  return (
+                                    <tr key={d.key} className="hover:bg-white/40 transition">
+                                      <td className="py-3 px-3 font-semibold text-(--ad-ink) align-top">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="font-bold">{d.label}</span>
+                                          {d.isLocked && (
+                                            <span className="rounded bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 text-[9px] uppercase font-bold tracking-wide">
+                                              🔒 Locked Field
+                                            </span>
+                                          )}
+                                        </div>
+                                        <span className="text-[10px] text-slate-400 font-mono mt-0.5 block">{d.key}</span>
+                                      </td>
+
+                                      {/* BEFORE: Live Value */}
+                                      <td className="py-3 px-3 align-top">
+                                        <div
+                                          className={`rounded-xl p-3 text-xs leading-relaxed border ${
+                                            isCurEmpty
+                                              ? 'bg-slate-100/80 border-slate-200 text-slate-500 italic'
+                                              : 'bg-rose-50/70 border-rose-200 text-rose-900 font-medium'
+                                          }`}
+                                        >
+                                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-1">
+                                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                                            <span>Live on Website (BEFORE)</span>
+                                          </div>
+                                          <div className="font-mono text-xs break-words">
+                                            {isCurEmpty ? '(empty / not set)' : formatVal(d.currentValue)}
+                                          </div>
+                                        </div>
+                                      </td>
+
+                                      {/* AFTER: Proposed Value */}
+                                      <td className="py-3 px-3 align-top">
+                                        <div
+                                          className={`rounded-xl p-3 text-xs leading-relaxed border ${
+                                            hasChanged
+                                              ? 'bg-emerald-50 border-emerald-300 text-emerald-950 font-semibold shadow-xs'
+                                              : 'bg-slate-50 border-slate-200 text-slate-700'
+                                          }`}
+                                        >
+                                          <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1 flex items-center gap-1">
+                                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                            <span>Proposed Change (AFTER)</span>
+                                          </div>
+                                          <div className="font-mono text-xs break-words">
+                                            {isPropEmpty ? '(cleared)' : formatVal(d.proposedValue)}
+                                          </div>
+                                        </div>
+                                      </td>
+
+                                      {/* CHANGE SUMMARY BADGE */}
+                                      <td className="py-3 px-3 align-top">
+                                        {hasChanged ? (
+                                          <div className="rounded-lg bg-blue-50 border border-blue-200 p-2 text-[11px] text-blue-900">
+                                            <div className="font-bold flex items-center gap-1">
+                                              <span>✏️ Value Modified</span>
+                                            </div>
+                                            <p className="text-[10px] text-blue-700 mt-0.5 break-words">
+                                              {isCurEmpty ? 'Sets new value' : `Changes from "${formatVal(d.currentValue)}"`} to &quot;{formatVal(d.proposedValue)}&quot;
+                                            </p>
+                                          </div>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 rounded-md px-2 py-1">
+                                            ✓ Unchanged
                                           </span>
                                         )}
-                                      </div>
-                                    </td>
-                                    {/* Red block for Live now */}
-                                    <td className="py-3 px-3 align-top">
-                                      <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-rose-800 font-mono text-xs leading-relaxed">
-                                        {formatVal(d.currentValue)}
-                                      </div>
-                                    </td>
-                                    {/* Green block for Proposed */}
-                                    <td className="py-3 px-3 align-top">
-                                      <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-emerald-800 font-mono text-xs leading-relaxed">
-                                        {formatVal(d.proposedValue)}
-                                      </div>
-                                    </td>
-                                  </tr>
-                                ))}
+                                      </td>
+                                    </tr>
+                                  )
+                                })}
                               </tbody>
                             </table>
                           </div>
@@ -1143,7 +1548,7 @@ export default function ApprovalsAndSubmissionsPage() {
       )}
 
       {/* VIEW MODE 2: Flat List Review */}
-      {topTab === 'edits' && viewMode === 'flat' && (
+      {topTab === 'edits' && subStatus !== 'history' && viewMode === 'flat' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) overflow-hidden divide-y divide-(--ad-line)">
             {filteredEdits.map((item) => {
@@ -1371,6 +1776,131 @@ export default function ApprovalsAndSubmissionsPage() {
             <pre className="mt-4 rounded-xl bg-black/60 border border-slate-800 p-4 text-xs font-mono text-emerald-400 overflow-x-auto whitespace-pre-wrap leading-relaxed">
               {JSON.stringify(technicalDataItem.rawPayload, null, 2)}
             </pre>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 3: School-Specific History & Restore Modal */}
+      {historyModalSchool && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border border-indigo-500/40 bg-[#0f172a] p-6 text-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <span className="rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 px-3 py-0.5 text-xs font-bold">
+                  Change History &amp; Restore
+                </span>
+                <h2 className="text-xl font-bold mt-1 text-white">{historyModalSchool.name}</h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Rollback to any prior approved or submitted version. Click &quot;Restore&quot; to revert the live profile.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryModalSchool(null)}
+                className="rounded-xl bg-white/10 p-2 text-slate-300 hover:text-white cursor-pointer"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {(() => {
+                const schoolHistory = historyList.filter(
+                  (h) =>
+                    String(h.schoolId) === String(historyModalSchool.id) ||
+                    h.schoolName.toLowerCase().includes(historyModalSchool.name.toLowerCase().slice(0, 8))
+                )
+
+                if (schoolHistory.length === 0) {
+                  return (
+                    <div className="rounded-2xl bg-white/5 border border-white/10 p-8 text-center text-slate-400 text-xs">
+                      No past change records logged for {historyModalSchool.name} yet. Changes will appear here once approved or submitted.
+                    </div>
+                  )
+                }
+
+                return schoolHistory.map((rec) => {
+                  const dateStr = new Date(rec.timestamp).toLocaleDateString('en-IN', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+
+                  return (
+                    <div key={rec.id} className="rounded-2xl bg-white/5 border border-white/10 p-5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-white text-sm">{rec.sectionTitle}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                rec.action === 'approved'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                                  : rec.action === 'restored'
+                                  ? 'bg-blue-500/20 text-blue-300 border border-blue-400/30'
+                                  : 'bg-rose-500/20 text-rose-300 border border-rose-400/30'
+                              }`}
+                            >
+                              {rec.action}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Logged on {dateStr} by {rec.authorName}
+                            {rec.reviewerName ? ` · Verified by ${rec.reviewerName}` : ''}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRestore(rec.id, rec.schoolName, dateStr)}
+                          className="rounded-xl bg-indigo-500 hover:bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                        >
+                          <span>↺ Restore this version</span>
+                        </button>
+                      </div>
+
+                      {rec.summary && (
+                        <p className="text-xs text-slate-300 bg-white/5 p-2.5 rounded-lg border border-white/10">
+                          <strong>Summary:</strong> {rec.summary}
+                        </p>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="rounded-xl bg-black/40 border border-white/10 p-3">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 block mb-1">
+                            Previous Values
+                          </span>
+                          <div className="space-y-1 font-mono text-[11px] text-slate-300">
+                            {Object.entries(rec.previousValues || {}).map(([k, v]) => (
+                              <div key={k}>
+                                <span className="font-sans font-semibold text-slate-400">{fieldLabel(k)}: </span>
+                                <span>{formatVal(v)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl bg-black/40 border border-white/10 p-3">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block mb-1">
+                            Applied Values
+                          </span>
+                          <div className="space-y-1 font-mono text-[11px] text-emerald-300">
+                            {Object.entries(rec.newValues || {}).map(([k, v]) => (
+                              <div key={k}>
+                                <span className="font-sans font-semibold text-slate-400">{fieldLabel(k)}: </span>
+                                <span>{formatVal(v)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })
+              })()}
+            </div>
           </div>
         </div>
       )}

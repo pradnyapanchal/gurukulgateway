@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/admin-api'
 import { fieldLabel } from './styles'
 
@@ -20,6 +20,22 @@ export default function Captcha({
   const [image, setImage] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const [reload, setReload] = useState(0)
+
+  // Automatically refresh captcha on error
+  const prevError = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (error && error !== prevError.current) {
+      setReload((n) => n + 1)
+      if (typeof document !== 'undefined') {
+        const inp = document.querySelector<HTMLInputElement>('input[name="captcha"]')
+        if (inp) {
+          inp.value = ''
+          inp.focus()
+        }
+      }
+    }
+    prevError.current = error
+  }, [error])
 
   useEffect(() => {
     let live = true

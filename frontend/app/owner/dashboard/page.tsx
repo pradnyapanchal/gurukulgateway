@@ -153,7 +153,29 @@ export default function OwnerDashboard() {
           )}
         </div>
       </div>
-      {msg && <p className="rounded-xl bg-blue-50 border border-blue-200 p-3.5 text-xs text-blue-900" role="status">{msg}</p>}
+      {msg && (
+        <>
+          <div className="fixed top-6 right-6 sm:right-10 z-[99999] max-w-md w-full animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="flex items-start gap-3 rounded-2xl p-4 shadow-2xl border backdrop-blur-md bg-[#0f241a]/95 text-white border-emerald-500/60 shadow-emerald-950/40">
+              <span className="text-2xl shrink-0">✅</span>
+              <div className="flex-1 min-w-0">
+                <h4 className="font-bold text-sm tracking-tight text-white">Action Completed</h4>
+                <p className="text-xs text-slate-200 mt-0.5 leading-relaxed break-words">{msg}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMsg(null)}
+                className="rounded-lg bg-white/10 hover:bg-white/20 p-1 text-slate-300 hover:text-white transition shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          <p className="rounded-xl bg-blue-50 border border-blue-200 p-3.5 text-xs text-blue-900" role="status">
+            {msg}
+          </p>
+        </>
+      )}
 
       {owner.ownerStatus && owner.ownerStatus !== 'approved' && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 shadow-sm">

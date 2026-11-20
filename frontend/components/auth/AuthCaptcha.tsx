@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/admin-api'
 
 interface CaptchaPayload {
@@ -24,6 +24,22 @@ export default function AuthCaptcha({
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+
+  // Automatically regenerate a fresh security code and clear input whenever an error occurs
+  const prevErrorRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (error && error !== prevErrorRef.current) {
+      setReload((n) => n + 1)
+      if (typeof document !== 'undefined') {
+        const inp = document.querySelector<HTMLInputElement>('input[name="captcha"]')
+        if (inp) {
+          inp.value = ''
+          inp.focus()
+        }
+      }
+    }
+    prevErrorRef.current = error
+  }, [error])
 
   useEffect(() => {
     let live = true

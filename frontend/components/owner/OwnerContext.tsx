@@ -28,7 +28,15 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const isLoginPage = pathname === '/owner/login'
-  const [owner, setOwner] = useState<AppUser | null>(null)
+  const [owner, setOwner] = useState<AppUser | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      const cached = localStorage.getItem('gurukul_cached_owner')
+      return cached ? JSON.parse(cached) : null
+    } catch {
+      return null
+    }
+  })
   const [schools, setSchools] = useState<OwnerSchool[]>([])
   const [activeSchoolId, setActiveSchoolIdState] = useState<number | null>(() => {
     if (typeof window === 'undefined') return null
@@ -39,7 +47,15 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
       return null
     }
   })
-  const [loading, setLoading] = useState(!isLoginPage)
+  const [loading, setLoading] = useState(() => {
+    if (isLoginPage) return false
+    if (typeof window === 'undefined') return true
+    try {
+      return !localStorage.getItem('gurukul_cached_owner')
+    } catch {
+      return true
+    }
+  })
 
   const setActiveSchoolId = (id: number) => {
     setActiveSchoolIdState(id)
@@ -55,6 +71,9 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
       const meRes = await api<{ data: AppUser | null }>('/auth/me')
       if (meRes.data && meRes.data.role === 'school_owner') {
         setOwner(meRes.data)
+        try {
+          localStorage.setItem('gurukul_cached_owner', JSON.stringify(meRes.data))
+        } catch {}
         // Load owner's schools in background
         api<{ data: OwnerSchool[] }>('/owner/schools')
           .then((sRes) => {
@@ -67,9 +86,15 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
           })
           .catch(() => null)
       } else {
+        try {
+          localStorage.removeItem('gurukul_cached_owner')
+        } catch {}
         router.replace('/owner/login')
       }
     } catch {
+      try {
+        localStorage.removeItem('gurukul_cached_owner')
+      } catch {}
       router.replace('/owner/login')
     } finally {
       setLoading(false)
