@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { profileHrefByName } from '@/components/schools/profile'
 import { useSchools } from '@/components/schools/SchoolsContext'
+import { triggerSchoolEnquiry } from '@/components/common/GlobalEnquiryModal'
 import { Arrow, Pin } from './Icons'
 import type { School } from './types'
 
@@ -57,22 +58,23 @@ export default function SchoolCard({
           </dl>
 
           <div className="mt-3.5 grid grid-cols-2 gap-2 sm:gap-2.5">
-            {onEnquire ? (
-              <button
-                type="button"
-                onClick={() => onEnquire(school)}
-                className="btn-shine flex h-10 sm:h-10.5 items-center justify-center gap-1.5 rounded-full bg-[#2b4fd8] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-blue-900/30 transition hover:bg-[#2340b8] active:scale-[0.97] whitespace-nowrap cursor-pointer"
-              >
-                Enquire now <Arrow className="h-3.5 w-3.5 shrink-0" />
-              </button>
-            ) : (
-              <Link
-                href={`${href}?enquire=1`}
-                className="btn-shine flex h-10 sm:h-10.5 items-center justify-center gap-1.5 rounded-full bg-[#2b4fd8] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-blue-900/30 transition hover:bg-[#2340b8] active:scale-[0.97] whitespace-nowrap"
-              >
-                Enquire now <Arrow className="h-3.5 w-3.5 shrink-0" />
-              </Link>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (onEnquire) {
+                  onEnquire(school)
+                } else {
+                  triggerSchoolEnquiry({
+                    id: Number(school.id),
+                    name: school.name,
+                    city: school.place,
+                  })
+                }
+              }}
+              className="btn-shine flex h-10 sm:h-10.5 items-center justify-center gap-1.5 rounded-full bg-[#2b4fd8] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-blue-900/30 transition hover:bg-[#2340b8] active:scale-[0.97] whitespace-nowrap cursor-pointer"
+            >
+              Enquire now <Arrow className="h-3.5 w-3.5 shrink-0" />
+            </button>
             <Link
               href={href}
               className="flex h-10 sm:h-10.5 items-center justify-center gap-1 rounded-full bg-[#f59e0b] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-amber-900/20 transition hover:bg-[#d98a06] active:scale-[0.97] whitespace-nowrap"

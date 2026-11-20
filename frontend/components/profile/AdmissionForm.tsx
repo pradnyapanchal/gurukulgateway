@@ -95,24 +95,15 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
         <div className={PANEL}>
           <PanelHeading icon={<IconDoc className="h-5 w-5" />} title="Fill Admission Form" tint="#dcf5ee" color="#0f9d7a" />
           <p className={SUBTITLE_TOP}>Dates, eligibility and the documents you will usually need to apply.</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            {school.admissionsOpen && (
-              <button
-                type="button"
-                onClick={openApply}
-                className="inline-flex rounded-full bg-[#2b4fd8] px-5 py-2.5 text-[0.87rem] font-semibold text-white transition hover:brightness-110 active:scale-95 cursor-pointer shadow-sm"
-              >
-                Apply online
-              </button>
-            )}
+          {school.admissionsOpen && (
             <button
               type="button"
-              onClick={() => openEnquiry?.()}
-              className="inline-flex rounded-full border border-[#2b4fd8] bg-white px-5 py-2.5 text-[0.87rem] font-semibold text-[#2b4fd8] transition hover:bg-blue-50 active:scale-95 cursor-pointer shadow-xs"
+              onClick={openApply}
+              className="mt-3 inline-flex rounded-full bg-[#2b4fd8] px-5 py-2.5 text-[0.87rem] font-semibold text-white transition hover:brightness-110 active:scale-95 cursor-pointer shadow-sm"
             >
-              Enquire for Admission →
+              Apply online
             </button>
-          </div>
+          )}
 
           <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {facts.map(([label, value], i) => (

@@ -10,8 +10,8 @@ interface EnquiryModalProps {
   onClose: () => void
   schoolId: number
   schoolName: string
-  schoolCity?: string
-  initialClass?: string
+  schoolCity?: string | undefined
+  initialClass?: string | undefined
 }
 
 const CLASSES = [

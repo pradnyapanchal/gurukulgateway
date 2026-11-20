@@ -15,7 +15,7 @@ const OUTLINE = 'rounded-xl border border-white/25 bg-white/10 hover:bg-white/20
 export default function ProfileActions({ name, school }: Readonly<{ name: string; school?: ListedSchool }>) {
   const router = useRouter()
   const say = useToast()
-  const { openApply, openEnquiry } = useAdmissionsModal()
+  const { openApply } = useAdmissionsModal()
   
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null)
   const [saved, setSaved] = useState(false)
@@ -120,15 +120,6 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto pt-2 lg:pt-0 border-t lg:border-t-0 border-white/20">
-        <button
-          type="button"
-          onClick={() => openEnquiry?.()}
-          className="btn-shine flex-1 sm:flex-none text-center rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-[0.87rem] font-bold text-white shadow-[0_4px_20px_rgba(37,99,235,0.45)] transition duration-200 hover:brightness-110 active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
-          title="Send official direct admission enquiry to this school"
-        >
-          <span>Enquire now →</span>
-        </button>
-
         <button
           type="button"
           onClick={openApply}

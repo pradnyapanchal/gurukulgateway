@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import React, { createContext, useContext, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ListedSchool } from '@/components/schools/types'
 import { api } from '@/lib/admin-api'
@@ -67,17 +67,6 @@ export function AdmissionsModalProvider({
     setEnquiryOpen(true)
   }
   const closeEnquiry = () => setEnquiryOpen(false)
-
-  // Auto-detect ?enquire=1 or #enquiry in URL on mount
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const params = new URLSearchParams(window.location.search)
-    const hasEnquireParam = params.get('enquire') === '1' || params.get('enquiry') === '1'
-    const hasEnquireHash = window.location.hash === '#enquire' || window.location.hash === '#enquiry'
-    if (hasEnquireParam || hasEnquireHash) {
-      setEnquiryOpen(true)
-    }
-  }, [])
 
   // Student / Parent Apply & Registration state
   const [parentName, setParentName] = useState('')
