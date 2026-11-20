@@ -13,6 +13,7 @@ import { WRAP } from './ui'
 import { useDynamicSchoolViews } from '@/lib/view-tracker'
 import PhotoLightboxModal from './PhotoLightboxModal'
 import SmartBackButton from '@/components/ui/SmartBackButton'
+import SaveShareButtons from '@/components/common/SaveShareButtons'
 import { getSchoolClaimState, getSchoolSectionVerifications, type SchoolClaimStatus } from '@/lib/claim-state'
 
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
@@ -62,7 +63,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
       <CoverImage src={school.image || ''} alt={school.name} />
 
       <div className={`${WRAP} relative pb-8 pt-5`}>
-        {/* Top Breadcrumb */}
+        {/* Top Breadcrumb & Top Right Action Icons */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <SmartBackButton variant="dark" fallbackHref="/home" />
@@ -77,6 +78,17 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                 <li aria-current="page" className="font-bold text-white line-clamp-1 drop-shadow-xs">{school.name}</li>
               </ol>
             </nav>
+          </div>
+
+          {/* Top Right Corner Save & Share Animated Icons */}
+          <div className="ml-auto flex items-center">
+            <SaveShareButtons
+              schoolId={school.id}
+              schoolName={school.name}
+              schoolCity={school.city}
+              variant="hero"
+              size="md"
+            />
           </div>
         </div>
 

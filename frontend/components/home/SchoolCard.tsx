@@ -6,6 +6,7 @@ import { useSchools } from '@/components/schools/SchoolsContext'
 import { triggerSchoolEnquiry } from '@/components/common/GlobalEnquiryModal'
 import { Arrow, Pin } from './Icons'
 import type { School } from './types'
+import SaveShareButtons from '@/components/common/SaveShareButtons'
 
 const FALLBACK = 'linear-gradient(135deg, #1b1f7a 0%, #123070 100%)'
 /** Clear at the top so the photo shows, dark at the bottom so the details are readable. */
@@ -27,9 +28,19 @@ export default function SchoolCard({
       <div aria-hidden="true" className="absolute inset-0" style={{ background: SHADE }} />
 
       <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
-        <span className="flex w-fit items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-[0.72rem] font-bold text-[#0e1f4d] shadow-md backdrop-blur-xs">
-          <span className="text-[#f59e0b]" aria-hidden="true">★</span>{school.badge}
-        </span>
+        <div className="flex items-center justify-between w-full z-10">
+          <span className="flex w-fit items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-[0.72rem] font-bold text-[#0e1f4d] shadow-md backdrop-blur-xs">
+            <span className="text-[#f59e0b]" aria-hidden="true">★</span>{school.badge}
+          </span>
+          <SaveShareButtons
+            schoolId={school.id}
+            schoolName={school.name}
+            schoolCity={school.place}
+            url={typeof window !== 'undefined' ? `${window.location.origin}${href}` : href}
+            variant="card"
+            size="sm"
+          />
+        </div>
 
         <div>
           <h3 className="line-clamp-2 text-[1.1rem] sm:text-[1.18rem] font-bold leading-snug tracking-tight text-white">{school.name}</h3>

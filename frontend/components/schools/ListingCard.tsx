@@ -6,12 +6,13 @@ import { boardLabel, feeHeadline } from "@/components/profile/extras";
 import { profileHref } from "./profile";
 import type { ListedSchool } from "./types";
 import EnquiryModal from "@/components/common/EnquiryModal";
+import SaveShareButtons from "@/components/common/SaveShareButtons";
 
 interface ListingCardProps {
   school: ListedSchool;
-  saved: boolean;
+  saved?: boolean;
   compared: boolean;
-  onSave: () => void;
+  onSave?: () => void;
   onCompare: () => void;
 }
 
@@ -68,6 +69,16 @@ export default function ListingCard({
             </span>
           )
         )}
+        {/* Top-Right Corner Save & Share on Mobile photo view */}
+        <div className="absolute top-3 right-3 z-10 md:hidden">
+          <SaveShareButtons
+            schoolId={school.id}
+            schoolName={school.name}
+            schoolCity={school.city}
+            variant="card"
+            size="sm"
+          />
+        </div>
         {school.image && school.logo && (
           <span className="absolute top-3 left-3 grid h-11 w-11 place-items-center overflow-hidden rounded-xl border border-white/60 bg-white p-1 shadow-md">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -99,11 +110,21 @@ export default function ListingCard({
               </span>
             )}
           </h3>
-          <span className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[0.72rem] font-bold text-emerald-700 uppercase tracking-wide">
               New
             </span>
-          </span>
+            {/* Top Right Corner Save & Share on Desktop Card */}
+            <div className="hidden md:flex items-center">
+              <SaveShareButtons
+                schoolId={school.id}
+                schoolName={school.name}
+                schoolCity={school.city}
+                variant="glass"
+                size="sm"
+              />
+            </div>
+          </div>
         </div>
         <p className="mt-2 flex items-center gap-2 text-[0.828rem] text-slate-500">
           <svg
@@ -190,29 +211,15 @@ export default function ListingCard({
             />
             Compare
           </label>
-          <button
-            type="button"
-            onClick={onSave}
-            aria-pressed={saved}
-            className={`flex items-center gap-1.5 font-semibold transition ${
-              saved ? "text-rose-600" : "text-[#3441d6] hover:text-[#2a35b8]"
-            }`}
-          >
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill={saved ? "currentColor" : "none"}
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 21s-7.500-4.700-9-10A5 5 0 0 1 12 7a5 5 0 0 1 9 4c-1.500 5.300-9 10-9 10Z"
-                strokeLinejoin="round"
-              />
-            </svg>
-            {saved ? "Saved" : "Save"}
-          </button>
+          <SaveShareButtons
+            schoolId={school.id}
+            schoolName={school.name}
+            schoolCity={school.city}
+            initialSaved={saved}
+            onSavedChange={onSave}
+            variant="glass"
+            size="sm"
+          />
         </div>
       </div>
 

@@ -1,9 +1,12 @@
+'use client'
+
 import Link from 'next/link'
 import { boardLabel, feeHeadline } from '@/components/profile/extras'
 import { profileHref } from './profile'
 import type { ListedSchool } from './types'
+import SaveShareButtons from '@/components/common/SaveShareButtons'
 
-/** Compact card for scoped pages. Server component, no buttons that need client state. */
+/** Compact card for scoped pages with top-right Save & Share animated action icons. */
 export default function ScopedCard({ school }: Readonly<{ school: ListedSchool }>) {
   const fee = feeHeadline(school)
   return (
@@ -12,6 +15,15 @@ export default function ScopedCard({ school }: Readonly<{ school: ListedSchool }
         className="relative grid h-36 place-items-center"
         style={{ background: school.image ? `linear-gradient(to top, rgba(0,0,0,.4), transparent 55%), url(${school.image}) center / cover` : 'linear-gradient(135deg,#475569,#334155)' }}
       >
+        <div className="absolute top-2.5 right-2.5 z-10">
+          <SaveShareButtons
+            schoolId={school.id}
+            schoolName={school.name}
+            schoolCity={school.city}
+            variant="card"
+            size="sm"
+          />
+        </div>
         {!school.image && <span className="grid h-14 w-14 place-items-center rounded-xl bg-white text-xl font-bold text-[#2a35c9]">{school.initials}</span>}
         {school.admissionsOpen && <span className="absolute bottom-3 left-3 rounded-md bg-[#f59e0b] px-2 py-1 text-[0.72rem] font-bold text-[#2b1a00]">Admissions Open</span>}
       </div>
