@@ -16,11 +16,16 @@ import { useSchoolSubscription } from '@/lib/subscription'
 import { triggerGlobalToast } from '@/components/common/GlobalToast'
 
 export default function OwnerLeadsPage() {
-  const { primarySchool } = useOwner()
+  const { owner, primarySchool } = useOwner()
+  const isSuperAdmin = owner?.role === 'admin' || (typeof window !== 'undefined' && Boolean(sessionStorage.getItem('gg_impersonation')))
   const sub = useSchoolSubscription(primarySchool?.id)
   const [serverIsFree, setServerIsFree] = useState<boolean | null>(null)
   const [planFilter, setPlanFilter] = useState<'auto' | 'free' | 'paid'>('auto')
-  const isFreePlan = planFilter === 'free' ? true : planFilter === 'paid' ? false : (serverIsFree ?? sub.plan.contactsMasked)
+  const isFreePlan = (isSuperAdmin && planFilter === 'free')
+    ? true
+    : (isSuperAdmin && planFilter === 'paid')
+    ? false
+    : (serverIsFree ?? sub.plan.contactsMasked)
 
   const [view, setView] = useState<'board' | 'list' | 'today' | 'reports' | 'settings'>('board')
   const [leads, setLeads] = useState<LeadItem[]>([])
@@ -112,7 +117,7 @@ export default function OwnerLeadsPage() {
     const params = new URLSearchParams()
     const activeSchoolId = primarySchool?.id || (typeof window !== 'undefined' ? (localStorage.getItem('gurukul_owner_active_school_id') || JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id) : null)
     if (activeSchoolId) params.set('schoolId', String(activeSchoolId))
-    if (planFilter !== 'auto') params.set('plan', planFilter)
+    if (isSuperAdmin && planFilter !== 'auto') params.set('plan', planFilter)
     if (q) params.set('q', q)
     if (stageFilter) params.set('stage', stageFilter)
     if (sourceFilter) params.set('source', sourceFilter)
@@ -196,29 +201,31 @@ export default function OwnerLeadsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Plan View Switcher */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
-            <button
-              type="button"
-              onClick={() => setPlanFilter('free')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                isFreePlan ? 'bg-amber-500 text-white shadow-2xs' : 'text-slate-600 hover:text-amber-700'
-              }`}
-              title="Free Plan Mode: Phone & Email are masked with '🔒 Upgrade to view'"
-            >
-              🔒 Free View (Masked)
-            </button>
-            <button
-              type="button"
-              onClick={() => setPlanFilter('paid')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                !isFreePlan ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-emerald-700'
-              }`}
-              title="Paid Plan Mode: Phone & Email are visible with direct call and WhatsApp"
-            >
-              🔓 Paid View (Unmasked)
-            </button>
-          </div>
+          {/* Plan View Switcher (Super Admin only for testing & verification) */}
+          {isSuperAdmin && (
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+              <button
+                type="button"
+                onClick={() => setPlanFilter('free')}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                  isFreePlan ? 'bg-amber-500 text-white shadow-2xs' : 'text-slate-600 hover:text-amber-700'
+                }`}
+                title="Super Admin Test: Mask phone and email with '🔒 Upgrade to view'"
+              >
+                🔒 Free View (Masked)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlanFilter('paid')}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                  !isFreePlan ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-emerald-700'
+                }`}
+                title="Super Admin Test: Unmask phone and email with direct call and WhatsApp"
+              >
+                🔓 Paid View (Unmasked)
+              </button>
+            </div>
+          )}
 
           <button
             type="button"

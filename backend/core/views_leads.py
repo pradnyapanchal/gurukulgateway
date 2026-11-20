@@ -69,18 +69,22 @@ def _check_is_free_owner(request, is_superadmin: bool) -> bool:
     if not u:
         return True
 
-    # Allow query parameter override for instant testing (?plan=paid or ?plan=free)
-    plan_override = request.GET.get('plan')
-    if plan_override == 'paid':
+    # ONLY Super Admin can use ?plan=free or ?plan=paid to simulate/test plan views!
+    if u.role == 'admin':
+        plan_override = request.GET.get('plan')
+        if plan_override == 'paid':
+            return False
+        if plan_override == 'free':
+            return True
+        # If no override, Super Admin inspects unmasked by default
         return False
-    if plan_override == 'free':
-        return True
 
+    # For school owners, NEVER trust a query parameter! Strict plan check strictly at the SCHOOL LEVEL:
     school_id = request.GET.get('schoolId')
     school = None
     if school_id and str(school_id).isdigit():
-        school = School.objects.filter(id=int(school_id)).first()
-    if not school and u.role == 'school_owner':
+        school = School.objects.filter(id=int(school_id), owner=u).first()
+    if not school:
         school = School.objects.filter(owner=u).first()
 
     if school:
@@ -89,7 +93,7 @@ def _check_is_free_owner(request, is_superadmin: bool) -> bool:
         can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
         return not can_see
 
-    return False if u.role == 'admin' else True
+    return True
 
 
 def _get_base_queryset(request, is_superadmin: bool):
@@ -107,23 +111,18 @@ def _get_base_queryset(request, is_superadmin: bool):
                 return Lead.objects.filter(school_id=int(school_id), is_merged=False).select_related('school', 'assigned_to')
             return Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
 
-        # 2. School Owner
+        # 2. Real School Owner:
+        # STRICT PER-SCHOOL SECURITY CHECK: If schoolId is requested, verify user actually owns that school!
         if school_id and str(school_id).isdigit():
-            return Lead.objects.filter(school_id=int(school_id), is_merged=False).select_related('school', 'assigned_to')
+            target_id = int(school_id)
+            is_owned = School.objects.filter(pk=target_id, owner=u).exists()
+            if not is_owned:
+                raise ApiError(403, 'Permission denied: You do not have permission to view leads for this school.')
+            return Lead.objects.filter(school_id=target_id, is_merged=False).select_related('school', 'assigned_to')
 
+        # If no specific schoolId passed, only return leads for schools owned by this owner
         owned_schools = School.objects.filter(owner=u)
-        if owned_schools.exists():
-            return Lead.objects.filter(
-                school__in=owned_schools, is_merged=False
-            ).select_related('school', 'assigned_to')
-
-        # Fallback if owner has an institution_name matching school name
-        if u.institution_name:
-            matching = School.objects.filter(name__icontains=u.institution_name)
-            if matching.exists():
-                return Lead.objects.filter(school__in=matching, is_merged=False).select_related('school', 'assigned_to')
-
-        return Lead.objects.filter(school__owner=u, is_merged=False).select_related('school', 'assigned_to')
+        return Lead.objects.filter(school__in=owned_schools, is_merged=False).select_related('school', 'assigned_to')
 
 
 # =============================================================================
@@ -341,7 +340,18 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
     if not lead:
         raise ApiError(404, 'Lead not found')
 
-    is_free = _check_is_free_owner(request, is_superadmin)
+    # Strict plan check strictly for THIS specific lead's school
+    is_free = False
+    if not is_superadmin:
+        u = getattr(request, 'me', None)
+        if u and u.role == 'admin':
+            is_free = (request.GET.get('plan') == 'free')
+        else:
+            from core.billing_service import get_school_plan
+            p_info = get_school_plan(lead.school)
+            can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
+            is_free = not can_see
+
     author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
 
     if request.method == 'GET':
@@ -351,6 +361,11 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
             payload = ev.payload or {}
             if is_free and isinstance(payload, dict):
                 payload = {k: v for k, v in payload.items() if k not in ('phone', 'email')}
+                if 'note' in payload and isinstance(payload['note'], str):
+                    import re
+                    sanitized_note = re.sub(r'[\w\.-]+@[\w\.-]+', '[email protected]', payload['note'])
+                    sanitized_note = re.sub(r'\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b', '[phone protected]', sanitized_note)
+                    payload['note'] = sanitized_note
             timeline.append({
                 'id': ev.id,
                 'eventType': ev.event_type,
