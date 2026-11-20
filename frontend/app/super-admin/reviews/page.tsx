@@ -195,9 +195,13 @@ export default function SuperAdminReviewsPage() {
         }).catch(() => null)
       }
     }
-    setReviews((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'deleted' } : r))
-    )
+    if (decision === 'delete') {
+      setReviews((prev) => prev.filter((r) => r.id !== id))
+    } else {
+      setReviews((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status: decision === 'approve' ? 'approved' : 'rejected' } : r))
+      )
+    }
     setSelectedIds((prev) => {
       const next = new Set(prev)
       next.delete(id)
@@ -228,9 +232,13 @@ export default function SuperAdminReviewsPage() {
         }
       }
     }
-    setReviews((prev) =>
-      prev.map((r) => (selectedIds.has(r.id) ? { ...r, status: decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'deleted' } : r))
-    )
+    if (decision === 'delete') {
+      setReviews((prev) => prev.filter((r) => !selectedIds.has(r.id)))
+    } else {
+      setReviews((prev) =>
+        prev.map((r) => (selectedIds.has(r.id) ? { ...r, status: decision === 'approve' ? 'approved' : 'rejected' } : r))
+      )
+    }
     setSelectedIds(new Set())
     setMsg(
       decision === 'approve'
@@ -360,7 +368,6 @@ export default function SuperAdminReviewsPage() {
           { key: 'new', label: 'Pending Reviews', count: reviews.filter((r) => r.status === 'new').length },
           { key: 'reported', label: 'Reported by Users', count: reviews.filter((r) => r.status === 'reported').length },
           { key: 'removal_requested', label: 'Owner Removal Requests', count: reviews.filter((r) => r.status === 'removal_requested').length },
-          { key: 'deleted', label: 'Deleted Reviews', count: reviews.filter((r) => r.status === 'deleted').length },
         ].map((t) => (
           <button
             key={t.key}
@@ -472,9 +479,21 @@ export default function SuperAdminReviewsPage() {
               type="button"
               disabled={selectedIds.size === 0}
               onClick={() => handleBulkAction('reject')}
-              className="rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 px-4 py-1.5 text-xs font-bold text-rose-700 transition disabled:opacity-40 cursor-pointer"
+              className="rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-4 py-1.5 text-xs font-bold text-slate-700 transition disabled:opacity-40 cursor-pointer"
             >
               ✕ Bulk Hide ({selectedIds.size})
+            </button>
+            <button
+              type="button"
+              disabled={selectedIds.size === 0}
+              onClick={() => {
+                if (confirm(`Permanently delete ${selectedIds.size} selected review(s)?`)) {
+                  handleBulkAction('delete')
+                }
+              }}
+              className="rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 px-4 py-1.5 text-xs font-bold text-rose-700 transition disabled:opacity-40 cursor-pointer flex items-center gap-1"
+            >
+              <span>🗑 Bulk Delete ({selectedIds.size})</span>
             </button>
           </div>
         </div>

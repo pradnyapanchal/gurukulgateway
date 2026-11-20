@@ -242,8 +242,8 @@ export default function ApprovalsAndSubmissionsPage() {
   // Per-field decisions: itemId -> fieldKey -> 'accept' | 'reject'
   const [fieldDecisions, setFieldDecisions] = useState<Record<string, Record<string, 'accept' | 'reject'>>>({})
 
-  const getFieldDecision = (itemId: string, fieldKey: string): 'accept' | 'reject' => {
-    return fieldDecisions[itemId]?.[fieldKey] ?? 'accept'
+  const getFieldDecision = (itemId: string, fieldKey: string): 'accept' | 'reject' | null => {
+    return fieldDecisions[itemId]?.[fieldKey] ?? null
   }
 
   const setFieldDecision = (itemId: string, fieldKey: string, decision: 'accept' | 'reject') => {
@@ -1633,10 +1633,10 @@ export default function ApprovalsAndSubmissionsPage() {
                                                 }}
                                                 className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-95 ${
                                                   getFieldDecision(item.id, d.key) === 'accept'
-                                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
-                                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
+                                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                                                    : 'bg-white hover:bg-emerald-50 text-emerald-800 border-emerald-300'
                                                 }`}
-                                                title="Immediately accept and update this field on live website"
+                                                title="Accept and apply this field to live website"
                                               >
                                                 <span>✓ Accept</span>
                                               </button>
@@ -1649,8 +1649,8 @@ export default function ApprovalsAndSubmissionsPage() {
                                                 }}
                                                 className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 shadow-2xs active:scale-95 ${
                                                   getFieldDecision(item.id, d.key) === 'reject'
-                                                    ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-700'
-                                                    : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300'
+                                                    ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-700 shadow-sm'
+                                                    : 'bg-white hover:bg-rose-50 text-rose-800 border-rose-300'
                                                 }`}
                                                 title="Reject this proposed change and keep current live website value"
                                               >
@@ -1661,8 +1661,10 @@ export default function ApprovalsAndSubmissionsPage() {
                                             <div className="text-[10px] font-medium text-center">
                                               {getFieldDecision(item.id, d.key) === 'accept' ? (
                                                 <span className="text-emerald-700 font-bold">✓ Live website updated</span>
-                                              ) : (
+                                              ) : getFieldDecision(item.id, d.key) === 'reject' ? (
                                                 <span className="text-rose-700 font-bold">✕ Keeping current live value</span>
+                                              ) : (
+                                                <span className="text-slate-400">Choose Accept or Reject</span>
                                               )}
                                             </div>
                                           </div>

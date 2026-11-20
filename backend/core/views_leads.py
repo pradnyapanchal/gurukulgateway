@@ -252,6 +252,7 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
             'success': True,
             'data': {
                 'total': total,
+                'totalLeadsCount': total,
                 'page': page,
                 'limit': limit,
                 'items': items,

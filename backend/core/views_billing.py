@@ -1087,7 +1087,13 @@ def owner_billing(request):
 
     init_default_plans_and_settings()
     u = request.me
-    school = School.objects.filter(owner=u).first()
+    target_id = request.GET.get('schoolId')
+    if target_id and str(target_id).isdigit():
+        school = School.objects.filter(pk=int(target_id), owner=u).first()
+        if not school and u.role == 'admin':
+            school = School.objects.filter(pk=int(target_id)).first()
+    else:
+        school = School.objects.filter(owner=u).first()
     if not school:
         # Fallback to any school or demo
         school = School.objects.first()
@@ -1160,7 +1166,15 @@ def owner_invoices(request):
         return err
 
     u = request.me
-    school = School.objects.filter(owner=u).first() or School.objects.first()
+    target_id = request.GET.get('schoolId')
+    if target_id and str(target_id).isdigit():
+        school = School.objects.filter(pk=int(target_id), owner=u).first()
+        if not school and u.role == 'admin':
+            school = School.objects.filter(pk=int(target_id)).first()
+    else:
+        school = School.objects.filter(owner=u).first()
+    if not school:
+        school = School.objects.first()
     if not school:
         return JsonResponse({'success': True, 'data': []})
 
@@ -1188,7 +1202,15 @@ def owner_payments(request):
         return err
 
     u = request.me
-    school = School.objects.filter(owner=u).first() or School.objects.first()
+    target_id = request.GET.get('schoolId')
+    if target_id and str(target_id).isdigit():
+        school = School.objects.filter(pk=int(target_id), owner=u).first()
+        if not school and u.role == 'admin':
+            school = School.objects.filter(pk=int(target_id)).first()
+    else:
+        school = School.objects.filter(owner=u).first()
+    if not school:
+        school = School.objects.first()
     if not school:
         return JsonResponse({'success': True, 'data': []})
 

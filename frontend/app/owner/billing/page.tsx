@@ -59,7 +59,7 @@ interface UsageState {
 }
 
 export default function OwnerBillingPage() {
-  const { owner } = useOwner()
+  const { owner, primarySchool } = useOwner()
   const [activeTab, setActiveTab] = useState<'plan' | 'invoices' | 'payments' | 'profile' | 'downgrade'>('plan')
 
   const [plan, setPlan] = useState<PlanState>({
@@ -107,8 +107,16 @@ export default function OwnerBillingPage() {
       contactPerson: prev.contactPerson || [owner.firstName, owner.lastName].filter(Boolean).join(' '),
     }))
 
+    const activeSchoolId =
+      primarySchool?.id ||
+      (typeof window !== 'undefined'
+        ? localStorage.getItem('gurukul_owner_active_school_id') ||
+          JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id
+        : null)
+    const qStr = activeSchoolId ? `?schoolId=${activeSchoolId}` : ''
+
     // Load billing profile & plan
-    api<any>('/owner/billing')
+    api<any>(`/owner/billing${qStr}`)
       .then((r) => {
         if (r?.data?.billingProfile) {
           setForm(r.data.billingProfile)
@@ -123,15 +131,15 @@ export default function OwnerBillingPage() {
       .catch(() => null)
 
     // Load real invoices from database (starts empty)
-    api<{ data: InvoiceItem[] }>('/owner/billing/invoices')
+    api<{ data: InvoiceItem[] }>(`/owner/billing/invoices${qStr}`)
       .then((r) => setInvoices(r?.data || []))
       .catch(() => setInvoices([]))
 
     // Load real payments from database (starts empty)
-    api<{ data: PaymentItem[] }>('/owner/billing/payments')
+    api<{ data: PaymentItem[] }>(`/owner/billing/payments${qStr}`)
       .then((r) => setPayments(r?.data || []))
       .catch(() => setPayments([]))
-  }, [owner])
+  }, [owner, primarySchool])
 
   const notify = (text: string) => {
     setMsg(text)

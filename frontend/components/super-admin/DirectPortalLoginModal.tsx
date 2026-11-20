@@ -107,15 +107,17 @@ export default function DirectPortalLoginModal({ isOpen, onClose }: Readonly<Dir
             originalAdminEmail: 'Super Admin',
           })
         )
+        const targetSchoolId = target.schoolName.includes('Welham') ? 206 : 101
         localStorage.setItem(
           'gurukul_owner_active_school',
           JSON.stringify({
-            id: target.schoolName.includes('Welham') ? 255 : 101,
+            id: targetSchoolId,
             name: target.schoolName,
             city: target.city,
             slug: target.schoolName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
           })
         )
+        localStorage.setItem('gurukul_owner_active_school_id', String(targetSchoolId))
       } catch {}
 
       triggerGlobalToast({

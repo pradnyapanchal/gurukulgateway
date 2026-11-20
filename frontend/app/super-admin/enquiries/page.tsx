@@ -49,8 +49,13 @@ export default function AdminEnquiries() {
       } catch {}
     }
 
-    // Clean any seed enquiries from local storage
-    localEnquiries = localEnquiries.filter((e) => !String(e.id).startsWith('enq-seed-'))
+    // Clean any seed enquiries or demo names from local storage
+    const DEMO_NAMES = ['Vikramaditya Rathore', 'Sunita Mehra', 'Rajesh & Pooja Singhania', 'Dr. Anand Joshi', 'Singhania']
+    localEnquiries = localEnquiries.filter(
+      (e) =>
+        !String(e.id).startsWith('enq-seed-') &&
+        !DEMO_NAMES.some((n) => (e.parentName || '').toLowerCase().includes(n.toLowerCase()))
+    )
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('gg_local_enquiries_v1', JSON.stringify(localEnquiries))
@@ -64,6 +69,8 @@ export default function AdminEnquiries() {
     for (const raw of combined) {
       const r = raw as any
       if (String(r.id).startsWith('enq-seed-')) continue
+      const parentStr = String(r.parentName || r.parent_name || '')
+      if (DEMO_NAMES.some((n) => parentStr.toLowerCase().includes(n.toLowerCase()))) continue
       const id = String(r.id)
       if (!seen.has(id)) {
         seen.add(id)

@@ -1082,6 +1082,25 @@ def admin_decide_school_edits(request, id):
     reason = (raw.get('reason') or '').strip()
     custom_note = (raw.get('note') or '').strip()
     note = f"{reason}: {custom_note}".strip(": ") if reason else (custom_note or "Wrong or inaccurate information")
+
+    accepted_fields = raw.get('acceptedFields') or []
+    rejected_fields = raw.get('rejectedFields') or []
+
+    if accepted_fields or rejected_fields:
+        pending = dict(s.pending_changes or {})
+        to_apply = {k: pending[k] for k in accepted_fields if k in pending}
+        if to_apply:
+            apply_school(s, to_apply)
+        for k in list(accepted_fields) + list(rejected_fields):
+            pending.pop(k, None)
+        s.pending_changes = pending
+        if not pending:
+            s.has_pending_changes = False
+            s.pending_review_note = None
+        s.save()
+        audit(request.me, 'admin.school.partial_decide_edits', 'School', s.pk, {'accepted': accepted_fields, 'rejected': rejected_fields, 'note': note}, request)
+        return done(school_json(s))
+
     if decision not in ('approve', 'reject', 'info_requested'):
         raise ApiError(400, 'Decision must be "approve", "reject", or "info_requested"')
 

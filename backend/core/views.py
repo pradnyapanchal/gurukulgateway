@@ -2753,7 +2753,31 @@ def review_detail(request, pk):
         if not o:
             raise ApiError(404, 'Review not found')
         return ok(review_json(o))
-    return route(request, {'GET': get}, pk)
+
+    @admin_view
+    def patch(r, pk):
+        o = Review.objects.filter(id=_pk(pk)).first()
+        if not o:
+            raise ApiError(404, 'Review not found')
+        b = json_body(r)
+        if 'status' in b:
+            o.status = b['status']
+        if 'rating' in b:
+            o.rating = num(b['rating'])
+        if 'text' in b:
+            o.text = str(b['text'])
+        o.save()
+        return ok(review_json(o))
+
+    @admin_view
+    def delete(r, pk):
+        o = Review.objects.filter(id=_pk(pk)).first()
+        if not o:
+            raise ApiError(404, 'Review not found')
+        o.delete()
+        return ok({'deleted': True, 'id': pk})
+
+    return route(request, {'GET': get, 'PATCH': patch, 'DELETE': delete}, pk)
 
 
 def facility_detail(request, pk):
@@ -2851,7 +2875,7 @@ def auth_register(request):
         if cid:
             from .captcha import consume_captcha
             if not consume_captcha(cid, str(c_ans or '')):
-                raise ApiError(400, 'Security code incorrect. Please try the new code.', {'captcha': ['Invalid security code']})
+                raise ApiError(400, 'Security code incorrect. A fresh code has been loaded automatically.', {'captcha': ['Security code refreshed. Please type the new code.']})
         b = register_body(raw)
         if User.objects.filter(email=b['email']).exists():
             raise ApiError(409, 'An account with this email already exists')
@@ -2879,7 +2903,7 @@ def auth_login(request):
         if cid:
             from .captcha import consume_captcha
             if not consume_captcha(cid, str(c_ans or '')):
-                raise ApiError(400, 'Security code incorrect. Please try the new code.', {'captcha': ['Invalid security code']})
+                raise ApiError(400, 'Security code incorrect. A fresh code has been loaded automatically.', {'captcha': ['Security code refreshed. Please type the new code.']})
         b = login_body(raw)
         user = User.objects.filter(email=b['email']).first()
         good = bool(user and user.password_hash and verify_password(user.password_hash, b['password']))
