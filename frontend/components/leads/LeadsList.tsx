@@ -126,7 +126,7 @@ export default function LeadsList({
                       <div className="text-[11px] text-slate-500">
                         {lead.childName ? `Child: ${lead.childName}` : 'Student'}
                         {isFreePlan ? (
-                          <span className="ml-2 font-mono text-slate-400">🔒 +91 ••••• •••••</span>
+                          <span className="ml-2 text-slate-400 font-medium">🔒 Upgrade to see</span>
                         ) : (
                           <span className="ml-2 font-mono text-slate-700">{lead.phone}</span>
                         )}
@@ -137,16 +137,26 @@ export default function LeadsList({
                         {lead.schoolName}
                       </td>
                     )}
-                    <td className="p-3 text-slate-600">{lead.classApplying || '—'}</td>
+                    <td className="p-3 text-slate-600">
+                      {isFreePlan ? (
+                        <span className="text-slate-400 text-[11px]">🔒 Available on paid plans</span>
+                      ) : (
+                        lead.classApplying || '—'
+                      )}
+                    </td>
                     <td className="p-3">
                       <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 uppercase">
                         {lead.source}
                       </span>
                     </td>
                     <td className="p-3">
-                      <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
-                        {lead.stageLabel}
-                      </span>
+                      {isFreePlan ? (
+                        <span className="text-slate-400 text-[11px]">🔒 Available on paid plans</span>
+                      ) : (
+                        <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                          {lead.stageLabel}
+                        </span>
+                      )}
                     </td>
                     <td className="p-3">
                       {lead.followUpAt ? (

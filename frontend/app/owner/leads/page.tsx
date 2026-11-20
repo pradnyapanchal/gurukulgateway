@@ -13,6 +13,7 @@ import LeadTemplateModal from '@/components/leads/LeadTemplateModal'
 
 import { useOwner } from '@/components/owner/OwnerContext'
 import { useSchoolSubscription } from '@/lib/subscription'
+import { triggerGlobalToast } from '@/components/common/GlobalToast'
 
 export default function OwnerLeadsPage() {
   const { primarySchool } = useOwner()
@@ -67,9 +68,19 @@ export default function OwnerLeadsPage() {
       localStorage.setItem('gurukul_owner_enquiry_config', JSON.stringify(config))
       await api('/owner/institution', 'PUT', { enquiryConfig: config }).catch(() => null)
       setSettingsSavedMsg('✓ Enquiry notification & auto-reply settings saved instantly!')
+      triggerGlobalToast({
+        type: 'success',
+        title: 'SAVED SUCCESSFULLY',
+        description: 'Enquiry notification and auto-reply rules updated.',
+      })
       setTimeout(() => setSettingsSavedMsg(null), 4000)
     } catch {
       setSettingsSavedMsg('Settings saved locally.')
+      triggerGlobalToast({
+        type: 'info',
+        title: 'SAVED LOCALLY',
+        description: 'Settings saved to browser session.',
+      })
       setTimeout(() => setSettingsSavedMsg(null), 4000)
     } finally {
       setSavingSettings(false)
@@ -163,10 +174,15 @@ export default function OwnerLeadsPage() {
       {/* Top Header & Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-(--ad-ink)">
-            Admissions Leads Inbox
-          </h1>
-          <p className="text-xs text-slate-500">
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-serif text-2xl font-bold tracking-tight text-(--ad-ink)">
+              Admissions Leads Inbox
+            </h1>
+            <span className="rounded bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-emerald-800 shadow-2xs">
+              CLAIMED
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
             Work enquiries, applications, and visits through six stages until enrolled.
           </p>
         </div>

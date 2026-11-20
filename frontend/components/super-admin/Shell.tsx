@@ -339,15 +339,23 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
 
   useEffect(() => {
-
     if (!me) return
+    api<{ data: Stats }>('/admin/stats').then((r) => {
+      let localEdits = 0
+      try {
+        const edits = JSON.parse(localStorage.getItem('gurukul_pending_approvals_v2') || '[]')
+        localEdits = Array.isArray(edits) ? edits.filter((e: any) => e.status === 'pending').length : 0
+      } catch {}
 
-    api<{ data: Stats }>('/admin/stats').then((r) => setCounts({
-
-      pendingRegistrations: r.data.pendingRegistrations, pendingSubmissions: r.data.pendingSubmissions ?? 0,
-
-      pendingPhotos: r.data.pendingPhotos ?? 0, newEnquiries: r.data.newEnquiries ?? 0 })).catch(() => null)
-
+      setCounts({
+        pendingRegistrations: r.data.pendingRegistrations ?? 0,
+        pendingSubmissions: (r.data.pendingSubmissions ?? 0) + localEdits,
+        pendingPhotos: r.data.pendingPhotos ?? 0,
+        newEnquiries: r.data.newEnquiries ?? 0,
+        pendingEdits: (r.data.pendingSubmissions ?? 0) + localEdits,
+        pendingReviews: 0,
+      })
+    }).catch(() => null)
   }, [me, path])
 
 
@@ -530,7 +538,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                               <>
                                 <span className="truncate flex-1">{label}</span>
                                 {n > 0 && (
-                                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1.5 text-[0.65rem] font-bold text-white shadow-2xs">
+                                  <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-(--ad-rose) px-1 text-[0.6rem] font-bold text-white shadow-2xs">
                                     {n}
                                   </span>
                                 )}

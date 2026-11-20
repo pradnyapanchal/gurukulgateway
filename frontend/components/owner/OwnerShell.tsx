@@ -136,6 +136,23 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
   const [currentTab, setCurrentTab] = useState('basic')
   const [currentSearch, setCurrentSearch] = useState('')
   const [currentHash, setCurrentHash] = useState('')
+  const [pendingApprovalCount, setPendingApprovalCount] = useState(0)
+
+  useEffect(() => {
+    const checkPending = () => {
+      try {
+        const list = JSON.parse(localStorage.getItem('gurukul_pending_approvals_v2') || '[]')
+        setPendingApprovalCount(Array.isArray(list) ? list.filter((i: any) => i.status === 'pending').length : 0)
+      } catch {}
+    }
+    checkPending()
+    window.addEventListener('storage', checkPending)
+    window.addEventListener('gurukul_approval_updated', checkPending)
+    return () => {
+      window.removeEventListener('storage', checkPending)
+      window.removeEventListener('gurukul_approval_updated', checkPending)
+    }
+  }, [pathname])
 
   useEffect(() => {
     const syncLocation = () => {
@@ -772,6 +789,11 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
                             {!collapsed && (
                               <>
                                 <span className="truncate flex-1">{item.label}</span>
+                                {item.href === '/owner/approvals' && pendingApprovalCount > 0 && (
+                                  <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[0.6rem] font-bold text-white shadow-2xs">
+                                    {pendingApprovalCount}
+                                  </span>
+                                )}
                                 {item.badge && (
                                   <span className="rounded-full bg-blue-500/30 text-blue-200 border border-blue-400/40 px-1.5 py-0.2 text-[9px] font-bold">
                                     {item.badge}

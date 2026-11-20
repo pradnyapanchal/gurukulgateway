@@ -93,6 +93,7 @@ import TopBar from "./TopBar";
 import TopProgressBar from "./TopProgressBar";
 import RegisterPrompt from "./RegisterPrompt";
 import { GlobalEnquiryProvider } from "@/components/common/GlobalEnquiryModal";
+import { GlobalToastProvider } from "@/components/common/GlobalToast";
 
 // Serif for the big section headings, Inter for everything else.
 const serif = Source_Serif_4({
@@ -124,30 +125,32 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${serif.variable} ${inter.variable}`}>
       <body className="flex min-h-screen flex-col bg-white text-slate-900 antialiased">
-        <CityProvider>
-          <GlobalEnquiryProvider>
-            <TopProgressBar />
-            <SiteChrome
-              top={
-                <>
-                  <TopBar />
-                  <Navbar />
-                </>
-              }
-              bottom={
-                <>
-                  <Footer />
-                  <FloatingButtons />
-                  <CityPicker />
-                  <SectionLinks />
-                  <RegisterPrompt />
-                </>
-              }
-            >
-              {children}
-            </SiteChrome>
-          </GlobalEnquiryProvider>
-        </CityProvider>
+        <GlobalToastProvider>
+          <CityProvider>
+            <GlobalEnquiryProvider>
+              <TopProgressBar />
+              <SiteChrome
+                top={
+                  <>
+                    <TopBar />
+                    <Navbar />
+                  </>
+                }
+                bottom={
+                  <>
+                    <Footer />
+                    <FloatingButtons />
+                    <CityPicker />
+                    <SectionLinks />
+                    <RegisterPrompt />
+                  </>
+                }
+              >
+                {children}
+              </SiteChrome>
+            </GlobalEnquiryProvider>
+          </CityProvider>
+        </GlobalToastProvider>
       </body>
     </html>
   );

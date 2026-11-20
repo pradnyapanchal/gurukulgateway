@@ -13,36 +13,19 @@ import { WRAP } from './ui'
 import { useDynamicSchoolViews } from '@/lib/view-tracker'
 import PhotoLightboxModal from './PhotoLightboxModal'
 import SmartBackButton from '@/components/ui/SmartBackButton'
+import { getSchoolClaimState, getSchoolSectionVerifications, type SchoolClaimStatus } from '@/lib/claim-state'
 
 export default function ProfileHero({ school, profile }: Readonly<{ school: ListedSchool; profile: SchoolProfile }>) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [photoIndex, setPhotoIndex] = useState(0)
   const [logoError, setLogoError] = useState(false)
-  const [isVerified, setIsVerified] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const manual =
-        localStorage.getItem(`gg_school_verified_${school.slug}`) ||
-        localStorage.getItem(`gg_school_verified_${school.id}`)
-      if (manual === 'true') return true
-      if (manual === 'false') return false
-    }
-    const isWelham =
-      school.slug?.includes('welham_girls') ||
-      school.slug?.includes('welham-girls') ||
-      school.name?.toLowerCase().includes('welham girls')
-    if (isWelham) return false
-    return Boolean(school.verified && (school as any).ownerVerified !== false)
-  })
+  const [claimStatus, setClaimStatus] = useState<SchoolClaimStatus>(() => getSchoolClaimState(school))
+  const [sections, setSections] = useState(() => getSchoolSectionVerifications(school))
 
   useEffect(() => {
     const handleSync = () => {
-      if (typeof window !== 'undefined') {
-        const manual =
-          localStorage.getItem(`gg_school_verified_${school.slug}`) ||
-          localStorage.getItem(`gg_school_verified_${school.id}`)
-        if (manual === 'true') setIsVerified(true)
-        else if (manual === 'false') setIsVerified(false)
-      }
+      setClaimStatus(getSchoolClaimState(school))
+      setSections(getSchoolSectionVerifications(school))
     }
     window.addEventListener('gg_school_verification_changed', handleSync)
     window.addEventListener('storage', handleSync)
@@ -50,7 +33,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
       window.removeEventListener('gg_school_verification_changed', handleSync)
       window.removeEventListener('storage', handleSync)
     }
-  }, [school.slug, school.id])
+  }, [school])
 
   const logoSrc = school.logo || school.image || school.gallery?.[0] || ''
   const fee = feeHeadline(school)
@@ -142,10 +125,18 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
 
               {/* Status Chips Row */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                {isVerified && (
+                {claimStatus === 'claimed' && sections.header && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-[#064e3b]/85 px-3 py-0.5 text-[0.76rem] font-bold text-[#6ee7b7] shadow-xs backdrop-blur-md">
                     ✓ Verified profile
                   </span>
+                )}
+                {claimStatus === 'unclaimed' && (
+                  <a
+                    href={`/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/50 bg-blue-600/90 hover:bg-blue-600 px-3 py-0.5 text-[0.76rem] font-bold text-white shadow-xs backdrop-blur-md transition"
+                  >
+                    Claim this school
+                  </a>
                 )}
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[0.76rem] font-medium text-white/95 backdrop-blur-xs shadow-xs">
                   Replies in about 1 day

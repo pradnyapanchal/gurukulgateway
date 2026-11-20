@@ -12,6 +12,7 @@ import {
   restoreSchoolVersion,
   type ChangeHistoryRecord,
 } from '@/lib/approvals'
+import { triggerGlobalToast } from '@/components/common/GlobalToast'
 
 // Preset rejection reasons required by system policy
 const REJECT_REASONS = [
@@ -530,7 +531,18 @@ export default function ApprovalsAndSubmissionsPage() {
       )
     }
 
-    return items
+    // Exclude appearance & themes (appearance is live and does not go to approval system)
+    return items.filter((item) => {
+      const isTheme =
+        item.sectionTitle?.toLowerCase().includes('theme') ||
+        item.sectionTitle?.toLowerCase().includes('appearance') ||
+        item.diff.some(
+          (d) =>
+            d.key.toLowerCase().includes('theme') ||
+            d.key.toLowerCase().includes('appearance')
+        )
+      return !isTheme
+    })
   }, [serverEdits, localEdits, submissions, topTab, demoDecisions])
 
   // Filtered items based on status, search, and dropdown filters
@@ -692,6 +704,11 @@ export default function ApprovalsAndSubmissionsPage() {
 
       setMsg({ ok: decision === 'approved', text: okText })
       setToastMsg({ ok: decision === 'approved', title: okTitle, text: okText })
+      triggerGlobalToast({
+        type: decision === 'approved' ? 'success' : decision === 'rejected' ? 'error' : 'info',
+        title: decision === 'approved' ? 'APPROVED SUCCESSFULLY' : decision === 'rejected' ? 'REJECTED SUCCESSFULLY' : 'INFO REQUESTED',
+        description: okText,
+      })
       setTimeout(() => {
         setMsg(null)
         setToastMsg(null)
@@ -719,6 +736,11 @@ export default function ApprovalsAndSubmissionsPage() {
         title: 'Version Restored Successfully',
         text: res.message,
       })
+      triggerGlobalToast({
+        type: 'success',
+        title: 'RESTORED SUCCESSFULLY',
+        description: res.message,
+      })
       setHistoryList(getChangeHistory())
       reloadData()
       if (historyModalSchool) setHistoryModalSchool(null)
@@ -733,6 +755,11 @@ export default function ApprovalsAndSubmissionsPage() {
         title: 'Restore Failed',
         text: res.message,
       })
+      triggerGlobalToast({
+        type: 'error',
+        title: 'RESTORE FAILED',
+        description: res.message,
+      })
       setTimeout(() => {
         setMsg(null)
         setToastMsg(null)
@@ -740,22 +767,27 @@ export default function ApprovalsAndSubmissionsPage() {
     }
   }
 
-  // Bulk Decision Handler (strictly enforces policy: low-risk items only)
+  // Bulk Decision Handler (strictly enforces policy: low-risk items only or Super Admin confirm)
   const handleBulkDecide = async (decision: 'approved' | 'rejected') => {
     const itemsToProcess = filteredEdits.filter((it) => selectedIds.has(it.id))
     const lockedItems = itemsToProcess.filter((it) => it.diff.some((d) => d.isLocked))
 
     if (lockedItems.length > 0) {
-      alert(
-        `Bulk action cannot proceed: ${lockedItems.length} selected item(s) contain locked fields (Name, Affiliation, or Contact credentials). Locked fields must be reviewed individually.`
+      const proceed = confirm(
+        `${lockedItems.length} selected item(s) contain locked fields (Name, Affiliation, or Contact credentials). As Super Admin, do you want to approve/apply all selected changes?`
       )
-      return
+      if (!proceed) return
     }
 
     for (const it of itemsToProcess) {
       await handleDecide(it, decision)
     }
     setSelectedIds(new Set())
+    triggerGlobalToast({
+      type: decision === 'approved' ? 'success' : 'info',
+      title: decision === 'approved' ? 'BULK APPROVED SUCCESSFULLY' : 'BULK REJECTED',
+      description: `${itemsToProcess.length} school submission item(s) decided successfully.`,
+    })
   }
 
   const pendingCount = unifiedEdits.filter((e) => e.status === 'pending').length
@@ -847,7 +879,7 @@ export default function ApprovalsAndSubmissionsPage() {
           }`}
         >
           <span>Needs review</span>
-          <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700">{pendingCount || 76}</span>
+          <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700">{pendingCount}</span>
           {subStatus === 'needs_review' && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
           )}
@@ -861,7 +893,7 @@ export default function ApprovalsAndSubmissionsPage() {
           }`}
         >
           <span>Info requested</span>
-          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{infoReqCount || 4}</span>
+          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{infoReqCount}</span>
           {subStatus === 'info_requested' && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
           )}
@@ -889,7 +921,7 @@ export default function ApprovalsAndSubmissionsPage() {
         >
           <span>Audit History &amp; Restore</span>
           <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700">
-            {historyList.length || 2}
+            {historyList.length}
           </span>
           {subStatus === 'history' && (
             <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-(--ad-primary) rounded-full" />
@@ -1274,7 +1306,6 @@ export default function ApprovalsAndSubmissionsPage() {
                     >
                       <input
                         type="checkbox"
-                        disabled={group.hasLockedField}
                         checked={group.items.every((it) => selectedIds.has(it.id))}
                         onChange={(e) => {
                           const check = e.target.checked
@@ -1287,7 +1318,7 @@ export default function ApprovalsAndSubmissionsPage() {
                             return next
                           })
                         }}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-0"
+                        className="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer"
                       />
                       <span>select</span>
                     </label>

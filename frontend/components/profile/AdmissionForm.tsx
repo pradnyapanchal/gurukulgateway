@@ -9,6 +9,7 @@ import { IconCheck, IconDoc } from './ProfileIcons'
 import { useToast } from './Toast'
 import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
 import { useAdmissionsModal } from './AdmissionsModalContext'
+import { getSchoolClaimState } from '@/lib/claim-state'
 
 const BORDER = ['#3441d6', '#f59e0b', '#14b8a6', '#8b5cf6', '#10b981'] as const
 const TABLE_HEAD = 'bg-[#eaf1fe] text-[0.796rem] font-semibold uppercase tracking-wide text-slate-700'
@@ -315,17 +316,19 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
           </div>
 
           {/* School Authority Claim Bar */}
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/70 bg-[#f8faff] px-4 py-3">
-            <p className="text-[0.804rem] text-slate-600">
-              <span className="font-semibold text-[#0e1f4d]">School Administrator?</span> Keep your admission deadlines and seat availability up to date on GurukulGateway.
-            </p>
-            <Link
-              href={`/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`}
-              className="text-[0.804rem] font-semibold text-blue-600 hover:text-blue-800 underline"
-            >
-              Claim this school profile →
-            </Link>
-          </div>
+          {getSchoolClaimState(school) === 'unclaimed' && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/70 bg-[#f8faff] px-4 py-3">
+              <p className="text-[0.804rem] text-slate-600">
+                <span className="font-semibold text-[#0e1f4d]">School Administrator?</span> Keep your admission deadlines and seat availability up to date on GurukulGateway.
+              </p>
+              <Link
+                href={`/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`}
+                className="text-[0.804rem] font-semibold text-blue-600 hover:text-blue-800 underline"
+              >
+                Claim this school profile →
+              </Link>
+            </div>
+          )}
         </div>
       </Reveal>
     </section>

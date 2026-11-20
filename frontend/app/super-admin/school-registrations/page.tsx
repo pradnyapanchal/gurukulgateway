@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { Badge, btn, btnPrimary, Card, ConfirmDialog, LiveBadge, State, Table, useLoad } from '@/components/admin/ui'
 import { api, getList, type Registration } from '@/lib/admin-api'
+import { setSchoolClaimState, getSchoolSectionVerifications, setSchoolSectionVerification, type SectionVerificationState } from '@/lib/claim-state'
+import { triggerGlobalToast } from '@/components/common/GlobalToast'
 
 type Kind = 'approve' | 'reject' | 'suspend' | 'request-info' | 'pending'
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -18,10 +20,54 @@ export default function Registrations() {
     const { reg, kind } = action; setAction(null); setMsg(null); setNotice(null)
     try {
       const r = await api<{ emailSent?: boolean }>(`/admin/registrations/${reg.id}/${kind}`, 'POST', kind === 'approve' ? undefined : { reason })
+      
+      if (kind === 'approve') {
+        const schoolKey = reg.claimedSchoolId || reg.schoolName
+        setSchoolClaimState(schoolKey, 'claimed', reg.schoolName, 'Super Admin')
+        triggerGlobalToast({
+          type: 'success',
+          title: 'CLAIM APPROVED SUCCESSFULLY',
+          description: `Owner dashboard access granted for ${reg.schoolName}. All 6 profile sections (header, about, fees, admissions, facilities, contact) marked Verified automatically.`,
+        })
+      } else if (kind === 'reject') {
+        const schoolKey = reg.claimedSchoolId || reg.schoolName
+        setSchoolClaimState(schoolKey, 'unclaimed', reg.schoolName, 'Super Admin')
+        triggerGlobalToast({
+          type: 'info',
+          title: 'CLAIM REJECTED',
+          description: `Claim request rejected for ${reg.schoolName}. Reason sent to applicant.`,
+        })
+      }
+
       setView(null); reload()
       const done = kind === 'approve' ? 'Approved' : kind === 'reject' ? 'Rejected' : kind === 'suspend' ? 'Suspended' : kind === 'pending' ? 'Kept pending' : 'Information requested'
       setNotice(r.emailSent ? `${done}. The owner was notified by email.` : `${done}, but the email to the owner could not be sent. Please contact them yourself.`)
-    } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+    } catch (e) {
+      const errMsg = e instanceof Error ? e.message : 'Failed'
+      setMsg(errMsg)
+      triggerGlobalToast({
+        type: 'error',
+        title: 'ACTION FAILED',
+        description: errMsg,
+      })
+    }
+  }
+
+  // Section verification toggles for the viewed school
+  const currentSections: SectionVerificationState = view
+    ? getSchoolSectionVerifications({ id: view.claimedSchoolId || view.schoolName, name: view.schoolName, claimed: true })
+    : { header: false, about: false, fees: false, admissions: false, facilities: false, contact: false }
+
+  const toggleSection = (secKey: keyof SectionVerificationState) => {
+    if (!view) return
+    const currentVal = currentSections[secKey]
+    setSchoolSectionVerification(view.claimedSchoolId || view.schoolName, secKey, !currentVal, 'Super Admin')
+    triggerGlobalToast({
+      type: 'info',
+      title: 'SECTION VERIFICATION UPDATED',
+      description: `Section "${secKey}" is now ${!currentVal ? 'Verified' : 'Unverified'}.`,
+    })
+    setView({ ...view })
   }
 
   return (
@@ -72,7 +118,35 @@ export default function Registrations() {
             <div><dt className="text-slate-500">Location</dt><dd>{[view.locality, view.city, view.state].filter(Boolean).join(', ')}</dd></div>
             {view.reviewNote && <div><dt className="text-slate-500">Last review note</dt><dd>{view.reviewNote}</dd></div>}
           </dl>
-          <p className="mt-3 text-xs text-slate-500">Approving publishes the school profile, emails the owner, and lets them sign in to the owner panel. It does not mark the school verified.</p>
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Profile Sections Verification Controls (Super Admin Override)
+            </h4>
+            <p className="text-[11px] text-slate-500">
+              When approved, all 6 sections are marked Verified automatically. Super Admin can switch any section back later without locking.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+              {(['header', 'about', 'fees', 'admissions', 'facilities', 'contact'] as const).map((sec) => {
+                const isSecVer = currentSections[sec]
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => toggleSection(sec)}
+                    className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                      isSecVer
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        : 'bg-white text-slate-600 border-slate-300'
+                    }`}
+                  >
+                    <span className="capitalize">{sec}</span>
+                    <span>{isSecVer ? '✓ Verified' : '○ Off'}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">Approving grants the owner dashboard access, sets status to Claimed, and marks all 6 profile sections as Verified.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {view.status !== 'approved' && <button className={btnPrimary} onClick={() => setAction({ reg: view, kind: 'approve' })}>Approve</button>}
             {view.status !== 'rejected' && <button className={btn} onClick={() => setAction({ reg: view, kind: 'reject' })}>Reject</button>}
@@ -82,7 +156,7 @@ export default function Registrations() {
           </div>
         </Card>
       )}
-      <ConfirmDialog open={action !== null} askReason={action !== undefined && action !== null && action.kind !== 'approve' && action.kind !== 'pending'} title={action ? `${action.kind.replace('-', ' ')}: ${action.reg.schoolName}` : ''} message={action?.kind === 'approve' ? 'The school profile will be published (not verified) and the owner will be emailed so they can sign in.' : action?.kind === 'pending' ? 'The owner will be emailed that the request is still pending.' : 'The owner will see this reason by email and when they try to sign in.'} onCancel={() => setAction(null)} onConfirm={run} />
+      <ConfirmDialog open={action !== null} askReason={action !== undefined && action !== null && action.kind !== 'approve' && action.kind !== 'pending'} title={action ? `${action.kind.replace('-', ' ')}: ${action.reg.schoolName}` : ''} message={action?.kind === 'approve' ? 'Approving grants owner dashboard access, sets school status to Claimed, and automatically verifies all 6 profile sections (header badge, about, fees, admissions, facilities, contact).' : action?.kind === 'pending' ? 'The owner will be emailed that the request is still pending.' : 'The owner will see this reason by email and when they try to sign in.'} onCancel={() => setAction(null)} onConfirm={run} />
     </div>
   )
 }

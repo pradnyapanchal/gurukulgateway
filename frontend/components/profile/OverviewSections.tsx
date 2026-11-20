@@ -10,6 +10,7 @@ import { PANEL, PanelHeading, SUBTITLE_TOP, WRAP } from './ui'
 import PhotoLightboxModal from './PhotoLightboxModal'
 import SchoolFacts from './SchoolFacts'
 import { useAdmissionsModal } from './AdmissionsModalContext'
+import { getSchoolClaimState, getSchoolSectionVerifications } from '@/lib/claim-state'
 
 const SCROLL = 'scroll-mt-[3.9rem]'
 
@@ -191,7 +192,14 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
 
   return (
     <Reveal variant="left" as="article" className={PANEL}>
-      <PanelHeading icon={<IconCap className="h-5 w-5" />} title={`About ${school.name}`} />
+      <div className="flex items-center justify-between">
+        <PanelHeading icon={<IconCap className="h-5 w-5" />} title={`About ${school.name}`} />
+        {getSchoolSectionVerifications(school).about && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[0.72rem] font-bold text-emerald-700 border border-emerald-200">
+            ✓ Verified
+          </span>
+        )}
+      </div>
       <p className={SUBTITLE_TOP}>A summary of the school, what it offers and how it is run.</p>
 
       {fullDesc && (
@@ -441,6 +449,8 @@ function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
 }
 
 function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
+  const claimState = getSchoolClaimState(school)
+  if (claimState !== 'unclaimed') return null
   const claimUrl = `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
   return (
     <Reveal variant="fade" delay={180} as="div" className="rounded-[1.4rem] border border-blue-200/80 bg-linear-to-br from-[#eff4fe] to-[#e4edff] p-5 shadow-xs">
