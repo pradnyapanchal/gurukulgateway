@@ -77,19 +77,18 @@ export default function LeadDrawer({
     setErrorMsg(null)
     setSuccessMsg(null)
 
-    api<{
-      data: {
-        lead: LeadItem
-        events: LeadEventItem[]
-        possibleDuplicates: LeadItem[]
-      }
-    }>(`${apiPrefix}/leads/${leadId}`)
-      .then((res) => {
-        setLead(res.data.lead)
-        setEvents(res.data.events)
-        setPossibleDuplicates(res.data.possibleDuplicates || [])
-        setFollowUpDate(res.data.lead.followUpAt ? res.data.lead.followUpAt.substring(0, 16) : '')
-        setAssignedTo(res.data.lead.assignedTo || '')
+    api<any>(`${apiPrefix}/leads/${leadId}`)
+      .then((res: any) => {
+        const leadData = res?.data?.lead || res?.data || res?.lead
+        if (!leadData) {
+          setErrorMsg('Lead details not found')
+          return
+        }
+        setLead(leadData)
+        setEvents(res?.data?.events || res?.data?.timeline || res?.events || [])
+        setPossibleDuplicates(res?.data?.possibleDuplicates || res?.data?.duplicates || [])
+        setFollowUpDate(leadData?.followUpAt ? String(leadData.followUpAt).substring(0, 16) : '')
+        setAssignedTo(leadData?.assignedTo || '')
       })
       .catch((err) => {
         setErrorMsg(err instanceof Error ? err.message : 'Failed to load lead details')
@@ -124,18 +123,19 @@ export default function LeadDrawer({
     setBusy(true)
     setErrorMsg(null)
     try {
-      const res = await api<{ data: { lead: LeadItem } }>(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
+      const res: any = await api<any>(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
         stage: targetStage,
         lostReason: lostReason || undefined,
       })
-      setLead(res.data.lead)
-      setSuccessMsg(`Stage updated to "${res.data.lead.stageLabel}"`)
+      const updated = res?.data?.lead || res?.data || res
+      setLead(updated)
+      setSuccessMsg(`Stage updated to "${updated?.stageLabel || targetStage}"`)
       setShowLostModal(false)
       setLostReasonInput('')
       onUpdated()
       // Refresh timeline
-      const refreshed = await api<{ data: { events: LeadEventItem[] } }>(`${apiPrefix}/leads/${lead.id}`)
-      setEvents(refreshed.data.events)
+      const refreshed: any = await api<any>(`${apiPrefix}/leads/${lead.id}`)
+      setEvents(refreshed?.data?.events || refreshed?.data?.timeline || refreshed?.events || [])
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not change stage')
     } finally {
@@ -170,10 +170,11 @@ export default function LeadDrawer({
     if (!lead) return
     setBusy(true)
     try {
-      const res = await api<{ data: { lead: LeadItem } }>(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
+      const res: any = await api<any>(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
         followUpAt: followUpDate ? new Date(followUpDate).toISOString() : null,
       })
-      setLead(res.data.lead)
+      const updated = res?.data?.lead || res?.data || res
+      setLead(updated)
       setSuccessMsg('Follow-up schedule updated')
       onUpdated()
     } catch (err) {
@@ -188,10 +189,11 @@ export default function LeadDrawer({
     if (!lead || !isAdmin) return
     setBusy(true)
     try {
-      const res = await api<{ data: { lead: LeadItem } }>(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
+      const res: any = await api<any>(`${apiPrefix}/leads/${lead.id}`, 'PATCH', {
         assignedTo: assignedTo.trim() || null,
       })
-      setLead(res.data.lead)
+      const updated = res?.data?.lead || res?.data || res
+      setLead(updated)
       setSuccessMsg('Lead assignment updated')
       onUpdated()
     } catch (err) {
@@ -459,26 +461,37 @@ export default function LeadDrawer({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                 Move Stage
               </label>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                {STAGES.map((s) => {
-                  const active = lead.stage === s.key
-                  return (
-                    <button
-                      key={s.key}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleStageChange(s.key)}
-                      className={`h-9 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                        active
-                          ? `${s.color} ring-2 ring-offset-1 ring-blue-500 font-bold shadow-xs`
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  )
-                })}
-              </div>
+              {isFreePlan ? (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+                  <span className="font-semibold">
+                    Current Stage: <span className="bg-blue-100 text-blue-900 px-2 py-0.5 rounded font-bold">New</span>
+                  </span>
+                  <span className="font-bold flex items-center gap-1 text-amber-800 text-[11px]">
+                    🔒 Upgrade to move stages (Contacted, Visit, Applied)
+                  </span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {STAGES.map((s) => {
+                    const active = lead.stage === s.key
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleStageChange(s.key)}
+                        className={`h-9 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                          active
+                            ? `${s.color} ring-2 ring-offset-1 ring-blue-500 font-bold shadow-xs`
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
               {lead.lostReason && (
                 <p className="text-xs text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200 font-medium">
                   Lost Reason: {lead.lostReason}
@@ -568,6 +581,27 @@ export default function LeadDrawer({
               )}
             </div>
 
+            {/* Quick Reply & Call Logging */}
+            {isFreePlan ? (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50/70 p-5 text-center space-y-2">
+                <div className="mx-auto size-10 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-800 text-xl shadow-2xs">
+                  🔒
+                </div>
+                <h4 className="text-xs sm:text-sm font-bold text-navy">Parent Calling &amp; Direct Messaging Locked</h4>
+                <p className="text-[11px] text-slate-600 max-w-sm mx-auto leading-relaxed">
+                  Direct parent contact phone numbers, verified emails, direct calling, and templated auto-replies are available on Paid Plans. Upgrade your school plan to unlock full admissions communication.
+                </p>
+                <div className="pt-2">
+                  <Link
+                    href="/owner/subscription"
+                    className="inline-block rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition"
+                  >
+                    Upgrade to Paid Plan →
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <>
             {/* Template Reply Composer */}
             <div className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
               <div className="flex items-center justify-between">
@@ -736,6 +770,8 @@ export default function LeadDrawer({
                 </div>
               </div>
             </div>
+            </>
+            )}
 
             {/* Possible Duplicates Section */}
             {possibleDuplicates.length > 0 && (

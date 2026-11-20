@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { api } from '@/lib/admin-api'
 import type { LeadItem, LeadTemplateItem } from '@/components/leads/types'
 import LeadsBoard from '@/components/leads/LeadsBoard'
 import LeadsList from '@/components/leads/LeadsList'
 import LeadDrawer from '@/components/leads/LeadDrawer'
-import LeadReports from '@/components/leads/LeadReports'
 import LeadAddModal from '@/components/leads/LeadAddModal'
 import LeadTemplateModal from '@/components/leads/LeadTemplateModal'
 
@@ -16,6 +16,7 @@ import { useSchoolSubscription } from '@/lib/subscription'
 import { triggerGlobalToast } from '@/components/common/GlobalToast'
 
 export default function OwnerLeadsPage() {
+  const router = useRouter()
   const { owner, primarySchool, schools } = useOwner()
   const isSuperAdmin = owner?.role === 'admin' || (typeof window !== 'undefined' && Boolean(sessionStorage.getItem('gg_impersonation')))
   const sub = useSchoolSubscription(primarySchool?.id)
@@ -27,7 +28,7 @@ export default function OwnerLeadsPage() {
     ? false
     : (serverIsFree ?? sub.plan.contactsMasked)
 
-  const [view, setView] = useState<'board' | 'list' | 'today' | 'reports' | 'settings'>('board')
+  const [view, setView] = useState<'board' | 'list' | 'settings'>('board')
   const [leads, setLeads] = useState<LeadItem[]>([])
   const [templates, setTemplates] = useState<LeadTemplateItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -128,7 +129,6 @@ export default function OwnerLeadsPage() {
     if (stageFilter) params.set('stage', stageFilter)
     if (sourceFilter) params.set('source', sourceFilter)
     if (noReplyOnly) params.set('noreply', '1')
-    if (view === 'today') params.set('followup', 'today')
 
     api<{ data?: { leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean }; leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean }>(`/owner/leads?${params.toString()}`)
       .then((res: any) => {
@@ -186,12 +186,19 @@ export default function OwnerLeadsPage() {
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/owner/dashboard"
-        className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
+      <button
+        type="button"
+        onClick={() => {
+          if (typeof window !== 'undefined' && window.history.length > 1) {
+            router.back()
+          } else {
+            router.push('/owner/dashboard')
+          }
+        }}
+        className="text-xs sm:text-sm font-semibold text-brand hover:underline inline-flex items-center gap-1.5 transition cursor-pointer"
       >
-        ← Back to Dashboard
-      </Link>
+        ← Back
+      </button>
       {/* Top Header & Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -288,8 +295,6 @@ export default function OwnerLeadsPage() {
           [
             ['board', 'Kanban Board'],
             ['list', 'List Table'],
-            ['today', 'Follow-ups (Today / Overdue)'],
-            ['reports', 'School Reports'],
             ['settings', 'Notification & Auto-Reply Rules'],
           ] as const
         ).map(([key, label]) => (
@@ -308,7 +313,7 @@ export default function OwnerLeadsPage() {
       </div>
 
       {/* Filters */}
-      {view !== 'reports' && (
+      {view !== 'settings' && (
         <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
           <input
             type="text"
@@ -318,21 +323,19 @@ export default function OwnerLeadsPage() {
             className="h-9 min-w-[200px] flex-1 rounded-xl border border-slate-300 px-3 text-xs outline-none focus:border-blue-600"
           />
 
-          {view !== 'today' && (
-            <select
-              value={stageFilter}
-              onChange={(e) => setStageFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs text-slate-700 outline-none"
-            >
-              <option value="">All Stages</option>
-              <option value="new">New</option>
-              <option value="contacted">Contacted</option>
+          <select
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value)}
+            className="h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs text-slate-700 outline-none"
+          >
+            <option value="">All Stages</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
               <option value="visit_planned">Visit planned</option>
               <option value="applied">Applied</option>
               <option value="admitted">Admitted</option>
               <option value="lost">Lost</option>
             </select>
-          )}
 
           <select
             value={sourceFilter}
@@ -467,8 +470,6 @@ export default function OwnerLeadsPage() {
             </div>
           </div>
         </div>
-      ) : view === 'reports' ? (
-        <LeadReports apiPrefix="/api/owner" />
       ) : loading ? (
         <div className="p-12 text-center text-xs text-slate-500">Loading your leads...</div>
       ) : view === 'board' ? (
@@ -504,7 +505,7 @@ export default function OwnerLeadsPage() {
         isFreePlan={isFreePlan}
       />
 
-      {/* Paywall Upgrade Modal Matching Reference Images 3 & 4 */}
+      {/* Paywall Upgrade Modal */}
       {showPaywallModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 text-center animate-in zoom-in-95 duration-150 relative">
@@ -519,22 +520,23 @@ export default function OwnerLeadsPage() {
             <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-amber-100 text-2xl text-amber-700">
               🔒
             </div>
-            <h3 className="text-lg font-bold text-navy">Leads Details</h3>
-            <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-              You have not enough leads remain. Please upgrade your plan to unlock direct parent phone numbers, verified emails, and instant callback options.
+            <h3 className="text-lg font-bold text-navy">Unlock Parent Contact Details</h3>
+            <p className="mt-2 text-xs text-slate-600 leading-relaxed max-w-sm mx-auto">
+              You are currently on the Free Starter plan. Parent phone numbers and verified email addresses are hidden. Upgrade to a Paid Plan to unlock direct calling, WhatsApp, and instant student follow-up.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowPaywallModal(false)}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Cancel
+              </button>
               <Link
                 href="/owner/subscription"
-                className="rounded-xl bg-[#0ea5e9] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#0284c7] transition shadow-xs"
+                className="rounded-xl bg-amber-600 hover:bg-amber-700 px-6 py-2.5 text-xs font-bold text-white shadow-xs transition"
               >
-                Extension Plan
-              </Link>
-              <Link
-                href="/owner/subscription"
-                className="rounded-xl bg-[#10b981] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#059669] transition shadow-xs"
-              >
-                Paid Plan →
+                Upgrade to Paid Plan →
               </Link>
             </div>
           </div>
@@ -555,6 +557,7 @@ export default function OwnerLeadsPage() {
         templates={templates}
         onTemplatesChanged={loadTemplates}
         apiPrefix="/api/owner"
+        isFreePlan={isFreePlan}
       />
     </div>
   )

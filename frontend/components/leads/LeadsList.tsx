@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import type { LeadItem } from './types'
 
 interface LeadsListProps {
@@ -51,27 +52,39 @@ export default function LeadsList({
           <span className="text-xs font-semibold">
             {selectedIds.length} lead{selectedIds.length > 1 ? 's' : ''} selected
           </span>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-300">Change stage to:</span>
-            <select
-              value={bulkStage}
-              onChange={(e) => setBulkStage(e.target.value)}
-              className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none"
-            >
-              <option value="contacted">Contacted</option>
-              <option value="visit_planned">Visit planned</option>
-              <option value="applied">Applied</option>
-              <option value="admitted">Admitted</option>
-              <option value="lost">Lost</option>
-            </select>
-            <button
-              type="button"
-              onClick={handleApplyBulk}
-              className="rounded-lg bg-[#2563eb] px-3.5 py-1 text-xs font-semibold text-white hover:bg-blue-600 transition"
-            >
-              Apply to Selected
-            </button>
-          </div>
+          {isFreePlan ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-amber-300 font-semibold">🔒 Stage changes locked on Free Plan</span>
+              <Link
+                href="/owner/subscription"
+                className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1 text-xs font-bold text-white transition"
+              >
+                Upgrade to Paid Plan →
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-300">Change stage to:</span>
+              <select
+                value={bulkStage}
+                onChange={(e) => setBulkStage(e.target.value)}
+                className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none"
+              >
+                <option value="contacted">Contacted</option>
+                <option value="visit_planned">Visit planned</option>
+                <option value="applied">Applied</option>
+                <option value="admitted">Admitted</option>
+                <option value="lost">Lost</option>
+              </select>
+              <button
+                type="button"
+                onClick={handleApplyBulk}
+                className="rounded-lg bg-[#2563eb] px-3.5 py-1 text-xs font-semibold text-white hover:bg-blue-600 transition"
+              >
+                Apply to Selected
+              </button>
+            </div>
+          )}
         </div>
       )}
 

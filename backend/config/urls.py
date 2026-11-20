@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext
+from core import views_superadmin as sa, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -206,6 +206,10 @@ urlpatterns = [
     re_path(r'^api/owner/schools/(?P<id>[^/]+)/photos' + OPT, p.owner_school_photos),
     re_path(r'^api/owner/schools/(?P<id>[^/]+)' + OPT, p.owner_school_detail),
     re_path(r'^api/owner/schools' + OPT, p.owner_schools),
+    re_path(r'^api/owner/reviews/(?P<id>[^/]+)/reply' + OPT, voi.owner_review_reply),
+    re_path(r'^api/owner/reviews/(?P<id>[^/]+)/report' + OPT, voi.owner_review_report),
+    re_path(r'^api/owner/reviews' + OPT, voi.owner_reviews),
+    re_path(r'^api/owner/analytics' + OPT, voi.owner_analytics),
 
     # --- admin API (used by the Next.js admin screens) ---
     re_path(r'^api/admin/stats' + OPT, p.admin_stats),

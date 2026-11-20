@@ -395,7 +395,15 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
             for d in dupes
         ]
 
-        return JsonResponse({'success': True, 'data': data})
+        return JsonResponse({
+            'success': True,
+            'data': {
+                **data,
+                'lead': data,
+                'events': timeline,
+                'possibleDuplicates': data.get('duplicates', []),
+            }
+        })
 
     elif request.method == 'PATCH':
         body = json_body(request)
@@ -403,6 +411,8 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
         # 1. Stage change
         if 'stage' in body:
             new_stage = body['stage']
+            if is_free and new_stage != 'new':
+                raise ApiError(403, 'Stage progression is locked on the Free Starter plan. Upgrade to a Paid Plan to advance leads.')
             lost_reason = body.get('lostReason', '')
             try:
                 record_stage_change(lead, new_stage, author_name, request.me, lost_reason)
@@ -458,7 +468,8 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
 
         # Refetch
         lead.refresh_from_db()
-        return JsonResponse({'success': True, 'data': lead_to_dict(lead, is_staff=True, is_free_owner=is_free)})
+        d = lead_to_dict(lead, is_staff=True, is_free_owner=is_free)
+        return JsonResponse({'success': True, 'data': {**d, 'lead': d}})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
@@ -511,6 +522,17 @@ def handle_leads_bulk(request, is_superadmin: bool):
         raise ApiError(400, 'stage is required')
 
     qs = _get_base_queryset(request, is_superadmin).filter(id__in=ids)
+
+    # Free plan check for bulk stage movement
+    if not is_superadmin and stage != 'new':
+        u = getattr(request, 'me', None)
+        if u and u.role != 'admin':
+            from core.billing_service import get_school_plan
+            for lead in qs:
+                p_info = get_school_plan(lead.school)
+                can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
+                if not can_see:
+                    raise ApiError(403, 'Bulk stage progression is locked on the Free Starter plan. Upgrade to a Paid Plan to advance leads.')
     author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
 
     updated_count = 0

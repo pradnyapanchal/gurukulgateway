@@ -136,18 +136,25 @@ export default function LeadsBoard({
                       className="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <span>Move:</span>
-                      <select
-                        value={lead.stage}
-                        onChange={(e) => onMoveStage(lead.id, e.target.value)}
-                        className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-700 outline-none hover:border-blue-400 cursor-pointer"
-                      >
-                        {COLUMNS.map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
+                      <span>Stage:</span>
+                      {isFreePlan ? (
+                        <span className="font-semibold text-slate-600 flex items-center gap-1 text-[10px] bg-slate-100/80 px-2 py-0.5 rounded border border-slate-200" title="Stage is locked to New on the Free plan. Upgrade to advance lead stages.">
+                          <span>New</span>
+                          <span>🔒</span>
+                        </span>
+                      ) : (
+                        <select
+                          value={lead.stage}
+                          onChange={(e) => onMoveStage(lead.id, e.target.value)}
+                          className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-700 outline-none hover:border-blue-400 cursor-pointer"
+                        >
+                          {COLUMNS.map((c) => (
+                            <option key={c.key} value={c.key}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   </div>
                 ))
