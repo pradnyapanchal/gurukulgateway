@@ -165,10 +165,6 @@ export default function SaveShareButtons({
             text: `Explore admissions, fees, and campus profile for ${schoolName} on GurukulGateway:`,
             url: shareUrl,
           })
-          triggerGlobalToast({
-            type: 'success',
-            title: 'Shared successfully!',
-          })
           return
         } catch {
           // Closed share sheet, fallback to clipboard
@@ -178,18 +174,7 @@ export default function SaveShareButtons({
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         try {
           await navigator.clipboard.writeText(shareUrl)
-          triggerGlobalToast({
-            type: 'success',
-            title: 'Link Copied to Clipboard! 🔗',
-            description: `Share link for ${schoolName} is ready to paste.`,
-          })
-        } catch {
-          triggerGlobalToast({
-            type: 'info',
-            title: 'Share link ready',
-            description: shareUrl,
-          })
-        }
+        } catch {}
       }
     },
     [url, schoolName, schoolCity]

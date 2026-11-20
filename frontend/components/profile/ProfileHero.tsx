@@ -63,7 +63,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
       <CoverImage src={school.image || ''} alt={school.name} />
 
       <div className={`${WRAP} relative pb-8 pt-5`}>
-        {/* Top Breadcrumb & Top Right Action Icons */}
+        {/* Top Breadcrumb & Desktop Top Right Action Icons */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <SmartBackButton variant="dark" fallbackHref="/home" />
@@ -80,8 +80,8 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
             </nav>
           </div>
 
-          {/* Top Right Corner Save & Share Animated Icons */}
-          <div className="ml-auto flex items-center">
+          {/* Top Right Corner Save & Share Animated Icons (Desktop) */}
+          <div className="hidden sm:flex ml-auto items-center">
             <SaveShareButtons
               schoolId={school.id}
               schoolName={school.name}
@@ -95,23 +95,36 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
         {/* Main Details & Photo (Aligned in One Level Line on Desktop matching Reference) */}
         <div className="mt-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 xl:gap-8">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 flex-1 min-w-0 pr-0 lg:pr-2">
-            {logoSrc && !logoError ? (
-              <span className="grid h-[clamp(4.5rem,6.5vw,5.25rem)] w-[clamp(4.5rem,6.5vw,5.25rem)] shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white/50 bg-white p-1.5 shadow-2xl ring-2 ring-black/20">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={logoSrc}
-                  alt={`${school.name} logo`}
-                  className="h-full w-full rounded-xl object-contain"
-                  onError={() => setLogoError(true)}
+            <div className="flex items-center justify-between w-full sm:w-auto">
+              {logoSrc && !logoError ? (
+                <span className="grid h-[clamp(4.5rem,6.5vw,5.25rem)] w-[clamp(4.5rem,6.5vw,5.25rem)] shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white/50 bg-white p-1.5 shadow-2xl ring-2 ring-black/20">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={logoSrc}
+                    alt={`${school.name} logo`}
+                    className="h-full w-full rounded-xl object-contain"
+                    onError={() => setLogoError(true)}
+                  />
+                </span>
+              ) : (
+                <span
+                  className={`grid h-[clamp(4.5rem,6.5vw,5.25rem)] w-[clamp(4.5rem,6.5vw,5.25rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-2xl ring-2 ring-black/20 ${profile.logoGradient}`}
+                >
+                  {school.initials}
+                </span>
+              )}
+
+              {/* Mobile Save & Share: Beside school logo as requested */}
+              <div className="sm:hidden flex items-center ml-auto">
+                <SaveShareButtons
+                  schoolId={school.id}
+                  schoolName={school.name}
+                  schoolCity={school.city}
+                  variant="hero"
+                  size="md"
                 />
-              </span>
-            ) : (
-              <span
-                className={`grid h-[clamp(4.5rem,6.5vw,5.25rem)] w-[clamp(4.5rem,6.5vw,5.25rem)] shrink-0 place-items-center rounded-2xl bg-linear-to-br text-[clamp(1.5rem,3vw,2.2rem)] font-extrabold shadow-2xl ring-2 ring-black/20 ${profile.logoGradient}`}
-              >
-                {school.initials}
-              </span>
-            )}
+              </div>
+            </div>
             <div className="min-w-0 flex-1">
               <h1 className="text-[clamp(1.5rem,1.1rem+2vw,2.3rem)] font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                 {school.name}
@@ -171,25 +184,25 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
 
         {/* True Translucent Frosted Glass Summary Action Bar (Matches Reference Image) */}
         <div className="mt-8 relative z-10 w-full flex flex-col gap-4 rounded-2xl border border-white/25 bg-slate-900/40 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.2)] p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-0 lg:px-6 lg:py-3.5 text-white ring-1 ring-white/10">
-          <dl className="grid flex-1 grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-0">
-            <div className="sm:pr-6">
-              <dt className="text-[0.72rem] sm:text-[0.78rem] font-medium text-slate-200/90">{fee.label}</dt>
-              <dd className="mt-0.5 text-[1.08rem] sm:text-[1.22rem] font-extrabold leading-tight text-white tracking-tight drop-shadow-xs">{fee.value}</dd>
-              {fee.note && <p className="mt-0.5 text-[0.68rem] text-slate-300 font-normal">{fee.note}</p>}
+          <dl className="grid flex-1 grid-cols-3 gap-2 sm:gap-0 items-start">
+            <div className="pr-2 sm:pr-6">
+              <dt className="text-[0.66rem] sm:text-[0.78rem] font-medium text-slate-200/90">{fee.label}</dt>
+              <dd className="mt-0.5 text-[0.88rem] sm:text-[1.22rem] font-extrabold leading-tight text-white tracking-tight drop-shadow-xs">{fee.value}</dd>
+              {fee.note && <p className="mt-0.5 text-[0.62rem] sm:text-[0.68rem] text-slate-300 font-normal line-clamp-1">{fee.note}</p>}
             </div>
-            <div className="sm:border-l sm:border-white/20 sm:px-8">
-              <dt className="text-[0.72rem] sm:text-[0.78rem] font-medium text-slate-200/90">Admissions</dt>
-              <dd className="mt-0.5 flex flex-wrap items-baseline gap-1.5 sm:gap-2 text-[1.08rem] sm:text-[1.22rem] font-bold leading-tight">
+            <div className="border-l border-white/20 px-2 sm:px-8">
+              <dt className="text-[0.66rem] sm:text-[0.78rem] font-medium text-slate-200/90">Admissions</dt>
+              <dd className="mt-0.5 flex flex-wrap items-baseline gap-1 sm:gap-2 text-[0.88rem] sm:text-[1.22rem] font-bold leading-tight">
                 <span className={school.admissionsOpen ? 'text-[#34d399] drop-shadow-[0_1px_4px_rgba(52,211,153,0.35)]' : 'text-slate-400'}>
                   {school.admissionsOpen ? 'Admissions Open' : 'Admissions Closed'}
                 </span>
-                <span className="text-[0.72rem] font-medium text-slate-300">{school.session}</span>
+                <span className="text-[0.62rem] sm:text-[0.72rem] font-medium text-slate-300">{school.session}</span>
               </dd>
             </div>
-            <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-white/20 pt-2 sm:pt-0 sm:px-8">
-              <dt className="text-[0.72rem] sm:text-[0.78rem] font-medium text-slate-200/90">Parent Rating</dt>
-              <dd className="mt-0.5 flex items-center gap-1.5 text-[1.08rem] sm:text-[1.22rem] font-bold leading-tight">
-                <span className="rounded-md border border-[#34d399]/40 bg-[#064e3b]/70 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-[#34d399] uppercase tracking-wider shadow-xs backdrop-blur-md">
+            <div className="border-l border-white/20 pl-2 sm:px-8">
+              <dt className="text-[0.66rem] sm:text-[0.78rem] font-medium text-slate-200/90">Parent Rating</dt>
+              <dd className="mt-0.5 flex items-center gap-1.5 text-[0.88rem] sm:text-[1.22rem] font-bold leading-tight">
+                <span className="rounded-md border border-[#34d399]/40 bg-[#064e3b]/70 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-[#34d399] uppercase tracking-wider shadow-xs backdrop-blur-md">
                   NEW
                 </span>
               </dd>

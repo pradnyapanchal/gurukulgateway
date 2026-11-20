@@ -3,12 +3,11 @@
 import Link from 'next/link'
 import type { ListedSchool } from '@/components/schools/types'
 import { useAdmissionsModal } from './AdmissionsModalContext'
-import SaveShareButtons from '@/components/common/SaveShareButtons'
 
 const OUTLINE = 'rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 px-3.5 sm:px-4 py-2 sm:py-2.5 text-[0.78rem] font-semibold text-white hover:text-white transition duration-200 hover:border-white/40 active:scale-95 cursor-pointer inline-flex items-center justify-center gap-1.5 backdrop-blur-md shadow-xs'
 
 /** Apply now, Compare, Claim School, and Animated Save & Share in the hero summary bar. */
-export default function ProfileActions({ name, school }: Readonly<{ name: string; school?: ListedSchool }>) {
+export default function ProfileActions({ name: _name, school }: Readonly<{ name?: string; school?: ListedSchool }>) {
   const { openApply } = useAdmissionsModal()
 
   const claimHref = school
@@ -40,15 +39,6 @@ export default function ProfileActions({ name, school }: Readonly<{ name: string
       >
         <span>Compare</span>
       </Link>
-
-      {/* Animated Icon-Only Save and Share Buttons */}
-      <SaveShareButtons
-        schoolId={school?.id}
-        schoolName={name}
-        schoolCity={school?.city}
-        variant="hero"
-        size="md"
-      />
     </div>
   )
 }
