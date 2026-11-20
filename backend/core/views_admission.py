@@ -198,14 +198,16 @@ def owner_admissions(request):
         is_free = (request.GET.get('plan') == 'free')
     else:
         # Real school owner: STRICT SECURITY CHECK
+        owned_schools = School.objects.filter(owner=u)
+        target_school = None
         if school_id and str(school_id).isdigit():
             target_id = int(school_id)
-            if not School.objects.filter(pk=target_id, owner=u).exists():
-                raise ApiError(403, 'Permission denied: You do not have permission to view applications for this school.')
-            qs = Admission.objects.filter(school_id=target_id).select_related('school').order_by('-created_at')
-            school = School.objects.filter(pk=target_id).first()
+            target_school = owned_schools.filter(pk=target_id).first()
+
+        if target_school:
+            qs = Admission.objects.filter(school=target_school).select_related('school').order_by('-created_at')
+            school = target_school
         else:
-            owned_schools = School.objects.filter(owner=u)
             qs = Admission.objects.filter(school__in=owned_schools).select_related('school').order_by('-created_at')
             school = owned_schools.first()
 

@@ -79,8 +79,25 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
           .then((sRes) => {
             if (Array.isArray(sRes.data)) {
               setSchools(sRes.data)
-              if (sRes.data.length > 0 && activeSchoolId === null) {
-                setActiveSchoolIdState(sRes.data[0]?.id ?? null)
+              const ids = sRes.data.map((s) => s.id)
+              if (sRes.data.length > 0 && (activeSchoolId === null || !ids.includes(activeSchoolId))) {
+                const validId = sRes.data[0]?.id ?? null
+                setActiveSchoolIdState(validId)
+                if (validId) {
+                  try {
+                    localStorage.setItem('gurukul_owner_active_school_id', String(validId))
+                    const targetSchool = sRes.data[0]
+                    localStorage.setItem(
+                      'gurukul_owner_active_school',
+                      JSON.stringify({
+                        id: targetSchool?.id,
+                        name: targetSchool?.name,
+                        city: targetSchool?.city,
+                        slug: targetSchool?.slug,
+                      })
+                    )
+                  } catch {}
+                }
               }
             }
           })

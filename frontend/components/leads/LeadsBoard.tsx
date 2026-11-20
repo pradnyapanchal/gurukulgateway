@@ -7,6 +7,7 @@ interface LeadsBoardProps {
   onSelectLead: (id: string) => void
   onMoveStage: (id: string, stage: string) => void
   isAdmin?: boolean
+  isFreePlan?: boolean
 }
 
 const COLUMNS = [
@@ -23,6 +24,7 @@ export default function LeadsBoard({
   onSelectLead,
   onMoveStage,
   isAdmin = false,
+  isFreePlan = false,
 }: Readonly<LeadsBoardProps>) {
   const safeLeads = Array.isArray(leads) ? leads : []
 
@@ -70,15 +72,45 @@ export default function LeadsBoard({
                       )}
                     </div>
 
-                    {/* Names */}
+                    {/* Names & Standard */}
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition line-clamp-1">
-                        {lead.parentName}
-                      </h4>
-                      <p className="text-xs text-slate-500 line-clamp-1">
-                        {lead.childName ? `Child: ${lead.childName}` : 'Student'} • {lead.classApplying || 'Class N/A'}
+                      <div className="flex items-center justify-between gap-1">
+                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition line-clamp-1">
+                          {lead.childName || lead.studentName || 'Student Applicant'}
+                        </h4>
+                        <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                          {lead.classApplying || 'Class 6'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                        Parent: <span className="font-semibold text-slate-800">{lead.parentName || 'Parent'}</span>
                       </p>
                     </div>
+
+                    {/* Location: City, State, Country */}
+                    <div className="text-[11px] text-slate-500 flex items-center gap-1 line-clamp-1">
+                      <span>📍</span>
+                      <span>
+                        {[lead.city || lead.schoolCity, lead.state || lead.schoolState, lead.country || 'India']
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
+                    </div>
+
+                    {/* Phone & Email: Masked on Free Plan vs Unmasked on Paid */}
+                    {isFreePlan ? (
+                      <div className="rounded-lg bg-amber-50/90 border border-amber-200/90 px-2 py-1 text-[10px] text-amber-900 flex items-center justify-between">
+                        <span className="font-medium">Phone &amp; Email:</span>
+                        <span className="font-bold flex items-center gap-1 text-amber-800">
+                          🔒 Upgrade to view
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="rounded-lg bg-emerald-50/90 border border-emerald-200 px-2 py-1 text-[11px] font-mono text-emerald-950 flex flex-col gap-0.5">
+                        <span className="font-bold">📞 {lead.phone || 'No phone'}</span>
+                        {lead.email && <span className="text-[10px] text-slate-600 truncate">✉️ {lead.email}</span>}
+                      </div>
+                    )}
 
                     {/* School (for Super Admin) */}
                     {isAdmin && (

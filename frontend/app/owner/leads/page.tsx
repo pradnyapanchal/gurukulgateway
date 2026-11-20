@@ -16,7 +16,7 @@ import { useSchoolSubscription } from '@/lib/subscription'
 import { triggerGlobalToast } from '@/components/common/GlobalToast'
 
 export default function OwnerLeadsPage() {
-  const { owner, primarySchool } = useOwner()
+  const { owner, primarySchool, schools } = useOwner()
   const isSuperAdmin = owner?.role === 'admin' || (typeof window !== 'undefined' && Boolean(sessionStorage.getItem('gg_impersonation')))
   const sub = useSchoolSubscription(primarySchool?.id)
   const [serverIsFree, setServerIsFree] = useState<boolean | null>(null)
@@ -115,7 +115,13 @@ export default function OwnerLeadsPage() {
   const loadLeads = useCallback(() => {
     setLoading(true)
     const params = new URLSearchParams()
-    const activeSchoolId = primarySchool?.id || (typeof window !== 'undefined' ? (localStorage.getItem('gurukul_owner_active_school_id') || JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id) : null)
+    const activeSchoolId =
+      primarySchool?.id ||
+      (schools && schools.length > 0 ? schools[0]?.id : null) ||
+      (typeof window !== 'undefined'
+        ? localStorage.getItem('gurukul_owner_active_school_id') ||
+          JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id
+        : null)
     if (activeSchoolId) params.set('schoolId', String(activeSchoolId))
     if (isSuperAdmin && planFilter !== 'auto') params.set('plan', planFilter)
     if (q) params.set('q', q)
@@ -466,6 +472,7 @@ export default function OwnerLeadsPage() {
       ) : view === 'board' ? (
         <LeadsBoard
           leads={leads}
+          isFreePlan={isFreePlan}
           onSelectLead={(id) => {
             if (isFreePlan) setShowPaywallModal(true)
             setActiveLeadId(id)

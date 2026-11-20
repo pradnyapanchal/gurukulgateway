@@ -129,7 +129,7 @@ const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function OwnerAdmissions() {
-  const { primarySchool } = useOwner()
+  const { primarySchool, schools } = useOwner()
   const sub = useSchoolSubscription(primarySchool?.id)
   const isViewOnly = sub.plan.admissionsAccess === 'view_only'
 
@@ -279,7 +279,13 @@ export default function OwnerAdmissions() {
   }
 
   // Load admission applications from API
-  const activeSchoolId = primarySchool?.id || (typeof window !== 'undefined' ? (localStorage.getItem('gurukul_owner_active_school_id') || JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id) : null)
+  const activeSchoolId =
+    primarySchool?.id ||
+    (schools && schools.length > 0 ? schools[0]?.id : null) ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('gurukul_owner_active_school_id') ||
+        JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id
+      : null)
 
   const { data, error, loading, reload } = useLoad(
     () => {

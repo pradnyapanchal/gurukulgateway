@@ -112,15 +112,13 @@ def _get_base_queryset(request, is_superadmin: bool):
             return Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
 
         # 2. Real School Owner:
-        # STRICT PER-SCHOOL SECURITY CHECK: If schoolId is requested, verify user actually owns that school!
+        # STRICT PER-SCHOOL SECURITY CHECK: If schoolId is requested and owned, filter by that school!
         if school_id and str(school_id).isdigit():
             target_id = int(school_id)
-            is_owned = School.objects.filter(pk=target_id, owner=u).exists()
-            if not is_owned:
-                raise ApiError(403, 'Permission denied: You do not have permission to view leads for this school.')
-            return Lead.objects.filter(school_id=target_id, is_merged=False).select_related('school', 'assigned_to')
+            if School.objects.filter(pk=target_id, owner=u).exists():
+                return Lead.objects.filter(school_id=target_id, is_merged=False).select_related('school', 'assigned_to')
 
-        # If no specific schoolId passed, only return leads for schools owned by this owner
+        # Fallback to all schools owned by this owner
         owned_schools = School.objects.filter(owner=u)
         return Lead.objects.filter(school__in=owned_schools, is_merged=False).select_related('school', 'assigned_to')
 
