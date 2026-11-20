@@ -424,9 +424,9 @@ function ImportantDatesCard({ school }: Readonly<{ school: ListedSchool }>) {
 function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
   const { openCounselling } = useAdmissionsModal()
   return (
-    <Reveal variant="fade" delay={140} as="div" className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-[#f0fdf4] to-[#e6fcf5] p-5 shadow-xs">
+    <Reveal variant="fade" delay={140} as="div" className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-[#f0fdf4] to-[#e6fcf5] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-600 text-sm text-white shadow-xs">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-sm text-white shadow-xs">
           💬
         </span>
         <div>
@@ -434,13 +434,10 @@ function AdmissionsCounselCard({ school }: Readonly<{ school: ListedSchool }>) {
           <p className="text-[0.74rem] text-emerald-700">Dedicated counselor for {school.name}</p>
         </div>
       </div>
-      <p className="mt-2.5 text-[0.804rem] leading-relaxed text-emerald-900/80">
-        Get independent guidance on seat vacancy, fee concessions, scholarship eligibility, and entrance interview preparation.
-      </p>
       <button
         type="button"
         onClick={openCounselling}
-        className="mt-3.5 block w-full rounded-xl bg-emerald-600 py-2.5 text-center text-[0.831rem] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] cursor-pointer"
+        className="rounded-xl bg-emerald-600 px-4 py-2 text-center text-[0.831rem] font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] cursor-pointer shrink-0"
       >
         Talk to our admissions expert →
       </button>
@@ -453,9 +450,9 @@ function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
   if (claimState !== 'unclaimed') return null
   const claimUrl = `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
   return (
-    <Reveal variant="fade" delay={180} as="div" className="rounded-[1.4rem] border border-blue-200/80 bg-linear-to-br from-[#eff4fe] to-[#e4edff] p-5 shadow-xs">
+    <Reveal variant="fade" delay={180} as="div" className="rounded-2xl border border-blue-200/80 bg-gradient-to-br from-[#eff4fe] to-[#e4edff] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-sm text-white shadow-xs">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-600 text-sm text-white shadow-xs">
           🏫
         </span>
         <div>
@@ -463,12 +460,9 @@ function ClaimSchoolCard({ school }: Readonly<{ school: ListedSchool }>) {
           <p className="text-[0.74rem] text-slate-500">Official representative of {school.name}</p>
         </div>
       </div>
-      <p className="mt-2.5 text-[0.804rem] leading-relaxed text-slate-600">
-        Claim your verified profile to update fee structures, publish admission notifications, and receive student enquiry leads directly.
-      </p>
       <a
         href={claimUrl}
-        className="mt-3.5 block w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 text-center text-[0.831rem] font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98]"
+        className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-center text-[0.831rem] font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] shrink-0"
       >
         Claim this school profile →
       </a>

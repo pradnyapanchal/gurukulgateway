@@ -131,19 +131,21 @@ def notifications(request):
         try:
             schools = School.objects.filter(owner=request.me)
             for s in schools:
-                if s.claim_status in ('approved', 'claimed', 'verified') or s.status in ('live', 'active', 'published'):
-                    if not Notification.objects.filter(user=request.me, link='/owner/profile').exists():
+                if s.status in ('approved', 'live', 'active', 'published') or s.verified:
+                    approval_title = f'{s.name} Profile Approved'
+                    if not Notification.objects.filter(user=request.me, title=approval_title).exists():
                         Notification.objects.create(
                             user=request.me,
                             type='approval',
-                            title=f'{s.name} Profile Approved',
+                            title=approval_title,
                             body='Your institution profile has been verified and approved by administration.',
                             link='/owner/profile'
                         )
-                from core.models import Lead
-                recent_leads = Lead.objects.filter(school=s).order_by('-created_at')[:5]
+                from core.models import Lead, Admission
+                recent_leads = Lead.objects.filter(school=s).order_by('-created_at')[:10]
                 for ld in recent_leads:
-                    lead_title = f"New Enquiry: {ld.student_name or 'Prospective Student'}"
+                    student_display = ld.child_name or getattr(ld, 'student_name', '') or 'Prospective Student'
+                    lead_title = f"New Enquiry: {student_display}"
                     if not Notification.objects.filter(user=request.me, title=lead_title).exists():
                         Notification.objects.create(
                             user=request.me,
@@ -151,6 +153,17 @@ def notifications(request):
                             title=lead_title,
                             body=f"New admissions enquiry received for Class {ld.class_applying or 'N/A'}.",
                             link='/owner/leads'
+                        )
+                recent_admissions = Admission.objects.filter(school=s).order_by('-created_at')[:10]
+                for adm in recent_admissions:
+                    adm_title = f"New Application: {adm.student_name}"
+                    if not Notification.objects.filter(user=request.me, title=adm_title).exists():
+                        Notification.objects.create(
+                            user=request.me,
+                            type='admission',
+                            title=adm_title,
+                            body=f"New admission application submitted for Class {adm.class_applying or 'N/A'} (Ref: {adm.reference}).",
+                            link='/owner/admissions'
                         )
         except Exception:
             pass

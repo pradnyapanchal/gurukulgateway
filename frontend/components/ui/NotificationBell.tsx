@@ -54,7 +54,7 @@ export default function NotificationBell() {
     const check = () => {
       if (document.visibilityState === "visible") void load();
     };
-    const t = setInterval(check, 60_000); // was every 10 s: too much load on the free Render server
+    const t = setInterval(check, 15_000);
     document.addEventListener("visibilitychange", check);
     return () => {
       clearInterval(t);

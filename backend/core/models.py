@@ -1025,6 +1025,15 @@ class Lead(TimestampedModel):
             models.Index(fields=['follow_up_date']),
         ]
 
+    @property
+    def student_name(self):
+        return self.child_name
+
+    @student_name.setter
+    def student_name(self, value):
+        self.child_name = value
+
+
 
 class LeadEvent(TimestampedModel):
     id = models.CharField(max_length=24, primary_key=True, default=new_oid)
