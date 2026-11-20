@@ -46,14 +46,43 @@ def payment_json(p) -> dict:
             'paidAt': p.paid_at.isoformat() if p.paid_at else None}
 
 
-def admission_json(a: Admission, *, school: School | None = None, detail: bool = False) -> dict:
+def admission_json(a: Admission, *, school: School | None = None, detail: bool = False, is_free_owner: bool = False) -> dict:
     s = school or a.school
-    out = {'id': a.id, 'reference': a.reference, 'slug': a.slug, 'trackUrl': f'/admissions/track/{a.slug}',
-           'schoolId': a.school_id, 'schoolName': s.name, 'branchName': s.branch_name, 'city': s.city, 'schoolSlug': s.slug,
-           'studentName': a.student_name, 'dob': a.dob.isoformat(), 'gender': a.gender, 'classApplying': a.class_applying, 'session': a.session,
-           'previousSchool': a.previous_school, 'guardianName': a.guardian_name, 'relation': a.relation, 'phone': a.phone, 'email': a.email,
-           'address': a.address, 'message': a.message, 'status': a.status, 'reviewNote': a.review_note, 'createdAt': a.created_at.isoformat(),
-           'feeAmount': a.fee_amount, 'paymentStatus': a.payment_status, 'paidAt': a.paid_at.isoformat() if a.paid_at else None}
+    phone = None if is_free_owner else a.phone
+    email = None if is_free_owner else a.email
+    message = None if is_free_owner else a.message
+
+    out = {
+        'id': a.id,
+        'reference': a.reference,
+        'slug': a.slug,
+        'trackUrl': f'/admissions/track/{a.slug}',
+        'schoolId': a.school_id,
+        'schoolName': s.name,
+        'branchName': s.branch_name,
+        'city': s.city,
+        'schoolSlug': s.slug,
+        'studentName': a.student_name,
+        'dob': a.dob.isoformat() if a.dob else '2015-01-01',
+        'gender': a.gender,
+        'classApplying': a.class_applying,
+        'session': a.session,
+        'previousSchool': a.previous_school,
+        'guardianName': a.guardian_name,
+        'relation': a.relation,
+        'phone': phone,
+        'email': email,
+        'isMasked': is_free_owner,
+        'contactLocked': is_free_owner,
+        'address': a.address,
+        'message': message,
+        'status': a.status,
+        'reviewNote': a.review_note,
+        'createdAt': a.created_at.isoformat(),
+        'feeAmount': a.fee_amount,
+        'paymentStatus': a.payment_status,
+        'paidAt': a.paid_at.isoformat() if a.paid_at else None,
+    }
     if detail:
         out['files'] = [file_json(f) for f in a.files.defer('data').order_by('created_at')]
         from .views_admission_v2 import required_docs
@@ -152,12 +181,44 @@ def admission_mine_one(request, id):
 # ------------------------------------------------------------------ owner: inbox + decision
 @owner_view
 def owner_admissions(request):
-    qs = Admission.objects.filter(school__owner=request.me).select_related('school').order_by('-created_at')
+    u = request.me
+    school_id = request.GET.get('schoolId')
+    from core.billing_service import get_school_plan
+
+    # 1. Base Queryset with Ownership and Super Admin checks
+    if u.role == 'admin':
+        if school_id and str(school_id).isdigit():
+            target_id = int(school_id)
+            qs = Admission.objects.filter(school_id=target_id).select_related('school').order_by('-created_at')
+            school = School.objects.filter(id=target_id).first()
+        else:
+            qs = Admission.objects.all().select_related('school').order_by('-created_at')
+            school = School.objects.first()
+
+        is_free = (request.GET.get('plan') == 'free')
+    else:
+        # Real school owner: STRICT SECURITY CHECK
+        if school_id and str(school_id).isdigit():
+            target_id = int(school_id)
+            if not School.objects.filter(pk=target_id, owner=u).exists():
+                raise ApiError(403, 'Permission denied: You do not have permission to view applications for this school.')
+            qs = Admission.objects.filter(school_id=target_id).select_related('school').order_by('-created_at')
+            school = School.objects.filter(pk=target_id).first()
+        else:
+            owned_schools = School.objects.filter(owner=u)
+            qs = Admission.objects.filter(school__in=owned_schools).select_related('school').order_by('-created_at')
+            school = owned_schools.first()
+
+        p_info = get_school_plan(school) if school else {}
+        can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
+        is_free = not can_see
+
     if request.GET.get('status') in Admission.ADMISSION_STATUSES:
         qs = qs.filter(status=request.GET['status'])
-    if str(request.GET.get('schoolId') or '').isdigit():
-        qs = qs.filter(school_id=int(request.GET['schoolId']))
+
     if request.GET.get('format') == 'csv':
+        if is_free:
+            raise ApiError(403, 'CSV export is available exclusively to Paid Plan schools.')
         resp = HttpResponse(content_type='text/csv')
         resp['Content-Disposition'] = 'attachment; filename="admissions.csv"'
         w = csv.writer(resp)
@@ -165,17 +226,23 @@ def owner_admissions(request):
         for a in qs:
             w.writerow([a.created_at.strftime('%Y-%m-%d %H:%M'), a.reference, a.school.name, a.student_name, a.dob, a.gender, a.class_applying, a.guardian_name, a.relation, a.phone, a.email, a.address, a.status, a.fee_amount, a.payment_status])
         return resp
+
     page, limit = paging(request, default=15, maximum=50)
     total = qs.count()
-    return done([admission_json(a, detail=True) for a in qs[(page - 1) * limit: page * limit]], meta=meta(total, page, limit))
+    items = [admission_json(a, detail=True, is_free_owner=is_free) for a in qs[(page - 1) * limit: page * limit]]
+    return done(items, meta=meta(total, page, limit))
 
 
 @owner_view
 def owner_admission(request, id):
     def patch(r):
-        a = Admission.objects.filter(pk=oid(id), school__owner=r.me).select_related('school', 'applicant').first()
+        u = r.me
+        if u.role == 'admin':
+            a = Admission.objects.filter(pk=oid(id)).select_related('school', 'applicant').first()
+        else:
+            a = Admission.objects.filter(pk=oid(id), school__owner=u).select_related('school', 'applicant').first()
         if not a:
-            raise ApiError(404, 'Application not found')  # another owner's id looks the same as a missing one
+            raise ApiError(404, 'Application not found')
         d = parse(AdmissionDecision, json_body(r))
         if d['status'] == 'withdrawn':
             raise ApiError(403, 'Only the parent can withdraw an application')

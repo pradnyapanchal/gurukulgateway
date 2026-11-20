@@ -974,6 +974,35 @@ def public_lead_submit(request):
             payload={'note': f'New admission enquiry submitted from school profile for {school.name if school else "school"}.'},
         )
 
+    # 7. Create or link Admission Application (so it shows in Admission Applications & Student Tracker)
+    from .models import Admission
+    admission = None
+    if user and school:
+        admission = Admission.objects.filter(school=school, applicant=user).first()
+        if not admission:
+            admission = Admission.objects.create(
+                school=school,
+                applicant=user,
+                student_name=student_name or 'Student Applicant',
+                dob=date(2015, 1, 1),
+                gender='Co-ed',
+                class_applying=class_seeking,
+                session='2027-28',
+                guardian_name=parent_name,
+                relation='Parent',
+                phone=phone,
+                email=email,
+                address=city or (school.city if school else '') or 'India',
+                message=enquiry_msg,
+                status='submitted',
+                payment_status='not_required',
+                fee_amount=0,
+                child=child if 'child' in locals() else None,
+            )
+        if lead and not lead.linked_admission:
+            lead.linked_admission = admission
+            lead.save(update_fields=['linked_admission'])
+
     school_title = school.name if school else 'the school'
     resp = JsonResponse({
         'success': True,

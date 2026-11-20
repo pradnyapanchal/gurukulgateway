@@ -279,12 +279,18 @@ export default function OwnerAdmissions() {
   }
 
   // Load admission applications from API
+  const activeSchoolId = primarySchool?.id || (typeof window !== 'undefined' ? (localStorage.getItem('gurukul_owner_active_school_id') || JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id) : null)
+
   const { data, error, loading, reload } = useLoad(
-    () =>
-      api<{ data: Adm[] }>(
-        `/owner/admissions?page=${page}&limit=15${status ? `&status=${status}` : ''}`
-      ),
-    [page, status],
+    () => {
+      const params = new URLSearchParams()
+      params.set('page', String(page))
+      params.set('limit', '15')
+      if (status) params.set('status', status)
+      if (activeSchoolId) params.set('schoolId', String(activeSchoolId))
+      return api<{ data: Adm[] }>(`/owner/admissions?${params.toString()}`)
+    },
+    [page, status, activeSchoolId],
     20_000
   )
   const pages = (data?.meta as Page<unknown>['meta'] | undefined)?.pages ?? 1
@@ -556,7 +562,14 @@ export default function OwnerAdmissions() {
                     {a.previousSchool ? ` · Previously at ${a.previousSchool}` : ''}
                   </p>
                   <p className="text-xs text-slate-600">
-                    Guardian: {a.guardianName} ({a.relation}) · {a.phone} · {a.email}
+                    Guardian: {a.guardianName} ({a.relation}) ·{' '}
+                    {a.phone ? (
+                      <span className="font-mono text-slate-700">{a.phone} · {a.email}</span>
+                    ) : (
+                      <span className="font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                        🔒 Phone &amp; Email: Upgrade plan to view
+                      </span>
+                    )}
                   </p>
                   <p className="text-xs text-slate-600">Address: {a.address}</p>
                   {a.message && (
