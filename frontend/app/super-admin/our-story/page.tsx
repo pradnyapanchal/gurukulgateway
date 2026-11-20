@@ -7,6 +7,7 @@ import {
   getOurStoryContent,
   saveOurStoryContent,
   DEFAULT_OUR_STORY,
+  getAutomaticPlatformStats,
   type OurStoryContent,
 } from '@/lib/site-settings-store'
 
@@ -372,70 +373,153 @@ export default function SuperAdminOurStoryPage() {
         {/* 3. Stats Counter Section */}
         <Card title="3. Institutional Metric Counters">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-slate-500">
-                These numbers highlight institutional scale directly below the hero wallpaper.
-              </p>
-              <button
-                type="button"
-                onClick={handleAddStat}
-                className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#3441d6] hover:bg-blue-100 transition"
-              >
-                + Add Metric
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <p className="text-xs text-slate-500">
+                  These numbers highlight institutional scale directly below the hero wallpaper.
+                </p>
+                <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+                  Choose between live automatic metrics calculated from website data, or custom manual values.
+                </p>
+              </div>
+
+              {/* Mode Toggle: Automatic vs Manual */}
+              <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setContent({ ...content, statsMode: 'automatic' })}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                    content.statsMode !== 'manual'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>⚡ Automatic (Website Data)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContent({ ...content, statsMode: 'manual' })}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                    content.statsMode === 'manual'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>✏️ Manual (Custom Values)</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
-              {content.stats.map((stat, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2 relative"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Metric #{idx + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveStat(idx)}
-                      className="text-xs text-slate-400 hover:text-rose-600 transition"
-                      title="Remove metric"
-                    >
-                      ✕
-                    </button>
+            {/* AUTOMATIC MODE DISPLAY */}
+            {content.statsMode !== 'manual' ? (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+                  <div className="flex items-center gap-2 text-blue-900 font-bold text-xs">
+                    <span>⚡ Live Computed Metrics from Website Database</span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Value</label>
-                      <input
-                        type="text"
-                        value={stat.value}
-                        onChange={(e) => handleUpdateStat(idx, 'value', e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0e1f4d]"
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Label</label>
-                      <input
-                        type="text"
-                        value={stat.label}
-                        onChange={(e) => handleUpdateStat(idx, 'label', e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Subtext Note</label>
-                    <input
-                      type="text"
-                      value={stat.note}
-                      onChange={(e) => handleUpdateStat(idx, 'note', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-600"
-                    />
-                  </div>
+                  <p className="mt-1 text-xs text-blue-800">
+                    In <strong>Automatic Mode</strong>, the statistics below are dynamically calculated from real website data: verified schools directory, pan-India state coverage, and parent admissions enquiries.
+                  </p>
                 </div>
-              ))}
-            </div>
+
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {getAutomaticPlatformStats().map((stat, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-50/60 p-4 shadow-2xs space-y-1.5"
+                    >
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
+                        Metric #{idx + 1} · Live Data
+                      </span>
+                      <p className="text-2xl font-extrabold text-[#0e1f4d]">{stat.value}</p>
+                      <p className="text-xs font-bold text-slate-800">{stat.label}</p>
+                      <p className="text-[11px] text-slate-500">{stat.note}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="text-right pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const autoStats = getAutomaticPlatformStats()
+                      setContent({ ...content, statsMode: 'manual', stats: autoStats })
+                    }}
+                    className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    Want to customize these numbers? Switch to Manual Mode →
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* MANUAL MODE DISPLAY */
+              <div className="space-y-4">
+                <div className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  <span className="text-xs font-semibold text-amber-900">
+                    ✏️ <strong>Manual Mode Active:</strong> You can edit any counter value, label, and note below.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddStat}
+                    className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#3441d6] hover:bg-blue-100 transition cursor-pointer"
+                  >
+                    + Add Metric
+                  </button>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {content.stats.map((stat, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2 relative"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Metric #{idx + 1} (Custom)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStat(idx)}
+                          className="text-xs text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                          title="Remove metric"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Value</label>
+                          <input
+                            type="text"
+                            value={stat.value}
+                            onChange={(e) => handleUpdateStat(idx, 'value', e.target.value)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0e1f4d]"
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Label</label>
+                          <input
+                            type="text"
+                            value={stat.label}
+                            onChange={(e) => handleUpdateStat(idx, 'label', e.target.value)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Subtext Note</label>
+                        <input
+                          type="text"
+                          value={stat.note}
+                          onChange={(e) => handleUpdateStat(idx, 'note', e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-600"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </Card>
 

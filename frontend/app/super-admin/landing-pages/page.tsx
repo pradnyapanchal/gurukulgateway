@@ -384,6 +384,11 @@ export default function SuperAdminLandingPagesHub() {
   const [bulkMinSchools, setBulkMinSchools] = useState(5)
   const [bulkRunning, setBulkRunning] = useState(false)
   const [bulkProgress, setBulkProgress] = useState(0)
+  const [bulkTitleTemplate, setBulkTitleTemplate] = useState(
+    'Top 10 [Board] [School type] in [City] ( [Year] ) – Fees & Rankings'
+  )
+  const [bulkRatingWeight, setBulkRatingWeight] = useState(65)
+  const [bulkFeeWeight, setBulkFeeWeight] = useState(35)
 
   // FAQ form state
   const [newFaqQ, setNewFaqQ] = useState('')
@@ -702,9 +707,14 @@ export default function SuperAdminLandingPagesHub() {
           avgRating: 4.5,
           reviewCount: item.total * 4,
           rankingMode: 'weighted',
-          ratingWeight: 65,
-          feeWeight: 35,
-          metaTitle: `Top ${Math.min(10, item.total)} ${bd} ${tp}s in ${ct} (2026) — Fees & Rankings`,
+          ratingWeight: bulkRatingWeight,
+          feeWeight: bulkFeeWeight,
+          metaTitle: bulkTitleTemplate
+            .replace(/\[Board\]|\{Board\}/gi, bd)
+            .replace(/\[School type\]|\[Type\]|\{Type\}/gi, `${tp}s`)
+            .replace(/\[City\]|\{City\}/gi, ct)
+            .replace(/\[Year\]|\{Year\}/gi, '2026')
+            .replace(/\[State\]|\{State\}/gi, st),
           metaDescription: `Compare ${item.total} verified ${bd} ${tp}s in ${ct}, ${st}. Check 2026–27 fee structures, parent ratings, and admission dates.`,
           canonicalUrl: `https://gurukulgateway-bay.vercel.app/${urlPath}`,
           noIndex: false,
@@ -946,38 +956,200 @@ export default function SuperAdminLandingPagesHub() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-(--ad-line) bg-slate-50/70 p-4 text-xs">
-            <div>
-              <label className="block font-bold text-(--ad-ink) mb-1">Minimum Schools Threshold</label>
-              <input
-                type="number"
-                min={5}
-                max={50}
-                value={bulkMinSchools}
-                onChange={(e) => setBulkMinSchools(Math.max(5, Number(e.target.value)))}
-                className="w-full rounded-lg border border-(--ad-line) bg-white px-3 py-2 font-bold"
-              />
-              <span className="text-[11px] text-(--ad-muted) mt-1 block">
-                Enforces ≥ 5 schools rule so Google never sees thin pages.
-              </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 rounded-2xl border border-(--ad-line) bg-slate-50/70 p-5 text-xs">
+            {/* Left Column: Threshold & Token Chip Template Builder */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div>
+                  <label className="block font-bold text-(--ad-ink) text-xs">
+                    🏷️ Meta Title Template (Interactive Token Chips)
+                  </label>
+                  <p className="text-[11px] text-(--ad-muted)">
+                    Click any token below to insert dynamic values. Google uses this as the blue clickable search link.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-slate-500">Min Schools:</span>
+                  <input
+                    type="number"
+                    min={5}
+                    max={50}
+                    value={bulkMinSchools}
+                    onChange={(e) => setBulkMinSchools(Math.max(5, Number(e.target.value)))}
+                    className="w-16 rounded-lg border border-(--ad-line) bg-white px-2 py-1 text-center font-bold"
+                  />
+                </div>
+              </div>
+
+              {/* Template Text Input */}
+              <div className="space-y-1.5">
+                <input
+                  type="text"
+                  value={bulkTitleTemplate}
+                  onChange={(e) => setBulkTitleTemplate(e.target.value)}
+                  placeholder="e.g. Top 10 [Board] [School type] in [City] ( [Year] ) – Fees & Rankings"
+                  className="w-full rounded-xl border border-blue-300 bg-white px-3.5 py-2.5 font-bold text-slate-900 text-xs shadow-2xs focus:border-blue-500 focus:outline-none"
+                />
+
+                {/* Token Chips Display (Interactive removable badges) */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[11px] font-bold text-slate-400 mr-1">Active Tokens:</span>
+                  {['Board', 'School type', 'City', 'Year', 'State'].map((tok) => {
+                    const hasToken = bulkTitleTemplate.includes(`[${tok}]`) || bulkTitleTemplate.includes(`{${tok}}`)
+                    if (!hasToken) return null
+                    return (
+                      <span
+                        key={tok}
+                        className="inline-flex items-center gap-1 rounded-lg bg-blue-100/80 border border-blue-200 px-2 py-0.5 text-[11px] font-bold text-blue-800"
+                      >
+                        <span>{tok}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBulkTitleTemplate((prev) =>
+                              prev
+                                .replace(new RegExp(`\\[${tok}\\]`, 'g'), '')
+                                .replace(new RegExp(`\\{${tok}\\}`, 'g'), '')
+                                .replace(/\s{2,}/g, ' ')
+                                .trim()
+                            )
+                          }}
+                          className="hover:text-rose-600 font-extrabold text-[10px]"
+                          title="Remove token"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    )
+                  })}
+                </div>
+
+                {/* Quick Add Token Pills */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                  <span className="text-[11px] font-bold text-slate-600 mr-1">Add Token:</span>
+                  {[
+                    { label: '+ City', token: '[City]' },
+                    { label: '+ Board', token: '[Board]' },
+                    { label: '+ School type', token: '[School type]' },
+                    { label: '+ Year', token: '[Year]' },
+                    { label: '+ State', token: '[State]' },
+                  ].map((btn) => (
+                    <button
+                      key={btn.label}
+                      type="button"
+                      onClick={() => {
+                        if (!bulkTitleTemplate.includes(btn.token)) {
+                          setBulkTitleTemplate((prev) => `${prev} ${btn.token}`.trim())
+                        }
+                      }}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700 transition cursor-pointer shadow-2xs"
+                    >
+                      {btn.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBulkTitleTemplate('Top 10 [Board] [School type] in [City] ( [Year] ) – Fees & Rankings')
+                    }
+                    className="ml-auto text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    Reset Template
+                  </button>
+                </div>
+              </div>
+
+              {/* Ranking Formula Settings */}
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 text-xs">
+                    ⚖️ Default Custom Ranking Formula
+                  </span>
+                  <span className="text-[11px] font-bold text-blue-700">
+                    {bulkRatingWeight}% Rating + {bulkFeeWeight}% Fee Value
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={10}
+                    max={90}
+                    step={5}
+                    value={bulkRatingWeight}
+                    onChange={(e) => {
+                      const rw = Number(e.target.value)
+                      setBulkRatingWeight(rw)
+                      setBulkFeeWeight(100 - rw)
+                    }}
+                    className="w-full accent-blue-600 cursor-pointer"
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] font-semibold text-slate-400">
+                  <span>10% Rating / 90% Low Fee</span>
+                  <span>50% Balanced</span>
+                  <span>90% Rating / 10% Low Fee</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="block font-bold text-(--ad-ink) mb-1">Default Meta Title Template</label>
-              <input
-                type="text"
-                readOnly
-                value="Top 10 {Board} {Type}s in {City} (2026) — Fees & Rankings"
-                className="w-full rounded-lg border border-(--ad-line) bg-white px-3 py-2 text-slate-600 font-mono text-[11px]"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-(--ad-ink) mb-1">Default Custom Ranking</label>
-              <input
-                type="text"
-                readOnly
-                value="Weighted Score (65% Parent Rating + 35% Fee Value)"
-                className="w-full rounded-lg border border-(--ad-line) bg-white px-3 py-2 text-slate-600 font-semibold"
-              />
+
+            {/* Right Column: LIVE GOOGLE SERP PREVIEW BOX (Matching Image 4) */}
+            <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col justify-between space-y-3">
+              <div>
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <span>🔍</span>
+                    <span>Live Google Search Snippet Preview</span>
+                  </span>
+                  {/* Character Counter */}
+                  {(() => {
+                    const sampleTitle = bulkTitleTemplate
+                      .replace(/\[Board\]|\{Board\}/gi, 'CBSE')
+                      .replace(/\[School type\]|\[Type\]|\{Type\}/gi, 'Boarding Schools')
+                      .replace(/\[City\]|\{City\}/gi, 'Dehradun')
+                      .replace(/\[Year\]|\{Year\}/gi, '2026')
+                      .replace(/\[State\]|\{State\}/gi, 'Uttarakhand')
+                    const charCount = sampleTitle.length
+                    const isOptimal = charCount <= 60
+                    return (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          isOptimal
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {charCount} of 60 characters
+                      </span>
+                    )
+                  })()}
+                </div>
+
+                {/* Google Search Result Mockup */}
+                <div className="mt-3 space-y-1 font-sans">
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                    <span className="grid size-4 place-items-center rounded-full bg-blue-100 text-[9px] font-bold text-blue-700">
+                      G
+                    </span>
+                    <span className="font-medium text-slate-700">gurukulgateway.com</span>
+                    <span className="text-slate-400">› schools › dehradun</span>
+                  </div>
+                  <h4 className="text-sm font-semibold text-[#1a0dab] hover:underline cursor-pointer leading-snug">
+                    {bulkTitleTemplate
+                      .replace(/\[Board\]|\{Board\}/gi, 'CBSE')
+                      .replace(/\[School type\]|\[Type\]|\{Type\}/gi, 'Boarding Schools')
+                      .replace(/\[City\]|\{City\}/gi, 'Dehradun')
+                      .replace(/\[Year\]|\{Year\}/gi, '2026')
+                      .replace(/\[State\]|\{State\}/gi, 'Uttarakhand')}
+                  </h4>
+                  <p className="text-[11px] text-[#4d5156] leading-relaxed line-clamp-2">
+                    Compare verified CBSE boarding schools in Dehradun with live 2026 fee structures (₹1.8L–₹8.5L), parent ratings, campus photos, and direct admission inquiries.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-blue-50/70 p-2.5 text-[11px] text-blue-800 border border-blue-100">
+                ✓ Title tags under 60 characters fit without ellipsis (…) in Google search results on mobile and desktop.
+              </div>
             </div>
           </div>
 
@@ -1542,18 +1714,64 @@ export default function SuperAdminLandingPagesHub() {
 
             {/* Step 3: SEO Meta */}
             {wizardStep === 3 && (
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="block font-bold mb-1">Meta Title (Unique for Ranking)</label>
+              <div className="space-y-4 text-xs">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block font-bold text-slate-800">
+                      Meta Title (Title displayed in Google search results)
+                    </label>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        editingPage.metaTitle.length <= 60
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      }`}
+                    >
+                      {editingPage.metaTitle.length} of 60 characters
+                    </span>
+                  </div>
                   <input
                     type="text"
                     value={editingPage.metaTitle}
                     onChange={(e) => setEditingPage({ ...editingPage, metaTitle: e.target.value })}
                     className="w-full rounded-xl border border-(--ad-line) px-3 py-2 font-bold"
                   />
+                  {/* Quick Token Inserts */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[10px] font-bold text-slate-500 mr-1">Insert Token:</span>
+                    {[
+                      { label: '+ City', val: editingPage.city },
+                      { label: '+ Board', val: editingPage.board },
+                      { label: '+ Type', val: editingPage.type },
+                      { label: '+ Year', val: '2026' },
+                      { label: '+ State', val: editingPage.state },
+                    ].map((tok) => (
+                      <button
+                        key={tok.label}
+                        type="button"
+                        onClick={() => {
+                          if (tok.val) {
+                            setEditingPage({
+                              ...editingPage,
+                              metaTitle: `${editingPage.metaTitle} ${tok.val}`.trim(),
+                            })
+                          }
+                        }}
+                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        {tok.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
                 <div>
-                  <label className="block font-bold mb-1">Meta Description</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-bold text-slate-800">Meta Description</label>
+                    <span className="text-[10px] text-slate-500">
+                      {editingPage.metaDescription.length} chars (Recommended: 120–160)
+                    </span>
+                  </div>
                   <textarea
                     rows={3}
                     value={editingPage.metaDescription}
@@ -1561,6 +1779,28 @@ export default function SuperAdminLandingPagesHub() {
                     className="w-full rounded-xl border border-(--ad-line) p-3"
                   />
                 </div>
+
+                {/* Live Google Search Preview in Step 3 */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Live Google Search Snippet Preview
+                  </span>
+                  <div className="rounded-lg bg-white p-3 border border-slate-200 space-y-1">
+                    <div className="text-[11px] text-slate-600 flex items-center gap-1.5">
+                      <span className="grid size-3.5 place-items-center rounded-full bg-blue-100 text-[8px] font-bold text-blue-700">
+                        G
+                      </span>
+                      <span>gurukulgateway.com › {editingPage.urlPath}</span>
+                    </div>
+                    <h4 className="text-sm font-semibold text-[#1a0dab] leading-snug">
+                      {editingPage.metaTitle || 'GurukulGateway School Directory'}
+                    </h4>
+                    <p className="text-[11px] text-[#4d5156] line-clamp-2 leading-relaxed">
+                      {editingPage.metaDescription || 'Compare verified schools with fee structures, parent ratings, and admissions.'}
+                    </p>
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-between pt-1">
                   <label className="flex items-center gap-2 font-bold cursor-pointer">
                     <input
@@ -1568,7 +1808,7 @@ export default function SuperAdminLandingPagesHub() {
                       checked={editingPage.noIndex}
                       onChange={(e) => setEditingPage({ ...editingPage, noIndex: e.target.checked })}
                     />
-                    <span>Set no_index (Hide from Google)</span>
+                    <span>Set no_index (Hide from Google search index)</span>
                   </label>
                 </div>
               </div>
@@ -1843,54 +2083,173 @@ export default function SuperAdminLandingPagesHub() {
             {/* Step 6: Custom Ranking Weights & Publish */}
             {wizardStep === 6 && (
               <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold mb-1">Ranking Mode</label>
-                    <select
-                      value={editingPage.rankingMode}
-                      onChange={(e) => setEditingPage({ ...editingPage, rankingMode: e.target.value as any })}
-                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2 font-bold"
-                    >
-                      <option value="weighted">Weighted (Rating + Fee Value)</option>
-                      <option value="rating_desc">Highest Rating First</option>
-                      <option value="fee_asc">Lowest Fee First</option>
-                    </select>
+                {/* EDUCATIONAL EXPLAINER BANNER (Answering user question) */}
+                <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="grid size-6 place-items-center rounded-lg bg-blue-600 text-white font-bold text-xs">
+                      💡
+                    </span>
+                    <h4 className="font-extrabold text-blue-950 text-xs">
+                      What is Ranking Weight &amp; How Does It Work?
+                    </h4>
                   </div>
-                  <div>
-                    <label className="block font-bold mb-1">Rating Weight (%)</label>
-                    <input
-                      type="number"
-                      min={10}
-                      max={90}
-                      value={editingPage.ratingWeight}
-                      onChange={(e) => {
-                        const rw = Math.min(90, Math.max(10, Number(e.target.value)))
-                        setEditingPage({ ...editingPage, ratingWeight: rw, feeWeight: 100 - rw })
-                      }}
-                      className="w-full rounded-xl border border-(--ad-line) px-3 py-2 font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold mb-1">Fee Value Weight (%)</label>
-                    <input
-                      type="number"
-                      readOnly
-                      value={editingPage.feeWeight}
-                      className="w-full rounded-xl border border-(--ad-line) bg-slate-50 px-3 py-2 font-bold"
-                    />
+                  <p className="text-[11px] text-blue-900 leading-relaxed">
+                    <strong>Ranking weight</strong> decides how schools are ordered on this page from <strong>#1 to the end</strong>. GurukulGateway uses an objective mathematical score out of 100 based on the two factors below:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div className="rounded-xl border border-blue-200 bg-white p-2.5 space-y-1">
+                      <span className="font-bold text-blue-800 flex items-center gap-1">
+                        <span>⭐</span>
+                        <span>Rating Weight ({editingPage.ratingWeight}%)</span>
+                      </span>
+                      <p className="text-[10px] text-slate-600 leading-normal">
+                        How much <strong>verified parent reviews and star ratings</strong> push a school to the top. Higher percentage = highest-rated schools rank higher.
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-emerald-200 bg-white p-2.5 space-y-1">
+                      <span className="font-bold text-emerald-800 flex items-center gap-1">
+                        <span>💰</span>
+                        <span>Fee Value Weight ({editingPage.feeWeight}%)</span>
+                      </span>
+                      <p className="text-[10px] text-slate-600 leading-normal">
+                        How much <strong>affordable tuition and budget-friendly fees</strong> push a school to the top. Higher percentage = lower fee schools rank higher.
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-bold mb-1">Publication Status</label>
-                  <select
-                    value={editingPage.status}
-                    onChange={(e) => setEditingPage({ ...editingPage, status: e.target.value as any })}
-                    className="w-full rounded-xl border border-(--ad-line) px-3 py-2 font-bold"
-                  >
-                    <option value="published">Published (Live &amp; Indexed)</option>
-                    <option value="draft">Draft</option>
-                  </select>
+                {/* FORM CONTROLS */}
+                <div className="rounded-2xl border border-(--ad-line) bg-white p-4 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold mb-1 text-slate-800">
+                        1. Select Ranking Mode
+                      </label>
+                      <select
+                        value={editingPage.rankingMode}
+                        onChange={(e) => setEditingPage({ ...editingPage, rankingMode: e.target.value as any })}
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2 font-bold text-xs"
+                      >
+                        <option value="weighted">⚖️ Weighted Formula (Rating % + Fee Affordability %)</option>
+                        <option value="rating_desc">⭐ Highest Rating First (Strict Star Order)</option>
+                        <option value="fee_asc">💰 Lowest Fee First (Strict Budget Order)</option>
+                      </select>
+                      <p className="text-[10px] text-(--ad-muted) mt-1">
+                        {editingPage.rankingMode === 'weighted' && 'Uses the percentage split below to balance quality and affordability.'}
+                        {editingPage.rankingMode === 'rating_desc' && 'Strictly sorts by star rating from 5.0 to 1.0.'}
+                        {editingPage.rankingMode === 'fee_asc' && 'Strictly sorts by annual tuition from lowest to highest.'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold mb-1 text-slate-800">
+                        2. Publication Status
+                      </label>
+                      <select
+                        value={editingPage.status}
+                        onChange={(e) => setEditingPage({ ...editingPage, status: e.target.value as any })}
+                        className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2 font-bold text-xs"
+                      >
+                        <option value="published">🟢 Published (Live on Website &amp; Indexed by Google)</option>
+                        <option value="draft">🟡 Draft (Hidden from visitors &amp; search engines)</option>
+                      </select>
+                      <p className="text-[10px] text-(--ad-muted) mt-1">
+                        Only published landing pages appear in the sitemap and internal links.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* VISUAL SLIDER & SPLIT BAR (When Weighted) */}
+                  {editingPage.rankingMode === 'weighted' && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-slate-800 text-xs">
+                          Adjust Formula Weight Balance (Must total 100%)
+                        </span>
+                        <div className="flex items-center gap-2 font-bold text-xs">
+                          <span className="text-blue-700">{editingPage.ratingWeight}% Rating</span>
+                          <span className="text-slate-400">+</span>
+                          <span className="text-emerald-700">{editingPage.feeWeight}% Fee Value</span>
+                          <span className="text-slate-400">= 100%</span>
+                        </div>
+                      </div>
+
+                      {/* Visual Dual-Color Split Bar */}
+                      <div className="h-4 w-full rounded-full bg-slate-200 overflow-hidden flex shadow-inner">
+                        <div
+                          className="bg-blue-600 transition-all duration-200 flex items-center justify-center text-[10px] font-bold text-white"
+                          style={{ width: `${editingPage.ratingWeight}%` }}
+                        >
+                          {editingPage.ratingWeight}% Rating
+                        </div>
+                        <div
+                          className="bg-emerald-600 transition-all duration-200 flex items-center justify-center text-[10px] font-bold text-white"
+                          style={{ width: `${editingPage.feeWeight}%` }}
+                        >
+                          {editingPage.feeWeight}% Fee
+                        </div>
+                      </div>
+
+                      {/* Range Slider */}
+                      <div>
+                        <input
+                          type="range"
+                          min={10}
+                          max={90}
+                          step={5}
+                          value={editingPage.ratingWeight}
+                          onChange={(e) => {
+                            const rw = Number(e.target.value)
+                            setEditingPage({ ...editingPage, ratingWeight: rw, feeWeight: 100 - rw })
+                          }}
+                          className="w-full accent-blue-600 cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Quick Presets */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/60">
+                        <span className="text-[11px] font-bold text-slate-500 mr-1">One-Click Presets:</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPage({ ...editingPage, ratingWeight: 70, feeWeight: 30 })}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            editingPage.ratingWeight === 70
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          ⭐ Premier (70% Rating / 30% Fee)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPage({ ...editingPage, ratingWeight: 50, feeWeight: 50 })}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            editingPage.ratingWeight === 50
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          ⚖️ Balanced (50% / 50%)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPage({ ...editingPage, ratingWeight: 30, feeWeight: 70 })}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            editingPage.ratingWeight === 30
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          💰 Budget Priority (30% Rating / 70% Fee)
+                        </button>
+                      </div>
+
+                      {/* Live Plain-English Explanation */}
+                      <div className="rounded-lg bg-blue-50/60 border border-blue-100 p-2.5 text-[11px] text-blue-900 leading-relaxed">
+                        <strong>Practical result:</strong> Under this configuration, a <strong>4.8★ school at ₹4.5 Lakh/yr</strong> will rank higher than a <strong>4.0★ school at ₹1.5 Lakh/yr</strong> because Parent Rating carries {editingPage.ratingWeight}% importance.
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

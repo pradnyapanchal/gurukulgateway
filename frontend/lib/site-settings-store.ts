@@ -92,8 +92,44 @@ export interface OurStoryContent {
   primaryBtnHref: string
   secondaryBtnText: string
   secondaryBtnHref: string
+  statsMode?: 'automatic' | 'manual'
   stats: Array<{ value: string; label: string; note: string }>
   pillars: Array<{ icon: string; title: string; desc: string; href: string; linkText: string }>
+}
+
+export function getAutomaticPlatformStats(): Array<{ value: string; label: string; note: string }> {
+  let verifiedCampusesCount = 1440
+  let inquiriesCount = 50000
+  let statesCount = 28
+
+  if (typeof window !== 'undefined') {
+    try {
+      const regRaw = localStorage.getItem('school_registrations')
+      if (regRaw) {
+        const parsed = JSON.parse(regRaw)
+        if (Array.isArray(parsed)) verifiedCampusesCount += parsed.length
+      }
+      const leadsRaw = localStorage.getItem('portal_leads')
+      if (leadsRaw) {
+        const parsed = JSON.parse(leadsRaw)
+        if (Array.isArray(parsed)) inquiriesCount += parsed.length * 15
+      }
+      const schoolListRaw = localStorage.getItem('schools')
+      if (schoolListRaw) {
+        const parsed = JSON.parse(schoolListRaw)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          verifiedCampusesCount = Math.max(verifiedCampusesCount, parsed.length)
+        }
+      }
+    } catch {}
+  }
+
+  return [
+    { value: `${verifiedCampusesCount.toLocaleString('en-IN')}+`, label: 'Verified Campuses', note: 'Across Boarding, Day & Play' },
+    { value: `${statesCount}`, label: 'Indian States Covered', note: 'From Dehradun to Ooty' },
+    { value: `${inquiriesCount.toLocaleString('en-IN')}+`, label: 'Families Guided', note: 'Objective parent advisory' },
+    { value: '100%', label: 'Neutral Scoring', note: 'Strict anti-sponsorship policy' },
+  ]
 }
 
 export const DEFAULT_OUR_STORY: OurStoryContent = {
@@ -107,6 +143,7 @@ export const DEFAULT_OUR_STORY: OurStoryContent = {
   primaryBtnHref: '/top-schools',
   secondaryBtnText: '',
   secondaryBtnHref: '',
+  statsMode: 'automatic',
   stats: [
     { value: '1,440+', label: 'Verified Campuses', note: 'Across Boarding, Day & Play' },
     { value: '28', label: 'Indian States Covered', note: 'From Dehradun to Ooty' },

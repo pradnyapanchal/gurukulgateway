@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { SmartBackButton } from '@/components/ui/SmartBackButton'
-import { getOurStoryContent, DEFAULT_OUR_STORY, type OurStoryContent } from '@/lib/site-settings-store'
+import { getOurStoryContent, DEFAULT_OUR_STORY, getAutomaticPlatformStats, type OurStoryContent } from '@/lib/site-settings-store'
 
 export default function About() {
   const [storyContent, setStoryContent] = useState<OurStoryContent>(DEFAULT_OUR_STORY)
@@ -14,6 +14,11 @@ export default function About() {
     window.addEventListener('gg-our-story-updated', handleUpdate)
     return () => window.removeEventListener('gg-our-story-updated', handleUpdate)
   }, [])
+
+  const displayedStats =
+    storyContent.statsMode === 'automatic'
+      ? getAutomaticPlatformStats()
+      : storyContent.stats || DEFAULT_OUR_STORY.stats
 
   const COMPARISONS = [
     {
@@ -84,7 +89,7 @@ export default function About() {
       {/* Stats Counter Bar - Edge-to-Edge Responsive Grid */}
       <section className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 -mt-10 relative z-20">
         <div className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl sm:grid-cols-4 md:p-8 w-full">
-          {(storyContent.stats || DEFAULT_OUR_STORY.stats).map((s) => (
+          {displayedStats.map((s) => (
             <div key={s.label} className="border-r border-slate-100 last:border-0 pr-4 sm:pr-6">
               <p className="text-2xl sm:text-4xl font-extrabold text-[#0e1f4d]">{s.value}</p>
               <p className="mt-1 text-xs sm:text-sm font-bold text-slate-800">{s.label}</p>

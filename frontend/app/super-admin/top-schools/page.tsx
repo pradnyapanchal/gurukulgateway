@@ -17,23 +17,38 @@ interface DirectorySchool {
   annualFee: number
   rating: number
   boardingType: string
+  board?: string
 }
 
 const DEFAULT_DIRECTORY_SCHOOLS: DirectorySchool[] = [
-  { id: 1, name: 'The Doon School', city: 'Dehradun', state: 'Uttarakhand', annualFee: 1150000, rating: 4.9, boardingType: 'Boarding School' },
-  { id: 2, name: 'Welham Girls School', city: 'Dehradun', state: 'Uttarakhand', annualFee: 920000, rating: 4.8, boardingType: 'Boarding School' },
-  { id: 3, name: 'Scindia School', city: 'Gwalior', state: 'Madhya Pradesh', annualFee: 780000, rating: 4.7, boardingType: 'Boarding School' },
-  { id: 4, name: 'Mayo College', city: 'Ajmer', state: 'Rajasthan', annualFee: 850000, rating: 4.8, boardingType: 'Boarding School' },
-  { id: 5, name: 'Woodstock School', city: 'Mussoorie', state: 'Uttarakhand', annualFee: 1800000, rating: 4.9, boardingType: 'International Boarding' },
-  { id: 6, name: 'Jawahar Navodaya Vidyalaya', city: 'Pune', state: 'Maharashtra', annualFee: 15000, rating: 4.6, boardingType: 'Boarding School' },
-  { id: 7, name: 'Sainik School Ghorakhal', city: 'Nainital', state: 'Uttarakhand', annualFee: 145000, rating: 4.7, boardingType: 'Boarding School' },
-  { id: 8, name: 'Rashtriya Military School', city: 'Belgaum', state: 'Karnataka', annualFee: 120000, rating: 4.8, boardingType: 'Boarding School' },
-  { id: 9, name: 'Dhruv Global School', city: 'Pune', state: 'Maharashtra', annualFee: 220000, rating: 4.7, boardingType: 'Day & Boarding' },
-  { id: 10, name: 'Bishop Cotton School', city: 'Shimla', state: 'Himachal Pradesh', annualFee: 650000, rating: 4.7, boardingType: 'Boarding School' },
-  { id: 11, name: 'Lawrence School Sanawar', city: 'Kasauli', state: 'Himachal Pradesh', annualFee: 890000, rating: 4.8, boardingType: 'Boarding School' },
-  { id: 12, name: 'Delhi Public School R.K. Puram', city: 'New Delhi', state: 'Delhi', annualFee: 210000, rating: 4.8, boardingType: 'Day School' },
-  { id: 13, name: 'Bhartiya Vidya Bhavan', city: 'Mumbai', state: 'Maharashtra', annualFee: 180000, rating: 4.6, boardingType: 'Day School' },
-  { id: 14, name: 'Shri Ram School Aravali', city: 'Gurugram', state: 'Haryana', annualFee: 320000, rating: 4.9, boardingType: 'Day School' },
+  { id: 1, name: 'The Doon School', city: 'Dehradun', state: 'Uttarakhand', annualFee: 1150000, rating: 4.9, boardingType: 'Boarding School', board: 'IB / ICSE' },
+  { id: 2, name: 'Welham Girls School', city: 'Dehradun', state: 'Uttarakhand', annualFee: 920000, rating: 4.8, boardingType: 'Boarding School', board: 'ICSE' },
+  { id: 3, name: 'Scindia School', city: 'Gwalior', state: 'Madhya Pradesh', annualFee: 780000, rating: 4.7, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 4, name: 'Mayo College', city: 'Ajmer', state: 'Rajasthan', annualFee: 850000, rating: 4.8, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 5, name: 'Woodstock School', city: 'Mussoorie', state: 'Uttarakhand', annualFee: 1800000, rating: 4.9, boardingType: 'International Boarding', board: 'IB / Cambridge' },
+  { id: 6, name: 'Jawahar Navodaya Vidyalaya', city: 'Pune', state: 'Maharashtra', annualFee: 15000, rating: 4.6, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 7, name: 'Sainik School Ghorakhal', city: 'Nainital', state: 'Uttarakhand', annualFee: 145000, rating: 4.7, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 8, name: 'Rashtriya Military School', city: 'Belgaum', state: 'Karnataka', annualFee: 120000, rating: 4.8, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 9, name: 'Dhruv Global School', city: 'Pune', state: 'Maharashtra', annualFee: 220000, rating: 4.7, boardingType: 'Day & Boarding', board: 'CBSE' },
+  { id: 10, name: 'Bishop Cotton School', city: 'Shimla', state: 'Himachal Pradesh', annualFee: 650000, rating: 4.7, boardingType: 'Boarding School', board: 'ICSE' },
+  { id: 11, name: 'Lawrence School Sanawar', city: 'Kasauli', state: 'Himachal Pradesh', annualFee: 890000, rating: 4.8, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 12, name: 'Delhi Public School R.K. Puram', city: 'New Delhi', state: 'Delhi', annualFee: 210000, rating: 4.8, boardingType: 'Day School', board: 'CBSE' },
+  { id: 13, name: 'Bhartiya Vidya Bhavan', city: 'Mumbai', state: 'Maharashtra', annualFee: 180000, rating: 4.6, boardingType: 'Day School', board: 'CBSE' },
+  { id: 14, name: 'Shri Ram School Aravali', city: 'Gurugram', state: 'Haryana', annualFee: 320000, rating: 4.9, boardingType: 'Day School', board: 'ICSE / IB' },
+  { id: 15, name: 'Welham Boys School', city: 'Dehradun', state: 'Uttarakhand', annualFee: 890000, rating: 4.8, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 16, name: 'Sainik School Kazhakootam', city: 'Thiruvananthapuram', state: 'Kerala', annualFee: 135000, rating: 4.7, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 17, name: 'Rashtriya Military School Ajmer', city: 'Ajmer', state: 'Rajasthan', annualFee: 118000, rating: 4.8, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 18, name: 'Don Bosco Academy', city: 'Ranchi', state: 'Jharkhand', annualFee: 110000, rating: 4.5, boardingType: 'Day & Boarding', board: 'ICSE' },
+  { id: 19, name: 'Greenwood High International', city: 'Bengaluru', state: 'Karnataka', annualFee: 450000, rating: 4.8, boardingType: 'Day & Boarding', board: 'IB / IGCSE / ICSE' },
+  { id: 20, name: 'St. Paul School', city: 'Darjeeling', state: 'West Bengal', annualFee: 520000, rating: 4.7, boardingType: 'Boarding School', board: 'ICSE' },
+  { id: 21, name: 'Good Shepherd International School', city: 'Ooty', state: 'Tamil Nadu', annualFee: 1400000, rating: 4.9, boardingType: 'International Boarding', board: 'IB / Cambridge' },
+  { id: 22, name: 'Miles Bronson Residential School', city: 'Guwahati', state: 'Assam', annualFee: 340000, rating: 4.6, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 23, name: 'Sainik School Kunjpura', city: 'Karnal', state: 'Haryana', annualFee: 142000, rating: 4.7, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 24, name: 'Unison World School', city: 'Dehradun', state: 'Uttarakhand', annualFee: 750000, rating: 4.8, boardingType: 'Boarding School', board: 'ICSE / CAIE' },
+  { id: 25, name: 'Vidya Devi Jindal School', city: 'Hisar', state: 'Haryana', annualFee: 480000, rating: 4.7, boardingType: 'Boarding School', board: 'CBSE' },
+  { id: 26, name: 'Genesis Global School', city: 'Noida', state: 'Uttar Pradesh', annualFee: 590000, rating: 4.7, boardingType: 'Day & Boarding', board: 'CBSE / IB' },
+  { id: 27, name: 'UWC Mahindra College', city: 'Pune', state: 'Maharashtra', annualFee: 1950000, rating: 4.9, boardingType: 'International Boarding', board: 'IB Diploma' },
+  { id: 28, name: 'Army Public School Dhaula Kuan', city: 'New Delhi', state: 'Delhi', annualFee: 85000, rating: 4.7, boardingType: 'Day School', board: 'CBSE' },
 ]
 
 export default function SuperAdminTopSchoolsPage() {
@@ -42,13 +57,18 @@ export default function SuperAdminTopSchoolsPage() {
   const [isNew, setIsNew] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
-  // School selector state inside editor
+  // School selector & search state
   const [schoolSort, setSchoolSort] = useState<'lowest_fee' | 'highest_fee' | 'rating' | 'name'>('lowest_fee')
   const [schoolSearch, setSchoolSearch] = useState('')
-  const [selectedSchoolIds, setSelectedSchoolIds] = useState<Set<string | number>>(new Set())
+  const [selectedCityFilter, setSelectedCityFilter] = useState('All')
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState('All')
+  const [selectedSchoolIds, setSelectedSchoolIds] = useState<(string | number)[]>([])
 
-  // Initialize with existing custom lists or default top lists
+  // Dynamic school directory (combining defaults + localStorage additions)
+  const [allSchools, setAllSchools] = useState<DirectorySchool[]>(DEFAULT_DIRECTORY_SCHOOLS)
+
   useEffect(() => {
+    // 1. Load custom lists
     const existing = getCustomTopSchoolLists()
     if (existing.length > 0) {
       setLists(existing)
@@ -67,6 +87,31 @@ export default function SuperAdminTopSchoolsPage() {
       setLists(defaults)
       saveCustomTopSchoolLists(defaults)
     }
+
+    // 2. Load any extra registered schools from localStorage
+    try {
+      const regRaw = localStorage.getItem('school_registrations')
+      if (regRaw) {
+        const regs = JSON.parse(regRaw)
+        if (Array.isArray(regs)) {
+          const registeredDirectorySchools: DirectorySchool[] = regs.map((r, i) => ({
+            id: `reg-${r.id || i + 100}`,
+            name: r.schoolName || r.name || 'Registered School',
+            city: r.city || 'Dehradun',
+            state: r.state || 'Uttarakhand',
+            annualFee: Number(r.annualFee) || 250000,
+            rating: 4.7,
+            boardingType: r.boardingType || 'Boarding School',
+            board: r.board || 'CBSE',
+          }))
+          setAllSchools((prev) => {
+            const existingNames = new Set(prev.map((s) => s.name.toLowerCase()))
+            const fresh = registeredDirectorySchools.filter((r) => !existingNames.has(r.name.toLowerCase()))
+            return [...prev, ...fresh]
+          })
+        }
+      }
+    } catch {}
   }, [])
 
   const showToast = (msg: string) => {
@@ -76,7 +121,7 @@ export default function SuperAdminTopSchoolsPage() {
 
   // Sorted and filtered schools for selector
   const availableSchools = useMemo(() => {
-    let result = [...DEFAULT_DIRECTORY_SCHOOLS]
+    let result = [...allSchools]
 
     if (schoolSearch.trim()) {
       const q = schoolSearch.toLowerCase()
@@ -84,8 +129,21 @@ export default function SuperAdminTopSchoolsPage() {
         (s) =>
           s.name.toLowerCase().includes(q) ||
           s.city.toLowerCase().includes(q) ||
-          s.state.toLowerCase().includes(q)
+          s.state.toLowerCase().includes(q) ||
+          (s.board && s.board.toLowerCase().includes(q))
       )
+    }
+
+    if (selectedCityFilter !== 'All') {
+      result = result.filter(
+        (s) =>
+          s.city.toLowerCase() === selectedCityFilter.toLowerCase() ||
+          s.state.toLowerCase() === selectedCityFilter.toLowerCase()
+      )
+    }
+
+    if (selectedTypeFilter !== 'All') {
+      result = result.filter((s) => s.boardingType.toLowerCase().includes(selectedTypeFilter.toLowerCase()))
     }
 
     if (schoolSort === 'lowest_fee') {
@@ -99,19 +157,22 @@ export default function SuperAdminTopSchoolsPage() {
     }
 
     return result
-  }, [schoolSearch, schoolSort])
+  }, [allSchools, schoolSearch, selectedCityFilter, selectedTypeFilter, schoolSort])
 
   const openNewModal = (presetTitle = 'Low Fees Schools in India') => {
     const isLowFee = presetTitle.toLowerCase().includes('low') || presetTitle.toLowerCase().includes('fee')
     const initialSort = isLowFee ? 'lowest_fee' : 'rating'
     setSchoolSort(initialSort)
+    setSchoolSearch('')
+    setSelectedCityFilter('All')
+    setSelectedTypeFilter('All')
 
-    // Preselect top 5 schools matching criteria
+    // Preselect top 6 schools matching criteria
     const preselected = isLowFee
-      ? [...DEFAULT_DIRECTORY_SCHOOLS].sort((a, b) => a.annualFee - b.annualFee).slice(0, 5).map((s) => s.id)
-      : [...DEFAULT_DIRECTORY_SCHOOLS].sort((a, b) => b.rating - a.rating).slice(0, 5).map((s) => s.id)
+      ? [...allSchools].sort((a, b) => a.annualFee - b.annualFee).slice(0, 6).map((s) => s.id)
+      : [...allSchools].sort((a, b) => b.rating - a.rating).slice(0, 6).map((s) => s.id)
 
-    setSelectedSchoolIds(new Set(preselected))
+    setSelectedSchoolIds(preselected)
 
     setEditingList({
       id: `custom-${Date.now()}`,
@@ -132,11 +193,14 @@ export default function SuperAdminTopSchoolsPage() {
   const openEditModal = (list: StoredCuratedList) => {
     setEditingList({ ...list })
     setIsNew(false)
+    setSchoolSearch('')
+    setSelectedCityFilter('All')
+    setSelectedTypeFilter('All')
     setSchoolSort(list.sortCriteria || 'lowest_fee')
     if (list.schools && list.schools.length > 0) {
-      setSelectedSchoolIds(new Set(list.schools.map((s) => s.id)))
+      setSelectedSchoolIds(list.schools.map((s) => s.id))
     } else {
-      setSelectedSchoolIds(new Set([1, 2, 3, 6, 7]))
+      setSelectedSchoolIds([1, 2, 3, 6, 7, 8])
     }
   }
 
@@ -144,19 +208,20 @@ export default function SuperAdminTopSchoolsPage() {
     e.preventDefault()
     if (!editingList) return
 
-    const selectedSchoolsData = DEFAULT_DIRECTORY_SCHOOLS.filter((s) =>
-      selectedSchoolIds.has(s.id)
-    ).map((s) => ({
-      id: s.id,
-      name: s.name,
-      city: s.city,
-      fee: s.annualFee,
-      rating: s.rating,
-    }))
+    const selectedSchoolsData = selectedSchoolIds.map((id) => {
+      const match = allSchools.find((s) => String(s.id) === String(id))
+      return {
+        id,
+        name: match?.name || `School #${id}`,
+        city: match?.city || 'India',
+        fee: match?.annualFee || 250000,
+        rating: match?.rating || 4.7,
+      }
+    })
 
     const finalItem: StoredCuratedList = {
       ...editingList,
-      schoolCount: selectedSchoolIds.size,
+      schoolCount: selectedSchoolIds.length,
       schools: selectedSchoolsData,
       sortCriteria: schoolSort,
     }
@@ -185,25 +250,51 @@ export default function SuperAdminTopSchoolsPage() {
 
   const toggleSchool = (id: string | number) => {
     setSelectedSchoolIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      const exists = prev.some((item) => String(item) === String(id))
+      if (exists) {
+        return prev.filter((item) => String(item) !== String(id))
+      } else {
+        return [...prev, id]
+      }
     })
+  }
+
+  const removeSchool = (id: string | number) => {
+    setSelectedSchoolIds((prev) => prev.filter((item) => String(item) !== String(id)))
+  }
+
+  const moveSchool = (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1
+    if (targetIndex < 0 || targetIndex >= selectedSchoolIds.length) return
+    const copy = [...selectedSchoolIds]
+    const itemA = copy[index]
+    const itemB = copy[targetIndex]
+    if (itemA !== undefined && itemB !== undefined) {
+      copy[index] = itemB
+      copy[targetIndex] = itemA
+      setSelectedSchoolIds(copy)
+    }
   }
 
   const autoSelectTopN = (n: number) => {
     const top = availableSchools.slice(0, n).map((s) => s.id)
-    setSelectedSchoolIds(new Set(top))
-    showToast(`Selected top ${n} schools sorted by ${schoolSort.replace('_', ' ')}.`)
+    setSelectedSchoolIds(top)
+    showToast(`Selected top ${top.length} schools matching your criteria.`)
+  }
+
+  const selectAllFiltered = () => {
+    const allFilteredIds = availableSchools.map((s) => s.id)
+    setSelectedSchoolIds(Array.from(new Set([...selectedSchoolIds, ...allFilteredIds])))
+    showToast(`Added ${allFilteredIds.length} schools to the list.`)
   }
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-20">
-      {/* Toast */}
+      {/* Toast Notification */}
       {toast && (
-        <div className="fixed top-6 right-6 z-50 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-2xl animate-in fade-in slide-in-from-top-4">
-          ✓ {toast}
+        <div className="fixed top-6 right-6 z-50 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-2xl animate-in fade-in slide-in-from-top-4 flex items-center gap-2">
+          <span>✓</span>
+          <span>{toast}</span>
         </div>
       )}
 
@@ -219,7 +310,7 @@ export default function SuperAdminTopSchoolsPage() {
             </h1>
           </div>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-2xl">
-            Create, edit, or delete curated ranking lists like <strong>Low Fees School</strong>, <strong>Top 20 Boarding Schools</strong>, or city-wise rankings. Live preview included.
+            Create, search, customize, and edit curated school ranking lists (e.g. <strong>Low Fees School</strong>, <strong>Top 10 Boarding Schools</strong>). Full search system and live preview included.
           </p>
         </div>
 
@@ -272,10 +363,10 @@ export default function SuperAdminTopSchoolsPage() {
 
               <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                 <span className="rounded bg-slate-100 px-2 py-0.5 font-medium">
-                  Session: <strong>{item.session}</strong>
+                  Session: <strong>{item.session || '2027-28'}</strong>
                 </span>
-                <span className="rounded bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
-                  {item.schoolCount || 5} Schools Selected
+                <span className="rounded bg-indigo-50 px-2 py-0.5 font-bold text-indigo-700">
+                  {item.schoolCount || 6} Schools Selected
                 </span>
               </div>
             </div>
@@ -294,7 +385,7 @@ export default function SuperAdminTopSchoolsPage() {
                   onClick={() => openEditModal(item)}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
-                  Edit
+                  Edit List
                 </button>
                 <button
                   type="button"
@@ -309,18 +400,18 @@ export default function SuperAdminTopSchoolsPage() {
         ))}
       </div>
 
-      {/* Editor Modal with Live Card & UI Preview */}
+      {/* Editor Modal with Full Search & Selection System */}
       {editingList && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
-          <div className="relative w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 overflow-y-auto">
+          <div className="relative w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-6 max-h-[90vh] flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-6 py-4">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/90 px-6 py-4 shrink-0">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
                   {isNew ? 'Create New Curated Ranking List' : `Edit List: ${editingList.title}`}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Configure title, sort schools by low fees or rating, and view live card preview.
+                  Configure list title, session tag, search and select schools with instant filters.
                 </p>
               </div>
               <button
@@ -332,63 +423,103 @@ export default function SuperAdminTopSchoolsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-6">
-              {/* Top Inputs: Title & Eyebrow */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    List Title (e.g., Low Fees School, Top 10 Day Schools) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editingList.title}
-                    onChange={(e) =>
-                      setEditingList({
-                        ...editingList,
-                        title: e.target.value,
-                        shortTitle: e.target.value,
-                        slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-                      })
-                    }
-                    placeholder="e.g. Low Fees Schools in India"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
-                  />
+            {/* Modal Body */}
+            <form onSubmit={handleSave} className="p-6 space-y-6 overflow-y-auto grow">
+              {/* SECTION A: LIST DETAILS & TITLES */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <span>📝</span>
+                    <span>1. List Details &amp; Titles</span>
+                  </h4>
+                  <span className="text-[11px] text-slate-400">Customize card identity and text</span>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Category Eyebrow Badge *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editingList.eyebrow}
-                    onChange={(e) => setEditingList({ ...editingList, eyebrow: e.target.value })}
-                    placeholder="e.g. Affordable Residential Education"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      List Title * (e.g. Low Fees Schools in India, Top 10 Dehradun Schools)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editingList.title}
+                      onChange={(e) =>
+                        setEditingList({
+                          ...editingList,
+                          title: e.target.value,
+                          shortTitle: e.target.value,
+                          slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+                        })
+                      }
+                      placeholder="e.g. Low Fees Schools in India"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Introductory Description *
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={editingList.intro}
-                    onChange={(e) => setEditingList({ ...editingList, intro: e.target.value })}
-                    placeholder="Short description displayed on the card..."
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
-                  />
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Category Eyebrow Badge * (e.g. Curated Rankings, Affordable Residential)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editingList.eyebrow}
+                      onChange={(e) => setEditingList({ ...editingList, eyebrow: e.target.value })}
+                      placeholder="e.g. Curated Rankings"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Academic Session Tag *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editingList.session || '2027-28'}
+                      onChange={(e) => setEditingList({ ...editingList, session: e.target.value })}
+                      placeholder="e.g. 2027-28"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      URL Slug (Auto-generated)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editingList.slug}
+                      onChange={(e) => setEditingList({ ...editingList, slug: e.target.value })}
+                      placeholder="e.g. low-fees-schools-india"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-600 focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Introductory Description *
+                    </label>
+                    <textarea
+                      rows={2}
+                      required
+                      value={editingList.intro}
+                      onChange={(e) => setEditingList({ ...editingList, intro: e.target.value })}
+                      placeholder="Short summary displayed on the ranking card..."
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* LIVE CARD & UI PREVIEW */}
+              {/* SECTION B: LIVE CARD & UI PREVIEW */}
               <div>
-                <label className="block text-xs font-bold text-indigo-700 mb-2 uppercase tracking-wider">
-                  👁 Live Card &amp; UI Preview (As displayed on /top-schools)
+                <label className="block text-xs font-bold text-indigo-700 mb-2 uppercase tracking-wider flex items-center gap-1.5">
+                  <span>👁️</span>
+                  <span>2. Live Card &amp; UI Preview (As displayed on /top-schools)</span>
                 </label>
                 <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-4">
                   <article className="max-w-md mx-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-md">
@@ -412,32 +543,117 @@ export default function SuperAdminTopSchoolsPage() {
                         Session {editingList.session || '2027-28'}
                       </span>
                       <span className="text-xs font-bold text-[#3441d6]">
-                        View Rankings ({selectedSchoolIds.size} Schools) →
+                        View Rankings ({selectedSchoolIds.length} Schools) →
                       </span>
                     </div>
                   </article>
                 </div>
               </div>
 
-              {/* SCHOOL SELECTOR WITH "SORT BY" BUTTON */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+              {/* SECTION C: CURRENTLY SELECTED SCHOOLS ROSTER */}
+              <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="grid size-6 place-items-center rounded-md bg-blue-600 text-white text-xs font-bold">
+                      {selectedSchoolIds.length}
+                    </span>
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                      Currently Selected Schools in this List
+                    </h4>
+                  </div>
+                  {selectedSchoolIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSchoolIds([])}
+                      className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Clear All ({selectedSchoolIds.length})
+                    </button>
+                  )}
+                </div>
+
+                {selectedSchoolIds.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-3 text-center">
+                    No schools selected yet. Use the search bar below or click &quot;Auto-Select Top 5&quot; to pick schools.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {selectedSchoolIds.map((id, index) => {
+                      const match = allSchools.find((s) => String(s.id) === String(id))
+                      return (
+                        <div
+                          key={id}
+                          className="flex items-center justify-between rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs shadow-2xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="size-5 rounded bg-blue-100 text-blue-800 font-bold text-[10px] grid place-items-center shrink-0">
+                              #{index + 1}
+                            </span>
+                            <div className="truncate">
+                              <p className="font-bold text-slate-900 truncate">
+                                {match?.name || `School #${id}`}
+                              </p>
+                              <p className="text-[10px] text-slate-500">
+                                {match?.city} · ₹{match ? (match.annualFee / 100000).toFixed(2) : '2.5'}L · ★ {match?.rating || '4.8'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0 ml-2">
+                            <button
+                              type="button"
+                              onClick={() => moveSchool(index, 'up')}
+                              disabled={index === 0}
+                              className="size-5 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 text-[10px] font-bold"
+                              title="Move Up"
+                            >
+                              ▲
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveSchool(index, 'down')}
+                              disabled={index === selectedSchoolIds.length - 1}
+                              className="size-5 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30 text-[10px] font-bold"
+                              title="Move Down"
+                            >
+                              ▼
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeSchool(id)}
+                              className="size-5 rounded hover:bg-rose-100 text-rose-600 font-bold text-xs"
+                              title="Remove"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* SECTION D: SEARCH SYSTEM & FULL SCHOOL DIRECTORY */}
+              <div className="space-y-3 border-t border-slate-200 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Select Schools for this List ({selectedSchoolIds.size} Selected)
+                    <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                      <span>🔍</span>
+                      <span>3. Search &amp; Add Schools to this List</span>
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Sort by lowest fees for Low Fees Schools, or by rating for premier lists.
+                      Search any school across India by name, city, board, or type. Check the box to add or remove.
                     </p>
                   </div>
 
                   {/* SORT BY BUTTONS */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500">Sort By:</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-500 mr-1">Sort By:</span>
                     <button
                       type="button"
                       onClick={() => setSchoolSort('lowest_fee')}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                         schoolSort === 'lowest_fee'
                           ? 'bg-emerald-600 text-white shadow-xs'
                           : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -448,7 +664,7 @@ export default function SuperAdminTopSchoolsPage() {
                     <button
                       type="button"
                       onClick={() => setSchoolSort('rating')}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                         schoolSort === 'rating'
                           ? 'bg-[#3441d6] text-white shadow-xs'
                           : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -459,7 +675,7 @@ export default function SuperAdminTopSchoolsPage() {
                     <button
                       type="button"
                       onClick={() => setSchoolSort('name')}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                         schoolSort === 'name'
                           ? 'bg-[#3441d6] text-white shadow-xs'
                           : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -470,7 +686,7 @@ export default function SuperAdminTopSchoolsPage() {
                     <button
                       type="button"
                       onClick={() => setSchoolSort('highest_fee')}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                         schoolSort === 'highest_fee'
                           ? 'bg-[#3441d6] text-white shadow-xs'
                           : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -481,84 +697,137 @@ export default function SuperAdminTopSchoolsPage() {
                   </div>
                 </div>
 
-                {/* Search & Quick Select */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                  <input
-                    type="text"
-                    value={schoolSearch}
-                    onChange={(e) => setSchoolSearch(e.target.value)}
-                    placeholder="Search schools by name or city..."
-                    className="w-full sm:w-64 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:outline-none"
-                  />
+                {/* SEARCH INPUT & QUICK FILTERS */}
+                <div className="space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <span className="absolute left-3 top-2 text-slate-400 text-xs">🔍</span>
+                      <input
+                        type="text"
+                        value={schoolSearch}
+                        onChange={(e) => setSchoolSearch(e.target.value)}
+                        placeholder="Search school name (e.g. Doon, Welham, Military, Sainik), city, or board..."
+                        className="w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                      />
+                      {schoolSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setSchoolSearch('')}
+                          className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => autoSelectTopN(5)}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                    >
-                      Auto-Select Top 5
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => autoSelectTopN(10)}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                    >
-                      Auto-Select Top 10
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSchoolIds(new Set())}
-                      className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
-                    >
-                      Clear Selection
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => autoSelectTopN(5)}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        + Top 5
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => autoSelectTopN(10)}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        + Top 10
+                      </button>
+                      <button
+                        type="button"
+                        onClick={selectAllFiltered}
+                        className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                      >
+                        ✓ Select All Filtered ({availableSchools.length})
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* QUICK CITY PILLS */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1 border-t border-slate-200/60">
+                    <span className="font-bold text-slate-500 mr-1">City Filter:</span>
+                    {['All', 'Dehradun', 'Pune', 'Mumbai', 'New Delhi', 'Ajmer', 'Shimla', 'Karnataka', 'Uttarakhand'].map((city) => (
+                      <button
+                        key={city}
+                        type="button"
+                        onClick={() => setSelectedCityFilter(city)}
+                        className={`rounded-md px-2 py-0.5 font-medium transition cursor-pointer ${
+                          selectedCityFilter === city
+                            ? 'bg-slate-800 text-white font-bold'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {city}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                {/* School Selection List */}
-                <div className="max-h-60 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
-                  {availableSchools.map((s) => {
-                    const isChecked = selectedSchoolIds.has(s.id)
-                    return (
-                      <div
-                        key={s.id}
-                        onClick={() => toggleSchool(s.id)}
-                        className={`flex items-center justify-between p-3 text-xs cursor-pointer transition ${
-                          isChecked ? 'bg-blue-50/70 hover:bg-blue-50' : 'bg-white hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleSchool(s.id)}
-                            className="size-4 rounded text-blue-600 cursor-pointer"
-                          />
-                          <div>
-                            <span className="font-bold text-slate-900">{s.name}</span>
-                            <span className="text-slate-500 ml-2">
-                              {s.city}, {s.state} · {s.boardingType}
+                {/* SCHOOL SELECTION LIST (SEARCH RESULTS) */}
+                <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-between px-1">
+                  <span>Showing {availableSchools.length} schools matching search criteria:</span>
+                  <span>{selectedSchoolIds.length} currently selected</span>
+                </div>
+
+                <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                  {availableSchools.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-slate-500">
+                      No schools found matching &quot;{schoolSearch}&quot;. Try clearing filters.
+                    </div>
+                  ) : (
+                    availableSchools.map((s) => {
+                      const isChecked = selectedSchoolIds.some((id) => String(id) === String(s.id))
+                      return (
+                        <div
+                          key={s.id}
+                          onClick={() => toggleSchool(s.id)}
+                          className={`flex items-center justify-between p-3 text-xs cursor-pointer transition ${
+                            isChecked ? 'bg-blue-50/70 hover:bg-blue-50' : 'bg-white hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleSchool(s.id)}
+                              className="size-4 rounded text-blue-600 cursor-pointer"
+                            />
+                            <div>
+                              <span className="font-bold text-slate-900">{s.name}</span>
+                              <span className="text-slate-500 ml-2">
+                                {s.city}, {s.state} · {s.boardingType} {s.board ? `· ${s.board}` : ''}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            <span className="font-bold text-slate-800">
+                              ₹{(s.annualFee / 100000).toFixed(2)} Lakh / yr
+                            </span>
+                            <span className="rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 border border-amber-200/60">
+                              ★ {s.rating}
+                            </span>
+                            <span
+                              className={`rounded-md px-2 py-0.5 font-bold text-[10px] ${
+                                isChecked
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                  : 'bg-slate-100 text-slate-500 border border-slate-200'
+                              }`}
+                            >
+                              {isChecked ? '✓ Selected' : '+ Add'}
                             </span>
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-4">
-                          <span className="font-semibold text-slate-700">
-                            ₹{(s.annualFee / 100000).toFixed(2)} Lakh / yr
-                          </span>
-                          <span className="rounded bg-amber-50 px-2 py-0.5 font-bold text-amber-800 border border-amber-200/60">
-                            ★ {s.rating}
-                          </span>
-                        </div>
-                      </div>
-                    )
-                  })}
+                      )
+                    })
+                  )}
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+              <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 shrink-0">
                 <button
                   type="button"
                   onClick={() => setEditingList(null)}
@@ -570,7 +839,7 @@ export default function SuperAdminTopSchoolsPage() {
                   type="submit"
                   className="rounded-xl bg-emerald-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-sm cursor-pointer"
                 >
-                  {isNew ? 'Create Ranking List' : 'Save Changes'}
+                  {isNew ? 'Create Ranking List' : 'Save Changes Live'}
                 </button>
               </div>
             </form>
