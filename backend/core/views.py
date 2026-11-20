@@ -2486,6 +2486,7 @@ from .models import HIDDEN_SCHOOL_STATUSES, RATING_KEYS, Facility, Photo, Refres
 from .middleware import fail
 from .serializers import LIGHT_SCHOOL_FIELDS, _clean, facility_json, photo_json, review_json, school_json, school_light_json, school_profile_json, user_json
 from .validators import json_body, login_body, public_review_body, register_body, related_list_query, school_list_query
+from .views_panel import done
 from django.utils import timezone
 
 
