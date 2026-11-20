@@ -303,29 +303,49 @@ export default function EnquiryModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Parent / Guardian Name *
+                  <label className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    <span>Parent / Guardian Name *</span>
+                    {isLoggedIn && (
+                      <span className="text-[10px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 rounded lowercase first-letter:uppercase">
+                        🔒 Locked
+                      </span>
+                    )}
                   </label>
                   <input
                     type="text"
                     required
+                    readOnly={isLoggedIn}
                     placeholder="e.g. Rajesh Sharma"
                     value={parentName}
                     onChange={(e) => setParentName(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                    className={`w-full h-10 px-3 rounded-lg border text-xs sm:text-sm text-slate-900 outline-none ${
+                      isLoggedIn
+                        ? 'bg-slate-100 border-slate-300 cursor-not-allowed select-none font-medium'
+                        : 'border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Student / Child Name
+                  <label className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    <span>Student / Child Name</span>
+                    {isLoggedIn && Boolean(childName) && (
+                      <span className="text-[10px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 rounded lowercase first-letter:uppercase">
+                        🔒 Locked
+                      </span>
+                    )}
                   </label>
                   <input
                     type="text"
+                    readOnly={isLoggedIn && Boolean(childName)}
                     placeholder="e.g. Aarav Sharma"
                     value={childName}
                     onChange={(e) => setChildName(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                    className={`w-full h-10 px-3 rounded-lg border text-xs sm:text-sm text-slate-900 outline-none ${
+                      isLoggedIn && Boolean(childName)
+                        ? 'bg-slate-100 border-slate-300 cursor-not-allowed select-none font-medium'
+                        : 'border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white'
+                    }`}
                   />
                 </div>
               </div>
@@ -363,17 +383,27 @@ export default function EnquiryModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    10-Digit Mobile *
+                  <label className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    <span>10-Digit Mobile *</span>
+                    {isLoggedIn && Boolean(phone) && (
+                      <span className="text-[10px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 rounded lowercase first-letter:uppercase">
+                        🔒 Locked
+                      </span>
+                    )}
                   </label>
                   <input
                     type="tel"
                     required
+                    readOnly={isLoggedIn && Boolean(phone)}
                     maxLength={10}
                     placeholder="9876543210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                    className={`w-full h-10 px-3 rounded-lg border text-xs sm:text-sm font-mono text-slate-900 outline-none ${
+                      isLoggedIn && Boolean(phone)
+                        ? 'bg-slate-100 border-slate-300 cursor-not-allowed select-none font-medium'
+                        : 'border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white'
+                    }`}
                   />
                 </div>
 

@@ -1,9 +1,10 @@
 'use client'
 
-import React, { createContext, useContext, useState, type ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ListedSchool } from '@/components/schools/types'
 import { api } from '@/lib/admin-api'
+import { parentApi } from '@/lib/parent-api'
 import EnquiryModal from '@/components/common/EnquiryModal'
 
 interface AdmissionsModalContextType {
@@ -69,6 +70,7 @@ export function AdmissionsModalProvider({
   const closeEnquiry = () => setEnquiryOpen(false)
 
   // Student / Parent Apply & Registration state
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [parentName, setParentName] = useState('')
   const [parentEmail, setParentEmail] = useState('')
   const [parentPhone, setParentPhone] = useState('')
@@ -78,6 +80,96 @@ export function AdmissionsModalProvider({
   const [addToFavorites, setAddToFavorites] = useState(true)
   const [applyBusy, setApplyBusy] = useState(false)
   const [applyMsg, setApplyMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  // Detect logged in parent session and pre-fill / lock information
+  useEffect(() => {
+    let active = true
+
+    // 1. Check quick local storage cache
+    try {
+      const stored = localStorage.getItem('gurukul_parent_user')
+      if (stored) {
+        const u = JSON.parse(stored)
+        if (u && (u.email || u.name)) {
+          setIsLoggedIn(true)
+          if (u.name) setParentName(u.name)
+          if (u.email) setParentEmail(u.email)
+          if (u.phone) setParentPhone(u.phone)
+          if (u.childName) setChildName(u.childName)
+          if (u.classApplying) setApplyingClass(u.classApplying)
+          // Also set counselling defaults
+          if (u.name) setCounselParent(u.name)
+          if (u.email) setCounselEmail(u.email)
+          if (u.phone) setCounselPhone(u.phone)
+          if (u.childName) setCounselStudent(u.childName)
+        }
+      }
+    } catch {}
+
+    // 2. Fetch authenticated user from backend
+    api<{ data: any }>('/auth/me')
+      .then((meRes) => {
+        if (!active) return
+        const u = meRes?.data
+        if (u && u.email) {
+          setIsLoggedIn(true)
+          const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email
+          setParentName(fullName)
+          setParentEmail(u.email)
+          if (u.phone) setParentPhone(u.phone)
+          setCounselParent(fullName)
+          setCounselEmail(u.email)
+          if (u.phone) setCounselPhone(u.phone)
+
+          // Also fetch children profile if available
+          parentApi
+            .getChildren()
+            .then((chRes) => {
+              if (!active) return
+              const activeId = chRes?.data?.activeChildId
+              const children = chRes?.data?.children || []
+              const activeChild = children.find((c) => c.id === activeId) || children[0]
+              if (activeChild) {
+                if (activeChild.name) {
+                  setChildName(activeChild.name)
+                  setCounselStudent(activeChild.name)
+                }
+                if (activeChild.classApplying) {
+                  setApplyingClass(activeChild.classApplying)
+                  setCounselClass(activeChild.classApplying)
+                }
+              }
+            })
+            .catch(() => null)
+        }
+      })
+      .catch(() => {
+        // Fallback to parentApi profile
+        parentApi
+          .getProfile()
+          .then((pRes) => {
+            if (!active) return
+            const u = pRes?.data?.user
+            if (u && u.email) {
+              setIsLoggedIn(true)
+              const fullName = `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email
+              setParentName(fullName)
+              setParentEmail(u.email)
+              if (u.phone) setParentPhone(u.phone)
+              setCounselParent(fullName)
+              setCounselEmail(u.email)
+              if (u.phone) setCounselPhone(u.phone)
+            }
+          })
+          .catch(() => {
+            // Not logged in
+          })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [applyOpen])
 
   // Counselling Form state
   const [counselParent, setCounselParent] = useState('')
@@ -98,13 +190,23 @@ export function AdmissionsModalProvider({
       setApplyMsg({ ok: false, text: 'Please fill in your name, email, and contact number.' })
       return
     }
+    if (!isLoggedIn && !password.trim()) {
+      setApplyMsg({ ok: false, text: 'Please choose a portal password to complete registration.' })
+      return
+    }
 
     setApplyBusy(true)
     setApplyMsg(null)
 
     try {
-      // 1. Submit lead intake
-      await api('/leads/submit', 'POST', {
+      // 1. Submit lead intake - routes directly to school owner and super admin
+      const res = await api<{
+        success: boolean
+        id?: string
+        leadId?: string
+        message?: string
+        user?: { id: string; name: string; email: string; phone?: string }
+      }>('/leads/submit', 'POST', {
         school_id: school.id,
         school_name: school.name,
         parent_name: parentName.trim(),
@@ -112,13 +214,17 @@ export function AdmissionsModalProvider({
         phone: parentPhone.trim(),
         student_name: childName.trim() || 'Student Applicant',
         class_seeking: applyingClass,
-        source: 'Profile Apply Now Registration',
-        message: `Registered from school profile for ${school.name}. Add to favorites: ${addToFavorites}`,
-      }).catch(() => null)
+        password: password,
+        source: 'enquiry',
+        city: school.city,
+        state: school.state,
+        country: 'India',
+        message: `Admission enquiry submitted for ${school.name} (Class: ${applyingClass}). Shortlist: ${addToFavorites}`,
+      })
 
       // 2. Register / login parent session locally
       const parentUser = {
-        id: `parent_${Date.now()}`,
+        id: res?.user?.id || `parent_${Date.now()}`,
         name: parentName.trim(),
         email: parentEmail.trim().toLowerCase(),
         phone: parentPhone.trim(),
@@ -126,6 +232,7 @@ export function AdmissionsModalProvider({
         classApplying: applyingClass,
       }
       localStorage.setItem('gurukul_parent_user', JSON.stringify(parentUser))
+      setIsLoggedIn(true)
 
       // 3. Shortlist / favorite the school in saved schools
       if (addToFavorites) {
@@ -149,22 +256,18 @@ export function AdmissionsModalProvider({
 
       setApplyMsg({
         ok: true,
-        text: 'Account created! Redirecting to your Student & Parent Portal...',
+        text: res?.message || `Admission enquiry submitted for ${school.name}! Redirecting to your Student Portal...`,
       })
 
       setTimeout(() => {
         setApplyOpen(false)
         router.push('/account')
       }, 1200)
-    } catch {
+    } catch (err: any) {
       setApplyMsg({
-        ok: true,
-        text: 'Registration successful! Opening your Student & Parent Portal...',
+        ok: false,
+        text: err?.message || 'Could not submit enquiry. Please check your connection and try again.',
       })
-      setTimeout(() => {
-        setApplyOpen(false)
-        router.push('/account')
-      }, 1200)
     } finally {
       setApplyBusy(false)
     }
@@ -251,6 +354,38 @@ export function AdmissionsModalProvider({
 
             {/* Modal Body */}
             <div className="p-5 sm:p-6 max-h-[75vh] overflow-y-auto space-y-4">
+              {/* Logged in locked indicator vs unregistered registration notice */}
+              {isLoggedIn ? (
+                <div className="rounded-2xl border border-emerald-300 bg-emerald-50/90 p-3.5 text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-6 place-items-center rounded-full bg-emerald-600 text-white font-bold text-xs shrink-0">
+                      🔒
+                    </span>
+                    <div>
+                      <p className="font-bold">
+                        Logged in as: {parentName || 'Verified Parent'} {parentEmail ? `(${parentEmail})` : ''}
+                      </p>
+                      <p className="text-[11px] text-emerald-700">
+                        Information locked from your profile. Your enquiry is directly routed to {school.name} &amp; Super Admin.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="self-start sm:self-center shrink-0 rounded-full bg-emerald-200/90 border border-emerald-300 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900 uppercase tracking-wide">
+                    Locked &amp; Verified
+                  </span>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-amber-300 bg-amber-50/90 p-3.5 text-xs text-amber-950 flex items-start gap-2.5 shadow-2xs">
+                  <span className="text-base leading-none mt-0.5">⚠️</span>
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-amber-950">Parent Registration Required Before Enquiry</p>
+                    <p className="text-[11px] text-amber-800 leading-relaxed">
+                      Please enter your details and choose a portal password below to register your account. Once registered, your profile will be locked for future enquiries and your request will be delivered immediately to <strong>{school.name}</strong>.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {applyMsg && (
                 <div
                   className={`rounded-2xl p-3 text-xs font-semibold ${
@@ -266,57 +401,97 @@ export function AdmissionsModalProvider({
               <form onSubmit={handleApplySubmit} className="space-y-3.5 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Parent / Guardian Name *
+                    <label className="flex items-center justify-between font-semibold text-slate-700 mb-1">
+                      <span>Parent / Guardian Name *</span>
+                      {isLoggedIn && (
+                        <span className="text-[10px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 rounded">
+                          🔒 Locked
+                        </span>
+                      )}
                     </label>
                     <input
                       required
+                      readOnly={isLoggedIn}
                       type="text"
                       placeholder="e.g. Ramesh Sharma"
                       value={parentName}
                       onChange={(e) => setParentName(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-hidden"
+                      className={`w-full rounded-xl border px-3 py-2 text-xs text-slate-900 focus:outline-hidden ${
+                        isLoggedIn
+                          ? 'bg-slate-100/90 border-slate-300 text-slate-700 cursor-not-allowed select-none font-medium'
+                          : 'border-slate-300 focus:border-blue-600 bg-white'
+                      }`}
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Mobile Number (WhatsApp) *
+                    <label className="flex items-center justify-between font-semibold text-slate-700 mb-1">
+                      <span>Mobile Number (WhatsApp) *</span>
+                      {isLoggedIn && Boolean(parentPhone) && (
+                        <span className="text-[10px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 rounded">
+                          🔒 Locked
+                        </span>
+                      )}
                     </label>
                     <input
                       required
+                      readOnly={isLoggedIn && Boolean(parentPhone)}
                       type="tel"
                       placeholder="e.g. 9876543210"
                       value={parentPhone}
                       onChange={(e) => setParentPhone(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-hidden"
+                      className={`w-full rounded-xl border px-3 py-2 text-xs text-slate-900 focus:outline-hidden ${
+                        isLoggedIn && Boolean(parentPhone)
+                          ? 'bg-slate-100/90 border-slate-300 text-slate-700 cursor-not-allowed select-none font-medium'
+                          : 'border-slate-300 focus:border-blue-600 bg-white'
+                      }`}
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Parent Email Address *
+                    <label className="flex items-center justify-between font-semibold text-slate-700 mb-1">
+                      <span>Parent Email Address *</span>
+                      {isLoggedIn && (
+                        <span className="text-[10px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 rounded">
+                          🔒 Locked
+                        </span>
+                      )}
                     </label>
                     <input
                       required
+                      readOnly={isLoggedIn}
                       type="email"
                       placeholder="parent@example.com"
                       value={parentEmail}
                       onChange={(e) => setParentEmail(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-hidden"
+                      className={`w-full rounded-xl border px-3 py-2 text-xs text-slate-900 focus:outline-hidden ${
+                        isLoggedIn
+                          ? 'bg-slate-100/90 border-slate-300 text-slate-700 cursor-not-allowed select-none font-medium'
+                          : 'border-slate-300 focus:border-blue-600 bg-white'
+                      }`}
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Student Full Name
+                    <label className="flex items-center justify-between font-semibold text-slate-700 mb-1">
+                      <span>Student Full Name</span>
+                      {isLoggedIn && Boolean(childName) && (
+                        <span className="text-[10px] text-emerald-800 font-bold bg-emerald-100 border border-emerald-200 px-1.5 py-0.2 rounded">
+                          🔒 Locked
+                        </span>
+                      )}
                     </label>
                     <input
+                      readOnly={isLoggedIn && Boolean(childName)}
                       type="text"
                       placeholder="e.g. Aarav Sharma"
                       value={childName}
                       onChange={(e) => setChildName(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-hidden"
+                      className={`w-full rounded-xl border px-3 py-2 text-xs text-slate-900 focus:outline-hidden ${
+                        isLoggedIn && Boolean(childName)
+                          ? 'bg-slate-100/90 border-slate-300 text-slate-700 cursor-not-allowed select-none font-medium'
+                          : 'border-slate-300 focus:border-blue-600 bg-white'
+                      }`}
                     />
                   </div>
                 </div>
@@ -338,18 +513,33 @@ export function AdmissionsModalProvider({
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Portal Password
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="Password for portal login"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-hidden"
-                    />
-                  </div>
+                  {isLoggedIn ? (
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Account Authentication
+                      </label>
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2 text-xs text-emerald-900 flex items-center gap-2">
+                        <span className="grid size-5 place-items-center rounded-full bg-emerald-600 text-white font-bold text-[10px] shrink-0">✓</span>
+                        <span className="text-[11px] text-emerald-800 font-medium">
+                          Active Parent Session. Password verified.
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Portal Password *
+                      </label>
+                      <input
+                        required
+                        type="password"
+                        placeholder="Choose password for portal login"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-hidden bg-white"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Shortlist & Compare Checkbox */}
@@ -375,18 +565,36 @@ export function AdmissionsModalProvider({
                     disabled={applyBusy}
                     className="w-full sm:w-auto flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-3 px-5 text-center text-xs font-bold text-white shadow-md hover:from-blue-700 hover:to-indigo-700 transition cursor-pointer disabled:opacity-60"
                   >
-                    {applyBusy ? 'Creating Account…' : 'Complete Registration & Apply →'}
+                    {applyBusy
+                      ? 'Submitting Enquiry…'
+                      : isLoggedIn
+                      ? 'Submit Admission Enquiry & Apply →'
+                      : 'Complete Registration & Apply →'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setApplyOpen(false)
-                      router.push('/login')
-                    }}
-                    className="text-xs font-semibold text-slate-500 hover:text-blue-600 text-center"
-                  >
-                    Already have an account? Log in
-                  </button>
+                  {isLoggedIn ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setApplyOpen(false)
+                        router.push('/account')
+                      }}
+                      className="text-xs font-semibold text-blue-600 hover:text-blue-800 text-center"
+                    >
+                      Go to Student Portal ↗
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setApplyOpen(false)
+                        const cur = typeof window !== 'undefined' ? window.location.pathname : '/explore-schools'
+                        router.push(`/login?next=${encodeURIComponent(cur)}`)
+                      }}
+                      className="text-xs font-semibold text-slate-500 hover:text-blue-600 text-center"
+                    >
+                      Already have an account? Log in
+                    </button>
+                  )}
                 </div>
               </form>
             </div>

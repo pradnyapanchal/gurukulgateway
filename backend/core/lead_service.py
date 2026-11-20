@@ -522,6 +522,9 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
         cnt_m = re.search(r'Country:\s*([^,\]]+)', msg)
         if cnt_m and cnt_m.group(1).strip() and cnt_m.group(1).strip().lower() != 'n/a':
             country = cnt_m.group(1).strip()
+        st_m = re.search(r'State:\s*([^,\]]+)', msg)
+        if st_m and st_m.group(1).strip() and st_m.group(1).strip().lower() != 'n/a':
+            state = st_m.group(1).strip()
         b_m = re.search(r'Boarding:\s*([^,\]]+)', msg)
         if b_m and b_m.group(1).strip() and b_m.group(1).strip().lower() != 'n/a':
             boarding_type = b_m.group(1).strip()

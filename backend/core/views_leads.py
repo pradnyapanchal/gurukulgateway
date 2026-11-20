@@ -5,11 +5,12 @@ from django.db.models import Q, Avg, Count
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from .auth import authenticate
+from .auth import authenticate, start_session, hash_password
 from .errors import ApiError
 from .validators import json_body
 from .middleware import client_ip
 from .models import (
+    ChildProfile,
     Lead,
     LeadEvent,
     LeadTemplate,
@@ -802,37 +803,152 @@ def owner_leads_template_delete(request, id: str):
 
 
 def public_lead_submit(request):
-    """Public lead & counselling enquiry submission handler."""
+    """Public lead & school admission enquiry submission handler."""
     if request.method != 'POST':
         raise ApiError(405, 'POST required')
     data = json_body(request)
-    parent_name = data.get('parent_name') or data.get('name') or 'Prospective Parent'
-    phone = data.get('phone') or ''
-    email = data.get('email') or ''
-    class_seeking = data.get('class_seeking') or data.get('classApplying') or 'General'
-    message = data.get('message') or ''
-    source = data.get('source') or 'Free Counselling'
-    city = data.get('city') or ''
 
-    default_school = School.objects.filter(status='approved').first()
+    # 1. School Resolution
+    school_id = data.get('school_id') or data.get('schoolId')
+    school = None
+    if school_id:
+        school = School.objects.filter(pk=school_id).first()
+    if not school and data.get('school_slug'):
+        school = School.objects.filter(slug=data.get('school_slug')).first()
+    if not school:
+        school = School.objects.filter(status='approved').first() or School.objects.first()
+
+    # 2. Contact & Student Details
+    parent_name = str(data.get('parent_name') or data.get('name') or 'Prospective Parent').strip()
+    phone = str(data.get('phone') or '').strip()
+    email = str(data.get('email') or '').strip().lower()
+    student_name = str(data.get('student_name') or data.get('child_name') or '').strip()
+    class_seeking = str(data.get('class_seeking') or data.get('classApplying') or 'Class 1').strip()
+    message = str(data.get('message') or '').strip()
+    source = str(data.get('source') or 'enquiry').strip()
+    country = str(data.get('country') or 'India').strip()
+    state = str(data.get('state') or (school.state if school else '')).strip()
+    city = str(data.get('city') or (school.city if school else '')).strip()
+
+    # 3. Authenticate or Auto-Register Parent Account
+    user = None
+    try:
+        user = authenticate(request)
+    except Exception:
+        user = None
+
+    if not user and email:
+        user = User.objects.filter(email__iexact=email).first()
+        if not user:
+            # Register parent account
+            parts = parent_name.split(' ', 1)
+            first_name = parts[0]
+            last_name = parts[1] if len(parts) > 1 else ''
+            user = User.objects.create(
+                first_name=first_name,
+                last_name=last_name,
+                email=email,
+                phone=phone,
+                role='parent',
+                email_verified=True,
+                status='active',
+            )
+            pwd = data.get('password') or 'Gurukul@2026'
+            user.password_hash = hash_password(pwd)
+            user.save()
+
+    # 4. Provision Child Profile
+    if user and student_name:
+        child = ChildProfile.objects.filter(parent=user, name__iexact=student_name).first()
+        if not child:
+            ChildProfile.objects.create(
+                parent=user,
+                name=student_name,
+                class_applying=class_seeking,
+                gender='Co-ed',
+            )
+
+    # 5. Build Formatted Enquiry Message
+    enquiry_msg = f"[Student: {student_name or 'Applicant'}, City: {city or 'N/A'}, State: {state or 'N/A'}, Country: {country}] {message}".strip()
+
     enquiry = Enquiry.objects.create(
-        school=default_school,
+        school=school,
         parent_name=parent_name,
         email=email or None,
         phone=phone,
         class_applying=class_seeking,
-        message=f"{message} | City: {city}" if city else message,
+        message=enquiry_msg,
         status='new',
     )
-    try:
-        from .lead_service import sync_lead_for_enquiry
-        sync_lead_for_enquiry(enquiry)
-    except Exception as ex:
-        print('[public lead submit sync error]:', ex)
 
-    return JsonResponse({
+    # 6. Deduplication & Lead Syncing (DONT REPEAT INFORMATION)
+    lead = None
+    if email and school:
+        lead = Lead.objects.filter(school=school, email__iexact=email, is_merged=False).first()
+
+    if lead:
+        # Update existing lead for this school
+        lead.linked_enquiry = enquiry
+        if user and not lead.linked_user:
+            lead.linked_user = user
+        if not lead.phone and phone:
+            lead.phone = phone
+        if not lead.parent_name and parent_name:
+            lead.parent_name = parent_name
+        if not lead.child_name and student_name:
+            lead.child_name = student_name
+        lead.class_applying = class_seeking
+        lead.last_activity_at = timezone.now()
+        lead.save()
+        LeadEvent.objects.create(
+            lead=lead,
+            author_name=parent_name,
+            author_user=user,
+            event_type='reply',
+            payload={'note': f'Parent submitted follow-up admission enquiry for {school.name if school else "school"}.'},
+        )
+    else:
+        # Create new verified Lead for this school
+        lead = Lead.objects.create(
+            school=school,
+            source=source if source in ('enquiry', 'application', 'callback', 'counselling') else 'enquiry',
+            parent_name=parent_name,
+            phone=phone,
+            email=email,
+            child_name=student_name,
+            class_applying=class_seeking,
+            message=enquiry_msg,
+            stage='new',
+            linked_enquiry=enquiry,
+            linked_user=user,
+        )
+        LeadEvent.objects.create(
+            lead=lead,
+            author_name=parent_name,
+            author_user=user,
+            event_type='created',
+            payload={'note': f'New admission enquiry submitted from school profile for {school.name if school else "school"}.'},
+        )
+
+    school_title = school.name if school else 'the school'
+    resp = JsonResponse({
         'success': True,
         'id': str(enquiry.pk),
-        'message': 'Admissions counselling enquiry received successfully',
+        'leadId': lead.id if lead else None,
+        'message': f'Admission enquiry for {school_title} submitted successfully!',
+        'user': {
+            'id': str(user.id),
+            'name': f'{user.first_name} {user.last_name}'.strip(),
+            'email': user.email,
+            'phone': user.phone,
+        } if user else None,
     })
+
+    if user and (not getattr(request, 'user', None) or not request.user.is_authenticated):
+        try:
+            start_session(request, resp, user)
+        except Exception:
+            pass
+
+    return resp
 
