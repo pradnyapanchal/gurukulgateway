@@ -45,13 +45,25 @@ export default function Footer() {
             </div>
             <p className="mt-2 sm:mt-4 text-[0.9375rem] text-white/85">Better Schools. Brighter Futures.</p>
 
-            <ul className="mt-6 space-y-4 text-[0.8rem] leading-[1.5] text-left w-full sm:w-auto">
-              <li className="flex gap-4"><span className="mt-1"><PinIcon /></span>
-                <span>Office address<br />{contact.address[0]}<br />{contact.address[1]}</span>
-              </li>
-              <li className="flex items-center gap-4"><MailIcon /><a href={`mailto:${contact.email}`} className="hover:text-gold">{contact.email}</a></li>
-              <li className="flex items-center gap-4"><PhoneIcon /><a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="hover:text-gold">{contact.phone}</a></li>
-            </ul>
+            <div className="mt-6 w-full max-w-xs sm:max-w-none mx-auto sm:mx-0">
+              <ul className="space-y-4 text-[0.8rem] leading-[1.5] text-left">
+                <li className="flex gap-3.5 items-start">
+                  <span className="mt-0.5 shrink-0"><PinIcon /></span>
+                  <div>
+                    <span className="font-semibold text-white/95">Office address</span>
+                    <p className="text-white/80 mt-0.5">{contact.address[0]}<br />{contact.address[1]}</p>
+                  </div>
+                </li>
+                <li className="flex items-center gap-3.5">
+                  <span className="shrink-0"><MailIcon /></span>
+                  <a href={`mailto:${contact.email}`} className="text-white/85 hover:text-gold transition truncate">{contact.email}</a>
+                </li>
+                <li className="flex items-center gap-3.5">
+                  <span className="shrink-0"><PhoneIcon /></span>
+                  <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="text-white/85 hover:text-gold transition">{contact.phone}</a>
+                </li>
+              </ul>
+            </div>
 
             <ul className="mt-6 flex justify-center sm:justify-start gap-3 w-full sm:w-auto">
               {SOCIALS.map((s) => {

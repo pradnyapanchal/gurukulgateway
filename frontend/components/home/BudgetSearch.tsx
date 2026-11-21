@@ -2,7 +2,7 @@
 
 import { keyOf } from "./keys";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import { boardCounts, categoryCounts, feeBandCounts, genderCounts } from "./live";
 import { useHomeSchools } from "./useHomeSchools";
@@ -26,7 +26,11 @@ interface FilterDropdownProps<T extends string> {
   onChange: (next: T | null) => void;
 }
 
-function FilterDropdown<T extends string>({
+/**
+ * Animated filter dropdown matching Image 10:
+ * Clean minimal underline style with icon, label, chevron and animated dropdown system.
+ */
+function AnimatedFilterDropdown<T extends string>({
   title,
   icon,
   placeholder,
@@ -34,86 +38,117 @@ function FilterDropdown<T extends string>({
   value,
   onChange,
 }: Readonly<FilterDropdownProps<T>>) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+    return undefined;
+  }, [isOpen]);
+
   if (options.length === 0) return null;
 
-  // Determine icon tone based on filter title
-  const iconTone = title.toLowerCase().includes("fee")
-    ? "bg-amber-50 text-amber-700 border-amber-200/70"
-    : title.toLowerCase().includes("board")
-      ? "bg-blue-50 text-blue-700 border-blue-200/70"
-      : title.toLowerCase().includes("gender")
-        ? "bg-purple-50 text-purple-700 border-purple-200/70"
-        : "bg-emerald-50 text-emerald-700 border-emerald-200/70";
-
   return (
-    <div
-      className={`group flex flex-col justify-between rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-200 hover:shadow-md ${
-        value
-          ? "border-blue-400/80 bg-gradient-to-b from-blue-50/30 to-white ring-2 ring-blue-500/10"
-          : "border-slate-200/90 bg-white hover:border-slate-300"
-      }`}
-    >
-      <div className="flex items-center justify-between pb-2 sm:pb-3 gap-1">
-        <label className="flex items-center gap-1.5 sm:gap-2.5 text-[0.74rem] sm:text-[0.84rem] font-bold tracking-tight text-[#0e1f4d] truncate">
-          {icon && (
-            <span
-              className={`flex h-5 w-5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg border text-[10px] sm:text-xs shadow-2xs ${iconTone}`}
-              aria-hidden="true"
-            >
+    <div ref={containerRef} className="relative group">
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full text-left py-2 pb-3 border-b-2 transition-all duration-200 cursor-pointer flex flex-col justify-between"
+        style={{
+          borderColor: isOpen || value ? '#0e1f4d' : '#e2e8f0',
+        }}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+      >
+        {/* Top Label with Red/Orange Icon as in Image 10 */}
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <span className="text-[#ea580c] font-bold text-xs" aria-hidden="true">
               {icon}
             </span>
+            <span className="text-[11px] sm:text-xs text-slate-500 font-semibold">{title}</span>
+          </div>
+          {value && (
+            <span
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange(null);
+                setIsOpen(false);
+              }}
+              className="text-[10px] font-bold text-rose-500 hover:text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded-md cursor-pointer"
+              title="Clear"
+            >
+              ✕
+            </span>
           )}
-          <span className="truncate">{title}</span>
-        </label>
-        {value ? (
-          <button
-            type="button"
-            onClick={() => onChange(null)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[0.65rem] sm:text-[0.7rem] font-bold text-rose-600 transition hover:bg-rose-100 hover:text-rose-700 cursor-pointer"
-            title="Clear this filter"
-          >
-            ✕ Reset
-          </button>
-        ) : (
-          <span className="hidden sm:inline-block rounded-full bg-slate-100/90 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-500">
-            {options.length}
-          </span>
-        )}
-      </div>
+        </div>
 
-      <div className="relative mt-0.5">
-        <select
-          aria-label={title}
-          value={value ?? ""}
-          onChange={(e) => onChange((e.target.value || null) as T | null)}
-          className={`w-full appearance-none rounded-lg sm:rounded-xl border px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 pr-7 sm:pr-10 text-[0.74rem] sm:text-[0.84rem] font-semibold outline-none transition-all cursor-pointer ${
-            value
-              ? "border-blue-500 bg-blue-50/80 text-blue-900 shadow-2xs ring-2 ring-blue-500/20"
-              : "border-slate-200/90 bg-slate-50/60 text-[#0e1f4d] hover:border-slate-300 hover:bg-white focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-          }`}
-        >
-          <option value="">{placeholder}</option>
-          {options.map((o) => (
-            <option key={o.label} value={o.label}>
-              {o.label} ({o.count})
-            </option>
-          ))}
-        </select>
-        <svg
-          aria-hidden="true"
-          className={`pointer-events-none absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 transition-colors ${
-            value ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"
-          }`}
-          viewBox="0 0 20 20"
-          fill="currentColor"
-        >
-          <path
-            fillRule="evenodd"
-            d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-            clipRule="evenodd"
-          />
-        </svg>
-      </div>
+        {/* Selected Value with Animated Chevron */}
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <span className={`text-xs sm:text-sm font-bold truncate ${value ? 'text-[#0e1f4d]' : 'text-[#0e1f4d]/90'}`}>
+            {value ? value : placeholder}
+          </span>
+          <svg
+            className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#0e1f4d]' : ''}`}
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+          </svg>
+        </div>
+      </button>
+
+      {/* Animated Dropdown Menu */}
+      {isOpen && (
+        <div className="absolute left-0 top-full mt-2 z-40 w-full min-w-[200px] rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_12px_32px_rgba(14,31,77,0.12)] animate-dropdown">
+          <div className="max-h-56 overflow-y-auto [scrollbar-width:thin]">
+            <button
+              type="button"
+              onClick={() => {
+                onChange(null);
+                setIsOpen(false);
+              }}
+              className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center justify-between cursor-pointer ${
+                value === null
+                  ? 'bg-slate-100 text-[#0e1f4d]'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#0e1f4d]'
+              }`}
+            >
+              <span>{placeholder}</span>
+              {value === null && <span className="text-[#0e1f4d]">✓</span>}
+            </button>
+            {options.map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                onClick={() => {
+                  onChange(o.label);
+                  setIsOpen(false);
+                }}
+                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center justify-between cursor-pointer ${
+                  value === o.label
+                    ? 'bg-blue-50 text-[#0e1f4d] font-bold'
+                    : 'text-slate-700 hover:bg-slate-50 hover:text-[#0e1f4d]'
+                }`}
+              >
+                <span className="truncate">{o.label}</span>
+                <span className="text-[11px] font-normal text-slate-400 tabular-nums ml-2">
+                  {o.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -177,13 +212,6 @@ export default function BudgetSearch() {
             eyebrow="Refine by Attributes"
             title="Search by Budget, Gender and Category"
           />
-          <Link
-            href="/top-schools"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200/80 px-3.5 py-1.5 text-[0.8rem] font-semibold text-amber-900 hover:bg-amber-100/70 transition w-fit"
-          >
-            <span>Transparent Rankings</span>
-            <span aria-hidden="true">★</span>
-          </Link>
         </div>
 
         {/* School Type Selector */}
@@ -200,34 +228,34 @@ export default function BudgetSearch() {
           }}
         />
 
-        {/* Dropdown Filters Grid */}
-        <div className="mt-3 sm:mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5">
-          <FilterDropdown
-            title="By yearly fees"
+        {/* Dropdown Filters Grid - Image 10 Underline Design */}
+        <div className="mt-4 sm:mt-5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+          <AnimatedFilterDropdown
+            title="Yearly fees"
             icon="₹"
             placeholder="All yearly budgets"
             options={FEE_BANDS}
             value={effectiveFee}
             onChange={setFee}
           />
-          <FilterDropdown
-            title="By board & curriculum"
-            icon="📚"
+          <AnimatedFilterDropdown
+            title="Board"
+            icon="📖"
             placeholder="All boards"
             options={BOARDS}
             value={effectiveBoard}
             onChange={setBoard}
           />
-          <FilterDropdown
-            title="By gender"
+          <AnimatedFilterDropdown
+            title="Gender"
             icon="👥"
             placeholder="All genders"
             options={GENDERS}
             value={effectiveGender}
             onChange={setGender}
           />
-          <FilterDropdown
-            title="By category"
+          <AnimatedFilterDropdown
+            title="Category"
             icon="🏷️"
             placeholder="All categories"
             options={CATEGORIES}

@@ -37,17 +37,18 @@ export default function SmartBackButton({
 
   const tone =
     variant === 'dark'
-      ? 'border-white/25 bg-white/10 text-white hover:bg-white/20 backdrop-blur-xs'
-      : 'border-slate-200 bg-white text-[#0e1f4d] hover:border-[#3441d6] hover:text-[#3441d6]'
+      ? 'border-white/20 bg-white/10 text-white hover:bg-white/20 backdrop-blur-md shadow-xs hover:border-white/40'
+      : 'border-slate-200/90 bg-white text-[#0e1f4d] hover:border-[#0e1f4d] hover:text-[#0e1f4d] shadow-xs hover:bg-slate-50'
 
   return (
     <button
       type="button"
       onClick={handleBack}
       aria-label="Go back to previous page"
-      className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] sm:text-xs font-bold transition cursor-pointer ${tone} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-95 ${tone} ${className}`}
     >
-      ← Back
+      <span className="text-sm leading-none" aria-hidden="true">←</span>
+      <span>Back</span>
     </button>
   )
 }

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { SmartBackButton } from '@/components/ui/SmartBackButton'
 import { fetchSiteMediaFromApi, getStoredStories } from '@/lib/media-content-store'
 import type { ParentStory } from '@/components/home/types'
+import ParentStoryCard from '@/components/home/ParentStoryCard'
 
 export default function StoriesPage() {
   const [stories, setStories] = useState<ParentStory[]>([])
@@ -39,41 +40,9 @@ export default function StoriesPage() {
         </div>
 
         {/* Stories Grid */}
-        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {stories.map((s) => (
-            <article
-              key={s.id}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-7 shadow-[0_4px_18px_rgba(14,34,80,.04)] transition hover:shadow-[0_12px_28px_rgba(14,34,80,.08)]"
-            >
-              <div>
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                    ✓ Verified Experience
-                  </span>
-                  <span className="text-xs font-medium text-slate-400">
-                    {s.duration || 'Session 2026-27'}
-                  </span>
-                </div>
-
-                <div className="mt-4 text-amber-500 text-sm">
-                  ★★★★★ {s.rating ? `(${s.rating.toFixed(1)})` : ''}
-                </div>
-
-                <p className="mt-3 text-sm sm:text-base italic leading-relaxed text-slate-700">
-                  &ldquo;{s.quote}&rdquo;
-                </p>
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-                <div>
-                  <h4 className="text-sm font-bold text-[#0e1f4d]">{s.parentName}</h4>
-                  <p className="text-xs text-slate-500">{s.city}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-semibold text-brand">{s.school}</p>
-                </div>
-              </div>
-            </article>
+            <ParentStoryCard key={s.id} story={s} />
           ))}
         </div>
 

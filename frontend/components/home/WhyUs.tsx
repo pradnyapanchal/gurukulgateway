@@ -243,38 +243,34 @@ export default function WhyUs() {
           </>
         )}
 
-        {/* Parent Stories (Hidden if empty) */}
+        {/* Parent Stories Section matching Image 11 exactly */}
         {filteredStories.length > 0 && (
-          <div className="mt-12 border-t border-white/10 pt-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div className="mt-12 sm:mt-16 rounded-2xl bg-[#fafbff] p-6 sm:p-8 md:p-10 shadow-lg border border-slate-100/90 text-left">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
               <div>
-                <h4 className="text-h4 font-bold tracking-tight text-white">
-                  Parent Stories & Experiences
-                </h4>
-                <p className="text-[0.78rem] text-[#7fa6ff] mt-0.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#ea580c]">
+                  — PARENT STORIES
+                </p>
+                <h3 className="mt-1 font-serif text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#0e1f4d]">
+                  Parent stories and experiences
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-sm text-slate-500">
                   Real testimonials from parents across India
                 </p>
               </div>
               <Link
                 href="/stories"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-800 border-b-2 border-[#ea580c] pb-0.5 hover:text-[#ea580c] transition w-fit shrink-0"
               >
-                Explore Parent Stories →
+                <span>Explore all stories</span>
+                <span>→</span>
               </Link>
             </div>
-            <div className="grid gap-4 md:grid-cols-3 lg:gap-5">
+
+            <div className="grid gap-5 md:grid-cols-3">
               {filteredStories.map((story) => (
                 <ParentStoryCard key={story.id} story={story} />
               ))}
-            </div>
-            <div className="mt-6 flex justify-center">
-              <Link
-                href="/stories"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2 text-xs font-semibold text-white transition hover:bg-white/20 hover:border-white/40 shadow-sm"
-              >
-                <span>Explore Parent Stories</span>
-                <span>→</span>
-              </Link>
             </div>
           </div>
         )}

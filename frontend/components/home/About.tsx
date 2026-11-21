@@ -57,15 +57,15 @@ export default function About() {
         <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
 
         <div className="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 2xl:px-24 relative z-10">
-          <div className="mb-5 sm:mb-7">
+          <div className="mb-6 flex flex-wrap items-center gap-3">
             <SmartBackButton variant="dark" fallbackHref="/home" />
+            <span className="text-white/30 text-xs hidden sm:inline">|</span>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/15 px-3.5 py-1 text-[11px] font-semibold text-blue-200 backdrop-blur-md">
+              <span className="text-amber-400">★</span>
+              {storyContent.eyebrow}
+            </div>
           </div>
-
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-4 py-1.5 text-xs font-semibold text-blue-200 backdrop-blur-xs">
-            <span className="text-amber-400">★</span>
-            {storyContent.eyebrow}
-          </div>
-          <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl md:text-6xl text-white leading-tight">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl md:text-6xl text-white leading-tight">
             {storyContent.title} <br className="hidden sm:inline" />
             <span className="text-transparent bg-clip-text bg-linear-to-r from-amber-300 via-emerald-300 to-sky-300">
               {storyContent.titleHighlight}

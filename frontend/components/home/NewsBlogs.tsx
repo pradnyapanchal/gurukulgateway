@@ -114,14 +114,6 @@ export default function NewsBlogs() {
               Insightful admissions guidance, fee breakdowns, and curriculum comparisons.
             </p>
           </div>
-
-          <Link
-            href="/blogs"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8] hover:underline transition self-start sm:self-auto shrink-0"
-          >
-            <span>All Educational Blogs</span>
-            <span>→</span>
-          </Link>
         </div>
 
         {/* Category Filters */}

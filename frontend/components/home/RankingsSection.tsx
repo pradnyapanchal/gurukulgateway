@@ -109,20 +109,12 @@ export default function RankingsSection() {
           </p>
         )}
 
-        <div className="mt-10 flex flex-col items-center gap-4">
+        <div className="mt-8 flex flex-col items-center gap-2">
           <p className="text-[0.78rem] text-white/80" aria-live="polite">
             Showing <b className="text-white">{visible.length}</b> of{" "}
             <b className="text-white">{ranked.length}</b> verified school
             profiles
           </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/top-schools"
-              className="btn-shine rounded-xl bg-amber-400 px-6 py-3 text-[0.84rem] font-bold text-[#0e1f4d] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
-            >
-              Explore Top 10 &amp; Top 20 Rankings →
-            </Link>
-          </div>
         </div>
 
         <p className="mt-6 text-[0.78rem] text-white/80 text-center">
