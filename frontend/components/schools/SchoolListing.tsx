@@ -102,6 +102,7 @@ export default function SchoolListing({
   const [drawer, setDrawer] = useState(false);
   const [toast, setToast] = useState("");
   const [retry, setRetry] = useState(0);
+  const [isIntroExpanded, setIsIntroExpanded] = useState(false);
 
   useEffect(() => {
     parentApi.getSaved().then((res) => {
@@ -505,9 +506,24 @@ export default function SchoolListing({
           {pageTitle || "Schools that fit your child"}
         </h1>
         {pageIntro && (
-          <p className="mt-3 max-w-5xl text-[0.9rem] leading-relaxed text-slate-600">
-            {pageIntro}
-          </p>
+          <div className="mt-3 max-w-5xl">
+            <p
+              className={`text-[0.9rem] leading-relaxed text-slate-600 transition-all duration-300 ${
+                isIntroExpanded ? "animate-in fade-in duration-200" : "line-clamp-2 sm:line-clamp-3"
+              }`}
+            >
+              {pageIntro}
+            </p>
+            {pageIntro.length > 150 && (
+              <button
+                type="button"
+                onClick={() => setIsIntroExpanded(!isIntroExpanded)}
+                className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] hover:underline cursor-pointer transition select-none"
+              >
+                <span>{isIntroExpanded ? "Read less ↑" : "Read more →"}</span>
+              </button>
+            )}
+          </div>
         )}
         <p
           id="results-top"
