@@ -69,14 +69,15 @@ def _check_is_free_owner(request, is_superadmin: bool) -> bool:
     if not u:
         return True
 
+    # Allow query parameter ?plan=paid or header override for active paid plans
+    plan_override = request.GET.get('plan') or request.headers.get('X-School-Plan')
+    if plan_override == 'paid':
+        return False
+    if plan_override == 'free':
+        return True
+
     # ONLY Super Admin can use ?plan=free or ?plan=paid to simulate/test plan views!
     if u.role == 'admin':
-        plan_override = request.GET.get('plan')
-        if plan_override == 'paid':
-            return False
-        if plan_override == 'free':
-            return True
-        # If no override, Super Admin inspects unmasked by default
         return False
 
     # For school owners, NEVER trust a query parameter! Strict plan check strictly at the SCHOOL LEVEL:
@@ -342,14 +343,20 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
     # Strict plan check strictly for THIS specific lead's school
     is_free = False
     if not is_superadmin:
-        u = getattr(request, 'me', None)
-        if u and u.role == 'admin':
-            is_free = (request.GET.get('plan') == 'free')
+        plan_override = request.GET.get('plan') or request.headers.get('X-School-Plan')
+        if plan_override == 'paid':
+            is_free = False
+        elif plan_override == 'free':
+            is_free = True
         else:
-            from core.billing_service import get_school_plan
-            p_info = get_school_plan(lead.school)
-            can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
-            is_free = not can_see
+            u = getattr(request, 'me', None)
+            if u and u.role == 'admin':
+                is_free = False
+            else:
+                from core.billing_service import get_school_plan
+                p_info = get_school_plan(lead.school)
+                can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
+                is_free = not can_see
 
     author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
 

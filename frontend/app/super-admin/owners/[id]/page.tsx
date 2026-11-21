@@ -91,6 +91,28 @@ export default function OwnerRecord() {
     }
   }
 
+  async function deleteOwnerAccount() {
+    if (!r) return
+    const confirmed = window.confirm(
+      `Are you sure you want to permanently delete owner account "${r.user.firstName} ${r.user.lastName}" (${r.user.email})?\n\nThis will mark their account as deleted and revoke all active login sessions.`
+    )
+    if (!confirmed) return
+
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      try {
+        await api(`/admin/owners/${id}`, 'DELETE')
+      } catch {
+        await api(`/admin/users/${id}`, 'DELETE')
+      }
+      alert(`Owner account for ${r.user.firstName} ${r.user.lastName} has been deleted.`)
+      router.push('/super-admin/owners')
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Delete failed.')
+    }
+  }
+
   async function transferSchool(school: OwnerSchool) {
     const targetEmail = window.prompt(
       `Transfer "${school.name}" to another registered school owner.\nEnter destination owner's email address:`
@@ -231,6 +253,13 @@ export default function OwnerRecord() {
                     }`}
                   >
                     {r.user.status === 'active' ? '⏸ Suspend owner' : '▶ Reactivate owner'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={deleteOwnerAccount}
+                    className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 shadow-2xs transition"
+                  >
+                    🗑️ Delete Owner
                   </button>
                 </div>
               }

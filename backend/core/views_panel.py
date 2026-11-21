@@ -1292,6 +1292,14 @@ def admin_owner(request, id):
     u = User.objects.filter(pk=oid(id), role='school_owner').first()
     if not u:
         raise ApiError(404, 'Owner not found')
+    if request.method == 'DELETE':
+        if u.pk == request.me.pk:
+            raise ApiError(409, 'You cannot delete your own account')
+        u.status = 'deleted'
+        u.save()
+        revoke_all_sessions(u.pk)
+        audit(request.me, 'owner.delete', 'User', u.pk, None, request)
+        return done(user_full_json(u))
     inst = Institution.objects.filter(owner=u).first()
     return done({
         'user': user_full_json(u),

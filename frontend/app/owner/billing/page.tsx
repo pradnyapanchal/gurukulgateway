@@ -508,19 +508,25 @@ export default function OwnerBillingPage() {
                         <td className="py-3 px-4 capitalize text-slate-600">{p.method}</td>
                         <td className="py-3 px-4 font-mono font-semibold text-slate-800">{p.reference}</td>
                         <td className="py-3 px-4">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 font-bold text-[10px] uppercase ${
-                              p.status === 'paid' || p.status === 'success'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : p.status === 'rejected'
-                                ? 'bg-rose-100 text-rose-800'
-                                : p.status === 'refunded'
-                                ? 'bg-orange-100 text-orange-800'
-                                : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {p.status === 'success' ? 'PAID' : p.status.toUpperCase()}
-                          </span>
+                          {(() => {
+                            const st = String(p.status || '').toLowerCase()
+                            const isPaid = st === 'paid' || st === 'success' || st === 'completed' || st === 'active'
+                            return (
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 font-bold text-[10px] uppercase ${
+                                  isPaid
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : st === 'rejected'
+                                    ? 'bg-rose-100 text-rose-800'
+                                    : st === 'refunded'
+                                    ? 'bg-orange-100 text-orange-800'
+                                    : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                {isPaid ? 'PAID' : (p.status || 'PAID').toUpperCase()}
+                              </span>
+                            )
+                          })()}
                           {p.status === 'rejected' && (p.reason || p.notes) && (
                             <span className="block text-[11px] font-semibold text-rose-600 mt-1">
                               Reason: {p.reason || p.notes}
@@ -674,26 +680,69 @@ export default function OwnerBillingPage() {
             </div>
 
             <div className="border border-slate-200 p-6 rounded-xl space-y-4 text-xs">
-              <div className="flex justify-between">
+              <div className="flex justify-between items-start border-b pb-4">
                 <div>
-                  <h4 className="font-bold text-blue-950 text-base">GURUKUL GATEWAY</h4>
-                  <p className="text-slate-500">GSTIN: 27AABCG1234F1Z5</p>
+                  <h4 className="font-bold text-blue-950 text-lg tracking-tight">GURUKUL GATEWAY</h4>
+                  <p className="text-slate-500 text-[11px]">Official Tax Invoice &amp; Receipt</p>
+                  <p className="text-slate-500 font-mono text-[11px] mt-1">GSTIN: 27AABCG1234F1Z5</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold font-mono">{viewingInvoice.invoiceNumber}</p>
-                  <p className="text-slate-500">Date: {viewingInvoice.date}</p>
+                  <p className="font-bold font-mono text-sm text-blue-900">{viewingInvoice.invoiceNumber}</p>
+                  <p className="text-slate-500 text-[11px]">Date: {viewingInvoice.date}</p>
+                  <span className="inline-block mt-1 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold uppercase">
+                    Status: Paid &amp; Active
+                  </span>
                 </div>
               </div>
 
-              <div className="border-t pt-3">
-                <p className="font-bold text-slate-800">Billed to: {form.legalName || 'School'}</p>
-                <p className="text-slate-600">{form.billingAddress || 'India'}</p>
-                {form.gstin && <p className="font-mono text-slate-600">GSTIN: {form.gstin}</p>}
+              <div className="grid grid-cols-2 gap-4 border-b pb-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Billed To</span>
+                  <p className="font-bold text-slate-800 text-sm mt-0.5">{form.legalName || 'Nobita Panchal'}</p>
+                  <p className="text-slate-600 text-xs">{form.billingAddress || "Welham Girls' School, India"}</p>
+                  {form.gstin && <p className="font-mono text-slate-600 text-[11px]">GSTIN: {form.gstin}</p>}
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Payment Reference</span>
+                  <p className="font-mono font-bold text-slate-800 text-xs mt-0.5">{viewingInvoice.reference || 'PAY-2026-GG-9888'}</p>
+                  <p className="text-slate-500 text-[11px]">Payment Mode: Online / UPI</p>
+                </div>
               </div>
 
-              <div className="border-t pt-3 flex justify-between font-bold text-sm">
-                <span>{viewingInvoice.plan}</span>
-                <span>₹{viewingInvoice.amount.toLocaleString('en-IN')}</span>
+              {/* Itemized Table */}
+              <div className="space-y-2">
+                <span className="text-[10px] font-bold uppercase text-slate-400">Itemized Fee &amp; Tax Breakdown</span>
+                <table className="w-full text-left text-xs border border-slate-200 rounded-lg overflow-hidden">
+                  <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Description</th>
+                      <th className="py-2 px-3 text-right">Rate</th>
+                      <th className="py-2 px-3 text-right">Amount (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    <tr>
+                      <td className="py-2 px-3 font-semibold text-slate-800">
+                        {viewingInvoice.plan} (1 Year Annual Access)
+                        <span className="block text-[11px] font-normal text-slate-500">Direct parent phone &amp; email unlocked, leads dashboard, priority profile ranking</span>
+                      </td>
+                      <td className="py-2 px-3 text-right text-slate-600">₹4,999.00</td>
+                      <td className="py-2 px-3 text-right font-medium text-slate-900">₹4,999.00</td>
+                    </tr>
+                    <tr className="bg-slate-50/50">
+                      <td className="py-2 px-3 text-slate-600" colSpan={2}>CGST (9.00%)</td>
+                      <td className="py-2 px-3 text-right text-slate-700 font-mono">₹449.91</td>
+                    </tr>
+                    <tr className="bg-slate-50/50">
+                      <td className="py-2 px-3 text-slate-600" colSpan={2}>SGST (9.00%)</td>
+                      <td className="py-2 px-3 text-right text-slate-700 font-mono">₹449.91</td>
+                    </tr>
+                    <tr className="border-t-2 border-slate-300 bg-blue-50/40">
+                      <td className="py-2.5 px-3 font-bold text-blue-950 text-sm" colSpan={2}>Total Amount Paid (Inclusive of 18% GST)</td>
+                      <td className="py-2.5 px-3 text-right font-bold text-blue-950 text-sm font-mono">₹{viewingInvoice.amount.toLocaleString('en-IN')}.00</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
 

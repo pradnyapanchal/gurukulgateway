@@ -255,6 +255,34 @@ export default function SuperAdminSubscriptionsPage() {
     }
   }
 
+  const handleDeactivateToFree = async (schoolId: string | number, schoolName: string) => {
+    if (!confirm(`Are you sure you want to deactivate ${schoolName}'s paid plan and revert to Free Starter?\n\nThis will immediately re-mask parent phone numbers and email addresses.`)) return
+    setBusy(true)
+    try {
+      await api(`/super-admin/subscriptions/${schoolId}/cancel`, 'POST', {
+        cancelNow: true,
+        reason: 'Super Admin manual deactivation to Free Starter',
+      })
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(`gurukul_sub_${schoolId}`, JSON.stringify({
+          planCode: 'free',
+          status: 'active',
+          updatedAt: new Date().toISOString(),
+        }))
+        localStorage.setItem('gurukul_active_subscription_plan_code', 'free')
+      }
+      notify(`${schoolName} successfully reverted to Free Starter. Contacts re-masked.`)
+      loadSubscriptions()
+      if (activeSchoolId === Number(schoolId)) {
+        openSchoolDetail(Number(schoolId))
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to revert plan')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const handleCancelDowngrade = async (cancelNow: boolean) => {
     if (!activeSchoolId) return
     const promptText = cancelNow
@@ -519,13 +547,25 @@ export default function SuperAdminSubscriptionsPage() {
                       )}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openSchoolDetail(s.schoolId)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:border-blue-500 hover:text-blue-600 transition"
-                      >
-                        Manage
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {s.plan !== 'Free Starter' && s.planCode !== 'free' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeactivateToFree(s.schoolId, s.schoolName)}
+                            className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition whitespace-nowrap"
+                            title="Deactivate paid plan and revert to Free Starter"
+                          >
+                            Deactivate to Free
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openSchoolDetail(s.schoolId)}
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:border-blue-500 hover:text-blue-600 transition"
+                        >
+                          Manage
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

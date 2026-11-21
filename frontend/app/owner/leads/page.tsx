@@ -124,7 +124,11 @@ export default function OwnerLeadsPage() {
           JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id
         : null)
     if (activeSchoolId) params.set('schoolId', String(activeSchoolId))
-    if (isSuperAdmin && planFilter !== 'auto') params.set('plan', planFilter)
+    if (isSuperAdmin && planFilter !== 'auto') {
+      params.set('plan', planFilter)
+    } else if (sub.isPaid) {
+      params.set('plan', 'paid')
+    }
     if (q) params.set('q', q)
     if (stageFilter) params.set('stage', stageFilter)
     if (sourceFilter) params.set('source', sourceFilter)
