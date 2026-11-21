@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/", destination: "/home", permanent: false },
+      { source: "/schools", destination: "/explore-schools", permanent: false },
       { source: "/admin", destination: "/super-admin/login", permanent: true },
       { source: "/admin/login", destination: "/super-admin/login", permanent: true },
       { source: "/admin/:path*", destination: "/super-admin/:path*", permanent: true },

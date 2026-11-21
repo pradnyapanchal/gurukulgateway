@@ -24,7 +24,6 @@ const keyOf = (
 export default function BoardSchools() {
   const listed = useSchools();
   const SCHOOLS = useHomeSchools();
-  const TOTAL_SCHOOLS = listed.length;
 
   const availableTypes = useMemo(
     () => TYPE_FILTERS.filter((t) => listed.some((s) => s.type === t)),
@@ -54,10 +53,6 @@ export default function BoardSchools() {
       (effectiveBoard === null || s.board.split(", ").includes(effectiveBoard)),
   );
   const shown = visible.slice(0, HOME_LIMIT);
-
-  if (TOTAL_SCHOOLS === 0 || BOARDS.length === 0) {
-    return null;
-  }
 
   return (
     <section id="boards" className="bg-[#f6f8fc] py-14 md:py-20">

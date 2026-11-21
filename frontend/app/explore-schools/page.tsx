@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import PageLoader from "@/components/ui/Loading";
 import SchoolListing from "@/components/schools/SchoolListing";
 import {
@@ -31,17 +30,6 @@ export default async function ExploreSchoolsPage({
   const sp = await searchParams;
   const params = paramsFromRecord(sp);
   const f = stateFromParams(params);
-
-  // If no search filter or query is active, redirect to curated Top Schools instead of dumping all schools
-  const filterKeys = Array.from(params.keys()).filter((k) => k !== "page" && k !== "sort");
-  const hasFilter = filterKeys.some((k) => {
-    const val = params.get(k);
-    return val !== null && val.trim() !== "";
-  });
-
-  if (!hasFilter) {
-    redirect("/top-schools");
-  }
 
   const page = Math.max(1, Number(params.get("page")) || 1);
   const initialKey = apiQuery(f, { page, limit: PAGE_SIZE });

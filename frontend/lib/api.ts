@@ -1601,7 +1601,12 @@ import { cleanPlace, normalizeState } from "./india";
  * Change the address with NEXT_PUBLIC_API_URL in .env.local.
  */
 const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
+  process.env.NEXT_PUBLIC_API_URL ??
+  (typeof window !== "undefined" && window.location.hostname !== "localhost"
+    ? "https://gurukul-backend-0scx.onrender.com/api"
+    : process.env.NODE_ENV === "production" || process.env.VERCEL
+      ? "https://gurukul-backend-0scx.onrender.com/api"
+      : "http://localhost:8000/api")
 )
   .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
   .replace(/\/+$/, "");

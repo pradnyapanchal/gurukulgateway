@@ -202,8 +202,6 @@ export default function BudgetSearch() {
   );
   const shown = matches.slice(0, 3);
 
-  if (listed.length === 0) return null;
-
   return (
     <section id="budget" className="bg-[#fafbff] py-10 md:py-14 border-t border-slate-100 w-full">
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">

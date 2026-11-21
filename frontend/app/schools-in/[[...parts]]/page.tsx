@@ -27,7 +27,7 @@ export async function generateMetadata({ params, searchParams }: Readonly<{ para
 
 export default async function ScopedPathPage({ params, searchParams }: Readonly<{ params: Params; searchParams: Query }>) {
   const { parts = [] } = await params
-  if (parts.length === 0) redirect('/top-schools')
+  if (parts.length === 0) redirect('/explore-schools')
   const sp = await searchParams
 
   const n = Number(first(sp['page']) ?? 1)

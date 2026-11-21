@@ -17,14 +17,30 @@ export function SchoolsProvider({ schools: initialSchools, children }: Readonly<
     }
 
     // Client-side fallback: If server-rendered static cache had 0 schools, fetch live schools from API!
-    fetch('/api/schools?limit=300&sort=name')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body) => {
-        if (body && Array.isArray(body.data) && body.data.length > 0) {
-          setSchools(body.data.map(normalizeSchool))
+    const fetchSchools = async () => {
+      try {
+        const res = await fetch('/api/schools?limit=300&sort=name')
+        if (res.ok) {
+          const body = await res.json()
+          if (Array.isArray(body?.data) && body.data.length > 0) {
+            setSchools(body.data.map(normalizeSchool))
+            return
+          }
         }
-      })
-      .catch(() => null)
+      } catch {}
+
+      try {
+        const directRes = await fetch('https://gurukul-backend-0scx.onrender.com/api/schools?limit=300&sort=name')
+        if (directRes.ok) {
+          const directBody = await directRes.json()
+          if (Array.isArray(directBody?.data) && directBody.data.length > 0) {
+            setSchools(directBody.data.map(normalizeSchool))
+          }
+        }
+      } catch {}
+    }
+
+    fetchSchools()
   }, [initialSchools])
 
   return <SchoolsContext.Provider value={schools}>{children}</SchoolsContext.Provider>
