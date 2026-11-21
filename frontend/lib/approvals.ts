@@ -239,9 +239,23 @@ export function decidePendingEdit(
           localStorage.setItem(`school_admission_dates_${target.schoolId}`, JSON.stringify(target.payload))
           window.dispatchEvent(new CustomEvent('school_admission_dates_approved', { detail: { schoolId: target.schoolId, dates: target.payload } }))
         }
+        if (target.entityType === 'Fee Structure' || target.payload.classFees) {
+          if (target.payload.classFees && Array.isArray(target.payload.classFees)) {
+            localStorage.setItem(`school_class_fees_${target.schoolId}`, JSON.stringify(target.payload.classFees))
+            localStorage.setItem(`school_fees_status_${target.schoolId}`, 'approved')
+            window.dispatchEvent(new CustomEvent('gurukul_school_fees_changed', { detail: { schoolId: target.schoolId, classFees: target.payload.classFees } }))
+          }
+        }
         const draftKey = `school_profile_draft_${target.schoolId}`
         const existing = JSON.parse(localStorage.getItem(draftKey) || '{}')
         localStorage.setItem(draftKey, JSON.stringify({ ...existing, ...target.payload }))
+      } catch {}
+    } else if (decision === 'rejected') {
+      try {
+        if (target.entityType === 'Fee Structure') {
+          localStorage.setItem(`school_fees_status_${target.schoolId}`, 'rejected')
+          window.dispatchEvent(new CustomEvent('gurukul_school_fees_changed', { detail: { schoolId: target.schoolId, status: 'rejected' } }))
+        }
       } catch {}
     }
 

@@ -1,9 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
+import {
+  useSchoolSubscription,
+  getActiveSubscription,
+  recordSubscriptionPaymentAndInvoice,
+} from '@/lib/subscription'
 
 interface BillingProfile {
   legalName: string
@@ -60,6 +65,7 @@ interface UsageState {
 
 export default function OwnerBillingPage() {
   const { owner, primarySchool } = useOwner()
+  const sub = useSchoolSubscription(primarySchool?.id)
   const [activeTab, setActiveTab] = useState<'plan' | 'invoices' | 'payments' | 'profile' | 'downgrade'>('plan')
 
   const [plan, setPlan] = useState<PlanState>({
@@ -98,6 +104,59 @@ export default function OwnerBillingPage() {
   const [msg, setMsg] = useState<string | null>(null)
   const [viewingInvoice, setViewingInvoice] = useState<InvoiceItem | null>(null)
 
+  const syncBillingAndInvoices = useCallback(() => {
+    const activeSchoolId =
+      primarySchool?.id ||
+      (typeof window !== 'undefined'
+        ? localStorage.getItem('gurukul_owner_active_school_id') ||
+          JSON.parse(localStorage.getItem('gurukul_owner_active_school') || '{}')?.id
+        : null)
+
+    const activeSub = getActiveSubscription(activeSchoolId)
+
+    // Sync active plan view
+    if (activeSub.isPaid) {
+      setPlan({
+        code: activeSub.planKey,
+        name: `${activeSub.plan.name} Plan`,
+        is_paid: true,
+        status: 'active',
+        days_left: activeSub.daysLeft ?? 365,
+        start_date: activeSub.activatedAt,
+        end_date: activeSub.expiresAt,
+        features: { see_contacts: true },
+        limits: {
+          team_seats: activeSub.planKey === 'enterprise' ? 10 : activeSub.planKey === 'premium' ? 5 : 2,
+          leads_per_month: activeSub.plan.enquiriesMonthly,
+        },
+      })
+      setUsage((prev) => ({
+        ...prev,
+        leadLimit: activeSub.plan.enquiriesMonthly,
+        leadsUnlocked: prev.leadsTotal || 5,
+        leadsMasked: 0,
+      }))
+    }
+
+    if (typeof window === 'undefined') return
+
+    // 1. Read stored invoices & payments from local persistence
+    try {
+      let storedInvoices: InvoiceItem[] = JSON.parse(localStorage.getItem('gurukul_owner_invoices') || '[]')
+      let storedPayments: PaymentItem[] = JSON.parse(localStorage.getItem('gurukul_owner_payments') || '[]')
+
+      // If active plan is paid (e.g. Basic Plan) and no invoice yet exists, generate it automatically!
+      if (activeSub.isPaid && storedInvoices.length === 0) {
+        recordSubscriptionPaymentAndInvoice(activeSchoolId, activeSub.planKey, activeSub.term)
+        storedInvoices = JSON.parse(localStorage.getItem('gurukul_owner_invoices') || '[]')
+        storedPayments = JSON.parse(localStorage.getItem('gurukul_owner_payments') || '[]')
+      }
+
+      if (storedInvoices.length > 0) setInvoices(storedInvoices)
+      if (storedPayments.length > 0) setPayments(storedPayments)
+    } catch {}
+  }, [primarySchool])
+
   useEffect(() => {
     if (!owner) return
     setForm((prev) => ({
@@ -115,31 +174,44 @@ export default function OwnerBillingPage() {
         : null)
     const qStr = activeSchoolId ? `?schoolId=${activeSchoolId}` : ''
 
-    // Load billing profile & plan
+    // Load billing profile & plan from API
     api<any>(`/owner/billing${qStr}`)
       .then((r) => {
         if (r?.data?.billingProfile) {
           setForm(r.data.billingProfile)
         }
-        if (r?.data?.plan) {
+        if (r?.data?.plan && !sub.isPaid) {
           setPlan(r.data.plan)
         }
         if (r?.data?.usage) {
-          setUsage(r.data.usage)
+          setUsage((prev) => ({ ...prev, ...r.data.usage }))
         }
       })
       .catch(() => null)
 
-    // Load real invoices from database (starts empty)
-    api<{ data: InvoiceItem[] }>(`/owner/billing/invoices${qStr}`)
-      .then((r) => setInvoices(r?.data || []))
-      .catch(() => setInvoices([]))
+    // Load invoices & payments (with local fallback & auto-generation for paid plans)
+    syncBillingAndInvoices()
 
-    // Load real payments from database (starts empty)
+    api<{ data: InvoiceItem[] }>(`/owner/billing/invoices${qStr}`)
+      .then((r) => {
+        if (r?.data && r.data.length > 0) setInvoices(r.data)
+      })
+      .catch(() => null)
+
     api<{ data: PaymentItem[] }>(`/owner/billing/payments${qStr}`)
-      .then((r) => setPayments(r?.data || []))
-      .catch(() => setPayments([]))
-  }, [owner, primarySchool])
+      .then((r) => {
+        if (r?.data && r.data.length > 0) setPayments(r.data)
+      })
+      .catch(() => null)
+
+    const handleBillingUpdate = () => syncBillingAndInvoices()
+    window.addEventListener('gurukul_owner_billing_updated', handleBillingUpdate)
+    window.addEventListener('gurukul_subscription_changed', handleBillingUpdate)
+    return () => {
+      window.removeEventListener('gurukul_owner_billing_updated', handleBillingUpdate)
+      window.removeEventListener('gurukul_subscription_changed', handleBillingUpdate)
+    }
+  }, [owner, primarySchool, sub.isPaid, syncBillingAndInvoices])
 
   const notify = (text: string) => {
     setMsg(text)

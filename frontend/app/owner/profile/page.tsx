@@ -8,6 +8,30 @@ import { submitOwnerEdit } from '@/lib/approvals'
 
 type TabKey = 'basic' | 'campus' | 'leadership' | 'fees' | 'facilities' | 'faqs' | 'dates'
 
+export interface ClassFeeRow {
+  className: string
+  session: string
+  annualFee: number
+  monthlyFee: number
+  oneTimeFee: number
+  applyBy: string
+  open: boolean
+  minAge?: string | undefined
+}
+
+export const DEFAULT_CLASS_FEES: ClassFeeRow[] = [
+  { className: 'Class 3', session: '2027-2028', annualFee: 225000, monthlyFee: 18750, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '8 years' },
+  { className: 'Class 4', session: '2027-2028', annualFee: 232500, monthlyFee: 19375, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '9 years' },
+  { className: 'Class 5', session: '2027-2028', annualFee: 240000, monthlyFee: 20000, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '10 years' },
+  { className: 'Class 6', session: '2027-2028', annualFee: 245000, monthlyFee: 20417, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '11 years' },
+  { className: 'Class 7', session: '2027-2028', annualFee: 250000, monthlyFee: 20833, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '12 years' },
+  { className: 'Class 8', session: '2027-2028', annualFee: 255000, monthlyFee: 21250, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '13 years' },
+  { className: 'Class 9', session: '2027-2028', annualFee: 260000, monthlyFee: 21667, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '14 years' },
+  { className: 'Class 10', session: '2027-2028', annualFee: 265000, monthlyFee: 22083, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '15 years' },
+  { className: 'Class 11', session: '2027-2028', annualFee: 275000, monthlyFee: 22917, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '16 years' },
+  { className: 'Class 12', session: '2027-2028', annualFee: 285000, monthlyFee: 23750, oneTimeFee: 15000, applyBy: '30 Nov 2026', open: true, minAge: '17 years' },
+]
+
 export interface SchoolImportantDate {
   id: string
   title: string
@@ -152,6 +176,16 @@ export default function OwnerProfilePage() {
   const [feeAcademicSession, setFeeAcademicSession] = useState('2027-2028')
   const [hostelFee, setHostelFee] = useState('60000')
   const [feeNote, setFeeNote] = useState('Includes tuition, composite fee, laboratory charges, and sports amenities.')
+  const [classFees, setClassFees] = useState<ClassFeeRow[]>(DEFAULT_CLASS_FEES)
+  const [feesApprovalStatus, setFeesApprovalStatus] = useState<'pending' | 'approved' | 'rejected' | 'none'>('none')
+  const [manualClass, setManualClass] = useState('Class 3')
+  const [manualSession, setManualSession] = useState('2027-2028')
+  const [manualAnnualFee, setManualAnnualFee] = useState('225000')
+  const [manualMonthlyFee, setManualMonthlyFee] = useState('')
+  const [manualOneTimeFee, setManualOneTimeFee] = useState('15000')
+  const [manualApplyBy, setManualApplyBy] = useState('30 Nov 2026')
+  const [manualMinAge, setManualMinAge] = useState('')
+  const [manualStatus, setManualStatus] = useState<'open' | 'closed'>('open')
 
   // 5. Facilities State
   const [facilities, setFacilities] = useState<string[]>([
@@ -283,9 +317,44 @@ export default function OwnerProfilePage() {
           if (p.importantDates && Array.isArray(p.importantDates) && p.importantDates.length > 0) {
             setImportantDates(p.importantDates)
           }
+          if (p.classFees && Array.isArray(p.classFees) && p.classFees.length > 0) {
+            setClassFees(p.classFees)
+          }
+        }
+
+        const savedFeesStatus = localStorage.getItem(`school_fees_status_${primarySchool.id}`) as any
+        if (savedFeesStatus) setFeesApprovalStatus(savedFeesStatus)
+
+        const savedPendingFees = localStorage.getItem(`school_fees_pending_${primarySchool.id}`)
+        const savedApprovedFees = localStorage.getItem(`school_class_fees_${primarySchool.id}`)
+        if (savedFeesStatus === 'pending' && savedPendingFees) {
+          try {
+            const parsed = JSON.parse(savedPendingFees)
+            if (Array.isArray(parsed) && parsed.length > 0) setClassFees(parsed)
+          } catch {}
+        } else if (savedApprovedFees) {
+          try {
+            const parsed = JSON.parse(savedApprovedFees)
+            if (Array.isArray(parsed) && parsed.length > 0) setClassFees(parsed)
+          } catch {}
         }
       }
     } catch {}
+
+    const handleFeeSync = () => {
+      if (!primarySchool?.id) return
+      try {
+        const approved = localStorage.getItem(`school_class_fees_${primarySchool.id}`)
+        const status = localStorage.getItem(`school_fees_status_${primarySchool.id}`) as any
+        if (status) setFeesApprovalStatus(status)
+        if (approved && status === 'approved') {
+          const parsed = JSON.parse(approved)
+          if (Array.isArray(parsed)) setClassFees(parsed)
+        }
+      } catch {}
+    }
+    window.addEventListener('gurukul_school_fees_changed', handleFeeSync)
+    return () => window.removeEventListener('gurukul_school_fees_changed', handleFeeSync)
   }, [primarySchool, owner])
 
   const switchTab = (tab: TabKey) => {
@@ -497,9 +566,80 @@ export default function OwnerProfilePage() {
     )
   }
 
+  const handleManualAddClassFee = () => {
+    if (!manualClass.trim()) return
+    const ann = Number(manualAnnualFee) || 0
+    const mth = manualMonthlyFee ? Number(manualMonthlyFee) : Math.round(ann / 12)
+    const one = Number(manualOneTimeFee) || 0
+
+    const newRow: ClassFeeRow = {
+      className: manualClass.trim(),
+      session: manualSession.trim() || '2027-2028',
+      annualFee: ann,
+      monthlyFee: mth,
+      oneTimeFee: one,
+      applyBy: manualApplyBy.trim() || '30 Nov 2026',
+      open: manualStatus === 'open',
+      minAge: manualMinAge.trim() || undefined,
+    }
+
+    setClassFees((prev) => [...prev, newRow])
+    setManualClass('')
+    setManualMinAge('')
+  }
+
+  const updateClassFee = (index: number, partial: Partial<ClassFeeRow>) => {
+    setClassFees((prev) =>
+      prev.map((r, i) => {
+        if (i !== index) return r
+        const updated = { ...r, ...partial }
+        if (partial.annualFee !== undefined && partial.monthlyFee === undefined) {
+          updated.monthlyFee = Math.round(partial.annualFee / 12)
+        }
+        return updated
+      })
+    )
+  }
+
+  const removeClassFee = (index: number) => {
+    setClassFees((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const autoGenerateClassFees = () => {
+    const list = [
+      'Nursery', 'LKG', 'UKG',
+      'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5',
+      'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10',
+      'Class 11', 'Class 12'
+    ]
+    const minF = Number(feeMin) || 80000
+    const maxF = Number(feeMax) || 150000
+    const generated: ClassFeeRow[] = list.map((cls, idx) => {
+      const ann = Math.round((minF + ((maxF - minF) * idx) / (list.length - 1)) / 1000) * 1000
+      return {
+        className: cls,
+        session: feeAcademicSession || '2027-2028',
+        annualFee: ann,
+        monthlyFee: Math.round(ann / 12),
+        oneTimeFee: Number(applicationFee) > 0 ? Number(applicationFee) * 10 : 15000,
+        applyBy: '30 Nov 2026',
+        open: true,
+        minAge: idx === 0 ? '3 years' : idx === 1 ? '4 years' : idx === 2 ? '5 years' : `${idx + 3} years`,
+      }
+    })
+    setClassFees(generated)
+  }
+
   const saveFees = () => {
+    const schoolId = primarySchool?.id || 'default'
+    try {
+      localStorage.setItem(`school_fees_pending_${schoolId}`, JSON.stringify(classFees))
+      localStorage.setItem(`school_fees_status_${schoolId}`, 'pending')
+      setFeesApprovalStatus('pending')
+    } catch {}
+
     handleSaveTab(
-      'Fee Structure & Admission Status',
+      'Fee Structure & Class Breakdown',
       'Fee Structure',
       {
         feeMin: Number(feeMin) || 0,
@@ -509,8 +649,9 @@ export default function OwnerProfilePage() {
         feeAcademicSession,
         hostelFee: Number(hostelFee) || 0,
         feeNote,
+        classFees,
       },
-      `Updated annual fees (₹${Number(feeMin).toLocaleString('en-IN')} - ₹${Number(feeMax).toLocaleString('en-IN')}) and admissions status (${admissionsOpen ? 'Open' : 'Closed'}).`
+      `Updated class-by-class fee schedule (${classFees.length} class rows) and annual fee range (₹${Number(feeMin).toLocaleString('en-IN')} - ₹${Number(feeMax).toLocaleString('en-IN')}).`
     )
   }
 
@@ -1548,15 +1689,65 @@ export default function OwnerProfilePage() {
                 </p>
               </div>
 
-              <button
-                type="button"
-                disabled={busy}
-                onClick={saveFees}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60 shrink-0"
-              >
-                {busy ? 'Saving...' : 'Submit Fees for Review →'}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {feesApprovalStatus === 'pending' && (
+                  <span className="rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+                    Pending Super Admin Approval
+                  </span>
+                )}
+                {feesApprovalStatus === 'approved' && (
+                  <span className="rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 px-3 py-1 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    ✓ Live &amp; Approved by Super Admin
+                  </span>
+                )}
+                {feesApprovalStatus === 'rejected' && (
+                  <span className="rounded-full bg-rose-100 text-rose-900 border border-rose-300 px-3 py-1 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <span className="h-2 w-2 rounded-full bg-rose-500" />
+                    ✕ Revision Requested
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={saveFees}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+                >
+                  {busy ? 'Saving...' : 'Submit Fees for Super Admin Approval 🚀'}
+                </button>
+              </div>
             </div>
+
+            {/* Approval Notice Banner */}
+            {feesApprovalStatus === 'pending' && (
+              <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/60 to-yellow-50/40 p-4 shadow-xs">
+                <div className="flex items-start gap-3">
+                  <span className="text-xl">⏳</span>
+                  <div className="space-y-0.5 text-xs text-amber-900">
+                    <h4 className="font-bold text-amber-950">Fee Structure Awaiting Super Admin Review</h4>
+                    <p>
+                      Your proposed class fees and annual structure have been submitted to Super Admin. Once approved, the changes will immediately update on your live public profile and fee calculators.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {feesApprovalStatus === 'approved' && (
+              <div className="rounded-2xl border border-emerald-300 bg-gradient-to-r from-emerald-50 to-teal-50/50 p-4 shadow-xs">
+                <div className="flex items-start gap-3">
+                  <span className="text-xl">✓</span>
+                  <div className="space-y-0.5 text-xs text-emerald-900">
+                    <h4 className="font-bold text-emerald-950">Fee Structure Verified &amp; Live</h4>
+                    <p>
+                      All class-by-class fees below are live and published on your Gurukul Gateway school profile. Any edits you make here will be submitted for Super Admin permission before going live.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Admission Status Toggle Box */}
             <div className="p-4 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50/60 to-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1741,14 +1932,259 @@ export default function OwnerProfilePage() {
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
+            {/* Manual Class & Fee Row Entry Builder */}
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/30 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/80 pb-2">
+                <div>
+                  <h3 className="text-xs font-bold text-navy uppercase tracking-wide flex items-center gap-2">
+                    <span>➕ Manual Class &amp; Fee Row Entry</span>
+                    <span className="rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5">
+                      Abhyaas Profile Standard
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Add or update customized fee breakdown for any class. All updates require Super Admin approval.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Class Name</label>
+                  <input
+                    type="text"
+                    value={manualClass}
+                    onChange={(e) => setManualClass(e.target.value)}
+                    placeholder="e.g. Class 3"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-semibold outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Session</label>
+                  <input
+                    type="text"
+                    value={manualSession}
+                    onChange={(e) => setManualSession(e.target.value)}
+                    placeholder="2027-2028"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Annual Fee (₹)</label>
+                  <input
+                    type="number"
+                    value={manualAnnualFee}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setManualAnnualFee(val)
+                      if (val) setManualMonthlyFee(String(Math.round(Number(val) / 12)))
+                    }}
+                    placeholder="225000"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-semibold outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Monthly Equiv (₹)</label>
+                  <input
+                    type="number"
+                    value={manualMonthlyFee}
+                    onChange={(e) => setManualMonthlyFee(e.target.value)}
+                    placeholder="18750"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">One-Time Fee (₹)</label>
+                  <input
+                    type="number"
+                    value={manualOneTimeFee}
+                    onChange={(e) => setManualOneTimeFee(e.target.value)}
+                    placeholder="15000"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Apply By</label>
+                  <input
+                    type="text"
+                    value={manualApplyBy}
+                    onChange={(e) => setManualApplyBy(e.target.value)}
+                    placeholder="30 Nov 2026"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Min Age Criteria</label>
+                  <input
+                    type="text"
+                    value={manualMinAge}
+                    onChange={(e) => setManualMinAge(e.target.value)}
+                    placeholder="e.g. 8 years"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div className="flex flex-col justify-end gap-1">
+                  <label className="block font-bold text-slate-700 mb-1">Status</label>
+                  <select
+                    value={manualStatus}
+                    onChange={(e) => setManualStatus(e.target.value as 'open' | 'closed')}
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs outline-none focus:border-blue-500"
+                  >
+                    <option value="open">Open</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={handleManualAddClassFee}
+                  className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 text-xs shadow-xs transition cursor-pointer"
+                >
+                  + Add Class Fee Row
+                </button>
+              </div>
+            </div>
+
+            {/* Class-by-Class Fee Breakdown CRUD Table */}
+            <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="bg-slate-50 p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+                    <span>Class-by-Class Fee Breakdown Table</span>
+                    <span className="rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5">
+                      {classFees.length} Classes Configured
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Displays on public profile &ldquo;Fee Structure&rdquo; tab with live parent download CSV button.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={autoGenerateClassFees}
+                  className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 transition shadow-xs cursor-pointer"
+                >
+                  ⚡ Auto-Generate Rows From Selected Classes
+                </button>
+              </div>
+
+              {classFees.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  No class fee rows configured yet. Click &ldquo;Auto-Generate Rows From Selected Classes&rdquo; or manually enter rows above.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
+                      <tr>
+                        <th className="p-3">Class</th>
+                        <th className="p-3">Session</th>
+                        <th className="p-3">Annual Tuition &amp; Boarding (₹)</th>
+                        <th className="p-3">Monthly Equiv (₹)</th>
+                        <th className="p-3">One-Time Fee (₹)</th>
+                        <th className="p-3">Apply By</th>
+                        <th className="p-3">Min Age</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {classFees.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/70">
+                          <td className="p-3 font-bold text-slate-900">
+                            <input
+                              type="text"
+                              value={row.className}
+                              onChange={(e) => updateClassFee(idx, { className: e.target.value })}
+                              className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs font-bold"
+                            />
+                          </td>
+                          <td className="p-3 text-slate-600">
+                            <input
+                              type="text"
+                              value={row.session}
+                              onChange={(e) => updateClassFee(idx, { session: e.target.value })}
+                              className="w-20 rounded-lg border border-slate-200 p-1.5 text-xs"
+                            />
+                          </td>
+                          <td className="p-3">
+                            <input
+                              type="number"
+                              value={row.annualFee}
+                              onChange={(e) => {
+                                const val = Number(e.target.value)
+                                updateClassFee(idx, { annualFee: val, monthlyFee: Math.round(val / 12) })
+                              }}
+                              className="w-28 rounded-lg border border-slate-200 p-1.5 text-xs font-semibold"
+                            />
+                          </td>
+                          <td className="p-3 text-slate-600 font-mono">₹{row.monthlyFee.toLocaleString('en-IN')}</td>
+                          <td className="p-3">
+                            <input
+                              type="number"
+                              value={row.oneTimeFee}
+                              onChange={(e) => updateClassFee(idx, { oneTimeFee: Number(e.target.value) })}
+                              className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs"
+                            />
+                          </td>
+                          <td className="p-3">
+                            <input
+                              type="text"
+                              value={row.applyBy}
+                              onChange={(e) => updateClassFee(idx, { applyBy: e.target.value })}
+                              className="w-28 rounded-lg border border-slate-200 p-1.5 text-xs"
+                            />
+                          </td>
+                          <td className="p-3">
+                            <input
+                              type="text"
+                              value={row.minAge || ''}
+                              onChange={(e) => updateClassFee(idx, { minAge: e.target.value })}
+                              placeholder="Age criteria"
+                              className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs"
+                            />
+                          </td>
+                          <td className="p-3">
+                            <button
+                              type="button"
+                              onClick={() => updateClassFee(idx, { open: !row.open })}
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border cursor-pointer ${
+                                row.open ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600 border-slate-300'
+                              }`}
+                            >
+                              {row.open ? 'Open' : 'Closed'}
+                            </button>
+                          </td>
+                          <td className="p-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => removeClassFee(idx)}
+                              className="text-rose-600 hover:text-rose-800 font-bold text-xs cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+              <span className="text-xs text-slate-500">
+                🔒 All updates are securely dispatched to the Super Admin approval workflow.
+              </span>
               <button
                 type="button"
                 disabled={busy}
                 onClick={saveFees}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-6 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
               >
-                {busy ? 'Saving...' : 'Submit Fees for Review →'}
+                {busy ? 'Saving...' : 'Submit Fee Structure for Super Admin Approval 🚀'}
               </button>
             </div>
           </div>

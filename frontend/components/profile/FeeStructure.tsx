@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState, useEffect, useMemo, type ReactNode } from "react";
 import Reveal from "@/components/home/Reveal";
 import type { ListedSchool } from "@/components/schools/types";
 import { feeGroups, feeSummary, formatINR, SESSIONS } from "./data";
@@ -19,12 +19,60 @@ export default function FeeStructure({
   const say = useToast();
   const [session, setSession] = useState<string>("2027-2028");
   const [openRow, setOpenRow] = useState<string | null>(null);
-  const groups = feeGroups(school, session);
-  const sum = feeSummary(school);
-  const onRequest = school.feeMax === 0;
-  const monthlyOnce = school.feeMin === school.feeMax && !onRequest;
+  const [dynamicFees, setDynamicFees] = useState<any[] | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const stored =
+        localStorage.getItem(`school_class_fees_${school.id}`) ||
+        localStorage.getItem(`school_class_fees_${school.slug}`);
+      if (stored) {
+        setDynamicFees(JSON.parse(stored));
+      }
+    } catch {}
+
+    const handleSync = () => {
+      try {
+        const stored =
+          localStorage.getItem(`school_class_fees_${school.id}`) ||
+          localStorage.getItem(`school_class_fees_${school.slug}`);
+        if (stored) {
+          setDynamicFees(JSON.parse(stored));
+        }
+      } catch {}
+    };
+
+    window.addEventListener("gurukul_school_fees_changed", handleSync);
+    return () => window.removeEventListener("gurukul_school_fees_changed", handleSync);
+  }, [school.id, school.slug]);
+
+  const effectiveSchool = useMemo<ListedSchool>(() => {
+    if (dynamicFees && Array.isArray(dynamicFees) && dynamicFees.length > 0) {
+      return {
+        ...school,
+        classFees: dynamicFees.map((f: any) => ({
+          session: f.session || session,
+          cls: f.className || f.cls,
+          annualFee: Number(f.annualFee) || 0,
+          monthlyFee: Number(f.monthlyFee) || Math.round((Number(f.annualFee) || 0) / 12),
+          oneTimeFee: Number(f.oneTimeFee) || 0,
+          applyBy: f.applyBy || "",
+          open: f.open !== false,
+          minAge: f.minAge || "",
+          ageAsOn: f.ageAsOn || "",
+        })),
+      };
+    }
+    return school;
+  }, [school, dynamicFees, session]);
+
+  const groups = feeGroups(effectiveSchool, session);
+  const sum = feeSummary(effectiveSchool);
+  const onRequest = effectiveSchool.feeMax === 0;
+  const monthlyOnce = effectiveSchool.feeMin === effectiveSchool.feeMax && !onRequest;
   const yearlyOnce = monthlyOnce;
-  const feesNote = (school.feesNote?.trim() || DEFAULT_FEES_NOTE).replaceAll(
+  const feesNote = (effectiveSchool.feesNote?.trim() || DEFAULT_FEES_NOTE).replaceAll(
     "{session}",
     session,
   );

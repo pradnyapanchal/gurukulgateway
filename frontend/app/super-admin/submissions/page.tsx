@@ -72,6 +72,7 @@ function fieldLabel(key: string): string {
     meritListDate: 'Merit List Announcement',
     photosCount: 'Campus Photos Count',
     videosCount: 'Campus Videos Count',
+    classFees: 'Class-by-Class Fee Breakdown Table',
   }
   if (map[key]) return map[key]
   return key.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())
@@ -80,7 +81,17 @@ function fieldLabel(key: string): string {
 function formatVal(v: unknown): string {
   if (v === null || v === undefined || v === '') return '(empty)'
   if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-  if (Array.isArray(v)) return v.join(', ')
+  if (Array.isArray(v)) {
+    if (v.length > 0 && typeof v[0] === 'object' && v[0] !== null && ('className' in v[0] || 'cls' in v[0])) {
+      return v
+        .map(
+          (r: any) =>
+            `${r.className || r.cls}: ₹${Number(r.annualFee || 0).toLocaleString('en-IN')}/yr (One-Time: ₹${Number(r.oneTimeFee || 0).toLocaleString('en-IN')}, Apply: ${r.applyBy || 'N/A'}, ${r.open ? 'Open' : 'Closed'})`
+        )
+        .join('\n')
+    }
+    return v.join(', ')
+  }
   if (typeof v === 'object') return JSON.stringify(v)
   return String(v)
 }

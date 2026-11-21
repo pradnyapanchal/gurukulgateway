@@ -202,6 +202,89 @@ export function getActiveSubscription(schoolId?: string | number): ActiveSubscri
   }
 }
 
+export interface OwnerInvoiceItem {
+  id: string
+  invoiceNumber: string
+  date: string
+  plan: string
+  period?: string
+  amount: number
+  status: string
+  reference?: string
+}
+
+export interface OwnerPaymentItem {
+  id: string
+  amount: number
+  plan: string
+  method: string
+  reference: string
+  status: string
+  reason?: string
+  notes?: string
+  date: string
+}
+
+/** Record official GST Tax Invoice and payment receipt in owner records */
+export function recordSubscriptionPaymentAndInvoice(
+  schoolId: string | number | undefined,
+  planKey: string,
+  term: 'monthly' | 'yearly' = 'yearly'
+) {
+  if (typeof window === 'undefined') return
+  const plans = getCustomizedPlans()
+  const matched = plans.find((p) => p.key === planKey)
+  if (!matched || planKey === 'free') return
+
+  const price = term === 'yearly' ? (matched.yearlyPrice ?? 0) : (matched.monthlyPrice ?? 0)
+  const gstAmount = Math.round(price * 0.18)
+  const totalAmount = price + gstAmount
+
+  const now = new Date()
+  const dateStr = now.toISOString().split('T')[0] ?? ''
+  const endDateStr = new Date(Date.now() + (term === 'yearly' ? 365 : 30) * 86400000).toISOString().split('T')[0] ?? ''
+  const sid = schoolId ? String(schoolId) : 'default'
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000)
+  const invoiceNumber = `INV-${now.getFullYear()}-GG-${randomSuffix}`
+  const paymentRef = `UPI-TXN-${sid}-${now.getTime().toString().slice(-8)}`
+
+  const invoice: OwnerInvoiceItem = {
+    id: `inv-${Date.now()}`,
+    invoiceNumber,
+    date: dateStr,
+    plan: `${matched.name} Plan (${term === 'yearly' ? 'Annual' : 'Monthly'})`,
+    period: `${dateStr} to ${endDateStr}`,
+    amount: totalAmount,
+    status: 'PAID',
+    reference: paymentRef,
+  }
+
+  const payment: OwnerPaymentItem = {
+    id: `pay-${Date.now()}`,
+    amount: totalAmount,
+    plan: `${matched.name} Plan (${term === 'yearly' ? 'Annual' : 'Monthly'})`,
+    method: 'UPI / NetBanking',
+    reference: paymentRef,
+    status: 'SUCCESS',
+    notes: 'Official platform subscription fee (incl. 18% GST).',
+    date: `${now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} at ${now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`,
+  }
+
+  try {
+    const existingInvoices: OwnerInvoiceItem[] = JSON.parse(localStorage.getItem('gurukul_owner_invoices') || '[]')
+    // Avoid exact duplicate
+    if (!existingInvoices.some((i) => i.plan.includes(matched.name) && i.date === dateStr)) {
+      localStorage.setItem('gurukul_owner_invoices', JSON.stringify([invoice, ...existingInvoices]))
+    }
+
+    const existingPayments: OwnerPaymentItem[] = JSON.parse(localStorage.getItem('gurukul_owner_payments') || '[]')
+    if (!existingPayments.some((p) => p.plan.includes(matched.name) && p.reference === paymentRef)) {
+      localStorage.setItem('gurukul_owner_payments', JSON.stringify([payment, ...existingPayments]))
+    }
+    window.dispatchEvent(new Event('gurukul_owner_billing_updated'))
+  } catch {}
+}
+
 /** Set or upgrade the active subscription for a school */
 export function setActiveSubscription(
   schoolId: string | number | undefined,
@@ -224,6 +307,11 @@ export function setActiveSubscription(
     localStorage.setItem(`school_plan_${sid}`, planKey)
     localStorage.setItem('gurukul_active_subscription_plan', planKey)
     localStorage.setItem('gurukul_active_subscription', JSON.stringify(record))
+
+    // Record invoice & payment receipt for paid subscriptions
+    if (planKey !== 'free') {
+      recordSubscriptionPaymentAndInvoice(sid, planKey, term)
+    }
 
     // Update global plans list if schools sync is stored
     const allSubsRaw = localStorage.getItem('gurukul_school_plans')

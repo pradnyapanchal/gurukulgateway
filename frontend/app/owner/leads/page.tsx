@@ -26,7 +26,7 @@ export default function OwnerLeadsPage() {
     ? true
     : (isSuperAdmin && planFilter === 'paid')
     ? false
-    : (serverIsFree ?? sub.plan.contactsMasked)
+    : (sub.isPaid ? false : (serverIsFree ?? sub.plan.contactsMasked))
 
   const [view, setView] = useState<'board' | 'list' | 'settings'>('board')
   const [leads, setLeads] = useState<LeadItem[]>([])
@@ -286,6 +286,32 @@ export default function OwnerLeadsPage() {
           >
             Upgrade →
           </Link>
+        </div>
+      )}
+
+      {/* Paid Active Plan Unmasked Banner */}
+      {!isFreePlan && sub.isPaid && (
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-300 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-blue-50/40 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900 uppercase tracking-wide">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{sub.plan.name} Plan Active • Direct Phone &amp; Email Unmasked</span>
+            </div>
+            <h3 className="text-sm sm:text-base font-bold text-[#0e1f4d]">
+              Direct Contact Details Unlocked ({leads.length} Active Leads)
+            </h3>
+            <p className="text-xs text-slate-600 max-w-xl">
+              Parent mobile numbers, email addresses, WhatsApp shortcuts, and calling links are completely unmasked for your school. Monthly lead quota: <strong>{sub.plan.enquiriesMonthly === -1 ? 'Unlimited' : `${sub.plan.enquiriesMonthly} leads/month`}</strong>.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/owner/billing?tab=invoices"
+              className="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition text-center"
+            >
+              Tax Invoice &amp; Receipt 📄
+            </Link>
+          </div>
         </div>
       )}
 
