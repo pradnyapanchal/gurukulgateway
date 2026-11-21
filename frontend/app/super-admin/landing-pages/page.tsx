@@ -528,10 +528,328 @@ const ALL_STATE_ALL_SCHOOLS_PAGES: LandingPageRecord[] = INDIAN_STATES.map((st) 
   }
 })
 
+const HOMEPAGE_CATEGORY_ROOT_PAGES: LandingPageRecord[] = [
+  {
+    id: 'lp-cat-boarding-india',
+    urlPath: 'schools-in/india/boarding',
+    liveHref: '/schools-in/india/boarding',
+    status: 'published',
+    city: '',
+    state: '',
+    type: 'Boarding School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount: 1284,
+    feeMin: 65000,
+    feeMax: 1500000,
+    avgFee: 285000,
+    avgRating: 4.7,
+    reviewCount: 350,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Best Boarding Schools in India (2026-27) — Fees, Reviews & Rankings',
+    metaDescription: 'Explore 1,284 verified boarding schools across India. Check annual fee structures, CBSE/ICSE/IB boards, pastoral hostel care, and authentic parent reviews.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/india/boarding',
+    noIndex: false,
+    breadcrumbLabel: 'Boarding Schools in India',
+    h1: 'Best Boarding Schools in India (1,284)',
+    introText: 'Choosing the best boarding school is a major milestone for any family. We have evaluated 1,284 verified residential institutions across India on academic rigor, pastoral safety, campus facilities, verified fees, and genuine parent reviews. Scroll down to compare schools and connect directly via GurukulGateway.',
+    bottomText: 'Verified by GurukulGateway Editorial Board.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  },
+  {
+    id: 'lp-cat-day-india',
+    urlPath: 'schools-in/india/day',
+    liveHref: '/schools-in/india/day',
+    status: 'published',
+    city: '',
+    state: '',
+    type: 'Day School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount: 399,
+    feeMin: 45000,
+    feeMax: 650000,
+    avgFee: 145000,
+    avgRating: 4.6,
+    reviewCount: 180,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Best Day Schools in India (2026-27) — Nursery to Class 12, Fees & Reviews',
+    metaDescription: 'Explore 399 verified day schools from Nursery to Class 12 across India. Compare CBSE, ICSE, Cambridge curricula, bus routes, transparent fees, and admissions.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/india/day',
+    noIndex: false,
+    breadcrumbLabel: 'Day Schools in India',
+    h1: 'Best Day Schools in India (399)',
+    introText: 'Find top-rated day schools close to home. From early childhood to senior secondary, compare verified institutions on teaching standards, extracurricular infrastructure, bus transport safety, and parent ratings.',
+    bottomText: 'Verified by GurukulGateway Editorial Board.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  },
+  {
+    id: 'lp-cat-play-india',
+    urlPath: 'schools-in/india/play',
+    liveHref: '/schools-in/india/play',
+    status: 'published',
+    city: '',
+    state: '',
+    type: 'Play School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount: 180,
+    feeMin: 30000,
+    feeMax: 220000,
+    avgFee: 85000,
+    avgRating: 4.8,
+    reviewCount: 120,
+    rankingMode: 'weighted',
+    ratingWeight: 70,
+    feeWeight: 30,
+    metaTitle: 'Best Play Schools & Pre-Schools in India (2026-27) — Nursery, KG & Day Care',
+    metaDescription: 'Explore 180 verified play schools, playgroups, nursery, and kindergarten centers across India with child-safe infrastructure, loving caregivers, and playful learning.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/india/play',
+    noIndex: false,
+    breadcrumbLabel: 'Play Schools in India',
+    h1: 'Best Play Schools & Pre-Schools in India (180)',
+    introText: 'Give your little one the best start in education. Discover verified play schools, nursery, and kindergarten campuses featuring safe play areas, trained early childhood educators, clean hygiene, and joyful early learning.',
+    bottomText: 'Verified by GurukulGateway Early Childhood Education Team.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  },
+]
+
+const ALL_STATE_DAY_PAGES: LandingPageRecord[] = INDIAN_STATES.map((st) => {
+  const slugPart = st.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const urlPath = `schools-in/${slugPart}/day`
+  const schoolCount =
+    st === 'Delhi' ? 45 :
+    st === 'Maharashtra' ? 42 :
+    st === 'Karnataka' ? 38 :
+    st === 'Haryana' ? 30 :
+    st === 'Uttar Pradesh' ? 35 :
+    st === 'Chhattisgarh' ? 22 :
+    st === 'Jharkhand' ? 24 :
+    st === 'Goa' ? 8 : 18
+
+  return {
+    id: `lp-state-${slugPart}-day`,
+    urlPath,
+    liveHref: `/${urlPath}`,
+    status: 'published',
+    city: '',
+    state: st,
+    type: 'Day School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount,
+    feeMin: 45000,
+    feeMax: 480000,
+    avgFee: 145000,
+    avgRating: 4.6,
+    reviewCount: schoolCount * 2,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: `Day Schools in ${st} (${schoolCount}) — Fees, Rankings & Reviews`,
+    metaDescription: `Explore ${schoolCount} verified Day Schools in ${st}. Check annual fees, CBSE/ICSE boards, student safety, admission schedules, and genuine parent reviews.`,
+    canonicalUrl: `https://gurukulgateway-bay.vercel.app/${urlPath}`,
+    noIndex: false,
+    breadcrumbLabel: `Day Schools in ${st}`,
+    h1: `Day Schools in ${st} (${schoolCount})`,
+    introText: `Discover leading day schools in ${st} from Nursery to Class 12. Compare verified schools on academic excellence, sports infrastructure, teacher-student ratio, and parent ratings.`,
+    bottomText: 'All fee figures and admission statuses are verified for the current academic session.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  }
+})
+
+const ALL_STATE_PLAY_PAGES: LandingPageRecord[] = INDIAN_STATES.map((st) => {
+  const slugPart = st.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const urlPath = `schools-in/${slugPart}/play`
+  const schoolCount =
+    st === 'Delhi' ? 28 :
+    st === 'Maharashtra' ? 26 :
+    st === 'Karnataka' ? 24 :
+    st === 'Chhattisgarh' ? 14 :
+    st === 'Jharkhand' ? 15 :
+    st === 'Goa' ? 6 : 12
+
+  return {
+    id: `lp-state-${slugPart}-play`,
+    urlPath,
+    liveHref: `/${urlPath}`,
+    status: 'published',
+    city: '',
+    state: st,
+    type: 'Play School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount,
+    feeMin: 30000,
+    feeMax: 190000,
+    avgFee: 75000,
+    avgRating: 4.8,
+    reviewCount: schoolCount * 2,
+    rankingMode: 'weighted',
+    ratingWeight: 70,
+    feeWeight: 30,
+    metaTitle: `Play Schools in ${st} (${schoolCount}) — Nursery, KG & Early Learning`,
+    metaDescription: `Explore ${schoolCount} verified Play Schools, Nursery, and Kindergarten campuses in ${st}. Check fee structures, child safety, and parent ratings.`,
+    canonicalUrl: `https://gurukulgateway-bay.vercel.app/${urlPath}`,
+    noIndex: false,
+    breadcrumbLabel: `Play Schools in ${st}`,
+    h1: `Play Schools in ${st} (${schoolCount})`,
+    introText: `Explore verified play schools, nursery, and kindergarten centers across ${st} with child-safe facilities, trained educators, and nurturing learning environments.`,
+    bottomText: 'Verified by GurukulGateway Early Childhood Team.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  }
+})
+
+const TOP_CITY_CATEGORY_PAGES: LandingPageRecord[] = [
+  {
+    id: 'lp-city-mumbai-day',
+    urlPath: 'schools-in/maharashtra/mumbai/day',
+    liveHref: '/schools-in/maharashtra/mumbai/day',
+    status: 'published',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    type: 'Day School',
+    board: 'CBSE',
+    schoolCount: 38,
+    feeMin: 70000,
+    feeMax: 650000,
+    avgFee: 220000,
+    avgRating: 4.7,
+    reviewCount: 95,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Top Day Schools in Mumbai (2026) — Fees, Reviews & Admissions',
+    metaDescription: 'Compare 38 verified Day Schools in Mumbai across South Mumbai, Western & Central Suburbs. Check fee structures and parent reviews.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/maharashtra/mumbai/day',
+    noIndex: false,
+    breadcrumbLabel: 'Day Schools in Mumbai',
+    h1: 'Best Day Schools in Mumbai, Maharashtra (38)',
+    introText: 'Explore Mumbai’s top day schools evaluated on academic track record, ICSE/CBSE/IB curriculum, transport safety, and parent feedback.',
+    bottomText: 'Verified by GurukulGateway Editorial.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    updatedAt: '2026-11-21',
+  },
+  {
+    id: 'lp-city-delhi-day',
+    urlPath: 'schools-in/delhi/day',
+    liveHref: '/schools-in/delhi/day',
+    status: 'published',
+    city: 'Delhi',
+    state: 'Delhi',
+    type: 'Day School',
+    board: 'CBSE',
+    schoolCount: 45,
+    feeMin: 65000,
+    feeMax: 550000,
+    avgFee: 185000,
+    avgRating: 4.7,
+    reviewCount: 110,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Top Day Schools in Delhi (2026) — Fees, Reviews & Admissions',
+    metaDescription: 'Explore 45 verified CBSE and ICSE day schools in Delhi NCR. Compare annual fees, nursery admission points, and parent ratings.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/delhi/day',
+    noIndex: false,
+    breadcrumbLabel: 'Day Schools in Delhi',
+    h1: 'Best Day Schools in Delhi (45)',
+    introText: 'Compare premier day schools across Delhi NCR with verified fee structures, student-teacher ratio, and direct admissions enquiry.',
+    bottomText: 'Verified by GurukulGateway Editorial.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    updatedAt: '2026-11-21',
+  },
+  {
+    id: 'lp-city-delhi-play',
+    urlPath: 'schools-in/delhi/play',
+    liveHref: '/schools-in/delhi/play',
+    status: 'published',
+    city: 'Delhi',
+    state: 'Delhi',
+    type: 'Play School',
+    board: '',
+    schoolCount: 28,
+    feeMin: 35000,
+    feeMax: 210000,
+    avgFee: 85000,
+    avgRating: 4.8,
+    reviewCount: 65,
+    rankingMode: 'weighted',
+    ratingWeight: 70,
+    feeWeight: 30,
+    metaTitle: 'Best Play Schools in Delhi (2026) — Nursery, KG & Playgroups',
+    metaDescription: 'Find 28 verified play schools and pre-schools in Delhi. Check safety measures, monthly/annual fees, and parent reviews.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/delhi/play',
+    noIndex: false,
+    breadcrumbLabel: 'Play Schools in Delhi',
+    h1: 'Best Play Schools & Pre-Schools in Delhi (28)',
+    introText: 'Discover trusted play schools in Delhi NCR offering caring teachers, safe play spaces, and joyful early childhood learning.',
+    bottomText: 'Verified by GurukulGateway Early Childhood Team.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    updatedAt: '2026-11-21',
+  },
+  {
+    id: 'lp-city-mumbai-play',
+    urlPath: 'schools-in/maharashtra/mumbai/play',
+    liveHref: '/schools-in/maharashtra/mumbai/play',
+    status: 'published',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    type: 'Play School',
+    board: '',
+    schoolCount: 26,
+    feeMin: 40000,
+    feeMax: 240000,
+    avgFee: 95000,
+    avgRating: 4.8,
+    reviewCount: 58,
+    rankingMode: 'weighted',
+    ratingWeight: 70,
+    feeWeight: 30,
+    metaTitle: 'Best Play Schools in Mumbai (2026) — Nursery, KG & Pre-Schools',
+    metaDescription: 'Compare 26 verified pre-schools and play schools in Mumbai. Transparent fees, hygiene ratings, and parent reviews.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/maharashtra/mumbai/play',
+    noIndex: false,
+    breadcrumbLabel: 'Play Schools in Mumbai',
+    h1: 'Best Play Schools & Pre-Schools in Mumbai (26)',
+    introText: 'Find premier early learning centers and play schools in Mumbai with verified facilities and nurturing environments.',
+    bottomText: 'Verified by GurukulGateway Early Childhood Team.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    updatedAt: '2026-11-21',
+  },
+]
+
 const INITIAL_LANDING_PAGES: LandingPageRecord[] = (() => {
   const seen = new Set<string>()
   const list: LandingPageRecord[] = []
-  for (const p of [...CURATED_SEED_PAGES, ...ALL_STATE_BOARDING_PAGES, ...ALL_STATE_ALL_SCHOOLS_PAGES]) {
+  for (const p of [
+    ...HOMEPAGE_CATEGORY_ROOT_PAGES,
+    ...CURATED_SEED_PAGES,
+    ...TOP_CITY_CATEGORY_PAGES,
+    ...ALL_STATE_BOARDING_PAGES,
+    ...ALL_STATE_DAY_PAGES,
+    ...ALL_STATE_PLAY_PAGES,
+    ...ALL_STATE_ALL_SCHOOLS_PAGES,
+  ]) {
     const key = p.urlPath.toLowerCase()
     if (!seen.has(key)) {
       seen.add(key)
@@ -544,13 +862,34 @@ const INITIAL_LANDING_PAGES: LandingPageRecord[] = (() => {
 const inr = new Intl.NumberFormat('en-IN')
 
 export default function SuperAdminLandingPagesHub() {
-  const [activeTab, setActiveTab] = useState<'pages' | 'bulk' | 'faqs' | 'seo-health' | 'versions'>('pages')
+  const [activeTab, setActiveTab] = useState<'pages' | 'categories' | 'bulk' | 'faqs' | 'seo-health' | 'versions'>('pages')
+  const [categoryTypeFilter, setCategoryTypeFilter] = useState<'all' | 'Boarding School' | 'Day School' | 'Play School'>('all')
   const [pages, setPages] = useState<LandingPageRecord[]>(INITIAL_LANDING_PAGES)
   const [faqs, setFaqs] = useState<LandingPageFaq[]>(DEFAULT_SHARED_FAQS)
   const [versions, setVersions] = useState<LandingVersionSnapshot[]>([])
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
+
+  // URL search params sync (?tab=categories or ?type=boarding)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search)
+      const tabParam = p.get('tab')
+      if (tabParam === 'categories' || tabParam === 'bulk' || tabParam === 'faqs' || tabParam === 'seo-health' || tabParam === 'versions') {
+        setActiveTab(tabParam as any)
+      }
+      const typeParam = p.get('type')
+      if (typeParam === 'boarding') setCategoryTypeFilter('Boarding School')
+      else if (typeParam === 'day') setCategoryTypeFilter('Day School')
+      else if (typeParam === 'play') setCategoryTypeFilter('Play School')
+    }
+  }, [])
+
+  // Live Category Page counts
+  const boardingCount = useMemo(() => pages.filter((p) => p.type === 'Boarding School').length, [pages])
+  const dayCount = useMemo(() => pages.filter((p) => p.type === 'Day School').length, [pages])
+  const playCount = useMemo(() => pages.filter((p) => p.type === 'Play School').length, [pages])
 
   // 6-step Wizard Modal State
   const [editingPage, setEditingPage] = useState<LandingPageRecord | null>(null)
@@ -707,19 +1046,21 @@ export default function SuperAdminLandingPagesHub() {
   const filteredPages = useMemo(() => {
     return pages.filter((p) => {
       if (statusFilter && p.status !== statusFilter) return false
+      if (categoryTypeFilter !== 'all' && p.type !== categoryTypeFilter) return false
       if (query.trim()) {
         const q = query.trim().toLowerCase().replace(/^\/+|\/+$/g, '')
         return (
           p.urlPath.toLowerCase().includes(q) ||
           p.city.toLowerCase().includes(q) ||
           p.state.toLowerCase().includes(q) ||
+          p.type.toLowerCase().includes(q) ||
           p.metaTitle.toLowerCase().includes(q) ||
           (p.h1 && p.h1.toLowerCase().includes(q))
         )
       }
       return true
     })
-  }, [pages, query, statusFilter])
+  }, [pages, query, statusFilter, categoryTypeFilter])
 
   // SEO Health Warnings Calculation
   const seoWarnings = useMemo(() => {
@@ -1117,6 +1458,7 @@ export default function SuperAdminLandingPagesHub() {
       <div className="flex flex-wrap items-center gap-2 border-b border-(--ad-line) pb-3 text-xs sm:text-sm font-semibold">
         {[
           { id: 'pages', label: `📄 Landing Pages (${pages.length})` },
+          { id: 'categories', label: `🏷️ Homepage Categories (${boardingCount + dayCount + playCount})` },
           { id: 'bulk', label: '⚡ Bulk-Create Wizard (≥5 Schools)' },
           { id: 'faqs', label: `❓ Shared FAQ Library (${faqs.length})` },
           { id: 'seo-health', label: `🩺 SEO-Health Dashboard (${seoWarnings.length} warnings)` },
@@ -1140,6 +1482,30 @@ export default function SuperAdminLandingPagesHub() {
       {/* TAB 1: LANDING PAGES DIRECTORY */}
       {activeTab === 'pages' && (
         <div className="space-y-4">
+          {/* Category Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-(--ad-muted) mr-1">Category Type:</span>
+            {[
+              { id: 'all', label: `All Types (${pages.length})` },
+              { id: 'Boarding School', label: `🏰 Boarding Schools (${boardingCount})` },
+              { id: 'Day School', label: `🏫 Day Schools (${dayCount})` },
+              { id: 'Play School', label: `🧸 Play Schools (${playCount})` },
+            ].map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategoryTypeFilter(cat.id as any)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer border ${
+                  categoryTypeFilter === cat.id
+                    ? 'bg-(--ad-primary) text-white border-(--ad-primary) shadow-2xs'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--ad-line) bg-(--ad-card) p-3.5 shadow-xs">
             <input
               type="text"
@@ -1274,6 +1640,342 @@ export default function SuperAdminLandingPagesHub() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: HOMEPAGE CATEGORIES HUB */}
+      {activeTab === 'categories' && (
+        <div className="space-y-6">
+          {/* Category Hub Top Intro */}
+          <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-extrabold text-(--ad-ink) flex items-center gap-2">
+                  <span>🏷️</span> Homepage Category Landing Pages &amp; Listings Hub
+                </h2>
+                <p className="text-xs text-(--ad-muted) mt-1 max-w-3xl leading-relaxed">
+                  Direct management for the 3 core school categories shown on the GurukulGateway homepage (Explore School Type section). You can edit national landing pages, state and city listing pages, H1 headings, intro descriptions, FAQs, and ranking weights for Boarding Schools, Day Schools, and Play Schools.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEditor({ type: 'Boarding School' })}
+                  className="rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white shadow-2xs hover:bg-purple-700 transition cursor-pointer"
+                >
+                  + New Boarding Page
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEditor({ type: 'Day School' })}
+                  className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 transition cursor-pointer"
+                >
+                  + New Day School Page
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEditor({ type: 'Play School' })}
+                  className="rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white shadow-2xs hover:bg-amber-700 transition cursor-pointer"
+                >
+                  + New Play School Page
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Interactive Category Showcase Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* 1. Boarding Schools */}
+            <div className="rounded-2xl border-2 border-purple-200 bg-linear-to-b from-purple-50/70 to-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-purple-100 border border-purple-200 px-3 py-1 text-xs font-extrabold text-purple-900">
+                    🏰 1,284 schools in DB
+                  </span>
+                  <span className="text-xs font-bold text-purple-700">{boardingCount} landing pages</span>
+                </div>
+                <h3 className="mt-3 text-lg font-black text-purple-950">Boarding Schools</h3>
+                <p className="mt-1 text-xs text-purple-900/80 leading-relaxed">
+                  Hostel life, 24×7 care, residential campuses. Features all-India rankings, state scopes (Goa, Chhattisgarh, Uttarakhand, Maharashtra, etc.) and fee filters.
+                </p>
+                <div className="mt-3 rounded-xl bg-white/90 border border-purple-100 p-2.5 text-[11px] font-mono text-purple-800 break-all">
+                  /schools-in/india/boarding
+                </div>
+              </div>
+              <div className="space-y-2 pt-2 border-t border-purple-100">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = pages.find((x) => x.urlPath === 'schools-in/india/boarding') || {
+                        id: 'lp-cat-boarding-india',
+                        urlPath: 'schools-in/india/boarding',
+                        liveHref: '/schools-in/india/boarding',
+                        status: 'published',
+                        type: 'Boarding School',
+                        h1: 'Best Boarding Schools in India (1,284)',
+                      }
+                      openEditor(p)
+                    }}
+                    className="flex-1 rounded-xl bg-purple-700 px-3 py-2 text-xs font-bold text-white text-center hover:bg-purple-800 transition cursor-pointer shadow-2xs"
+                  >
+                    Edit National Page (6 Steps)
+                  </button>
+                  <Link
+                    href="/schools-in/india/boarding"
+                    target="_blank"
+                    className="rounded-xl border border-purple-300 bg-white px-3 py-2 text-xs font-bold text-purple-800 hover:bg-purple-50 transition"
+                  >
+                    Open Live ↗
+                  </Link>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryTypeFilter('Boarding School')
+                    setActiveTab('pages')
+                  }}
+                  className="w-full text-center text-xs font-bold text-purple-700 hover:text-purple-900 hover:underline pt-1 cursor-pointer"
+                >
+                  View all {boardingCount} Boarding School landing pages →
+                </button>
+              </div>
+            </div>
+
+            {/* 2. Day Schools */}
+            <div className="rounded-2xl border-2 border-blue-200 bg-linear-to-b from-blue-50/70 to-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-blue-100 border border-blue-200 px-3 py-1 text-xs font-extrabold text-blue-900">
+                    🏫 399 schools in DB
+                  </span>
+                  <span className="text-xs font-bold text-blue-700">{dayCount} landing pages</span>
+                </div>
+                <h3 className="mt-3 text-lg font-black text-blue-950">Day Schools</h3>
+                <p className="mt-1 text-xs text-blue-900/80 leading-relaxed">
+                  Nursery to Class 12, close to home. State and city landing pages (Delhi, Mumbai, Bengaluru, Pune, Raipur, etc.) with verified bus routes &amp; day timing.
+                </p>
+                <div className="mt-3 rounded-xl bg-white/90 border border-blue-100 p-2.5 text-[11px] font-mono text-blue-800 break-all">
+                  /schools-in/india/day
+                </div>
+              </div>
+              <div className="space-y-2 pt-2 border-t border-blue-100">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = pages.find((x) => x.urlPath === 'schools-in/india/day') || {
+                        id: 'lp-cat-day-india',
+                        urlPath: 'schools-in/india/day',
+                        liveHref: '/schools-in/india/day',
+                        status: 'published',
+                        type: 'Day School',
+                        h1: 'Best Day Schools in India (399)',
+                      }
+                      openEditor(p)
+                    }}
+                    className="flex-1 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white text-center hover:bg-blue-800 transition cursor-pointer shadow-2xs"
+                  >
+                    Edit National Page (6 Steps)
+                  </button>
+                  <Link
+                    href="/schools-in/india/day"
+                    target="_blank"
+                    className="rounded-xl border border-blue-300 bg-white px-3 py-2 text-xs font-bold text-blue-800 hover:bg-blue-50 transition"
+                  >
+                    Open Live ↗
+                  </Link>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryTypeFilter('Day School')
+                    setActiveTab('pages')
+                  }}
+                  className="w-full text-center text-xs font-bold text-blue-700 hover:text-blue-900 hover:underline pt-1 cursor-pointer"
+                >
+                  View all {dayCount} Day School landing pages →
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Play Schools */}
+            <div className="rounded-2xl border-2 border-amber-200 bg-linear-to-b from-amber-50/70 to-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-amber-100 border border-amber-200 px-3 py-1 text-xs font-extrabold text-amber-900">
+                    🧸 180 schools in DB
+                  </span>
+                  <span className="text-xs font-bold text-amber-700">{playCount} landing pages</span>
+                </div>
+                <h3 className="mt-3 text-lg font-black text-amber-950">Play Schools</h3>
+                <p className="mt-1 text-xs text-amber-900/80 leading-relaxed">
+                  Playgroup, nursery and KG for early learners. Verified child safety, playful learning curriculums, and neighborhood preschool listings.
+                </p>
+                <div className="mt-3 rounded-xl bg-white/90 border border-amber-100 p-2.5 text-[11px] font-mono text-amber-800 break-all">
+                  /schools-in/india/play
+                </div>
+              </div>
+              <div className="space-y-2 pt-2 border-t border-amber-100">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = pages.find((x) => x.urlPath === 'schools-in/india/play') || {
+                        id: 'lp-cat-play-india',
+                        urlPath: 'schools-in/india/play',
+                        liveHref: '/schools-in/india/play',
+                        status: 'published',
+                        type: 'Play School',
+                        h1: 'Best Play Schools & Pre-Schools in India (180)',
+                      }
+                      openEditor(p)
+                    }}
+                    className="flex-1 rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white text-center hover:bg-amber-700 transition cursor-pointer shadow-2xs"
+                  >
+                    Edit National Page (6 Steps)
+                  </button>
+                  <Link
+                    href="/schools-in/india/play"
+                    target="_blank"
+                    className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50 transition"
+                  >
+                    Open Live ↗
+                  </Link>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryTypeFilter('Play School')
+                    setActiveTab('pages')
+                  }}
+                  className="w-full text-center text-xs font-bold text-amber-700 hover:text-amber-900 hover:underline pt-1 cursor-pointer"
+                >
+                  View all {playCount} Play School landing pages →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Directory of Landing Pages with Category Switcher */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-(--ad-muted)">Category View:</span>
+                {[
+                  { id: 'all', label: `All Categories (${pages.length})` },
+                  { id: 'Boarding School', label: `🏰 Boarding Schools (${boardingCount})` },
+                  { id: 'Day School', label: `🏫 Day Schools (${dayCount})` },
+                  { id: 'Play School', label: `🧸 Play Schools (${playCount})` },
+                ].map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCategoryTypeFilter(c.id as any)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer border ${
+                      categoryTypeFilter === c.id
+                        ? 'bg-(--ad-primary) text-white border-(--ad-primary) shadow-2xs'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                placeholder="Filter by state, city, or title…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-9 min-w-[220px] rounded-xl border border-(--ad-line) bg-white px-3 text-xs text-(--ad-ink)"
+              />
+            </div>
+
+            {/* Category Listing Table */}
+            <div className="overflow-x-auto rounded-2xl border border-(--ad-line) bg-(--ad-card) shadow-xs">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-(--ad-line) bg-slate-50/80 text-[11px] font-bold uppercase text-(--ad-muted)">
+                  <tr>
+                    <th className="py-3 px-4">Category &amp; Scope</th>
+                    <th className="py-3 px-3">Landing Page URL &amp; Heading</th>
+                    <th className="py-3 px-3">Schools Count</th>
+                    <th className="py-3 px-3">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-(--ad-line)">
+                  {filteredPages.map((p) => (
+                    <tr key={p.id} className="hover:bg-(--ad-primary-soft) transition">
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                            p.type === 'Boarding School'
+                              ? 'bg-purple-100 text-purple-800'
+                              : p.type === 'Day School'
+                              ? 'bg-blue-100 text-blue-800'
+                              : p.type === 'Play School'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {p.type || 'General School'}
+                        </span>
+                        <div className="font-semibold text-(--ad-ink) text-xs mt-1">
+                          {p.city ? `${p.city}, ${p.state}` : p.state || 'All India'}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-3 max-w-md">
+                        <div className="font-bold text-(--ad-ink) text-sm truncate">{p.h1 || p.metaTitle}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <code className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-blue-700 font-mono">
+                            /{p.urlPath}
+                          </code>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <div className="font-bold text-emerald-700">{p.schoolCount} schools</div>
+                        <div className="text-[11px] text-(--ad-muted)">★ {p.avgRating}</div>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            p.status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Link
+                            href={p.liveHref}
+                            target="_blank"
+                            className="rounded-lg border border-(--ad-line) bg-white px-2.5 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50 transition"
+                          >
+                            Open Live ↗
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => openEditor(p)}
+                            className="rounded-lg bg-(--ad-primary) px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 transition cursor-pointer"
+                          >
+                            Edit (6 Steps)
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredPages.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 px-4 text-center text-xs text-(--ad-muted)">
+                        No landing pages found for this category and filter. Click &ldquo;+ New Page&rdquo; above to create one.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

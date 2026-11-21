@@ -50,6 +50,8 @@ function fallbackScopeInfo(parts: readonly string[]): ScopeInfo {
     scope.type = "Boarding School";
   } else if (segs.includes("day") || segs.some((s) => s.includes("day"))) {
     scope.type = "Day School";
+  } else if (segs.includes("play") || segs.some((s) => s.includes("play"))) {
+    scope.type = "Play School";
   }
 
   if (segs.some((s) => s.includes("cbse"))) scope.board = "CBSE";
