@@ -329,6 +329,102 @@ const INITIAL_LANDING_PAGES: LandingPageRecord[] = [
     faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
     updatedAt: '2026-11-17',
   },
+  {
+    id: 'lp-jharkhand-boarding',
+    urlPath: 'schools-in/jharkhand/boarding',
+    liveHref: '/schools-in/jharkhand/boarding',
+    status: 'published',
+    city: '',
+    state: 'Jharkhand',
+    type: 'Boarding School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount: 27,
+    feeMin: 85000,
+    feeMax: 450000,
+    avgFee: 195000,
+    avgRating: 4.6,
+    reviewCount: 38,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Boarding Schools in Jharkhand (27) — Fees, Rankings & Reviews',
+    metaDescription: 'Explore 27 verified Boarding Schools in Jharkhand. Check annual fees, CBSE/ICSE boards, hostel safety, admission schedules, and genuine parent reviews.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/jharkhand/boarding',
+    noIndex: false,
+    breadcrumbLabel: 'Boarding Schools in Jharkhand',
+    h1: 'Boarding Schools in Jharkhand (27)',
+    introText: 'Choosing the best boarding school is a big decision for any parent, especially as the definition of "best" varies by family needs. To help parents out, we have curated this verified directory of Boarding Schools in Jharkhand, evaluated on academic excellence, infrastructure, safety, verified fees, parent ratings, and reviews. Scroll down to compare schools, inspect fee structures, read authentic parent reviews, and connect directly with schools via GurukulGateway.',
+    bottomText: 'All fee figures and admission statuses are verified for the 2026–2027 academic session.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  },
+  {
+    id: 'lp-jharkhand-all',
+    urlPath: 'schools-in/jharkhand',
+    liveHref: '/schools-in/jharkhand',
+    status: 'published',
+    city: '',
+    state: 'Jharkhand',
+    type: 'School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount: 45,
+    feeMin: 50000,
+    feeMax: 450000,
+    avgFee: 165000,
+    avgRating: 4.5,
+    reviewCount: 52,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Top Schools in Jharkhand (2026) — Fees, Reviews & Admissions',
+    metaDescription: 'Directory of top CBSE, ICSE, and boarding schools across Jharkhand with verified annual fees, parent ratings, and admission criteria.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/jharkhand',
+    noIndex: false,
+    breadcrumbLabel: 'Schools in Jharkhand',
+    h1: 'Best Schools in Jharkhand (2026)',
+    introText: 'Discover verified schools across Jharkhand with transparent fee structures, academic track records, and direct admission counselling.',
+    bottomText: 'Verified by GurukulGateway Editorial.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  },
+  {
+    id: 'lp-uttarakhand-boarding',
+    urlPath: 'schools-in/uttarakhand/boarding',
+    liveHref: '/schools-in/uttarakhand/boarding',
+    status: 'published',
+    city: '',
+    state: 'Uttarakhand',
+    type: 'Boarding School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount: 42,
+    feeMin: 150000,
+    feeMax: 950000,
+    avgFee: 380000,
+    avgRating: 4.8,
+    reviewCount: 210,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: 'Top Boarding Schools in Uttarakhand (2026) — Fees & Admissions',
+    metaDescription: 'Compare 42 verified boarding schools in Uttarakhand across Dehradun, Mussoorie, Nainital, and Haridwar with 2026-27 fees.',
+    canonicalUrl: 'https://gurukulgateway-bay.vercel.app/schools-in/uttarakhand/boarding',
+    noIndex: false,
+    breadcrumbLabel: 'Boarding Schools in Uttarakhand',
+    h1: 'Top Boarding Schools in Uttarakhand (2026)',
+    introText: 'Uttarakhand is known as the schooling capital of India. Explore our ranked directory of verified residential institutions evaluated by academic results, pastoral care, and fee value.',
+    bottomText: 'Verified by GurukulGateway Editorial.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  },
 ]
 
 const inr = new Intl.NumberFormat('en-IN')
@@ -404,7 +500,7 @@ export default function SuperAdminLandingPagesHub() {
     )
       .then((res) => {
         if (!active || !res?.data) return
-        if (Array.isArray(res.data.pages) && res.data.pages.length > 0) {
+        if (Array.isArray(res.data.pages)) {
           // Merge DB pages with initial starter templates if not yet customized
           const dbSlugs = new Set(res.data.pages.map((p) => p.urlPath.toLowerCase()))
           const missingDefaults = INITIAL_LANDING_PAGES.filter((d) => !dbSlugs.has(d.urlPath.toLowerCase()))
@@ -498,12 +594,13 @@ export default function SuperAdminLandingPagesHub() {
     return pages.filter((p) => {
       if (statusFilter && p.status !== statusFilter) return false
       if (query.trim()) {
-        const q = query.toLowerCase()
+        const q = query.trim().toLowerCase().replace(/^\/+|\/+$/g, '')
         return (
           p.urlPath.toLowerCase().includes(q) ||
           p.city.toLowerCase().includes(q) ||
           p.state.toLowerCase().includes(q) ||
-          p.metaTitle.toLowerCase().includes(q)
+          p.metaTitle.toLowerCase().includes(q) ||
+          (p.h1 && p.h1.toLowerCase().includes(q))
         )
       }
       return true
@@ -540,29 +637,55 @@ export default function SuperAdminLandingPagesHub() {
   }, [pages])
 
   // Open 6-step editor
-  const openEditor = (p?: LandingPageRecord) => {
+  const openEditor = (p?: Partial<LandingPageRecord>) => {
     setSchoolSearch('')
     setCustomFaqQ('')
     setCustomFaqA('')
     if (p) {
+      const path = (p.urlPath || '').trim().replace(/^\/+|\/+$/g, '') || 'custom-page'
       setEditingPage({
-        selectedSchoolIds: [],
-        customFaqs: [],
-        gender: '',
-        feeTo: '',
-        international: false,
-        lowFees: false,
-        defaultSort: '',
-        breadcrumbLabel: '',
-        overviewText: '',
-        whyPopularText: '',
-        admissionProcessText: '',
-        howToChooseText: '',
-        methodologyText: '',
-        authorName: '',
-        authorRole: '',
-        authorBio: '',
-        ...p,
+        id: p.id || `lp-${Date.now()}`,
+        urlPath: path,
+        liveHref: p.liveHref || `/${path}`,
+        status: p.status || 'published',
+        city: p.city || '',
+        state: p.state || '',
+        type: p.type || 'Boarding School',
+        board: p.board || '',
+        gender: p.gender || '',
+        feeTo: p.feeTo || '',
+        international: p.international || false,
+        lowFees: p.lowFees || false,
+        defaultSort: p.defaultSort || '',
+        selectedSchoolIds: p.selectedSchoolIds || [],
+        schoolCount: p.schoolCount || 0,
+        feeMin: p.feeMin || 0,
+        feeMax: p.feeMax || 0,
+        avgFee: p.avgFee || 0,
+        avgRating: p.avgRating || 4.5,
+        reviewCount: p.reviewCount || 0,
+        rankingMode: p.rankingMode || 'weighted',
+        ratingWeight: p.ratingWeight ?? 65,
+        feeWeight: p.feeWeight ?? 35,
+        metaTitle: p.metaTitle || '',
+        metaDescription: p.metaDescription || '',
+        canonicalUrl: p.canonicalUrl || `https://gurukulgateway-bay.vercel.app/${path}`,
+        noIndex: p.noIndex || false,
+        breadcrumbLabel: p.breadcrumbLabel || '',
+        h1: p.h1 || '',
+        introText: p.introText || '',
+        bottomText: p.bottomText || '',
+        faqIds: p.faqIds || ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+        customFaqs: p.customFaqs || [],
+        updatedAt: p.updatedAt || new Date().toISOString().slice(0, 10),
+        overviewText: p.overviewText || '',
+        whyPopularText: p.whyPopularText || '',
+        admissionProcessText: p.admissionProcessText || '',
+        howToChooseText: p.howToChooseText || '',
+        methodologyText: p.methodologyText || '',
+        authorName: p.authorName || '',
+        authorRole: p.authorRole || '',
+        authorBio: p.authorBio || '',
       })
     } else {
       setEditingPage({
@@ -601,16 +724,79 @@ export default function SuperAdminLandingPagesHub() {
         admissionProcessText: '',
         howToChooseText: '',
         methodologyText: '',
-        bottomText: '',
         authorName: '',
         authorRole: '',
         authorBio: '',
+        bottomText: '',
         faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
         customFaqs: [],
         updatedAt: new Date().toISOString().slice(0, 10),
       })
     }
     setWizardStep(1)
+  }
+
+  // 1-Click creation when searching for any custom path not yet in directory
+  const handleCreateForQuery = (rawQuery: string) => {
+    const clean = rawQuery.trim().toLowerCase().replace(/^\/+|\/+$/g, '')
+    let state = ''
+    let city = ''
+    let type = 'Boarding School'
+
+    if (clean.includes('jharkhand')) state = 'Jharkhand'
+    else if (clean.includes('uttarakhand')) state = 'Uttarakhand'
+    else if (clean.includes('maharashtra')) state = 'Maharashtra'
+    else if (clean.includes('karnataka')) state = 'Karnataka'
+    else if (clean.includes('rajasthan')) state = 'Rajasthan'
+    else if (clean.includes('tamil-nadu')) state = 'Tamil Nadu'
+    else if (clean.includes('himachal')) state = 'Himachal Pradesh'
+    else if (clean.includes('delhi')) state = 'Delhi'
+
+    if (clean.includes('pune')) city = 'Pune'
+    else if (clean.includes('dehradun')) city = 'Dehradun'
+    else if (clean.includes('bengaluru') || clean.includes('bangalore')) city = 'Bengaluru'
+    else if (clean.includes('jaipur')) city = 'Jaipur'
+    else if (clean.includes('ranchi')) city = 'Ranchi'
+
+    if (clean.includes('boarding')) type = 'Boarding School'
+    else if (clean.includes('day')) type = 'Day School'
+    else if (clean.includes('play')) type = 'Play School'
+
+    const loc = city || state || 'India'
+    const typeLabel = type === 'Boarding School' ? 'Boarding Schools' : type === 'Day School' ? 'Day Schools' : 'Play Schools'
+    const h1 = `${typeLabel} in ${loc}`
+
+    openEditor({
+      id: `lp-${Date.now()}`,
+      urlPath: clean,
+      liveHref: `/${clean}`,
+      status: 'published',
+      city,
+      state,
+      type,
+      board: '',
+      gender: '',
+      schoolCount: 20,
+      feeMin: 80000,
+      feeMax: 450000,
+      avgFee: 195000,
+      avgRating: 4.6,
+      reviewCount: 15,
+      rankingMode: 'weighted',
+      ratingWeight: 65,
+      feeWeight: 35,
+      metaTitle: `${h1} — Fees, Rankings & Reviews`,
+      metaDescription: `Explore verified ${h1}. Check annual fees, CBSE/ICSE boards, hostel safety, admission schedules, and genuine parent reviews.`,
+      canonicalUrl: `https://gurukulgateway-bay.vercel.app/${clean}`,
+      noIndex: false,
+      breadcrumbLabel: h1,
+      h1: `${h1}`,
+      introText: `Choosing the best ${type.toLowerCase()} is a big decision for any parent, especially as the definition of "best" varies by family needs. To help parents out, we have curated this verified directory of ${h1}, evaluated on academic excellence, infrastructure, safety, verified fees, parent ratings, and reviews. Scroll down to compare schools, inspect fee structures, read authentic parent reviews, and connect directly with schools via GurukulGateway.`,
+      bottomText: 'All fee figures and admission statuses are verified for the current academic session.',
+      faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+      customFaqs: [],
+      updatedAt: new Date().toISOString().slice(0, 10),
+    })
   }
 
   const saveEditorPage = async () => {
@@ -938,6 +1124,46 @@ export default function SuperAdminLandingPagesHub() {
                     </td>
                   </tr>
                 ))}
+                {filteredPages.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-12 px-4 text-center">
+                      <div className="mx-auto max-w-md space-y-3">
+                        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 text-xl font-bold">
+                          🔍
+                        </div>
+                        <div className="text-sm font-bold text-(--ad-ink)">
+                          {query.trim()
+                            ? `No custom landing page found matching "${query.trim()}"`
+                            : 'No landing pages found'}
+                        </div>
+                        <p className="text-xs text-(--ad-muted)">
+                          {query.trim() ? (
+                            <>
+                              The page{' '}
+                              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-blue-700 font-mono">
+                                /{query.trim().replace(/^\/+|\/+$/g, '')}
+                              </code>{' '}
+                              is currently live using automatic templates. You can customize its H1 Heading, Intro Description, Picked Schools &amp; Ranking right now with 1 click!
+                            </>
+                          ) : (
+                            'Get started by adding a custom landing page or use the bulk wizard.'
+                          )}
+                        </p>
+                        {query.trim() && (
+                          <div className="pt-2">
+                            <button
+                              type="button"
+                              onClick={() => handleCreateForQuery(query)}
+                              className="inline-flex items-center gap-2 rounded-xl bg-(--ad-primary) px-4 py-2 text-xs font-bold text-white shadow-xs hover:opacity-90 transition cursor-pointer"
+                            >
+                              <span>+ Create Custom Landing Page for &ldquo;{query.trim().replace(/^\/+|\/+$/g, '')}&rdquo;</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
