@@ -1003,10 +1003,17 @@ def admin_schools(request):
                     archivedCount=archived)
 
     def post(r):
-        b = parse(AdminCreateSchool, json_body(r))
+        raw = json_body(r)
+        b = parse(AdminCreateSchool, raw)
         s = School(status=b.get('status', 'approved'), slug=b.get('slug') or unique_slug(b['name'], b.get('area') or '', b['city']))
         apply_school(s, b)
         s.save()
+        try:
+            from .views_admin_editor import _save_tables
+            _save_tables(s, raw)
+            s.save()
+        except Exception:
+            pass
         audit(r.me, 'admin.school.create', 'School', s.pk, {'name': s.name}, r)
         return done(school_json(s), status=201)
     return by_method(request, GET=get, POST=post)

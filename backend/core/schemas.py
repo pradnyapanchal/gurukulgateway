@@ -238,6 +238,17 @@ class CreateSchool(Base):
     awards: StrList(20) | None = None
     ratingParameters: dict[str, Annotated[float, Field(ge=0, le=5)]] | None = None
     results: Annotated[list[ResultRow], Field(max_length=20)] | None = None
+    about: Str(0, 10000) | None = None
+    locality: Str(0, 200) | None = None
+    pincode: Str(0, 20) | None = None
+    studentCount: int | None = Field(default=None, ge=0)
+    teacherCount: int | None = Field(default=None, ge=0)
+    social: dict[str, str] | None = None
+    faqs: list[dict[str, str]] | None = None
+    documentsRequired: StrList(50) | None = None
+    documentsOptional: StrList(50) | None = None
+    admissionSteps: StrList(30) | None = None
+    classLevels: StrList(40) | None = None
 
 
 UpdateSchool = partial(CreateSchool, "UpdateSchool")
