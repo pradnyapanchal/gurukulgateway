@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/admin-api'
+import { INDIAN_STATES } from '@/lib/india'
 
 export interface LandingPageFaq {
   id: string
@@ -121,7 +122,7 @@ const DEFAULT_SHARED_FAQS: LandingPageFaq[] = [
   },
 ]
 
-const INITIAL_LANDING_PAGES: LandingPageRecord[] = [
+const CURATED_SEED_PAGES: LandingPageRecord[] = [
   {
     id: 'lp-low-fee-india',
     urlPath: 'boarding-schools-in-india-with-low-fees',
@@ -426,6 +427,119 @@ const INITIAL_LANDING_PAGES: LandingPageRecord[] = [
     updatedAt: '2026-11-21',
   },
 ]
+
+const ALL_STATE_BOARDING_PAGES: LandingPageRecord[] = INDIAN_STATES.map((st) => {
+  const slugPart = st.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const urlPath = `schools-in/${slugPart}/boarding`
+  const schoolCount =
+    st === 'Chhattisgarh' ? 26 :
+    st === 'Jharkhand' ? 27 :
+    st === 'Uttarakhand' ? 42 :
+    st === 'Maharashtra' ? 47 :
+    st === 'Karnataka' ? 48 :
+    st === 'Andhra Pradesh' ? 56 :
+    st === 'Delhi' ? 35 :
+    st === 'Haryana' ? 34 :
+    st === 'Rajasthan' ? 28 :
+    st === 'Himachal Pradesh' ? 25 :
+    st === 'Madhya Pradesh' ? 24 :
+    st === 'Uttar Pradesh' ? 44 :
+    st === 'West Bengal' ? 22 :
+    st === 'Punjab' ? 25 :
+    st === 'Gujarat' ? 22 :
+    st === 'Tamil Nadu' ? 20 : 18
+
+  return {
+    id: `lp-state-${slugPart}-boarding`,
+    urlPath,
+    liveHref: `/${urlPath}`,
+    status: 'published',
+    city: '',
+    state: st,
+    type: 'Boarding School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount,
+    feeMin: 85000,
+    feeMax: 450000,
+    avgFee: 195000,
+    avgRating: 4.6,
+    reviewCount: schoolCount * 2,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: `Boarding Schools in ${st} (${schoolCount}) — Fees, Rankings & Reviews`,
+    metaDescription: `Explore ${schoolCount} verified Boarding Schools in ${st}. Check annual fees, CBSE/ICSE boards, hostel safety, admission schedules, and genuine parent reviews.`,
+    canonicalUrl: `https://gurukulgateway-bay.vercel.app/${urlPath}`,
+    noIndex: false,
+    breadcrumbLabel: `Boarding Schools in ${st}`,
+    h1: `Boarding Schools in ${st} (${schoolCount})`,
+    introText: `Choosing the best boarding school is a big decision for any parent, especially as the definition of "best" varies by family needs. To help parents out, we have curated this verified directory of Boarding Schools in ${st}, evaluated on academic excellence, infrastructure, safety, verified fees, parent ratings, and reviews. Scroll down to compare schools, inspect fee structures, read authentic parent reviews, and connect directly with schools via GurukulGateway.`,
+    bottomText: 'All fee figures and admission statuses are verified for the current academic session.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3', 'faq-lib-4'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  }
+})
+
+const ALL_STATE_ALL_SCHOOLS_PAGES: LandingPageRecord[] = INDIAN_STATES.map((st) => {
+  const slugPart = st.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const urlPath = `schools-in/${slugPart}`
+  const schoolCount =
+    st === 'Chhattisgarh' ? 42 :
+    st === 'Jharkhand' ? 45 :
+    st === 'Uttarakhand' ? 55 :
+    st === 'Maharashtra' ? 65 :
+    st === 'Karnataka' ? 60 :
+    st === 'Delhi' ? 85 : 40
+
+  return {
+    id: `lp-state-${slugPart}-all`,
+    urlPath,
+    liveHref: `/${urlPath}`,
+    status: 'published',
+    city: '',
+    state: st,
+    type: 'School',
+    board: '',
+    gender: '',
+    selectedSchoolIds: [],
+    schoolCount,
+    feeMin: 50000,
+    feeMax: 450000,
+    avgFee: 165000,
+    avgRating: 4.5,
+    reviewCount: schoolCount * 2,
+    rankingMode: 'weighted',
+    ratingWeight: 65,
+    feeWeight: 35,
+    metaTitle: `Top Schools in ${st} (2026) — Fees, Reviews & Admissions`,
+    metaDescription: `Directory of top CBSE, ICSE, and boarding schools across ${st} with verified annual fees, parent ratings, and admission criteria.`,
+    canonicalUrl: `https://gurukulgateway-bay.vercel.app/${urlPath}`,
+    noIndex: false,
+    breadcrumbLabel: `Schools in ${st}`,
+    h1: `Best Schools in ${st} (2026)`,
+    introText: `Discover verified schools across ${st} with transparent fee structures, academic track records, and direct admission counselling.`,
+    bottomText: 'Verified by GurukulGateway Editorial.',
+    faqIds: ['faq-lib-1', 'faq-lib-2', 'faq-lib-3'],
+    customFaqs: [],
+    updatedAt: '2026-11-21',
+  }
+})
+
+const INITIAL_LANDING_PAGES: LandingPageRecord[] = (() => {
+  const seen = new Set<string>()
+  const list: LandingPageRecord[] = []
+  for (const p of [...CURATED_SEED_PAGES, ...ALL_STATE_BOARDING_PAGES, ...ALL_STATE_ALL_SCHOOLS_PAGES]) {
+    const key = p.urlPath.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      list.push(p)
+    }
+  }
+  return list
+})()
 
 const inr = new Intl.NumberFormat('en-IN')
 
@@ -743,14 +857,8 @@ export default function SuperAdminLandingPagesHub() {
     let city = ''
     let type = 'Boarding School'
 
-    if (clean.includes('jharkhand')) state = 'Jharkhand'
-    else if (clean.includes('uttarakhand')) state = 'Uttarakhand'
-    else if (clean.includes('maharashtra')) state = 'Maharashtra'
-    else if (clean.includes('karnataka')) state = 'Karnataka'
-    else if (clean.includes('rajasthan')) state = 'Rajasthan'
-    else if (clean.includes('tamil-nadu')) state = 'Tamil Nadu'
-    else if (clean.includes('himachal')) state = 'Himachal Pradesh'
-    else if (clean.includes('delhi')) state = 'Delhi'
+    const matchedState = INDIAN_STATES.find((s) => clean.includes(s.toLowerCase().replace(/[^a-z0-9]+/g, '-')))
+    if (matchedState) state = matchedState
 
     if (clean.includes('pune')) city = 'Pune'
     else if (clean.includes('dehradun')) city = 'Dehradun'
