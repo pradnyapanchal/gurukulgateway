@@ -28,8 +28,8 @@ export default function ParentStoryCard({ story }: Readonly<{ story: ParentStory
   const initial = story.parentName.replace(/[[\]]/g, '').trim().charAt(0).toUpperCase() || 'P'
 
   return (
-    <article className="flex h-full flex-col justify-between rounded-xl sm:rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5">
-      <div>
+    <article className="flex h-full flex-col justify-between rounded-xl sm:rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 w-full max-w-full min-w-0 overflow-hidden">
+      <div className="min-w-0">
         {playing && embeddable ? (
           <div className="relative mb-4 aspect-video overflow-hidden rounded-xl bg-slate-900">
             <iframe
@@ -43,41 +43,43 @@ export default function ParentStoryCard({ story }: Readonly<{ story: ParentStory
         ) : null}
 
         {/* Top Meta Row: • PARENT STORY duration + ★★★★★ */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" aria-hidden="true" />
-            <span>PARENT STORY</span>
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 min-w-0">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange-500 shrink-0" aria-hidden="true" />
+            <span className="truncate">PARENT STORY</span>
             {story.duration && (
-              <span className="font-semibold text-slate-400 lowercase tabular-nums">
+              <span className="font-semibold text-slate-400 lowercase tabular-nums shrink-0">
                 {story.duration}
               </span>
             )}
           </div>
-          <GoldStars />
+          <div className="shrink-0">
+            <GoldStars />
+          </div>
         </div>
 
         {/* Giant Orange Quotation Mark as in Image 11 */}
-        <div className="mt-2 font-serif text-3xl sm:text-4xl font-black leading-none text-orange-500 select-none">
+        <div className="mt-1.5 sm:mt-2 font-serif text-3xl sm:text-4xl font-black leading-none text-orange-500 select-none">
           “
         </div>
 
         {/* Testimonial Quote */}
-        <p className="mt-2 text-[0.86rem] sm:text-[0.92rem] leading-relaxed text-slate-700 font-normal">
+        <p className="mt-2 text-[0.84rem] sm:text-[0.92rem] leading-relaxed text-slate-700 font-normal break-words">
           {story.quote}
         </p>
       </div>
 
       {/* Bottom Row: Avatar + Name + Subtitle on Left; Watch Pill on Right */}
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1d4ed8] text-sm font-bold text-white shadow-xs">
+      <div className="mt-5 sm:mt-6 flex items-center justify-between gap-2 sm:gap-3 border-t border-slate-100 pt-3.5 sm:pt-4 min-w-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          <span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-full bg-[#1d4ed8] text-xs sm:text-sm font-bold text-white shadow-xs">
             {initial}
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-xs sm:text-sm font-bold text-[#0e1f4d]">
               {story.parentName}
             </p>
-            <p className="truncate text-[11px] text-slate-400">
+            <p className="truncate text-[10px] sm:text-[11px] text-slate-400">
               {story.city} · {story.school}
             </p>
           </div>
@@ -89,9 +91,9 @@ export default function ParentStoryCard({ story }: Readonly<{ story: ParentStory
             if (embeddable) setPlaying(true)
             else if (story.youtubeId) window.open(`https://youtube.com/watch?v=${story.youtubeId}`, '_blank')
           }}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1d4ed8] hover:bg-[#1a44c2] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition duration-150 cursor-pointer active:scale-95"
+          className="inline-flex shrink-0 items-center gap-1 sm:gap-1.5 rounded-full bg-[#1d4ed8] hover:bg-[#1a44c2] px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs font-semibold text-white shadow-xs transition duration-150 cursor-pointer active:scale-95"
         >
-          <span className="text-[10px]" aria-hidden="true">▶</span>
+          <span className="text-[9px] sm:text-[10px]" aria-hidden="true">▶</span>
           <span>Watch</span>
         </button>
       </div>

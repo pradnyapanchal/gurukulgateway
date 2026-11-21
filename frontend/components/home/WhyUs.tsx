@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import { statsOf } from "./live";
@@ -107,6 +107,44 @@ export default function WhyUs() {
   const [stories, setStories] = useState<ParentStory[]>([]);
   const [activeType, setActiveType] = useState<SchoolType | "All">("All");
   const [displayMode, setDisplayMode] = useState<MediaSortOrder>("popular");
+  const sliderRef = useRef<HTMLDivElement>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const scrollToSlide = (index: number) => {
+    if (!sliderRef.current) return;
+    const items = sliderRef.current.children;
+    if (items[index]) {
+      (items[index] as HTMLElement).scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+      setActiveSlide(index);
+    }
+  };
+
+  const slidePrev = () => {
+    if (activeSlide > 0) {
+      scrollToSlide(activeSlide - 1);
+    }
+  };
+
+  const slideNext = () => {
+    if (activeSlide < filteredStories.length - 1) {
+      scrollToSlide(activeSlide + 1);
+    }
+  };
+
+  const handleSliderScroll = () => {
+    if (!sliderRef.current) return;
+    const container = sliderRef.current;
+    const scrollLeft = container.scrollLeft;
+    const itemWidth = container.offsetWidth * 0.84;
+    if (itemWidth > 0) {
+      const newIndex = Math.round(scrollLeft / itemWidth);
+      setActiveSlide(Math.min(Math.max(newIndex, 0), filteredStories.length - 1));
+    }
+  };
 
   const syncData = () => {
     setVideos(getStoredVideos());
@@ -243,33 +281,85 @@ export default function WhyUs() {
           </>
         )}
 
-        {/* Parent Stories Section matching Image 11 exactly */}
+        {/* Parent Stories Section - Native WhyUs Blue Background with Sliding Carousel */}
         {filteredStories.length > 0 && (
-          <div className="mt-12 sm:mt-16 rounded-2xl bg-[#fafbff] p-6 sm:p-8 md:p-10 shadow-lg border border-slate-100/90 text-left">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+          <div className="mt-14 border-t border-white/10 pt-10 text-left">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 sm:mb-8">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#ea580c]">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-400">
                   — PARENT STORIES
                 </p>
-                <h3 className="mt-1 font-serif text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#0e1f4d]">
+                <h3 className="mt-1 font-serif text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white">
                   Parent stories and experiences
                 </h3>
-                <p className="mt-1.5 text-xs sm:text-sm text-slate-500">
+                <p className="mt-1.5 text-xs sm:text-sm text-blue-200">
                   Real testimonials from parents across India
                 </p>
               </div>
-              <Link
-                href="/stories"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-800 border-b-2 border-[#ea580c] pb-0.5 hover:text-[#ea580c] transition w-fit shrink-0"
-              >
-                <span>Explore all stories</span>
-                <span>→</span>
-              </Link>
+
+              <div className="flex items-center justify-between sm:justify-end gap-3.5 w-full sm:w-auto">
+                <Link
+                  href="/stories"
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white hover:text-amber-300 border-b-2 border-amber-400 pb-0.5 transition shrink-0"
+                >
+                  <span>Explore all stories</span>
+                  <span>→</span>
+                </Link>
+
+                {/* Sliding navigation buttons */}
+                <div className="flex items-center gap-1.5 md:hidden">
+                  <button
+                    type="button"
+                    onClick={slidePrev}
+                    disabled={activeSlide === 0}
+                    className="grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-white/10 text-white text-lg font-bold transition hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    aria-label="Previous parent story"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={slideNext}
+                    disabled={activeSlide >= filteredStories.length - 1}
+                    className="grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-white/10 text-white text-lg font-bold transition hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    aria-label="Next parent story"
+                  >
+                    ›
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-3">
+            {/* Carousel Container (Sliding on mobile with snap, 3 columns on desktop) */}
+            <div
+              ref={sliderRef}
+              onScroll={handleSliderScroll}
+              className="flex gap-4 sm:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 pt-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-3 md:gap-5 md:overflow-visible"
+            >
               {filteredStories.map((story) => (
-                <ParentStoryCard key={story.id} story={story} />
+                <div
+                  key={story.id}
+                  className="w-[84vw] max-w-[340px] shrink-0 snap-center md:w-auto md:max-w-none md:shrink md:snap-align-none"
+                >
+                  <ParentStoryCard story={story} />
+                </div>
+              ))}
+            </div>
+
+            {/* Mobile Carousel Pagination Dots */}
+            <div className="mt-3.5 flex items-center justify-center gap-1.5 md:hidden">
+              {filteredStories.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => scrollToSlide(idx)}
+                  className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
+                    activeSlide === idx
+                      ? "w-6 bg-amber-400"
+                      : "w-2 bg-white/30 hover:bg-white/50"
+                  }`}
+                  aria-label={`Go to slide ${idx + 1}`}
+                />
               ))}
             </div>
           </div>
