@@ -102,15 +102,17 @@ export default function NewsBlogs() {
   }, [blogs, selectedType]);
 
   return (
-    <section id="blogs" className="scroll-mt-20 bg-[#f6f8fc] py-14 md:py-20 border-t border-slate-100">
+    <section id="blogs" className="scroll-mt-20 bg-[#10275c] py-14 text-white md:py-20 border-t border-white/10">
       <div className="container-x">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <SectionHeading
               eyebrow="Blogs"
               title="Latest educational blogs & parenting guides"
+              eyebrowClass="text-[#4d84ff]"
+              titleClass="text-white"
             />
-            <p className="mt-2 text-lead text-slate-500">
+            <p className="mt-2 text-lead text-blue-200">
               Insightful admissions guidance, fee breakdowns, and curriculum comparisons.
             </p>
           </div>
@@ -119,7 +121,7 @@ export default function NewsBlogs() {
         {/* Category Filters */}
         {availableTypeTabs.length > 1 && (
           <div className="mt-3 sm:mt-5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] py-1">
-            <span className="shrink-0 text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-600 mr-1">
+            <span className="shrink-0 text-[0.72rem] sm:text-[0.78rem] font-semibold text-white/80 mr-1">
               Category:
             </span>
             {availableTypeTabs.map((t) => (
@@ -129,8 +131,8 @@ export default function NewsBlogs() {
                 onClick={() => setSelectedType(t)}
                 className={`shrink-0 rounded-full px-3 sm:px-4 py-1 sm:py-1.5 text-[0.72rem] sm:text-[0.76rem] font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                   selectedType === t ?
-                    "bg-[#0e1f4d] text-white shadow-xs"
-                  : "bg-white border border-slate-200 text-slate-600 hover:border-[#0e1f4d] hover:text-[#0e1f4d]"
+                    "bg-[#f5c542] text-[#0e1a3d] shadow-sm font-bold"
+                  : "bg-white/10 border border-white/20 text-white/85 hover:bg-white/20 hover:text-white"
                 }`}
               >
                 {t}
@@ -156,10 +158,10 @@ export default function NewsBlogs() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-center">
+        <div className="mt-7 flex justify-center">
           <Link
             href="/blogs"
-            className="btn-shine inline-flex items-center gap-2 rounded-xl border-2 border-[#0e1f4d] bg-white px-6 py-2.5 text-[0.84rem] font-bold text-[#0e1f4d] transition duration-200 hover:bg-[#0e1f4d] hover:text-white"
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-white/20 hover:border-white/40"
           >
             <span>Explore all blogs & articles</span>
             <span>→</span>
