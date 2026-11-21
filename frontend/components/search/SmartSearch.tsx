@@ -200,8 +200,8 @@ export default function SmartSearch({ variant = 'hero', initialValue = '', place
 
   return (
     <div ref={wrap} className="relative">
-      <div className={`flex items-center gap-2 rounded-2xl border bg-white transition ${open ? 'border-brand ring-4 ring-brand/10' : 'border-slate-200 hover:border-slate-300'} ${hero ? 'p-2 shadow-[0_10px_30px_rgba(14,34,80,.10)] md:p-2.5' : 'p-1.5'}`}>
-        <span className={`grid shrink-0 place-items-center text-brand ${hero ? 'size-11' : 'size-10'}`}><Icon name="search" className="h-5 w-5" /></span>
+      <div className={`flex items-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl border bg-white transition duration-200 ${open ? 'border-[#0e1f4d] ring-3 ring-[#0e1f4d]/10' : 'border-slate-200/90 hover:border-slate-300 shadow-xs'} ${hero ? 'p-1.5 sm:p-2 shadow-[0_4px_20px_rgba(14,34,80,.06)]' : 'p-1.5'}`}>
+        <span className={`grid shrink-0 place-items-center text-slate-400 ${hero ? 'size-9 sm:size-11' : 'size-8 sm:size-10'}`}><Icon name="search" className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-[#0e1f4d]/70" /></span>
         <input
           ref={input}
           value={value}
@@ -220,20 +220,20 @@ export default function SmartSearch({ variant = 'hero', initialValue = '', place
           spellCheck={false}
           enterKeyHint="search"
           placeholder={placeholder ?? 'Search school, locality, city or state - in any language'}
-          className={`min-w-0 flex-1 bg-transparent font-medium text-[#0e1f4d] outline-hidden placeholder:font-normal placeholder:text-slate-400 ${hero ? 'h-11 text-[0.95rem] md:text-[1.02rem]' : 'h-10 text-[0.9rem]'}`}
+          className={`min-w-0 flex-1 bg-transparent font-medium text-[#0e1f4d] outline-hidden placeholder:font-normal placeholder:text-slate-400 ${hero ? 'h-9 sm:h-11 text-xs sm:text-sm md:text-[0.98rem]' : 'h-8 sm:h-10 text-xs sm:text-sm'}`}
         />
         {nonEnglish && fresh && (
-          <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-[0.72rem] font-semibold text-indigo-700 sm:inline-flex" title="Detected automatically">
-            <Icon name="sparkle" className="h-3.5 w-3.5" />{detected.language}
+          <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-indigo-700 sm:inline-flex" title="Detected automatically">
+            <Icon name="sparkle" className="h-3 w-3" />{detected.language}
           </span>
         )}
         {value && (
-          <button type="button" aria-label="Clear search" onClick={() => { setValue(''); setData(null); setTyped(''); input.current?.focus() }} className="grid size-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
-            <Icon name="x" className="h-4 w-4" />
+          <button type="button" aria-label="Clear search" onClick={() => { setValue(''); setData(null); setTyped(''); input.current?.focus() }} className="grid size-7 sm:size-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+            <Icon name="x" className="h-3.5 w-3.5" />
           </button>
         )}
-        <button type="button" onClick={submit} className={`flex shrink-0 items-center gap-2 rounded-xl bg-linear-to-b from-[#2f63e8] to-[#1d4ed8] font-bold text-white shadow-md shadow-blue-600/25 transition hover:brightness-110 active:scale-[0.97] ${hero ? 'h-11 px-4 text-[0.9rem] md:px-7' : 'h-10 px-4 text-[0.84rem]'}`}>
-          <Icon name="search" className="h-4 w-4 md:hidden" /><span className="hidden md:inline">Search</span><span className="md:hidden">Go</span>
+        <button type="button" onClick={submit} className={`flex shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-lg sm:rounded-xl bg-[#0e1f4d] font-semibold text-white shadow-xs transition duration-150 hover:bg-[#1a3880] active:scale-[0.98] ${hero ? 'h-9 sm:h-11 px-3.5 sm:px-6 text-xs sm:text-sm' : 'h-8 sm:h-10 px-3 sm:px-4 text-xs sm:text-[0.84rem]'}`}>
+          <Icon name="search" className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span>Search</span>
         </button>
       </div>
 

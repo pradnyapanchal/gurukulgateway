@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import BackToTop from './BackToTop'
 import Reveal from './Reveal'
 import { CONTACT, FOOTER_COLUMNS, SOCIALS } from './data'
 import { LeafLogo, MailIcon, PhoneIcon, PinIcon, SocialIcon, ThinArrow } from './FooterIcons'
@@ -39,14 +38,14 @@ export default function Footer() {
       <div className="container-x">
         <Reveal>
         <div className="grid gap-10 lg:grid-cols-[minmax(300px,380px)_1fr] xl:gap-14">
-          <div className="lg:border-r lg:border-white/10 lg:pr-10">
-            <div className="flex items-center gap-3">
+          <div className="lg:border-r lg:border-white/10 lg:pr-10 flex flex-col items-center sm:items-start text-center sm:text-left">
+            <div className="flex items-center justify-center sm:justify-start gap-3">
               <LeafLogo />
               <span className="text-h3 font-bold tracking-tight">Gurukul<span className="text-[#4b83f5]">Gateway</span></span>
             </div>
-            <p className="mt-4 text-[0.9375rem] text-white/85">Better Schools. Brighter Futures.</p>
+            <p className="mt-2 sm:mt-4 text-[0.9375rem] text-white/85">Better Schools. Brighter Futures.</p>
 
-            <ul className="mt-6 space-y-4 text-[0.8rem] leading-[1.5]">
+            <ul className="mt-6 space-y-4 text-[0.8rem] leading-[1.5] text-left w-full sm:w-auto">
               <li className="flex gap-4"><span className="mt-1"><PinIcon /></span>
                 <span>Office address<br />{contact.address[0]}<br />{contact.address[1]}</span>
               </li>
@@ -54,7 +53,7 @@ export default function Footer() {
               <li className="flex items-center gap-4"><PhoneIcon /><a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="hover:text-gold">{contact.phone}</a></li>
             </ul>
 
-            <ul className="mt-6 flex gap-3">
+            <ul className="mt-6 flex justify-center sm:justify-start gap-3 w-full sm:w-auto">
               {SOCIALS.map((s) => {
                 const targetUrl = contact.socials[s.key as keyof typeof contact.socials] || s.href
                 return (
@@ -100,15 +99,14 @@ export default function Footer() {
           <FooterSearches />
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-[0.75rem] text-white/80 md:flex-row md:items-center">
+        <div className="mt-10 flex flex-col items-center sm:items-start md:flex-row md:items-center justify-between gap-4 border-t border-white/10 pt-6 pb-20 sm:pb-8 text-[0.75rem] text-white/80 text-center sm:text-left">
           <p>© {new Date().getFullYear()} GurukulGateway. All rights reserved.</p>
-          <ul className="flex flex-wrap items-center">
-            {LEGAL_LINKS.map((item) => (
-              <li key={item.label} className="border-r border-white/20 px-4 first:pl-0">
+          <ul className="flex flex-wrap items-center justify-center">
+            {LEGAL_LINKS.map((item, idx) => (
+              <li key={item.label} className={`${idx < LEGAL_LINKS.length - 1 ? 'border-r border-white/20' : ''} px-3 sm:px-4 first:pl-0`}>
                 <FooterLink href={item.href} className="hover:text-white">{item.label}</FooterLink>
               </li>
             ))}
-            <li className="pl-4"><BackToTop /></li>
           </ul>
         </div>
       </div>

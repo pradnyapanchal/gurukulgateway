@@ -59,15 +59,15 @@ export default function RankingsSection() {
           titleClass="text-white"
         />
 
-        <div className="mt-6 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <p className="max-w-[760px] text-lead text-white/85">
+        <div className="mt-3 sm:mt-6 flex flex-col items-start justify-between gap-3 sm:gap-6 md:flex-row md:items-center">
+          <p className="max-w-[760px] text-body text-white/85 text-[0.8rem] sm:text-[0.95rem]">
             Compare schools using verified data on academics, pastoral care,
             affordability, facilities, admissions, and verified parent feedback.
           </p>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Link
               href="/top-schools"
-              className="btn-shine rounded-xl bg-amber-400 px-5 py-2.5 text-[0.8rem] font-bold text-[#0e1f4d] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
+              className="btn-shine inline-flex items-center rounded-xl bg-amber-400 px-3.5 py-1.5 sm:px-5 sm:py-2.5 text-[0.74rem] sm:text-[0.8rem] font-bold text-[#0e1f4d] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
             >
               ★ Top 20 Curated Lists →
             </Link>
@@ -80,7 +80,7 @@ export default function RankingsSection() {
                   onClick={() =>
                     setStart(Math.min(maxStart, Math.max(0, first + dir)))
                   }
-                  className="grid h-10 w-10 place-items-center rounded-full border-2 border-white/80 text-h4 text-white transition duration-200 hover:bg-white hover:text-[#0e1f4d] active:scale-90"
+                  className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full border border-white/80 text-xs sm:text-sm font-bold text-white transition duration-200 hover:bg-white hover:text-[#0e1f4d] active:scale-90 cursor-pointer"
                 >
                   {dir === -1 ? "←" : "→"}
                 </button>
@@ -90,7 +90,7 @@ export default function RankingsSection() {
         </div>
 
         <TypeFilterBar
-          className="mt-6"
+          className="mt-3 sm:mt-5"
           tone="dark"
           label="Rankings school type"
           value={type}

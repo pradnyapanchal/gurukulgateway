@@ -24,7 +24,7 @@ export default function TopBar() {
             {city ?? 'Select City'}
             <Chevron />
           </button>
-          <span className="hidden md:inline">{city ? `Showing school news and updates for ${city}` : 'Select a city to explore local school news and updates'}</span>
+          <span className="hidden md:inline">{city ? `Showing top verified schools in ${city}` : 'Compare verified fee structures, admission dates & top schools across India'}</span>
         </div>
       </div>
     </div>

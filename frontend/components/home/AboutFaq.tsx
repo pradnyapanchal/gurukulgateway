@@ -26,13 +26,10 @@ export default function AboutFaq() {
   const uid = useId()
   const [open, setOpen] = useState<number | null>(0)
   const [isExpandedAbout, setIsExpandedAbout] = useState(false)
-  const [showAllFaqs, setShowAllFaqs] = useState(false)
   const [about, setAbout] = useState<AboutBesideFaqContent>(DEFAULT_ABOUT_BESIDE_FAQ)
   const [faqList, setFaqList] = useState<Array<{ question: string; answer: string; category?: string }>>(() => [...FAQS])
 
-  const INITIAL_FAQ_COUNT = 4
-  const visibleFaqs = showAllFaqs ? faqList : faqList.slice(0, INITIAL_FAQ_COUNT)
-  const hasMoreFaqs = faqList.length > INITIAL_FAQ_COUNT
+  const visibleFaqs = faqList.slice(0, 5)
 
   useEffect(() => {
     // 1. Instant local fallback
@@ -161,17 +158,7 @@ export default function AboutFaq() {
                 })}
               </ul>
 
-              <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                {hasMoreFaqs ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllFaqs(!showAllFaqs)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2 text-xs font-bold text-[#3441d6] hover:bg-blue-100 transition cursor-pointer shadow-2xs"
-                  >
-                    <span>{showAllFaqs ? 'Show Less FAQs ↑' : `View More FAQs (${faqList.length - INITIAL_FAQ_COUNT} more) ↓`}</span>
-                  </button>
-                ) : <div />}
-
+              <div className="pt-2 flex items-center justify-end">
                 <Link
                   href="/faq"
                   className="text-xs font-semibold text-[#3441d6] hover:underline"

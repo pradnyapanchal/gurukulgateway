@@ -110,21 +110,21 @@ export default function SearchCard() {
     <section id="search" className="relative z-10 -mt-[110px] pb-16">
       <div className="container-x">
         <Reveal variant="up">
-          <div className="mx-auto w-full max-w-4xl rounded-2xl bg-white p-4 shadow-[0_24px_56px_rgba(14,34,80,.20)] ring-1 ring-slate-900/5 sm:p-5 md:rounded-3xl md:p-6">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="mx-auto w-full max-w-4xl rounded-2xl bg-white p-3.5 sm:p-5 md:p-6 shadow-[0_20px_50px_rgba(14,31,77,0.12)] border border-slate-100 ring-1 ring-slate-900/5 md:rounded-3xl">
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
               <div className="min-w-0">
-                <h2 className="text-[1.05rem] font-bold leading-tight text-[#0e1f4d] md:text-[1.15rem]">
+                <h2 className="text-base font-bold leading-tight text-[#0e1f4d] sm:text-[1.15rem]">
                   Find your school
                 </h2>
-                <p className="mt-0.5 text-[0.76rem] text-slate-500">
-                  School, locality, city or state, in any language.
+                <p className="mt-0.5 text-[0.74rem] sm:text-[0.78rem] text-slate-500">
+                  Search by school name, locality, city or state in any language
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <div
                   role="tablist"
                   aria-label="School type"
-                  className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5"
+                  className="flex gap-0.5 rounded-lg bg-slate-100/90 p-0.5 border border-slate-200/60"
                 >
                   {TYPES.map((t) => (
                     <button
@@ -133,7 +133,7 @@ export default function SearchCard() {
                       role="tab"
                       aria-selected={type === t.value}
                       onClick={() => setType(t.value)}
-                      className={`rounded-md px-2.5 py-1 text-[0.76rem] font-semibold transition ${type === t.value ? "bg-white text-brand shadow-sm" : "text-slate-600 hover:text-[#0e1f4d]"}`}
+                      className={`rounded-md px-2 sm:px-2.5 py-1 text-[0.72rem] sm:text-[0.76rem] font-semibold transition ${type === t.value ? "bg-white text-[#0e1f4d] shadow-xs" : "text-slate-600 hover:text-[#0e1f4d]"}`}
                     >
                       {t.label}
                     </button>
@@ -143,7 +143,7 @@ export default function SearchCard() {
                   type="button"
                   aria-expanded={showFilters}
                   onClick={() => setShowFilters((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.76rem] font-semibold transition ${showFilters || quick.length > 0 ? "border-[#0e1f4d] text-[#0e1f4d]" : "border-slate-200 text-slate-600 hover:border-brand hover:text-brand"}`}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.72rem] sm:text-[0.76rem] font-semibold transition ${showFilters || quick.length > 0 ? "border-[#0e1f4d] bg-[#0e1f4d]/5 text-[#0e1f4d]" : "border-slate-200 text-slate-600 hover:border-slate-300 hover:text-[#0e1f4d]"}`}
                 >
                   Filters{quick.length > 0 ? ` (${quick.length})` : ""}
                   <svg
@@ -164,8 +164,8 @@ export default function SearchCard() {
               </div>
             </div>
 
-            {/* Compact search box: smaller text and button at every width (overrides the hero size from outside). */}
-            <div className="[&_button]:!h-9 [&_button]:!rounded-lg [&_button]:!px-4 [&_button]:!text-[0.82rem] [&_input]:!text-[0.9rem] [&_svg]:!h-4 [&_svg]:!w-4 sm:[&_input]:!text-[0.95rem]">
+            {/* Smart search input & action button */}
+            <div className="w-full">
               <SmartSearch variant="hero" onPick={onPick} />
             </div>
 

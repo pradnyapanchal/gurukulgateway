@@ -126,8 +126,8 @@ export default function NewsBlogs() {
 
         {/* Category Filters */}
         {availableTypeTabs.length > 1 && (
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="text-[0.78rem] font-semibold text-slate-600 mr-1">
+          <div className="mt-3 sm:mt-5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] py-1">
+            <span className="shrink-0 text-[0.72rem] sm:text-[0.78rem] font-semibold text-slate-600 mr-1">
               Category:
             </span>
             {availableTypeTabs.map((t) => (
@@ -135,7 +135,7 @@ export default function NewsBlogs() {
                 key={t}
                 type="button"
                 onClick={() => setSelectedType(t)}
-                className={`rounded-full px-4 py-1.5 text-[0.76rem] font-semibold transition-all duration-200 cursor-pointer ${
+                className={`shrink-0 rounded-full px-3 sm:px-4 py-1 sm:py-1.5 text-[0.72rem] sm:text-[0.76rem] font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                   selectedType === t ?
                     "bg-[#0e1f4d] text-white shadow-xs"
                   : "bg-white border border-slate-200 text-slate-600 hover:border-[#0e1f4d] hover:text-[#0e1f4d]"

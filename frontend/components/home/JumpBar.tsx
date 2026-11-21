@@ -105,7 +105,7 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
           e.currentTarget.dataset.hover = 'false'
           centreActive(active)
         }}
-        className="jump-bar w-full px-4 sm:px-6 lg:px-8 xl:px-12 relative flex h-12 sm:h-[3.25rem] items-center gap-2 overflow-x-auto [scrollbar-width:none]"
+        className="jump-bar w-full px-4 sm:px-6 lg:px-8 xl:px-12 relative flex h-12 sm:h-[3.25rem] items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none]"
       >
         <span className="mr-1 shrink-0 text-xs sm:text-[0.82rem] font-medium text-slate-500">Jump to</span>
         {JUMP.map(([label, id]) => (

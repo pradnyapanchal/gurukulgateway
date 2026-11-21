@@ -47,36 +47,36 @@ function FilterDropdown<T extends string>({
 
   return (
     <div
-      className={`group flex flex-col justify-between rounded-2xl border p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-200 hover:shadow-md ${
+      className={`group flex flex-col justify-between rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all duration-200 hover:shadow-md ${
         value
           ? "border-blue-400/80 bg-gradient-to-b from-blue-50/30 to-white ring-2 ring-blue-500/10"
           : "border-slate-200/90 bg-white hover:border-slate-300"
       }`}
     >
-      <div className="flex items-center justify-between pb-3">
-        <label className="flex items-center gap-2.5 text-[0.84rem] font-bold tracking-tight text-[#0e1f4d]">
+      <div className="flex items-center justify-between pb-2 sm:pb-3 gap-1">
+        <label className="flex items-center gap-1.5 sm:gap-2.5 text-[0.74rem] sm:text-[0.84rem] font-bold tracking-tight text-[#0e1f4d] truncate">
           {icon && (
             <span
-              className={`flex h-7 w-7 items-center justify-center rounded-lg border text-xs shadow-2xs ${iconTone}`}
+              className={`flex h-5 w-5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg border text-[10px] sm:text-xs shadow-2xs ${iconTone}`}
               aria-hidden="true"
             >
               {icon}
             </span>
           )}
-          <span>{title}</span>
+          <span className="truncate">{title}</span>
         </label>
         {value ? (
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[0.7rem] font-bold text-rose-600 transition hover:bg-rose-100 hover:text-rose-700 cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[0.65rem] sm:text-[0.7rem] font-bold text-rose-600 transition hover:bg-rose-100 hover:text-rose-700 cursor-pointer"
             title="Clear this filter"
           >
             ✕ Reset
           </button>
         ) : (
-          <span className="rounded-full bg-slate-100/90 px-2.5 py-0.5 text-[0.68rem] font-semibold text-slate-500">
-            {options.length} options
+          <span className="hidden sm:inline-block rounded-full bg-slate-100/90 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-500">
+            {options.length}
           </span>
         )}
       </div>
@@ -86,7 +86,7 @@ function FilterDropdown<T extends string>({
           aria-label={title}
           value={value ?? ""}
           onChange={(e) => onChange((e.target.value || null) as T | null)}
-          className={`w-full appearance-none rounded-xl border px-3.5 py-2.5 pr-10 text-[0.84rem] font-semibold outline-none transition-all cursor-pointer ${
+          className={`w-full appearance-none rounded-lg sm:rounded-xl border px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 pr-7 sm:pr-10 text-[0.74rem] sm:text-[0.84rem] font-semibold outline-none transition-all cursor-pointer ${
             value
               ? "border-blue-500 bg-blue-50/80 text-blue-900 shadow-2xs ring-2 ring-blue-500/20"
               : "border-slate-200/90 bg-slate-50/60 text-[#0e1f4d] hover:border-slate-300 hover:bg-white focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -101,7 +101,7 @@ function FilterDropdown<T extends string>({
         </select>
         <svg
           aria-hidden="true"
-          className={`pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors ${
+          className={`pointer-events-none absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 transition-colors ${
             value ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"
           }`}
           viewBox="0 0 20 20"
@@ -201,7 +201,7 @@ export default function BudgetSearch() {
         />
 
         {/* Dropdown Filters Grid */}
-        <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 sm:mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5">
           <FilterDropdown
             title="By yearly fees"
             icon="₹"
