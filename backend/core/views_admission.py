@@ -194,14 +194,6 @@ def owner_admissions(request):
         else:
             qs = Admission.objects.all().select_related('school').order_by('-created_at')
             school = School.objects.first()
-
-    plan_override = request.GET.get('plan') or request.headers.get('X-School-Plan')
-    if plan_override == 'paid':
-        is_free = False
-    elif plan_override == 'free':
-        is_free = True
-    elif u.role == 'admin':
-        is_free = False
     else:
         # Real school owner: STRICT SECURITY CHECK
         owned_schools = School.objects.filter(owner=u)
@@ -217,6 +209,15 @@ def owner_admissions(request):
             qs = Admission.objects.filter(school__in=owned_schools).select_related('school').order_by('-created_at')
             school = owned_schools.first()
 
+    # 2. Check plan & free status
+    plan_override = request.GET.get('plan') or request.headers.get('X-School-Plan')
+    if plan_override == 'paid':
+        is_free = False
+    elif plan_override == 'free':
+        is_free = True
+    elif u.role == 'admin':
+        is_free = False
+    else:
         p_info = get_school_plan(school) if school else {}
         can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
         is_free = not can_see

@@ -192,38 +192,18 @@ const empty = (r: Row) =>
   Object.values(r).every((v) => typeof v !== "string" || v.trim() === "");
 
 /* Column layouts for each table */
-const FEE_COLS: readonly Column[] = [
-  { key: "session", label: "Session", kind: "select", options: SESSIONS },
-  { key: "className", label: "Class", placeholder: "Nursery, LKG, Class 1 …" },
-  { key: "applyBy", label: "Apply by", placeholder: "31 Dec 2026" },
-  {
-    key: "annualFee",
-    label: "Annual fee (₹)",
-    kind: "number",
-    placeholder: "0 = not disclosed",
-  },
-  {
-    key: "monthlyFee",
-    label: "Monthly fee (₹)",
-    kind: "number",
-    placeholder: "Optional",
-  },
-  {
-    key: "oneTimeFee",
-    label: "One-time fee (₹)",
-    kind: "number",
-    placeholder: "Admission / deposit",
-  },
-  {
-    key: "firstYearTotal",
-    label: "First-year total (₹)",
-    kind: "number",
-    placeholder: "Optional",
-  },
-  { key: "minAge", label: "Minimum age", placeholder: "3 years and above" },
-  { key: "ageAsOn", label: "Age as on", placeholder: "31 March 2027" },
-  { key: "open", label: "Admissions open", kind: "check" },
-];
+export interface ClassFeeItem {
+  className: string;
+  session: string;
+  annualFee: number;
+  monthlyFee: number;
+  oneTimeFee: number;
+  firstYearTotal?: number;
+  applyBy: string;
+  minAge: string;
+  ageAsOn?: string;
+  open: boolean;
+}
 const RESULT_COLS: readonly Column[] = [
   { key: "year", label: "Year", kind: "number", placeholder: "2025" },
   { key: "board", label: "Board", placeholder: "CBSE" },
@@ -558,7 +538,94 @@ function Editor({ id }: Readonly<{ id: number }>) {
   const [lists, setLists] = useState<Lists>({});
   const [faqs, setFaqs] = useState<Row[]>([]);
   const [alumni, setAlumni] = useState<Row[]>([]);
-  const [fees, setFees] = useState<Row[]>([]);
+  const [fees, setFees] = useState<ClassFeeItem[]>([]);
+
+  // Manual Class Fee Row Builder States
+  const [manualFeeClass, setManualFeeClass] = useState<string>('Class 3');
+  const [manualFeeSession, setManualFeeSession] = useState<string>('2027-28');
+  const [manualFeeAnnual, setManualFeeAnnual] = useState<number | ''>(235000);
+  const [manualFeeMonthly, setManualFeeMonthly] = useState<number | ''>('');
+  const [manualFeeOneTime, setManualFeeOneTime] = useState<number | ''>(15000);
+  const [manualFeeApplyBy, setManualFeeApplyBy] = useState<string>('30 Nov 2026');
+  const [manualFeeMinAge, setManualFeeMinAge] = useState<string>('8+ Years');
+  const [manualFeeOpen, setManualFeeOpen] = useState<boolean>(true);
+
+  const handleManualAddFee = () => {
+    if (!manualFeeClass.trim()) {
+      alert('Please enter a class name (e.g. Class 3)');
+      return;
+    }
+    const annual = typeof manualFeeAnnual === 'number' ? manualFeeAnnual : 0;
+    const monthly = typeof manualFeeMonthly === 'number' && manualFeeMonthly > 0
+      ? manualFeeMonthly
+      : Math.round(annual / 12);
+    const oneTime = typeof manualFeeOneTime === 'number' ? manualFeeOneTime : 0;
+
+    const newRow: ClassFeeItem = {
+      className: manualFeeClass.trim(),
+      session: manualFeeSession || '2027-28',
+      annualFee: annual,
+      monthlyFee: monthly,
+      oneTimeFee: oneTime,
+      firstYearTotal: annual + oneTime,
+      applyBy: manualFeeApplyBy || '30 Nov 2026',
+      minAge: manualFeeMinAge || '8+ Years',
+      ageAsOn: '31 March',
+      open: manualFeeOpen,
+    };
+
+    setFees((prev) => [...prev, newRow]);
+    setManualFeeClass('');
+  };
+
+  const autoGenerateFees = () => {
+    const standardClasses = CLASSES.filter((c) => c !== 'Playgroup');
+    const baseFee = Number(text['feeMin']) || 225000;
+    const maxFee = Number(text['feeMax']) || 240000;
+    const session = SESSIONS[1] || '2027-28';
+
+    const generated: ClassFeeItem[] = standardClasses.map((cls, idx) => {
+      const ratio = standardClasses.length > 1 ? idx / (standardClasses.length - 1) : 0;
+      const annual = Math.round((baseFee + (maxFee - baseFee) * ratio) / 1000) * 1000;
+      const monthly = Math.round(annual / 12);
+      let minAge = '3+ Years';
+      if (cls === 'LKG') minAge = '4+ Years';
+      else if (cls === 'UKG') minAge = '5+ Years';
+      else if (cls.startsWith('Class ')) {
+        const num = parseInt(cls.replace('Class ', ''), 10);
+        minAge = `${num + 5}+ Years`;
+      }
+
+      return {
+        className: cls,
+        session,
+        annualFee: annual,
+        monthlyFee: monthly,
+        oneTimeFee: 15000,
+        firstYearTotal: annual + 15000,
+        applyBy: '30 Nov 2026',
+        minAge,
+        ageAsOn: '31 March',
+        open: true,
+      };
+    });
+
+    setFees(generated);
+  };
+
+  const updateFeeRow = (idx: number, patch: Partial<ClassFeeItem>) => {
+    setFees((prev) => {
+      const next = [...prev];
+      if (next[idx]) {
+        next[idx] = { ...next[idx], ...patch };
+      }
+      return next;
+    });
+  };
+
+  const removeFeeRow = (idx: number) => {
+    setFees((prev) => prev.filter((_, i) => i !== idx));
+  };
   const [results, setResults] = useState<Row[]>([]);
   const [videos, setVideos] = useState<Row[]>([]);
   const [resources, setResources] = useState<Row[]>([]);
@@ -615,18 +682,22 @@ function Editor({ id }: Readonly<{ id: number }>) {
       })),
     );
     setFees(
-      p.classFees.map((r) => ({
-        session: str(r["session"]),
-        className: str(r["className"]),
-        applyBy: str(r["applyBy"]),
-        open: r["open"] !== false,
-        annualFee: money(r["annualFee"]),
-        monthlyFee: money(r["monthlyFee"]),
-        oneTimeFee: money(r["oneTimeFee"]),
-        firstYearTotal: money(r["firstYearTotal"]),
-        minAge: str(r["minAge"]),
-        ageAsOn: str(r["ageAsOn"]),
-      })),
+      p.classFees.map((r) => {
+        const annual = Number(r["annualFee"]) || 0;
+        const oneTime = Number(r["oneTimeFee"]) || 0;
+        return {
+          session: str(r["session"]) || "2027-28",
+          className: str(r["className"]),
+          applyBy: str(r["applyBy"]) || "30 Nov 2026",
+          open: r["open"] !== false,
+          annualFee: annual,
+          monthlyFee: Number(r["monthlyFee"]) || Math.round(annual / 12),
+          oneTimeFee: oneTime,
+          firstYearTotal: Number(r["firstYearTotal"]) || (annual + oneTime),
+          minAge: str(r["minAge"]) || "8+ Years",
+          ageAsOn: str(r["ageAsOn"]) || "31 March",
+        };
+      })
     );
     setResults(
       p.results.map((r) => ({
@@ -750,18 +821,18 @@ function Editor({ id }: Readonly<{ id: number }>) {
     return {
       school,
       classFees: fees
-        .filter((r) => str(r["className"]).trim())
+        .filter((r) => r.className.trim())
         .map((r) => ({
-          className: str(r["className"]).trim(),
-          session: str(r["session"]),
-          applyBy: str(r["applyBy"]).trim(),
-          open: r["open"] === true,
-          annualFee: n(r["annualFee"]),
-          monthlyFee: n(r["monthlyFee"]),
-          oneTimeFee: n(r["oneTimeFee"]),
-          firstYearTotal: n(r["firstYearTotal"]),
-          minAge: str(r["minAge"]).trim(),
-          ageAsOn: str(r["ageAsOn"]).trim(),
+          className: r.className.trim(),
+          session: r.session,
+          applyBy: r.applyBy.trim(),
+          open: r.open === true,
+          annualFee: Number(r.annualFee) || 0,
+          monthlyFee: Number(r.monthlyFee) || 0,
+          oneTimeFee: Number(r.oneTimeFee) || 0,
+          firstYearTotal: Number(r.firstYearTotal) || (Number(r.annualFee) + Number(r.oneTimeFee)),
+          minAge: r.minAge.trim(),
+          ageAsOn: (r.ageAsOn || "").trim(),
         })),
       results: results
         .filter((r) => str(r["year"]).trim())
@@ -1518,39 +1589,249 @@ function Editor({ id }: Readonly<{ id: number }>) {
             {tab === "fees" && (
               <div className="space-y-6">
                 <Section
-                  title="Class-wise fees and admissions"
-                  description="One row per class. This single table feeds the Admissions, Fee Structure and Age criteria blocks of the profile. The fee range on the cards is calculated from it."
+                  title="Manual Class & Fee Row Builder"
+                  description="Add custom class fee rows, auto-generate standard schedules, or edit any cell inline. Displays on the school profile 'Fee Structure' tab."
                 >
-                  <RowsEditor
-                    rows={fees}
-                    noun="Class"
-                    columns={FEE_COLS}
-                    blank={{ ...blankOf(FEE_COLS), session: SESSIONS[1] }}
-                    addLabel="Add a class"
-                    emptyText="No classes yet. Add a row for each class."
-                    onChange={rows(setFees)}
-                    extra={
-                      <button
-                        type="button"
-                        className={btn}
-                        onClick={() => {
-                          const have = new Set(
-                            fees.map((f) => str(f["className"])),
-                          );
-                          rows(setFees)([
-                            ...fees,
-                            ...CLASSES.filter((c) => !have.has(c)).map((c) => ({
-                              ...blankOf(FEE_COLS),
-                              session: SESSIONS[1],
-                              className: c,
-                            })),
-                          ]);
-                        }}
-                      >
-                        + Add all standard classes
-                      </button>
-                    }
-                  />
+                  <div className="space-y-4">
+                    {/* Manual Row Inputs */}
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 shadow-2xs space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                          + Add Single Class Fee Row
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-medium">All fields editable inline below after adding</span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Class Name *</label>
+                          <input
+                            type="text"
+                            value={manualFeeClass}
+                            onChange={(e) => setManualFeeClass(e.target.value)}
+                            placeholder="e.g. Class 3"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Session</label>
+                          <input
+                            type="text"
+                            value={manualFeeSession}
+                            onChange={(e) => setManualFeeSession(e.target.value)}
+                            placeholder="2027-28"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Annual Fee (₹) *</label>
+                          <input
+                            type="number"
+                            value={manualFeeAnnual}
+                            onChange={(e) => {
+                              const val = e.target.value ? Number(e.target.value) : '';
+                              setManualFeeAnnual(val);
+                              setManualFeeMonthly(val ? Math.round(val / 12) : '');
+                            }}
+                            placeholder="235000"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Monthly Equiv (₹)</label>
+                          <input
+                            type="number"
+                            value={manualFeeMonthly}
+                            onChange={(e) => setManualFeeMonthly(e.target.value ? Number(e.target.value) : '')}
+                            placeholder="Auto"
+                            className="w-full rounded-xl border border-slate-300 bg-slate-100 p-2 text-xs text-slate-700 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">One-Time Fee (₹)</label>
+                          <input
+                            type="number"
+                            value={manualFeeOneTime}
+                            onChange={(e) => setManualFeeOneTime(e.target.value ? Number(e.target.value) : '')}
+                            placeholder="15000"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Apply By</label>
+                          <input
+                            type="text"
+                            value={manualFeeApplyBy}
+                            onChange={(e) => setManualFeeApplyBy(e.target.value)}
+                            placeholder="30 Nov 2026"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Min Age</label>
+                          <input
+                            type="text"
+                            value={manualFeeMinAge}
+                            onChange={(e) => setManualFeeMinAge(e.target.value)}
+                            placeholder="8+ Years"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Status</label>
+                          <select
+                            value={manualFeeOpen ? 'open' : 'closed'}
+                            onChange={(e) => setManualFeeOpen(e.target.value === 'open')}
+                            className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-semibold text-slate-900 outline-none focus:border-blue-500"
+                          >
+                            <option value="open">Open</option>
+                            <option value="closed">Closed</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="flex justify-end pt-1">
+                        <button
+                          type="button"
+                          onClick={handleManualAddFee}
+                          className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 text-xs shadow-xs transition cursor-pointer"
+                        >
+                          + Add Class Fee Row
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Table View with Row Count Badge and Auto-Generate */}
+                    <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                      <div className="bg-slate-50 p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                            Class-by-Class Fee Breakdown Table
+                          </h3>
+                          <span className="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-xs font-bold">
+                            {fees.length} rows
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={autoGenerateFees}
+                          className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 transition shadow-xs cursor-pointer"
+                        >
+                          ⚡ Auto-Generate Rows From Selected Classes
+                        </button>
+                      </div>
+
+                      {fees.length === 0 ? (
+                        <div className="p-8 text-center text-xs text-slate-500 italic">
+                          No class fee rows yet. Click &quot;⚡ Auto-Generate Rows From Selected Classes&quot; or add rows above.
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
+                              <tr>
+                                <th className="p-3">Class</th>
+                                <th className="p-3">Session</th>
+                                <th className="p-3">Annual Tuition &amp; Boarding (₹)</th>
+                                <th className="p-3">Monthly Equiv (₹)</th>
+                                <th className="p-3">One-Time Fee (₹)</th>
+                                <th className="p-3">Apply By</th>
+                                <th className="p-3">Min Age</th>
+                                <th className="p-3">Admission Status</th>
+                                <th className="p-3 text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {fees.map((row, idx) => {
+                                const annual = Number(row['annualFee']) || 0;
+                                const monthly = Number(row['monthlyFee']) || Math.round(annual / 12);
+                                const isOpen = row['open'] !== false;
+                                return (
+                                  <tr key={idx} className="hover:bg-slate-50/70">
+                                    <td className="p-3">
+                                      <input
+                                        type="text"
+                                        value={str(row['className'])}
+                                        onChange={(e) => updateFeeRow(idx, { className: e.target.value })}
+                                        className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs font-bold text-slate-900"
+                                      />
+                                    </td>
+                                    <td className="p-3">
+                                      <input
+                                        type="text"
+                                        value={str(row['session']) || '2027-28'}
+                                        onChange={(e) => updateFeeRow(idx, { session: e.target.value })}
+                                        className="w-20 rounded-lg border border-slate-200 p-1.5 text-xs text-slate-700"
+                                      />
+                                    </td>
+                                    <td className="p-3">
+                                      <input
+                                        type="number"
+                                        value={annual}
+                                        onChange={(e) => {
+                                          const val = Number(e.target.value);
+                                          updateFeeRow(idx, { annualFee: val, monthlyFee: Math.round(val / 12) });
+                                        }}
+                                        className="w-28 rounded-lg border border-slate-200 p-1.5 text-xs font-semibold text-slate-900"
+                                      />
+                                    </td>
+                                    <td className="p-3 text-slate-600 font-mono">
+                                      ₹{monthly.toLocaleString('en-IN')}
+                                    </td>
+                                    <td className="p-3">
+                                      <input
+                                        type="number"
+                                        value={Number(row['oneTimeFee']) || 0}
+                                        onChange={(e) => updateFeeRow(idx, { oneTimeFee: Number(e.target.value) })}
+                                        className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs text-slate-700"
+                                      />
+                                    </td>
+                                    <td className="p-3">
+                                      <input
+                                        type="text"
+                                        value={str(row['applyBy'])}
+                                        onChange={(e) => updateFeeRow(idx, { applyBy: e.target.value })}
+                                        className="w-28 rounded-lg border border-slate-200 p-1.5 text-xs text-slate-700"
+                                      />
+                                    </td>
+                                    <td className="p-3">
+                                      <input
+                                        type="text"
+                                        value={str(row['minAge'])}
+                                        onChange={(e) => updateFeeRow(idx, { minAge: e.target.value })}
+                                        placeholder="Age criteria"
+                                        className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs text-slate-700"
+                                      />
+                                    </td>
+                                    <td className="p-3">
+                                      <button
+                                        type="button"
+                                        onClick={() => updateFeeRow(idx, { open: !isOpen })}
+                                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border transition cursor-pointer ${
+                                          isOpen
+                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                            : 'bg-slate-100 text-slate-600 border-slate-300'
+                                        }`}
+                                      >
+                                        {isOpen ? 'Open' : 'Closed'}
+                                      </button>
+                                    </td>
+                                    <td className="p-3 text-right">
+                                      <button
+                                        type="button"
+                                        onClick={() => removeFeeRow(idx)}
+                                        className="text-rose-600 hover:text-rose-800 font-bold text-xs cursor-pointer"
+                                      >
+                                        Delete
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </Section>
                 <Section
                   title="Fee range"
