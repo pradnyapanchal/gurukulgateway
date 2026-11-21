@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Badge, Card, PageHeader } from '@/components/admin/ui'
 
 interface AdmissionEventItem {
@@ -14,6 +14,24 @@ interface AdmissionEventItem {
   sourceLink?: string
   lastVerified: string
   status: 'active' | 'earlier' | 'tentative'
+}
+
+interface OwnerDateRequest {
+  id: string
+  schoolId: string
+  schoolName: string
+  city: string
+  dates: Array<{
+    id: string
+    title: string
+    date: string
+    category: string
+    status: string
+    notes?: string
+    notifyStudents?: boolean
+  }>
+  submittedAt: string
+  status: 'pending_approval' | 'approved' | 'rejected'
 }
 
 const DEFAULT_EVENTS: AdmissionEventItem[] = [
@@ -69,6 +87,7 @@ const DEFAULT_EVENTS: AdmissionEventItem[] = [
 
 export default function SuperAdminAdmissionDatesPage() {
   const [events, setEvents] = useState<AdmissionEventItem[]>(DEFAULT_EVENTS)
+  const [pendingOwnerRequests, setPendingOwnerRequests] = useState<OwnerDateRequest[]>([])
   const [q, setQ] = useState('')
   const [sourceFilter, setSourceFilter] = useState<'all' | 'school' | 'manual'>('all')
   const [editingItem, setEditingItem] = useState<Partial<AdmissionEventItem> | null>(null)
@@ -76,8 +95,25 @@ export default function SuperAdminAdmissionDatesPage() {
 
   const notify = (text: string) => {
     setMsg(text)
-    setTimeout(() => setMsg(''), 3500)
+    setTimeout(() => setMsg(''), 4500)
   }
+
+  const loadPendingRequests = () => {
+    try {
+      const stored = localStorage.getItem('gurukul_pending_date_requests')
+      if (stored) {
+        setPendingOwnerRequests(JSON.parse(stored))
+      }
+    } catch {}
+  }
+
+  useEffect(() => {
+    loadPendingRequests()
+    window.addEventListener('gurukul_pending_dates_updated', loadPendingRequests)
+    return () => {
+      window.removeEventListener('gurukul_pending_dates_updated', loadPendingRequests)
+    }
+  }, [])
 
   const handleOpenAdd = () => {
     setEditingItem({
@@ -104,7 +140,29 @@ export default function SuperAdminAdmissionDatesPage() {
     const item = editingItem as AdmissionEventItem
     const updated = [item, ...events.filter((ev) => ev.id !== item.id)]
     setEvents(updated)
-    notify(`Saved admission date for ${item.schoolName} successfully!`)
+
+    // Sync to public admission dates gg_admission_dates_v1
+    try {
+      const records = JSON.parse(localStorage.getItem('gg_admission_dates_v1') || '[]')
+      const rec = {
+        id: `rec-${item.id}`,
+        schoolName: item.schoolName,
+        city: item.city || 'India',
+        state: 'India',
+        board: 'Verified',
+        opensAt: 'Now Open',
+        deadline: item.eventDate,
+        testDate: item.eventType,
+        sessionStarts: '2027-28',
+        status: item.status === 'active' ? 'open' : 'closing',
+        sourceType: item.sourceType,
+        note: item.sourceLink || 'Super Admin verified entry'
+      }
+      localStorage.setItem('gg_admission_dates_v1', JSON.stringify([rec, ...records.filter((r: any) => r.id !== rec.id)]))
+      window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+    } catch {}
+
+    notify(`Saved admission date for ${item.schoolName} successfully! Synced to public dates directory.`)
     setEditingItem(null)
   }
 
@@ -112,6 +170,72 @@ export default function SuperAdminAdmissionDatesPage() {
     if (!confirm('Remove this admission event?')) return
     setEvents(events.filter((ev) => ev.id !== id))
     notify('Admission date record removed.')
+  }
+
+  const handleApproveOwnerRequest = (reqId: string) => {
+    const req = pendingOwnerRequests.find((r) => r.id === reqId)
+    if (!req) return
+    try {
+      // 1. Save live dates for school
+      localStorage.setItem(`school_dates_${req.schoolId}`, JSON.stringify(req.dates))
+
+      // 2. Sync to gg_admission_dates_v1
+      const records = JSON.parse(localStorage.getItem('gg_admission_dates_v1') || '[]')
+      const deadlineItem = req.dates.find((d: any) => d.category === 'deadline') || req.dates[0]
+      const rec = {
+        id: `rec-owner-${req.schoolId}`,
+        schoolName: req.schoolName,
+        city: req.city || 'India',
+        state: 'India',
+        board: 'Verified',
+        opensAt: 'Now Open',
+        deadline: deadlineItem?.date || '30 Nov 2026',
+        testDate: req.dates.find((d: any) => d.category === 'exam')?.date || 'Rolling Interaction',
+        sessionStarts: '2027-28',
+        status: 'open',
+        sourceType: 'school',
+        note: `Approved owner milestone: ${deadlineItem?.title || 'Admissions Session'}`
+      }
+      localStorage.setItem('gg_admission_dates_v1', JSON.stringify([rec, ...records.filter((r: any) => r.id !== rec.id)]))
+
+      // 3. Notify student panel if urgent or notifyStudents
+      const alerts = req.dates
+        .filter((d: any) => d.status === 'closing_soon' || d.notifyStudents)
+        .map((d: any) => ({
+          id: `alert-${req.schoolId}-${d.id}`,
+          title: `📅 ${d.title} - ${req.schoolName}`,
+          body: `Important admission milestone scheduled for ${d.date}. ${d.notes || 'Please verify requirements.'}`,
+          link: `/schools`,
+          createdAt: new Date().toISOString()
+        }))
+
+      if (alerts.length > 0) {
+        const existingAlerts = JSON.parse(localStorage.getItem('gurukul_student_panel_alerts') || '[]')
+        localStorage.setItem('gurukul_student_panel_alerts', JSON.stringify([...alerts, ...existingAlerts]))
+      }
+
+      // 4. Update request status to 'approved'
+      const updatedReqs = pendingOwnerRequests.map((r) => (r.id === reqId ? { ...r, status: 'approved' as const } : r))
+      setPendingOwnerRequests(updatedReqs)
+      localStorage.setItem('gurukul_pending_date_requests', JSON.stringify(updatedReqs))
+
+      // 5. Dispatch sync events
+      window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+      window.dispatchEvent(new Event('gurukul_pending_dates_updated'))
+      notify(`Approved dates for ${req.schoolName}! Automatically synchronized to school profile, student panel, and admission calendar.`)
+    } catch (e) {
+      console.error(e)
+    }
+  }
+
+  const handleRejectOwnerRequest = (reqId: string) => {
+    const updatedReqs = pendingOwnerRequests.map((r) => (r.id === reqId ? { ...r, status: 'rejected' as const } : r))
+    setPendingOwnerRequests(updatedReqs)
+    try {
+      localStorage.setItem('gurukul_pending_date_requests', JSON.stringify(updatedReqs))
+      window.dispatchEvent(new Event('gurukul_pending_dates_updated'))
+    } catch {}
+    notify('Owner dates request rejected.')
   }
 
   const filtered = events.filter((ev) => {
@@ -148,29 +272,131 @@ export default function SuperAdminAdmissionDatesPage() {
       {/* Rules Guidance Banner */}
       <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 text-xs space-y-2 text-slate-700">
         <span className="font-bold text-blue-900 block text-xs uppercase tracking-wider">
-          Honest 3-Tier Sourcing Rule
+          Honest 3-Tier Sourcing Rule &amp; Automatic Sync
         </span>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           <div className="bg-white p-3 rounded-xl border border-blue-100">
-            <span className="font-bold text-slate-900 block">1. School-Provided</span>
+            <span className="font-bold text-slate-900 block">1. School-Provided (Owner Approval)</span>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Directly submitted by school owners or verified profile records. Shows badge: <strong>“From the school”</strong>.
+              School owners submit dates requiring Super Admin review. Once approved, they auto-sync to school profile, student dashboard, and calendar.
             </p>
           </div>
           <div className="bg-white p-3 rounded-xl border border-blue-100">
-            <span className="font-bold text-slate-900 block">2. Super Admin Manual</span>
+            <span className="font-bold text-slate-900 block">2. Super Admin Direct Publish</span>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Added with required verified source link and verification date. Shows badge: <strong>“Added by GurukulGateway”</strong>.
+              Super Admin can directly publish or modify dates for any school without approval hurdles, with instant live synchronization.
             </p>
           </div>
           <div className="bg-white p-3 rounded-xl border border-blue-100">
             <span className="font-bold text-slate-900 block">3. Honest Fallback</span>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              If neither exists, the platform displays <em>“Not provided, please confirm with school”</em>. No guessing.
+              If neither exists, the platform displays <em>&ldquo;Not provided, please confirm with school&rdquo;</em>. No guessing.
             </p>
           </div>
         </div>
       </div>
+
+      {/* Owner Dates Approval Section */}
+      <Card>
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span>🛡️ Owner Date Approval Requests</span>
+                <span className="rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold px-2.5 py-0.5">
+                  {pendingOwnerRequests.filter((r) => r.status === 'pending_approval').length} Pending Review
+                </span>
+              </h2>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                School owners must take permission before dates go live. Approving syncs them to school profile, student calendar, and homepage dates directory.
+              </p>
+            </div>
+          </div>
+
+          {pendingOwnerRequests.length === 0 ? (
+            <div className="text-center py-6 text-xs text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
+              ✓ No pending owner date approval requests at this time.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {pendingOwnerRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className={`rounded-2xl border p-4 space-y-3 transition ${
+                    req.status === 'pending_approval'
+                      ? 'border-amber-200 bg-amber-50/30'
+                      : req.status === 'approved'
+                      ? 'border-emerald-200 bg-emerald-50/20'
+                      : 'border-slate-200 bg-slate-50/40 opacity-70'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xs font-bold text-slate-900">{req.schoolName}</h3>
+                        <span className="text-[10px] text-slate-500">({req.city})</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                            req.status === 'pending_approval'
+                              ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                              : req.status === 'approved'
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              : 'bg-rose-100 text-rose-800 border border-rose-200'
+                          }`}
+                        >
+                          {req.status === 'pending_approval'
+                            ? '⏳ Awaiting Super Admin Approval'
+                            : req.status === 'approved'
+                            ? '✓ Approved & Live'
+                            : '✕ Rejected'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 mt-0.5">
+                        Submitted on: {new Date(req.submittedAt).toLocaleString()} • {req.dates.length} Dates Submitted
+                      </p>
+                    </div>
+
+                    {req.status === 'pending_approval' && (
+                      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleRejectOwnerRequest(req.id)}
+                          className="rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 transition cursor-pointer"
+                        >
+                          ✕ Reject
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleApproveOwnerRequest(req.id)}
+                          className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                        >
+                          ✓ Approve &amp; Sync Live
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* List of dates inside this request */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1 border-t border-slate-200/50">
+                    {req.dates.map((d) => (
+                      <div key={d.id} className="bg-white p-2.5 rounded-xl border border-slate-200/80 text-xs shadow-2xs">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-bold text-slate-800 truncate">{d.title}</span>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 shrink-0">
+                            {d.status}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-semibold text-blue-600 mt-1">📅 {d.date}</p>
+                        {d.notes && <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">{d.notes}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Card>
 
       {/* Filters Bar */}
       <Card>

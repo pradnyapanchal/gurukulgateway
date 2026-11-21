@@ -19,6 +19,15 @@ interface ClassFeeRow {
   minAge: string
 }
 
+interface UrgentDateRow {
+  id: string
+  title: string
+  date: string
+  isUrgent: boolean
+  notifyStudents: boolean
+  notes?: string | undefined
+}
+
 interface VideoRow {
   title: string
   youtubeId: string
@@ -55,7 +64,7 @@ const ALL_BOARDS = ['CBSE', 'ICSE', 'State Board', 'IB', 'IGCSE', 'Cambridge', '
 const ALL_MEDIUMS = ['English', 'Hindi', 'Bilingual (English & Hindi)', 'Regional']
 const COMMON_LANGUAGES = ['English', 'Hindi', 'Sanskrit', 'French', 'German', 'Spanish', 'Urdu', 'Punjabi']
 
-const FACILITY_CATALOG = {
+const DEFAULT_FACILITY_CATALOG: Record<string, string[]> = {
   Academics: ['Smart Classrooms', 'Science Labs', 'Physics Lab', 'Chemistry Lab', 'Biology Lab', 'Computer Lab', 'Library', 'Language Lab', 'Robotics Lab', 'Auditorium'],
   Sports: ['Cricket Ground', 'Football Field', 'Basketball Court', 'Swimming Pool', 'Obstacle Course / NCC Ground', 'Indoor Badminton Court', 'Lawn Tennis Court', 'Horse Riding', 'Gymnasium', 'Athletics Track', 'Shooting Range'],
   Residential: ['AC Hostels', 'Non-AC Hostels', 'Hygienic Mess / Dining Hall', '24x7 Power Backup', 'RO Drinking Water', '24x7 Security & CCTV', 'Medical Infirmary & Doctor', 'Laundry Service', 'Pastoral Care & Warden'],
@@ -130,6 +139,8 @@ export default function NewSchoolWizardPage() {
   const [selectedClasses, setSelectedClasses] = useState<string[]>([
     'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'
   ])
+  const [customClasses, setCustomClasses] = useState<string[]>([])
+  const [newCustomClass, setNewCustomClass] = useState('')
   const [academicSession, setAcademicSession] = useState('2027-28')
   const [schoolTiming, setSchoolTiming] = useState('Residential Schedule (24×7 Pastoral Care)')
   const [studentCount, setStudentCount] = useState<number | ''>(450)
@@ -156,8 +167,20 @@ export default function NewSchoolWizardPage() {
     'Fees shown are approximate for {session}. Includes tuition, hostel accommodation, and mess charges. Please confirm the latest schedule with the academy administration.'
   )
   const [classFees, setClassFees] = useState<ClassFeeRow[]>([])
+  // Manual class fee row inputs
+  const [manualFeeClass, setManualFeeClass] = useState('')
+  const [manualFeeSession, setManualFeeSession] = useState('2027-28')
+  const [manualFeeAnnual, setManualFeeAnnual] = useState<number | ''>(235000)
+  const [manualFeeMonthly, setManualFeeMonthly] = useState<number | ''>('')
+  const [manualFeeOneTime, setManualFeeOneTime] = useState<number | ''>(15000)
+  const [manualFeeApplyBy, setManualFeeApplyBy] = useState('30 Nov 2026')
+  const [manualFeeMinAge, setManualFeeMinAge] = useState('8+ Years')
+  const [manualFeeOpen, setManualFeeOpen] = useState(true)
 
   // STEP 5: FACILITIES & AMENITIES
+  const [facilityCatalog, setFacilityCatalog] = useState<Record<string, string[]>>(DEFAULT_FACILITY_CATALOG)
+  const [newFacilityForCat, setNewFacilityForCat] = useState<Record<string, string>>({})
+  const [newCategoryName, setNewCategoryName] = useState('')
   const [hostel, setHostel] = useState(true)
   const [facilities, setFacilities] = useState<string[]>([
     'Smart Classrooms', 'Science Labs', 'Library', 'Computer Lab', 'Obstacle Course / NCC Ground',
@@ -186,9 +209,30 @@ export default function NewSchoolWizardPage() {
   // STEP 7: ADMISSIONS, DATES & DOCUMENTS
   const [admissionsOpen, setAdmissionsOpen] = useState(true)
   const [deadlineDate, setDeadlineDate] = useState('30 Nov 2026')
-  const [entranceDate, setEntranceDate] = useState('15 Dec 2026')
-  const [interviewDate, setInterviewDate] = useState('20 Dec 2026')
-  const [meritListDate, setMeritListDate] = useState('05 Jan 2027')
+  const [urgentDates, setUrgentDates] = useState<UrgentDateRow[]>([
+    {
+      id: 'urg-1',
+      title: 'Entrance Aptitude & Assessment Session',
+      date: '15 Dec 2026',
+      isUrgent: false,
+      notifyStudents: true,
+      notes: 'Admit cards will be available in student panel 7 days prior.'
+    },
+    {
+      id: 'urg-2',
+      title: 'Personal Interaction & Medical Fitness Slot',
+      date: '20 Dec 2026',
+      isUrgent: false,
+      notifyStudents: false,
+      notes: 'Mandatory on-campus physical verification.'
+    }
+  ])
+  const [newUrgentTitle, setNewUrgentTitle] = useState('')
+  const [newUrgentDate, setNewUrgentDate] = useState('')
+  const [newUrgentIsUrgent, setNewUrgentIsUrgent] = useState(false)
+  const [newUrgentNotify, setNewUrgentNotify] = useState(true)
+  const [newUrgentNotes, setNewUrgentNotes] = useState('')
+
   const [admissionSteps, setAdmissionSteps] = useState<string[]>(DEFAULT_ADMISSION_STEPS)
   const [newStepText, setNewStepText] = useState('')
   const [docsRequired, setDocsRequired] = useState<string[]>(DEFAULT_DOCS_REQ)
@@ -279,8 +323,39 @@ export default function NewSchoolWizardPage() {
     }
   }
 
+  const handleAddCustomClass = () => {
+    if (!newCustomClass.trim()) return
+    const cls = newCustomClass.trim()
+    if (!customClasses.includes(cls)) {
+      setCustomClasses((prev) => [...prev, cls])
+    }
+    if (!selectedClasses.includes(cls)) {
+      setSelectedClasses((prev) => [...prev, cls])
+    }
+    setNewCustomClass('')
+  }
+
   const updateClassFee = (index: number, patch: Partial<ClassFeeRow>) => {
     setClassFees((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)))
+  }
+
+  const handleManualAddClassFee = () => {
+    const clsName = manualFeeClass.trim() || (selectedClasses[0] || 'Class 1')
+    const annual = typeof manualFeeAnnual === 'number' ? manualFeeAnnual : 0
+    const monthly = typeof manualFeeMonthly === 'number' && manualFeeMonthly > 0 ? manualFeeMonthly : Math.round(annual / 12)
+    const oneTime = typeof manualFeeOneTime === 'number' ? manualFeeOneTime : 0
+    const newRow: ClassFeeRow = {
+      className: clsName,
+      session: manualFeeSession.trim() || academicSession,
+      annualFee: annual,
+      monthlyFee: monthly,
+      oneTimeFee: oneTime,
+      applyBy: manualFeeApplyBy.trim() || deadlineDate,
+      open: manualFeeOpen,
+      minAge: manualFeeMinAge.trim() || 'Age Criteria'
+    }
+    setClassFees((prev) => [...prev, newRow])
+    setManualFeeClass('')
   }
 
   const autoGenerateClassFees = () => {
@@ -299,6 +374,59 @@ export default function NewSchoolWizardPage() {
       }
     })
     setClassFees(rows)
+  }
+
+  // Facilities Customization Handlers
+  const addFacilityToCategory = (cat: string, item: string) => {
+    const trimmed = item.trim()
+    if (!trimmed) return
+    setFacilityCatalog((prev) => {
+      const existing = prev[cat] || []
+      if (existing.includes(trimmed)) return prev
+      return { ...prev, [cat]: [...existing, trimmed] }
+    })
+    if (!facilities.includes(trimmed)) {
+      setFacilities((prev) => [...prev, trimmed])
+    }
+    setNewFacilityForCat((prev) => ({ ...prev, [cat]: '' }))
+  }
+
+  const removeFacilityFromCategory = (cat: string, item: string) => {
+    setFacilityCatalog((prev) => ({
+      ...prev,
+      [cat]: (prev[cat] || []).filter((f) => f !== item)
+    }))
+    setFacilities((prev) => prev.filter((f) => f !== item))
+  }
+
+  const handleCreateFacilityCategory = () => {
+    const catName = newCategoryName.trim()
+    if (!catName) return
+    if (!facilityCatalog[catName]) {
+      setFacilityCatalog((prev) => ({ ...prev, [catName]: [] }))
+    }
+    setNewCategoryName('')
+  }
+
+  // Urgent Dates Handlers
+  const handleAddUrgentDate = () => {
+    if (!newUrgentTitle.trim() || !newUrgentDate.trim()) return
+    const newRow: UrgentDateRow = {
+      id: `urg-${Date.now()}`,
+      title: newUrgentTitle.trim(),
+      date: newUrgentDate.trim(),
+      isUrgent: newUrgentIsUrgent,
+      notifyStudents: newUrgentNotify,
+      notes: newUrgentNotes.trim() || undefined
+    }
+    setUrgentDates((prev) => [...prev, newRow])
+    setNewUrgentTitle('')
+    setNewUrgentDate('')
+    setNewUrgentNotes('')
+  }
+
+  const removeUrgentDate = (id: string) => {
+    setUrgentDates((prev) => prev.filter((d) => d.id !== id))
   }
 
   const loadAbhyaasSample = () => {
@@ -379,11 +507,11 @@ export default function NewSchoolWizardPage() {
         name, slug, category, boardingType, gender, branchName, founded, affiliationNo,
         selectedBoards, medium, selectedLanguages, address, locality, area, city, state,
         pincode, lat, lng, phone, email, website, socialFb, socialInsta, socialYt, socialX,
-        socialLinkedin, socialWhatsapp, selectedClasses, academicSession, schoolTiming,
+        socialLinkedin, socialWhatsapp, selectedClasses, customClasses, academicSession, schoolTiming,
         studentCount, teacherCount, studentTeacherRatio, campusSize, description, about,
         highlights, feeMin, feeMax, feeLabel, applicationFee, feesNote, classFees, hostel,
-        facilities, logoUrl, coverUrl, gallery, videos, admissionsOpen,
-        deadlineDate, entranceDate, interviewDate, meritListDate, admissionSteps, docsRequired,
+        facilities, facilityCatalog, logoUrl, coverUrl, gallery, videos, admissionsOpen,
+        deadlineDate, urgentDates, admissionSteps, docsRequired,
         docsOptional, results, faqs, status, isVerified, isPartner, isRecommended
       }
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(draft))
@@ -428,9 +556,11 @@ export default function NewSchoolWizardPage() {
     if (socialLinkedin) social.linkedin = socialLinkedin.trim()
     if (socialWhatsapp) social.whatsapp = socialWhatsapp.trim()
 
+    const finalSlug = slug.trim() || cleanSlug(name, locality, city)
+
     const payload = {
       name: name.trim(),
-      slug: slug.trim() || cleanSlug(name, locality, city),
+      slug: finalSlug,
       type: category,
       boardingType: category === 'Boarding School' ? boardingType : 'None',
       branchName: branchName.trim() || undefined,
@@ -497,6 +627,72 @@ export default function NewSchoolWizardPage() {
     try {
       const res = await api<any>('/admin/schools', 'POST', payload)
       const createdId = res?.data?.id || res?.data?.pk || res?.id
+      const schoolKey = createdId || finalSlug
+
+      // Sync Admission Dates to School Profile & Admission Calendar
+      const schoolDatesPayload = [
+        {
+          id: `dt-deadline`,
+          title: `Application Deadline (${academicSession})`,
+          date: deadlineDate,
+          category: 'deadline',
+          status: 'closing_soon',
+          notes: 'Online application submission & registration window.'
+        },
+        ...urgentDates.map((u) => ({
+          id: u.id,
+          title: u.title,
+          date: u.date,
+          category: u.isUrgent ? 'deadline' : 'exam',
+          status: u.isUrgent ? 'closing_soon' : 'upcoming',
+          notes: u.notes
+        }))
+      ]
+
+      try {
+        localStorage.setItem(`school_dates_${schoolKey}`, JSON.stringify(schoolDatesPayload))
+        localStorage.setItem(`school_dates_${finalSlug}`, JSON.stringify(schoolDatesPayload))
+
+        // Sync into gg_admission_dates_v1 for public /admissions/dates
+        const existingRecords = JSON.parse(localStorage.getItem('gg_admission_dates_v1') || '[]')
+        const newRecord = {
+          id: `rec-${schoolKey}`,
+          schoolName: name.trim(),
+          city: city.trim(),
+          state: state.trim(),
+          board: selectedBoards.join(', ') || 'CBSE',
+          opensAt: 'Now Open',
+          deadline: deadlineDate,
+          testDate: urgentDates[0]?.date || 'Direct / Rolling Interaction',
+          sessionStarts: academicSession,
+          status: 'open',
+          sourceType: 'school',
+          note: `Verified dates for session ${academicSession}.`
+        }
+        localStorage.setItem(
+          'gg_admission_dates_v1',
+          JSON.stringify([newRecord, ...existingRecords.filter((x: any) => x.id !== newRecord.id)])
+        )
+
+        // Notify Students in Parent & Student Panel if notifyStudents is toggled
+        const urgentNotifs = urgentDates
+          .filter((u) => u.notifyStudents)
+          .map((u) => ({
+            id: `alert-${schoolKey}-${u.id}`,
+            title: `📅 ${u.isUrgent ? 'URGENT: ' : ''}${name.trim()} - ${u.title}`,
+            body: `Scheduled for ${u.date}. ${u.notes || 'Please check admission timelines and documents.'}`,
+            link: `/schools/${finalSlug}`,
+            createdAt: new Date().toISOString()
+          }))
+
+        if (urgentNotifs.length > 0) {
+          const existingAlerts = JSON.parse(localStorage.getItem('gurukul_student_panel_alerts') || '[]')
+          localStorage.setItem('gurukul_student_panel_alerts', JSON.stringify([...urgentNotifs, ...existingAlerts]))
+        }
+
+        window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+      } catch {}
+
       localStorage.removeItem(LOCAL_STORAGE_KEY)
       setSuccessMsg(`✓ Institution "${name}" successfully created with all profile tabs and fields active!`)
       setTimeout(() => {
@@ -1056,7 +1252,7 @@ export default function NewSchoolWizardPage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedClasses(category === 'Play School' ? PLAY_SCHOOL_CLASSES : STANDARD_CLASSES)}
+                  onClick={() => setSelectedClasses(category === 'Play School' ? PLAY_SCHOOL_CLASSES : [...STANDARD_CLASSES, ...customClasses])}
                   className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
                 >
                   Select All
@@ -1073,7 +1269,7 @@ export default function NewSchoolWizardPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {(category === 'Play School' ? PLAY_SCHOOL_CLASSES : STANDARD_CLASSES).map((cls) => (
+              {(category === 'Play School' ? PLAY_SCHOOL_CLASSES : [...STANDARD_CLASSES, ...customClasses]).map((cls) => (
                 <button
                   key={cls}
                   type="button"
@@ -1091,6 +1287,30 @@ export default function NewSchoolWizardPage() {
                   {selectedClasses.includes(cls) ? '✓ ' : '+ '} {cls}
                 </button>
               ))}
+            </div>
+
+            {/* Manual Custom Class Adder */}
+            <div className="mt-3 flex items-center gap-2">
+              <input
+                type="text"
+                value={newCustomClass}
+                onChange={(e) => setNewCustomClass(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleAddCustomClass()
+                  }
+                }}
+                placeholder="Add custom extra class (e.g. Pre-Nursery, Class 11 Science, Foundation Course)"
+                className="w-full max-w-md rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+              />
+              <button
+                type="button"
+                onClick={handleAddCustomClass}
+                className="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-black transition cursor-pointer whitespace-nowrap"
+              >
+                + Add Extra Class
+              </button>
             </div>
           </div>
 
@@ -1310,6 +1530,110 @@ export default function NewSchoolWizardPage() {
             />
           </div>
 
+          {/* Manual Add Single Class Fee Row Builder */}
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wide flex items-center gap-1.5">
+                <span>➕</span>
+                <span>Manual Class &amp; Fee Row Entry</span>
+              </h3>
+              <span className="text-[11px] text-blue-700">Add custom class rows or manually override specific class fees</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Class / Grade Name *</label>
+                <input
+                  type="text"
+                  value={manualFeeClass}
+                  onChange={(e) => setManualFeeClass(e.target.value)}
+                  placeholder="e.g. Class 11 Science or Nursery"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Session</label>
+                <input
+                  type="text"
+                  value={manualFeeSession}
+                  onChange={(e) => setManualFeeSession(e.target.value)}
+                  placeholder="2027-28"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Annual Fee (₹) *</label>
+                <input
+                  type="number"
+                  value={manualFeeAnnual}
+                  onChange={(e) => setManualFeeAnnual(e.target.value ? Number(e.target.value) : '')}
+                  placeholder="235000"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Monthly Equiv (₹)</label>
+                <input
+                  type="number"
+                  value={manualFeeMonthly}
+                  onChange={(e) => setManualFeeMonthly(e.target.value ? Number(e.target.value) : '')}
+                  placeholder={manualFeeAnnual ? String(Math.round(Number(manualFeeAnnual) / 12)) : '19583'}
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">One-Time Fee (₹)</label>
+                <input
+                  type="number"
+                  value={manualFeeOneTime}
+                  onChange={(e) => setManualFeeOneTime(e.target.value ? Number(e.target.value) : '')}
+                  placeholder="15000"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Apply By Date</label>
+                <input
+                  type="text"
+                  value={manualFeeApplyBy}
+                  onChange={(e) => setManualFeeApplyBy(e.target.value)}
+                  placeholder="30 Nov 2026"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Minimum Age Criteria</label>
+                <input
+                  type="text"
+                  value={manualFeeMinAge}
+                  onChange={(e) => setManualFeeMinAge(e.target.value)}
+                  placeholder="e.g. 8+ Years"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Admission Status</label>
+                <select
+                  value={manualFeeOpen ? 'open' : 'closed'}
+                  onChange={(e) => setManualFeeOpen(e.target.value === 'open')}
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-semibold text-slate-900 outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  <option value="open">Open for Admission</option>
+                  <option value="closed">Closed / Waitlist</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  onClick={handleManualAddClassFee}
+                  className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 text-xs shadow-xs transition cursor-pointer"
+                >
+                  + Add Class Fee Row
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
             <div className="bg-slate-50 p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1331,7 +1655,7 @@ export default function NewSchoolWizardPage() {
 
             {classFees.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500">
-                No class fee rows configured yet. Click &quot;Auto-Generate Rows From Selected Classes&quot; to populate standard rates automatically.
+                No class fee rows configured yet. Click &quot;Auto-Generate Rows From Selected Classes&quot; or manually enter rows above.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1341,9 +1665,10 @@ export default function NewSchoolWizardPage() {
                       <th className="p-3">Class</th>
                       <th className="p-3">Session</th>
                       <th className="p-3">Annual Tuition &amp; Boarding (₹)</th>
-                      <th className="p-3">Monthly Equivalent (₹)</th>
+                      <th className="p-3">Monthly Equiv (₹)</th>
                       <th className="p-3">One-Time Fee (₹)</th>
                       <th className="p-3">Apply By</th>
+                      <th className="p-3">Min Age</th>
                       <th className="p-3">Status</th>
                       <th className="p-3 text-right">Action</th>
                     </tr>
@@ -1351,8 +1676,22 @@ export default function NewSchoolWizardPage() {
                   <tbody className="divide-y divide-slate-100">
                     {classFees.map((row, idx) => (
                       <tr key={idx} className="hover:bg-slate-50/70">
-                        <td className="p-3 font-bold text-slate-900">{row.className}</td>
-                        <td className="p-3 text-slate-600">{row.session}</td>
+                        <td className="p-3 font-bold text-slate-900">
+                          <input
+                            type="text"
+                            value={row.className}
+                            onChange={(e) => updateClassFee(idx, { className: e.target.value })}
+                            className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs font-bold"
+                          />
+                        </td>
+                        <td className="p-3 text-slate-600">
+                          <input
+                            type="text"
+                            value={row.session}
+                            onChange={(e) => updateClassFee(idx, { session: e.target.value })}
+                            className="w-20 rounded-lg border border-slate-200 p-1.5 text-xs"
+                          />
+                        </td>
                         <td className="p-3">
                           <input
                             type="number"
@@ -1382,10 +1721,19 @@ export default function NewSchoolWizardPage() {
                           />
                         </td>
                         <td className="p-3">
+                          <input
+                            type="text"
+                            value={row.minAge || ''}
+                            onChange={(e) => updateClassFee(idx, { minAge: e.target.value })}
+                            placeholder="Age criteria"
+                            className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs"
+                          />
+                        </td>
+                        <td className="p-3">
                           <button
                             type="button"
                             onClick={() => updateClassFee(idx, { open: !row.open })}
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border cursor-pointer ${
                               row.open ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600 border-slate-300'
                             }`}
                           >
@@ -1439,50 +1787,128 @@ export default function NewSchoolWizardPage() {
           </div>
 
           <div className="space-y-6">
-            {Object.entries(FACILITY_CATALOG).map((entry) => {
-              const groupTitle = entry[0]
-              const items = entry[1]
+            {Object.entries(facilityCatalog).map(([groupTitle, items]) => {
               return (
-                <div key={groupTitle} className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide mb-3 flex items-center justify-between">
-                    <span>{groupTitle}</span>
-                    <span className="text-[11px] text-blue-700 font-semibold">
-                      {items.filter((i) => facilities.includes(i)).length} of {items.length} selected
-                    </span>
-                  </h3>
+                <div key={groupTitle} className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5">
+                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+                      <span>🏷️ {groupTitle}</span>
+                      <span className="text-[10px] text-blue-700 bg-blue-100 font-bold px-2 py-0.5 rounded-full">
+                        {items.filter((i) => facilities.includes(i)).length} of {items.length} selected
+                      </span>
+                    </h3>
+                  </div>
+
                   <div className="flex flex-wrap gap-2">
                     {items.map((item) => {
                       const active = facilities.includes(item)
                       return (
-                        <button
+                        <div
                           key={item}
-                          type="button"
-                          onClick={() =>
-                            setFacilities((prev) =>
-                              prev.includes(item) ? prev.filter((f) => f !== item) : [...prev, item]
-                            )
-                          }
-                          className={`rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                          className={`inline-flex items-center rounded-xl border text-xs font-semibold transition shadow-2xs ${
                             active
-                              ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
+                              ? 'border-emerald-600 bg-emerald-600 text-white'
                               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                           }`}
                         >
-                          {active ? '✓ ' : '+ '} {item}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFacilities((prev) =>
+                                prev.includes(item) ? prev.filter((f) => f !== item) : [...prev, item]
+                              )
+                            }
+                            className="px-3 py-1.5 cursor-pointer"
+                          >
+                            {active ? '✓ ' : '+ '} {item}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              removeFacilityFromCategory(groupTitle, item)
+                            }}
+                            title={`Delete "${item}" from ${groupTitle}`}
+                            className={`pr-2.5 pl-1 py-1 text-xs opacity-70 hover:opacity-100 hover:text-rose-300 font-bold cursor-pointer ${
+                              active ? 'text-white' : 'text-slate-400 hover:text-rose-600'
+                            }`}
+                          >
+                            ×
+                          </button>
+                        </div>
                       )
                     })}
+                  </div>
+
+                  {/* Add facility to this specific category */}
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={newFacilityForCat[groupTitle] || ''}
+                      onChange={(e) =>
+                        setNewFacilityForCat((prev) => ({ ...prev, [groupTitle]: e.target.value }))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          addFacilityToCategory(groupTitle, newFacilityForCat[groupTitle] || '')
+                        }
+                      }}
+                      placeholder={`Add new facility to ${groupTitle}...`}
+                      className="flex-1 max-w-sm rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => addFacilityToCategory(groupTitle, newFacilityForCat[groupTitle] || '')}
+                      className="rounded-xl bg-slate-800 hover:bg-black text-white px-3 py-1.5 text-xs font-bold transition cursor-pointer"
+                    >
+                      + Add
+                    </button>
                   </div>
                 </div>
               )
             })}
 
+            {/* Create New Facility Category Card */}
+            <div className="rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/40 p-4 sm:p-5 space-y-2">
+              <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wide flex items-center gap-1.5">
+                <span>➕</span>
+                <span>Create New Custom Facility Category</span>
+              </h3>
+              <p className="text-[11px] text-blue-700">
+                Add an entirely new category (e.g. &quot;Medical &amp; Health&quot;, &quot;Paramilitary &amp; Drill&quot;, &quot;Arts &amp; Culture&quot;)
+              </p>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleCreateFacilityCategory()
+                    }
+                  }}
+                  placeholder="Enter new category name..."
+                  className="flex-1 max-w-md rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleCreateFacilityCategory}
+                  className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 text-xs shadow-xs transition cursor-pointer"
+                >
+                  + Create Category
+                </button>
+              </div>
+            </div>
+
+            {/* General Custom Facility Fallback */}
             <div className="flex gap-2">
               <input
                 type="text"
                 value={customFacility}
                 onChange={(e) => setCustomFacility(e.target.value)}
-                placeholder="Add custom facility (e.g. Astro-turf Hockey Pitch, 10m Air Rifle Range)"
+                placeholder="Add general custom facility (e.g. Astro-turf Hockey Pitch, 10m Air Rifle Range)"
                 className="flex-1 rounded-xl border border-slate-300 p-2 text-xs"
               />
               <button
@@ -1742,50 +2168,156 @@ export default function NewSchoolWizardPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-3">
-            <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wide">
-              📅 Admission Important Dates Card
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Primary Admission Deadline Card */}
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wide flex items-center gap-1.5">
+                <span>📅</span>
+                <span>Official Admission Deadline Date</span>
+              </h3>
+              <span className="text-[11px] text-amber-800">Primary application closing date displayed on school header</span>
+            </div>
+            <div className="max-w-xs">
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Application Deadline *</label>
+              <input
+                type="text"
+                value={deadlineDate}
+                onChange={(e) => setDeadlineDate(e.target.value)}
+                placeholder="30 Nov 2026"
+                className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs font-bold text-slate-900 outline-none focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          {/* Urgent Admission Dates & Milestones (Syncs & Notifies Student Panel) */}
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <span className="text-[11px] font-bold text-slate-700">Application Deadline</span>
-                <input
-                  type="text"
-                  value={deadlineDate}
-                  onChange={(e) => setDeadlineDate(e.target.value)}
-                  placeholder="30 Nov 2026"
-                  className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-semibold mt-1"
-                />
+                <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wide flex items-center gap-1.5">
+                  <span>⚡</span>
+                  <span>Urgent Admission Dates &amp; Milestone Alerts</span>
+                </h3>
+                <p className="text-[11px] text-blue-700 mt-0.5">
+                  Create custom admission dates. Dates toggled to notify will instantly trigger alerts in the Student/Parent Panel.
+                </p>
               </div>
-              <div>
-                <span className="text-[11px] font-bold text-slate-700">Entrance Assessment Date</span>
-                <input
-                  type="text"
-                  value={entranceDate}
-                  onChange={(e) => setEntranceDate(e.target.value)}
-                  placeholder="15 Dec 2026"
-                  className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-semibold mt-1"
-                />
+              <span className="rounded-full bg-blue-200 text-blue-900 text-[10px] font-bold px-2.5 py-0.5 self-start">
+                {urgentDates.length} Active Dates
+              </span>
+            </div>
+
+            {/* Configured Dates List */}
+            {urgentDates.length > 0 && (
+              <div className="space-y-2">
+                {urgentDates.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-blue-200/80 rounded-xl p-3 text-xs shadow-2xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-900">{item.title}</span>
+                        {item.isUrgent && (
+                          <span className="rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5">
+                            🚨 Urgent
+                          </span>
+                        )}
+                        {item.notifyStudents && (
+                          <span className="rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5">
+                            🔔 Notifies Student Panel
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Date: <span className="font-semibold text-slate-800">{item.date}</span>
+                        {item.notes ? ` • Note: ${item.notes}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeUrgentDate(item.id)}
+                      className="self-end sm:self-center text-rose-600 hover:text-rose-800 font-bold text-xs px-2 py-1 cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
               </div>
-              <div>
-                <span className="text-[11px] font-bold text-slate-700">Interaction / Interview Schedule</span>
-                <input
-                  type="text"
-                  value={interviewDate}
-                  onChange={(e) => setInterviewDate(e.target.value)}
-                  placeholder="20 Dec 2026"
-                  className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-semibold mt-1"
-                />
+            )}
+
+            {/* Add Urgent Date Builder Form */}
+            <div className="rounded-xl border border-blue-200 bg-white p-3.5 space-y-3">
+              <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wide">
+                + Add Milestone Date or Urgent Alert
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Event / Milestone Title *
+                  </label>
+                  <input
+                    type="text"
+                    value={newUrgentTitle}
+                    onChange={(e) => setNewUrgentTitle(e.target.value)}
+                    placeholder="e.g. Seat Acceptance & Fee Submission Deadline"
+                    className="w-full rounded-xl border border-slate-300 p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Date &amp; Year *
+                  </label>
+                  <input
+                    type="text"
+                    value={newUrgentDate}
+                    onChange={(e) => setNewUrgentDate(e.target.value)}
+                    placeholder="e.g. 15 Dec 2026"
+                    className="w-full rounded-xl border border-slate-300 p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Notes / Circular
+                  </label>
+                  <input
+                    type="text"
+                    value={newUrgentNotes}
+                    onChange={(e) => setNewUrgentNotes(e.target.value)}
+                    placeholder="e.g. Online portal closes 11:59 PM"
+                    className="w-full rounded-xl border border-slate-300 p-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                  />
+                </div>
               </div>
-              <div>
-                <span className="text-[11px] font-bold text-slate-700">Merit List Announcement</span>
-                <input
-                  type="text"
-                  value={meritListDate}
-                  onChange={(e) => setMeritListDate(e.target.value)}
-                  placeholder="05 Jan 2027"
-                  className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-semibold mt-1"
-                />
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={newUrgentIsUrgent}
+                      onChange={(e) => setNewUrgentIsUrgent(e.target.checked)}
+                      className="rounded-sm border-slate-300 text-rose-600"
+                    />
+                    <span>🚨 Mark as Urgent Priority</span>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={newUrgentNotify}
+                      onChange={(e) => setNewUrgentNotify(e.target.checked)}
+                      className="rounded-sm border-slate-300 text-blue-600"
+                    />
+                    <span>🔔 Notify Students in Student Panel</span>
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddUrgentDate}
+                  className="rounded-xl bg-slate-800 hover:bg-black text-white px-4 py-2 text-xs font-bold transition shadow-xs cursor-pointer"
+                >
+                  + Add Milestone Date
+                </button>
               </div>
             </div>
           </div>
@@ -2123,14 +2655,33 @@ export default function NewSchoolWizardPage() {
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Publication Status</label>
               <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as SchoolStatus)}
-                className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs font-bold text-slate-900"
+                value={isVerified && status === 'approved' ? 'live_verified' : status}
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (val === 'live_verified') {
+                    setStatus('approved')
+                    setIsVerified(true)
+                  } else if (val === 'approved') {
+                    setStatus('approved')
+                    setIsVerified(false)
+                  } else if (val === 'draft') {
+                    setStatus('draft')
+                  } else if (val === 'pending') {
+                    setStatus('pending')
+                  } else if (val === 'suspended') {
+                    setStatus('suspended')
+                  } else if (val === 'archived') {
+                    setStatus('suspended')
+                  }
+                }}
+                className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs font-bold text-slate-900 outline-none focus:border-blue-500 cursor-pointer"
               >
-                <option value="approved">Approved &amp; Live on Portal</option>
-                <option value="draft">Saved as Draft</option>
+                <option value="approved">Live</option>
+                <option value="live_verified">Live Verified</option>
+                <option value="draft">Draft</option>
                 <option value="pending">Pending Admin Review</option>
                 <option value="suspended">Suspended</option>
+                <option value="archived">Archived</option>
               </select>
             </div>
 

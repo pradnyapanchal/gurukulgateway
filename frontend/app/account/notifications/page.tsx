@@ -20,8 +20,44 @@ export default function NotificationsPage() {
   const loadNotifs = () => {
     setLoading(true)
     api<{ data: Notif[] }>('/notifications')
-      .then((res) => setNotifs(res.data || []))
-      .catch((err) => console.error(err))
+      .then((res) => {
+        let list: Notif[] = res.data || []
+        try {
+          const urgentAlerts = JSON.parse(localStorage.getItem('gurukul_student_panel_alerts') || '[]')
+          if (Array.isArray(urgentAlerts) && urgentAlerts.length > 0) {
+            const mapped: Notif[] = urgentAlerts.map((a: any) => ({
+              id: a.id,
+              title: a.title,
+              body: a.body,
+              link: a.link,
+              createdAt: a.createdAt || new Date().toISOString(),
+              readAt: a.readAt || null,
+            }))
+            const existingIds = new Set(list.map((n) => n.id))
+            const newOnes = mapped.filter((m) => !existingIds.has(m.id))
+            list = [...newOnes, ...list]
+          }
+        } catch {}
+        setNotifs(list)
+      })
+      .catch((err) => {
+        console.error(err)
+        try {
+          const urgentAlerts = JSON.parse(localStorage.getItem('gurukul_student_panel_alerts') || '[]')
+          if (Array.isArray(urgentAlerts)) {
+            setNotifs(
+              urgentAlerts.map((a: any) => ({
+                id: a.id,
+                title: a.title,
+                body: a.body,
+                link: a.link,
+                createdAt: a.createdAt || new Date().toISOString(),
+                readAt: a.readAt || null,
+              }))
+            )
+          }
+        } catch {}
+      })
       .finally(() => setLoading(false))
   }
 

@@ -10,7 +10,10 @@ export default function AdmissionDatesPage() {
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    setRecords(getStoredAdmissionRecords())
+    const refresh = () => setRecords(getStoredAdmissionRecords())
+    refresh()
+    window.addEventListener('gurukul_school_dates_changed', refresh)
+    return () => window.removeEventListener('gurukul_school_dates_changed', refresh)
   }, [])
 
   const filtered = records.filter(

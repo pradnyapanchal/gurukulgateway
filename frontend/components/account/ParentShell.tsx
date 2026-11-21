@@ -180,9 +180,19 @@ export default function ParentShell({ children }: { children: ReactNode }) {
       const bRes = await parentApi.getBasket(currentActive || undefined).catch(() => null)
       if (bRes) setBasketCount(bRes.data?.count || 0)
 
-      // Fetch notifications
+      // Fetch notifications & merge with urgent student panel alerts
+      let notifList: any[] = []
       const nRes = await api<{ data: any[] }>('/notifications').catch(() => null)
-      if (nRes) setNotifications(nRes.data || [])
+      if (nRes?.data) notifList = nRes.data
+      try {
+        const urgentAlerts = JSON.parse(localStorage.getItem('gurukul_student_panel_alerts') || '[]')
+        if (Array.isArray(urgentAlerts) && urgentAlerts.length > 0) {
+          const existingIds = new Set(notifList.map((n) => n.id))
+          const added = urgentAlerts.filter((u: any) => !existingIds.has(u.id))
+          notifList = [...added, ...notifList]
+        }
+      } catch {}
+      setNotifications(notifList)
     } catch {
       router.replace('/login')
     } finally {

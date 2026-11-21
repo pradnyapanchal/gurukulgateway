@@ -41,30 +41,16 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
       date: '30 Nov 2026',
       category: 'deadline',
       status: 'closing_soon',
-      notes: 'Online submissions close at 11:59 PM IST.',
-    },
-    {
-      id: 'dt-2',
-      title: 'Common Entrance Aptitude Assessment',
-      date: '15 Dec 2026',
-      category: 'exam',
-      status: 'upcoming',
-      notes: 'Admit cards will be emailed 7 days prior.',
-    },
-    {
-      id: 'dt-3',
-      title: 'Interactive Parent & Candidate Interview',
-      date: '10 Jan 2027',
-      category: 'interview',
-      status: 'upcoming',
-      notes: 'Interaction with Head of Institution & Dean of Boarding.',
+      notes: 'Online submissions & registration window.',
     },
   ])
 
   useEffect(() => {
     const loadOwnerDates = () => {
       try {
-        const saved = localStorage.getItem(`school_dates_${school.id}`)
+        const saved =
+          localStorage.getItem(`school_dates_${school.id}`) ||
+          localStorage.getItem(`school_dates_${school.slug}`)
         if (saved) {
           const parsed = JSON.parse(saved)
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -80,7 +66,7 @@ export default function AdmissionForm({ school, applicationFee }: Readonly<{ sch
     return () => {
       window.removeEventListener('gurukul_school_dates_changed', loadOwnerDates)
     }
-  }, [school.id])
+  }, [school.id, school.slug])
 
   const [syncedNotice, setSyncedNotice] = useState(false)
 

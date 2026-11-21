@@ -172,6 +172,7 @@ export default function OwnerProfilePage() {
 
   // 7. Important Dates & Deadlines State
   const [importantDates, setImportantDates] = useState<SchoolImportantDate[]>(DEFAULT_IMPORTANT_DATES)
+  const [datesApprovalStatus, setDatesApprovalStatus] = useState<'pending' | 'approved' | 'none'>('none')
   const [newDateTitle, setNewDateTitle] = useState('')
   const [newDateValue, setNewDateValue] = useState('')
   const [newDateCategory, setNewDateCategory] = useState<SchoolImportantDate['category']>('deadline')
@@ -584,11 +585,24 @@ export default function OwnerProfilePage() {
 
     if (primarySchool?.id) {
       try {
-        localStorage.setItem(`school_dates_${primarySchool.id}`, JSON.stringify(updated))
-        window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+        localStorage.setItem(`school_dates_pending_${primarySchool.id}`, JSON.stringify(updated))
+        const existing = JSON.parse(localStorage.getItem('gurukul_pending_date_requests') || '[]')
+        const newReq = {
+          id: `req-${primarySchool.id}`,
+          schoolId: primarySchool.id,
+          schoolName: primarySchool.name,
+          city: primarySchool.city || '',
+          dates: updated,
+          submittedAt: new Date().toISOString(),
+          status: 'pending_approval',
+        }
+        const updatedReqs = [newReq, ...existing.filter((r: any) => String(r.schoolId) !== String(primarySchool.id))]
+        localStorage.setItem('gurukul_pending_date_requests', JSON.stringify(updatedReqs))
+        setDatesApprovalStatus('pending')
+        window.dispatchEvent(new Event('gurukul_pending_dates_updated'))
       } catch {}
     }
-    setMsg({ ok: true, text: 'Important date added successfully.' })
+    setMsg({ ok: true, text: 'Important date queued. Submit for Super Admin approval to go live.' })
   }
 
   const removeImportantDate = (id: string) => {
@@ -596,8 +610,21 @@ export default function OwnerProfilePage() {
     setImportantDates(updated)
     if (primarySchool?.id) {
       try {
-        localStorage.setItem(`school_dates_${primarySchool.id}`, JSON.stringify(updated))
-        window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+        localStorage.setItem(`school_dates_pending_${primarySchool.id}`, JSON.stringify(updated))
+        const existing = JSON.parse(localStorage.getItem('gurukul_pending_date_requests') || '[]')
+        const newReq = {
+          id: `req-${primarySchool.id}`,
+          schoolId: primarySchool.id,
+          schoolName: primarySchool.name,
+          city: primarySchool.city || '',
+          dates: updated,
+          submittedAt: new Date().toISOString(),
+          status: 'pending_approval',
+        }
+        const updatedReqs = [newReq, ...existing.filter((r: any) => String(r.schoolId) !== String(primarySchool.id))]
+        localStorage.setItem('gurukul_pending_date_requests', JSON.stringify(updatedReqs))
+        setDatesApprovalStatus('pending')
+        window.dispatchEvent(new Event('gurukul_pending_dates_updated'))
       } catch {}
     }
   }
@@ -605,8 +632,21 @@ export default function OwnerProfilePage() {
   const saveImportantDates = () => {
     if (primarySchool?.id) {
       try {
-        localStorage.setItem(`school_dates_${primarySchool.id}`, JSON.stringify(importantDates))
-        window.dispatchEvent(new Event('gurukul_school_dates_changed'))
+        localStorage.setItem(`school_dates_pending_${primarySchool.id}`, JSON.stringify(importantDates))
+        const existing = JSON.parse(localStorage.getItem('gurukul_pending_date_requests') || '[]')
+        const newReq = {
+          id: `req-${primarySchool.id}`,
+          schoolId: primarySchool.id,
+          schoolName: primarySchool.name,
+          city: primarySchool.city || '',
+          dates: importantDates,
+          submittedAt: new Date().toISOString(),
+          status: 'pending_approval',
+        }
+        const updatedReqs = [newReq, ...existing.filter((r: any) => String(r.schoolId) !== String(primarySchool.id))]
+        localStorage.setItem('gurukul_pending_date_requests', JSON.stringify(updatedReqs))
+        setDatesApprovalStatus('pending')
+        window.dispatchEvent(new Event('gurukul_pending_dates_updated'))
       } catch {}
     }
 
@@ -614,10 +654,14 @@ export default function OwnerProfilePage() {
       'Admission Important Dates',
       'Profile Details',
       {
-        importantDates,
+        pendingImportantDates: importantDates,
       },
-      `Updated ${importantDates.length} important admission dates & milestones.`
+      `Submitted ${importantDates.length} important admission dates for Super Admin approval.`
     )
+    setMsg({
+      ok: true,
+      text: 'Dates submitted for Super Admin approval! Once approved, they will sync across your public profile, student panel, and admission calendar.',
+    })
   }
 
   const TABS = useMemo(
@@ -1910,14 +1954,27 @@ export default function OwnerProfilePage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
               <div>
-                <h2 className="text-base font-bold text-navy flex items-center gap-2">
-                  <span>Important Admission Dates & Milestones</span>
-                  <span className="rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5">
-                    {importantDates.length} Scheduled
-                  </span>
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Publish deadlines, entrance exams, and campus tour dates directly onto your public school profile.
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-bold text-navy flex items-center gap-2">
+                    <span>Important Admission Dates &amp; Milestones</span>
+                    <span className="rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5">
+                      {importantDates.length} Scheduled
+                    </span>
+                  </h2>
+                  {datesApprovalStatus === 'pending' ? (
+                    <span className="rounded-full bg-amber-500/10 text-amber-800 border border-amber-300 text-[10px] font-bold px-2.5 py-0.5 flex items-center gap-1">
+                      <span>⏳</span>
+                      <span>Pending Super Admin Approval</span>
+                    </span>
+                  ) : datesApprovalStatus === 'approved' ? (
+                    <span className="rounded-full bg-emerald-500/10 text-emerald-800 border border-emerald-300 text-[10px] font-bold px-2.5 py-0.5 flex items-center gap-1">
+                      <span>✓</span>
+                      <span>Live &amp; Approved by Super Admin</span>
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Manage deadlines, test schedules, and tour dates. All dates submitted by school owners require Super Admin approval before going live.
                 </p>
               </div>
 
@@ -1927,7 +1984,7 @@ export default function OwnerProfilePage() {
                   onClick={() => setImportantDates(DEFAULT_IMPORTANT_DATES)}
                   className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                 >
-                  Load Recommended Milestones
+                  Load Recommended
                 </button>
                 <button
                   type="button"
@@ -1935,8 +1992,19 @@ export default function OwnerProfilePage() {
                   onClick={saveImportantDates}
                   className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-60"
                 >
-                  {busy ? 'Saving...' : 'Save & Publish Dates →'}
+                  {busy ? 'Submitting...' : 'Submit Dates for Super Admin Approval 🚀'}
                 </button>
+              </div>
+            </div>
+
+            {/* Approval Notice Banner */}
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 flex items-start gap-3 text-xs">
+              <span className="text-base shrink-0">🛡️</span>
+              <div className="space-y-0.5">
+                <p className="font-bold text-amber-950">Super Admin Approval Workflow Required</p>
+                <p className="text-amber-900 leading-relaxed">
+                  Before owner dates appear on your live school profile, homepage admission dates directory, and student account notifications, the Super Admin team reviews and approves them. Once approved, all dates automatically synchronize across the platform.
+                </p>
               </div>
             </div>
 
