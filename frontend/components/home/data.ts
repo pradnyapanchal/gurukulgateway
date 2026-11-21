@@ -35,7 +35,6 @@ export const NAV: readonly NavItemData[] = [
       { label: 'Process', href: '/admissions/process', description: 'Step-by-step roadmap' },
       { label: 'Documents', href: '/admissions/documents', description: 'Required checklist' },
       { label: 'Dates & Deadlines', href: '/admissions/dates', description: 'Session 2027-28' },
-      { label: 'Scholarships', href: '/admissions/scholarships', description: 'Grants & fee relief' },
     ],
   },
   {
@@ -166,7 +165,6 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
     links: [
       { label: 'Admission guide', href: '/admissions/process' },
       { label: 'Important dates', href: '/admissions/dates' },
-      { label: 'Scholarships', href: '/admissions/scholarships' },
       { label: 'Blogs', href: '/blogs' },
       { label: 'FAQs', href: '/faq' },
     ],
