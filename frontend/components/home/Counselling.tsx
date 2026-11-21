@@ -118,18 +118,20 @@ export default function Counselling() {
     <section id="counselling" className="bg-linear-to-br from-white to-[#f1f5fd] py-14 md:py-20">
       <div className="container-x grid items-center gap-10 lg:grid-cols-2 lg:gap-16 xl:gap-24">
         <Reveal variant="left">
-        <div
-          className="relative mx-auto h-[380px] w-full max-w-[560px] overflow-hidden rounded-t-full shadow-[0_30px_60px_rgba(47,86,200,.25)] sm:h-[480px] lg:h-[560px] lg:max-w-[620px] xl:h-[620px] xl:max-w-[660px]"
-          role="img"
-          aria-label="Students in a classroom"
-        >
-          <img
-            src={counsellingImg}
-            alt="Students in a classroom"
-            className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
-            loading="lazy"
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-[#0e1f4d]/50 via-transparent to-transparent pointer-events-none" />
+        <div className="flex items-center justify-center w-full px-2 sm:px-4">
+          <div
+            className="relative mx-auto h-[320px] w-full max-w-[340px] overflow-hidden rounded-t-[140px] rounded-b-3xl shadow-[0_20px_45px_rgba(47,86,200,.2)] sm:h-[400px] sm:max-w-[420px] sm:rounded-t-[180px] lg:h-[460px] lg:max-w-[480px] lg:rounded-t-[220px] xl:h-[480px] xl:max-w-[500px]"
+            role="img"
+            aria-label="Students in a classroom"
+          >
+            <img
+              src={counsellingImg}
+              alt="Students in a classroom"
+              className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+              loading="lazy"
+            />
+            <div className="absolute inset-0 bg-linear-to-t from-[#0e1f4d]/50 via-transparent to-transparent pointer-events-none" />
+          </div>
         </div>
         </Reveal>
 

@@ -51,7 +51,6 @@ import RecommendedSchools from "./RecommendedSchools";
 import SchoolsGate from "@/components/schools/SchoolsGate";
 import SearchCard from "./SearchCard";
 import WhyUs from "./WhyUs";
-import AdmissionProcessSection from "./AdmissionProcessSection";
 
 export default function HomePage() {
   return (
@@ -65,7 +64,6 @@ export default function HomePage() {
       <WhyUs />
       <BudgetSearch />
       <RankingsSection />
-      <AdmissionProcessSection />
       <Counselling />
       <NewsBlogs />
       <AboutFaq />

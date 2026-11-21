@@ -218,31 +218,33 @@ function CompareContent() {
   // Not logged in: Show gate and do NOT show compare page!
   if (authChecked && !user) {
     return (
-      <main className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md mb-4 flex items-center justify-start">
+      <main className="min-h-screen bg-[#f8fafc] flex flex-col relative p-4 sm:p-6">
+        <div className="w-full max-w-7xl mx-auto pt-2 sm:pt-4 px-2 sm:px-4 flex justify-start">
           <SmartBackButton variant="light" fallbackHref="/home" />
         </div>
-        <div className="w-full max-w-md rounded-3xl bg-white p-8 sm:p-10 shadow-2xl border border-slate-200/80 text-center">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-blue-50 text-blue-700 text-3xl flex items-center justify-center font-bold shadow-inner">
-            ⚖️
-          </div>
-          <h1 className="mt-5 text-2xl font-black text-[#0e1f4d]">Sign In to Compare Schools</h1>
-          <p className="mt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Side-by-side metric comparison, fee analysis, and point winner scoring are available exclusively to registered parents and students.
-          </p>
-          <div className="mt-7 flex flex-col gap-3">
-            <Link
-              href="/login?redirect=/compare"
-              className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition"
-            >
-              Sign In to Continue →
-            </Link>
-            <Link
-              href="/register"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition"
-            >
-              Create Free Parent Account
-            </Link>
+        <div className="flex-1 flex items-center justify-center -mt-8 sm:-mt-12">
+          <div className="w-full max-w-md rounded-3xl bg-white p-8 sm:p-10 shadow-2xl border border-slate-200/80 text-center">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-blue-50 text-blue-700 text-3xl flex items-center justify-center font-bold shadow-inner">
+              ⚖️
+            </div>
+            <h1 className="mt-5 text-2xl font-black text-[#0e1f4d]">Sign In to Compare Schools</h1>
+            <p className="mt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Side-by-side metric comparison, fee analysis, and point winner scoring are available exclusively to registered parents and students.
+            </p>
+            <div className="mt-7 flex flex-col gap-3">
+              <Link
+                href="/login?redirect=/compare"
+                className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition"
+              >
+                Sign In to Continue →
+              </Link>
+              <Link
+                href="/register"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition"
+              >
+                Create Free Parent Account
+              </Link>
+            </div>
           </div>
         </div>
       </main>

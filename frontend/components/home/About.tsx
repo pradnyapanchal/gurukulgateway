@@ -56,7 +56,7 @@ export default function About() {
         <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
 
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
+        <div className="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 2xl:px-24 relative z-10">
           <div className="mb-5 sm:mb-7">
             <SmartBackButton variant="dark" fallbackHref="/home" />
           </div>
@@ -71,7 +71,7 @@ export default function About() {
               {storyContent.titleHighlight}
             </span>
           </h1>
-          <p className="mt-6 max-w-4xl text-base sm:text-lg text-slate-200 leading-relaxed font-normal">
+          <p className="mt-6 w-full max-w-5xl text-base sm:text-lg text-slate-200 leading-relaxed font-normal">
             {storyContent.subtitle}
           </p>
 
@@ -87,7 +87,7 @@ export default function About() {
       </section>
 
       {/* Stats Counter Bar - Edge-to-Edge Responsive Grid */}
-      <section className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 -mt-10 relative z-20">
+      <section className="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 2xl:px-24 -mt-10 relative z-20">
         <div className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xl sm:grid-cols-4 md:p-8 w-full">
           {displayedStats.map((s) => (
             <div key={s.label} className="border-r border-slate-100 last:border-0 pr-4 sm:pr-6">
@@ -100,8 +100,8 @@ export default function About() {
       </section>
 
       {/* Core Narrative & Principles */}
-      <section className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 mt-14 space-y-16">
-        <div className="grid gap-10 lg:grid-cols-12 items-center">
+      <section className="w-full px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 2xl:px-24 mt-14 space-y-16">
+        <div className="grid gap-10 lg:grid-cols-12 items-center w-full">
           <div className="lg:col-span-7 space-y-4">
             <span className="inline-block text-xs font-bold uppercase tracking-wider text-[#3441d6]">
               Our Founding Story
@@ -137,13 +137,13 @@ export default function About() {
         </div>
 
         {/* Traditional Portals vs GurukulGateway Comparison Table */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs">
-          <div className="max-w-2xl">
+        <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs">
+          <div className="w-full">
             <span className="text-xs font-bold uppercase tracking-wider text-[#3441d6]">The Honest Difference</span>
             <h3 className="mt-1 text-xl sm:text-2xl font-bold text-[#0e1f4d]">
               Traditional Education Portals vs. GurukulGateway
             </h3>
-            <p className="mt-2 text-xs sm:text-sm text-slate-500">
+            <p className="mt-2 text-xs sm:text-sm text-slate-500 max-w-4xl">
               Why thousands of discerning parents rely on our verified institutional data rather than sponsored aggregator listings.
             </p>
           </div>
@@ -174,15 +174,15 @@ export default function About() {
         </div>
 
         {/* 4 Pillars Grid */}
-        <div>
-          <div className="text-center max-w-2xl mx-auto">
+        <div className="w-full">
+          <div className="text-center w-full max-w-3xl mx-auto">
             <span className="text-xs font-bold uppercase tracking-wider text-[#3441d6]">Institutional Pillars</span>
             <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-[#0e1f4d]">
               How We Safeguard the School Selection Process
             </h2>
           </div>
 
-          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 w-full">
             {(storyContent.pillars || DEFAULT_OUR_STORY.pillars).map((p) => (
               <div
                 key={p.title}
@@ -204,9 +204,9 @@ export default function About() {
         </div>
 
         {/* Exploration Hub Links */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs">
+        <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs">
           <h3 className="text-base font-bold text-[#0e1f4d]">Explore GurukulGateway Resources</h3>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div className="mt-4 grid gap-4 sm:grid-cols-3 w-full">
             <Link
               href="/admissions/process"
               className="rounded-xl border border-slate-200 p-4 transition-all hover:border-[#3441d6] hover:bg-slate-50"
