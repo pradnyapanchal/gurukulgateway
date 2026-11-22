@@ -118,7 +118,7 @@ export default function SearchCard() {
   );
 
   return (
-    <section id="search" className="relative z-20 -mt-[50px] sm:-mt-[60px] pb-12 sm:pb-16">
+    <section id="search" className="relative z-20 -mt-[25px] sm:-mt-[33px] pb-12 sm:pb-16">
       <div className="container-x">
         <Reveal variant="up">
           <div className="mx-auto w-full max-w-4xl">
@@ -131,8 +131,8 @@ export default function SearchCard() {
               schoolTypeSlot={schoolTypeSlot}
             >
               {/* Popular tags below search bar */}
-              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-white/90">
-                <span className="inline-flex items-center gap-1 font-bold text-[#60a5fa]">
+              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-slate-600">
+                <span className="inline-flex items-center gap-1 font-bold text-[#112c7a]">
                   <svg
                     className="h-3.5 w-3.5"
                     viewBox="0 0 24 24"
@@ -148,7 +148,7 @@ export default function SearchCard() {
                   </svg>
                   Popular
                 </span>
-                <span className="text-white/40">•</span>
+                <span className="text-slate-300">•</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -156,11 +156,11 @@ export default function SearchCard() {
                       `/explore-schools?city=Bengaluru${type ? `&type=${encodeURIComponent(type)}` : ""}`,
                     )
                   }
-                  className="hover:text-white hover:underline transition cursor-pointer"
+                  className="hover:text-[#112c7a] hover:underline transition cursor-pointer"
                 >
                   Bengaluru
                 </button>
-                <span className="text-white/40">•</span>
+                <span className="text-slate-300">•</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -168,11 +168,11 @@ export default function SearchCard() {
                       `/explore-schools?city=Dehradun${type ? `&type=${encodeURIComponent(type)}` : ""}`,
                     )
                   }
-                  className="hover:text-white hover:underline transition cursor-pointer"
+                  className="hover:text-[#112c7a] hover:underline transition cursor-pointer"
                 >
                   Dehradun
                 </button>
-                <span className="text-white/40">•</span>
+                <span className="text-slate-300">•</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -180,11 +180,11 @@ export default function SearchCard() {
                       `/explore-schools?city=Pune${type ? `&type=${encodeURIComponent(type)}` : ""}`,
                     )
                   }
-                  className="hover:text-white hover:underline transition cursor-pointer"
+                  className="hover:text-[#112c7a] hover:underline transition cursor-pointer"
                 >
                   Pune
                 </button>
-                <span className="text-white/40">•</span>
+                <span className="text-slate-300">•</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -192,7 +192,7 @@ export default function SearchCard() {
                       `/explore-schools?board=CBSE${type ? `&type=${encodeURIComponent(type)}` : ""}`,
                     )
                   }
-                  className="hover:text-white hover:underline transition cursor-pointer"
+                  className="hover:text-[#112c7a] hover:underline transition cursor-pointer"
                 >
                   CBSE
                 </button>
