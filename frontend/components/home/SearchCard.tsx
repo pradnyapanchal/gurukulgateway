@@ -1,234 +1,203 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SmartSearch, { type SearchPick } from "@/components/search/SmartSearch";
-import { useSchools } from "@/components/schools/SchoolsContext";
-import { exploreUrl } from "@/lib/search";
-import { Arrow, SearchIcon } from "./Icons";
 import Reveal from "./Reveal";
 
-/** School-type tabs under the heading. "All" searches every type. */
+/** School-type choices for the dropdown. "All schools" searches every type. */
 const TYPES = [
   { label: "All schools", value: "" },
-  { label: "Boarding", value: "Boarding School" },
-  { label: "Day", value: "Day School" },
-  { label: "Play", value: "Play School" },
+  { label: "Boarding School", value: "Boarding School" },
+  { label: "Day School", value: "Day School" },
+  { label: "Play School", value: "Play School" },
 ] as const;
 
-/** Each quick chip and the address-bar parameter /explore-schools reads for it. */
-const CHIP_PARAMS: Readonly<Record<string, readonly [string, string]>> = {
-  open: ["open", "1"],
-  under6k: ["fee", "under-6k"],
-  cbse: ["board", "CBSE"],
-  intl: ["intl", "1"],
-  rating4: ["rating", "4"],
-  girls: ["gender", "Girls"],
-};
-
 /**
- * The home-page search: the smart search box, the school-type tabs and the quick filters
- * (the box and chips that used to sit on the results page). Everything ends up in the address bar of /explore-schools.
+ * Modern floating pill search bar matching reference design:
+ * - Circular blue search icon button on the left
+ * - Integrated live predictive search input
+ * - Built-in "SCHOOL TYPE" dropdown
+ * - Royal blue pill "Search →" button on the right
+ * - "↗ Popular • Bengaluru • Dehradun • Pune • CBSE" tags below
  */
 export default function SearchCard() {
   const router = useRouter();
-  const listed = useSchools();
   const [type, setType] = useState("");
-  const [quick, setQuick] = useState<readonly string[]>([]);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
+  const typeDropdownRef = useRef<HTMLDivElement>(null);
 
-  const chips = useMemo(
-    () => [
-      {
-        key: "open",
-        label: "Admission open",
-        count: listed.filter((s) => s.admissionsOpen).length,
-      },
-      {
-        key: "under6k",
-        label: "Under ₹6K",
-        count: listed.filter((s) => s.feeMin <= 6000).length,
-      },
-      {
-        key: "cbse",
-        label: "CBSE",
-        count: listed.filter((s) => s.boards.includes("CBSE")).length,
-      },
-      {
-        key: "intl",
-        label: "International",
-        count: listed.filter((s) => s.international).length,
-      },
-      {
-        key: "rating4",
-        label: "4★ & above",
-        count: listed.filter((s) => s.rating >= 4).length,
-      },
-      {
-        key: "girls",
-        label: "Girls only",
-        count: listed.filter((s) => s.gender === "Girls").length,
-      },
-    ],
-    [listed],
-  );
-
-  const toggle = (key: string) =>
-    setQuick((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-    );
-
-  /** exploreUrl(...) plus the ticked chips. */
-  const urlWith = (base: Record<string, string>): string => {
-    const url = exploreUrl(base);
-    const extra = new URLSearchParams();
-    for (const k of quick) {
-      const pair = CHIP_PARAMS[k];
-      if (pair) extra.set(pair[0], pair[1]);
-    }
-    const qs = extra.toString();
-    if (!qs) return url;
-    return `${url}${url.includes("?") ? "&" : "?"}${qs}`;
-  };
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        typeDropdownRef.current &&
+        !typeDropdownRef.current.contains(e.target as Node)
+      ) {
+        setShowTypeDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const onPick = (pick: SearchPick) => {
     if (pick.type === "school") {
       router.push(`/schools/${encodeURIComponent(pick.slug)}`);
     } else if (pick.type === "place") {
-      router.push(urlWith({ ...(type ? { type } : {}), ...pick.params }));
+      const q = new URLSearchParams({
+        ...(type ? { type } : {}),
+        ...pick.params,
+      }).toString();
+      router.push(`/explore-schools?${q}`);
     } else {
-      router.push(
-        urlWith({
-          ...(type ? { type } : {}),
-          ...(pick.q ? { q: pick.q } : {}),
-        }),
-      );
+      const params = new URLSearchParams();
+      if (type) params.set("type", type);
+      if (pick.q) params.set("q", pick.q);
+      const qs = params.toString();
+      router.push(`/explore-schools${qs ? `?${qs}` : ""}`);
     }
   };
 
+  const schoolTypeSlot = (
+    <div className="relative shrink-0 hidden sm:block" ref={typeDropdownRef}>
+      <button
+        type="button"
+        onClick={() => setShowTypeDropdown((v) => !v)}
+        className="flex items-center gap-2 px-2.5 py-1 rounded-xl hover:bg-slate-50 transition text-left cursor-pointer select-none"
+        aria-expanded={showTypeDropdown}
+      >
+        <div className="grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-lg bg-[#e0edff] text-[#2563eb] shrink-0">
+          <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+            <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z" />
+          </svg>
+        </div>
+        <div className="leading-tight">
+          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+            SCHOOL TYPE
+          </span>
+          <span className="block text-xs sm:text-[0.82rem] font-bold text-[#0e1f4d] flex items-center gap-1">
+            {TYPES.find((t) => t.value === type)?.label ?? "All schools"}
+            <svg
+              className={`h-3 w-3 text-slate-400 transition-transform ${showTypeDropdown ? "rotate-180" : ""}`}
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fillRule="evenodd"
+                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </span>
+        </div>
+      </button>
+
+      {/* School Type Dropdown */}
+      {showTypeDropdown && (
+        <div className="absolute right-0 top-full mt-2 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-50 animate-dropdown">
+          {TYPES.map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              onClick={() => {
+                setType(t.value);
+                setShowTypeDropdown(false);
+              }}
+              className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                type === t.value
+                  ? "bg-[#2563eb] text-white"
+                  : "text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <section id="search" className="relative z-10 -mt-[110px] pb-16">
+    <section id="search" className="relative z-20 -mt-[50px] sm:-mt-[60px] pb-12 sm:pb-16">
       <div className="container-x">
         <Reveal variant="up">
-          <div className="mx-auto w-full max-w-4xl rounded-2xl bg-white p-3.5 sm:p-5 md:p-6 shadow-[0_20px_50px_rgba(14,31,77,0.12)] border border-slate-100 ring-1 ring-slate-900/5 md:rounded-3xl">
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-              <div className="min-w-0">
-                <h2 className="text-base font-bold leading-tight text-[#0e1f4d] sm:text-[1.15rem]">
-                  Find your school
-                </h2>
-                <p className="mt-0.5 text-[0.74rem] sm:text-[0.78rem] text-slate-500">
-                  Search by school name, locality, city or state in any language
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <div
-                  role="tablist"
-                  aria-label="School type"
-                  className="flex gap-0.5 rounded-lg bg-slate-100/90 p-0.5 border border-slate-200/60"
-                >
-                  {TYPES.map((t) => (
-                    <button
-                      key={t.label}
-                      type="button"
-                      role="tab"
-                      aria-selected={type === t.value}
-                      onClick={() => setType(t.value)}
-                      className={`rounded-md px-2 sm:px-2.5 py-1 text-[0.72rem] sm:text-[0.76rem] font-semibold transition ${type === t.value ? "bg-white text-[#0e1f4d] shadow-xs" : "text-slate-600 hover:text-[#0e1f4d]"}`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  aria-expanded={showFilters}
-                  onClick={() => setShowFilters((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.72rem] sm:text-[0.76rem] font-semibold transition ${showFilters || quick.length > 0 ? "border-[#0e1f4d] bg-[#0e1f4d]/5 text-[#0e1f4d]" : "border-slate-200 text-slate-600 hover:border-slate-300 hover:text-[#0e1f4d]"}`}
-                >
-                  Filters{quick.length > 0 ? ` (${quick.length})` : ""}
+          <div className="mx-auto w-full max-w-4xl">
+            {/* The All-in-One Pill Search Bar matching reference image */}
+            <SmartSearch
+              variant="pill"
+              placeholder="Search schools, cities or states"
+              onPick={onPick}
+              allowEmptySubmit
+              schoolTypeSlot={schoolTypeSlot}
+            >
+              {/* Popular tags below search bar */}
+              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-white/90">
+                <span className="inline-flex items-center gap-1 font-bold text-[#60a5fa]">
                   <svg
-                    className={`h-3 w-3 transition-transform ${showFilters ? "rotate-180" : ""}`}
+                    className="h-3.5 w-3.5"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2.5"
-                    aria-hidden="true"
                   >
                     <path
-                      d="m6 9 6 6 6-6"
+                      d="M7 17l9.2-9.2M17 17V7H7"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                   </svg>
+                  Popular
+                </span>
+                <span className="text-white/40">•</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/explore-schools?city=Bengaluru${type ? `&type=${encodeURIComponent(type)}` : ""}`,
+                    )
+                  }
+                  className="hover:text-white hover:underline transition cursor-pointer"
+                >
+                  Bengaluru
+                </button>
+                <span className="text-white/40">•</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/explore-schools?city=Dehradun${type ? `&type=${encodeURIComponent(type)}` : ""}`,
+                    )
+                  }
+                  className="hover:text-white hover:underline transition cursor-pointer"
+                >
+                  Dehradun
+                </button>
+                <span className="text-white/40">•</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/explore-schools?city=Pune${type ? `&type=${encodeURIComponent(type)}` : ""}`,
+                    )
+                  }
+                  className="hover:text-white hover:underline transition cursor-pointer"
+                >
+                  Pune
+                </button>
+                <span className="text-white/40">•</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/explore-schools?board=CBSE${type ? `&type=${encodeURIComponent(type)}` : ""}`,
+                    )
+                  }
+                  className="hover:text-white hover:underline transition cursor-pointer"
+                >
+                  CBSE
                 </button>
               </div>
-            </div>
-
-            {/* Smart search input & action button */}
-            <div className="w-full">
-              <SmartSearch variant="hero" onPick={onPick} />
-            </div>
-
-            {showFilters && (
-              <div className="mt-4 border-t border-slate-100 pt-4">
-                <div className="mb-2.5 flex items-center justify-between gap-3">
-                  <p className="text-[0.7rem] font-bold uppercase tracking-wider text-slate-500">
-                    Popular filters
-                  </p>
-                  {quick.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setQuick([])}
-                      className="text-[0.8rem] font-semibold text-brand hover:underline"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-                <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
-                  {chips.map((c) => {
-                    const on = quick.includes(c.key);
-                    const off = c.count === 0 && !on;
-                    return (
-                      <button
-                        key={c.key}
-                        type="button"
-                        disabled={off}
-                        aria-pressed={on}
-                        onClick={() => toggle(c.key)}
-                        className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.78rem] font-medium transition duration-150 active:scale-95 ${
-                          on ? "border-[#0e1f4d] bg-[#0e1f4d] text-white"
-                          : off ?
-                            "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-brand hover:text-brand"
-                        }`}
-                      >
-                        {c.label}
-                        <span
-                          className={`text-[0.7rem] tabular-nums ${on ? "text-white/70" : "text-slate-400"}`}
-                        >
-                          {c.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {quick.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => router.push(urlWith(type ? { type } : {}))}
-                    className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#1d4ed8] px-4 py-2 text-[0.82rem] font-semibold text-white transition hover:bg-[#1a44c2] active:scale-[0.98]"
-                  >
-                    <SearchIcon className="h-4 w-4" />
-                    Show schools with these filters <Arrow />
-                  </button>
-                )}
-                <p className="mt-3 text-center text-[0.78rem] text-slate-500 md:text-left">
-                  Try “Doon School”, “banglore”, “Koramangala” or “दिल्ली”
-                </p>
-              </div>
-            )}
+            </SmartSearch>
           </div>
         </Reveal>
       </div>

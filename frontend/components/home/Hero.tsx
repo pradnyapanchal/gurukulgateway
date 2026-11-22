@@ -31,6 +31,46 @@ function Illustration() {
         {blueWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] bg-[#3a5bd0]/60" style={{ left: x, ...step(i) }} />)}
         {goldWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] bg-[#b8943f]" style={{ left: x, ...step(i + 4) }} />)}
       </div>
+
+      {/* Silhouetted Trees (Pine & Rounded Canopies) placed right under building on horizon */}
+      <svg
+        className="pointer-events-none absolute left-[510px] top-[260px] h-[210px] w-[430px] overflow-visible z-10"
+        viewBox="0 0 430 210"
+        role="presentation"
+      >
+        {/* Deep background shadow silhouette trees */}
+        <g fill="#091638" fillOpacity="0.85">
+          <ellipse cx="60" cy="115" rx="34" ry="40" />
+          <ellipse cx="42" cy="125" rx="26" ry="30" />
+          <ellipse cx="80" cy="127" rx="24" ry="28" />
+          <rect x="57" y="145" width="7" height="35" rx="2" fill="#060f26" />
+
+          <path d="M185 35 L210 80 L200 80 L220 125 L208 125 L228 165 L142 165 L162 125 L150 125 L170 80 L160 80 Z" />
+          <rect x="182" y="160" width="7" height="25" rx="2" fill="#060f26" />
+
+          <ellipse cx="330" cy="105" rx="42" ry="48" />
+          <ellipse cx="300" cy="117" rx="30" ry="34" />
+          <ellipse cx="358" cy="120" rx="28" ry="32" />
+          <rect x="326" y="145" width="8" height="38" rx="2" fill="#060f26" />
+        </g>
+
+        {/* Foreground sharp dark silhouette trees matching reference */}
+        <g fill="#06102b">
+          <path d="M125 50 L148 93 L138 93 L158 133 L146 133 L168 175 L82 175 L104 133 L92 133 L112 93 L102 93 Z" />
+          <rect x="122" y="170" width="7" height="25" rx="2" fill="#040b1e" />
+
+          <ellipse cx="245" cy="95" rx="46" ry="50" />
+          <ellipse cx="215" cy="110" rx="34" ry="36" />
+          <ellipse cx="275" cy="111" rx="32" ry="36" />
+          <ellipse cx="245" cy="73" rx="30" ry="28" />
+          <rect x="241" y="137" width="9" height="45" rx="2" fill="#040b1e" />
+
+          <path d="M365 25 L386 69 L378 69 L396 111 L385 111 L404 155 L326 155 L345 111 L334 111 L352 69 L344 69 Z" />
+          <rect x="361" y="150" width="8" height="30" rx="2" fill="#040b1e" />
+
+          <path d="M75 95 L92 125 L86 125 L100 153 L92 153 L106 175 L44 175 L58 153 L50 153 L64 125 L58 125 Z" />
+        </g>
+      </svg>
       <div className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[140px] h-0 w-0 border-x-[90px] border-b-[98px] border-x-transparent border-b-[#9b2c45]" style={{ left: 300 }} />
       <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[238px] h-[400px] w-[140px] bg-[#0f2150]" style={{ left: 318 }}>
         <div className="absolute left-[48px] top-[34px] h-[44px] w-[44px] rounded-full border-[3px] border-[#c9a84c]">
@@ -59,6 +99,12 @@ function MobileIllustration() {
           <rect y="170" width="360" height="80" fill="#0e1d4d" />
           {[0, 1, 2, 3].map((i) => <rect key={`b${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i)} x={22 + i * 28} y="192" width="12" height="17" rx="1.5" fill="#3a5bd0" fillOpacity=".6" />)}
           {[0, 1, 2, 3].map((i) => <rect key={`g${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i + 4)} x={236 + i * 28} y="192" width="12" height="17" rx="1.5" fill="#b8943f" />)}
+        </g>
+        {/* Mobile silhouette trees */}
+        <g fill="#06102b">
+          <path d="M305 138 L320 162 L314 162 L328 186 L320 186 L334 212 L276 212 L290 186 L282 186 L296 162 L290 162 Z" />
+          <ellipse cx="338" cy="172" rx="20" ry="22" />
+          <ellipse cx="324" cy="178" rx="15" ry="16" />
         </g>
         <g className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
           <rect x="145" y="118" width="70" height="132" fill="#0f2150" />
