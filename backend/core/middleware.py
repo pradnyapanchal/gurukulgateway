@@ -1371,7 +1371,7 @@ class ApiErrorMiddleware:
         if isinstance(exc, IntegrityError):
             return fail(409, 'Duplicate value: this record already exists')
         log.exception('Unhandled error on %s %s', request.method, request.path)
-        return fail(500, str(exc) if settings.DEBUG else 'Internal server error')
+        return fail(500, f"Backend error [{type(exc).__name__}]: {exc}")
 
 
 class AdminCsrfMiddleware(CsrfViewMiddleware):
