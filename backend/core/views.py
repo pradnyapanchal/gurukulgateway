@@ -2557,11 +2557,35 @@ def build_school_qs(q: dict):
     return qs
 
 
+def _auto_seed_if_needed():
+    try:
+        from core.models import School
+        if School.objects.filter(status='approved').count() < 10:
+            from core.management.commands.seed_schools import Command
+            Command().handle(force=True)
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Auto-seed failed: {e}")
+
+
+def seed_database_view(request):
+    try:
+        from core.models import School
+        from core.management.commands.seed_schools import Command
+        Command().handle(force=True)
+        count = School.objects.filter(status='approved').count()
+        total_all = School.objects.count()
+        return JsonResponse({'success': True, 'approved_schools': count, 'total_schools': total_all})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
 def schools_list(request):
     return route(request, {'GET': _schools_list})
 
 
 def _schools_list(request):
+    _auto_seed_if_needed()
     q = school_list_query(request.GET)
     light = request.GET.get('light') == '1'   # ?light=1 -> card fields only, up to 300 per page (home / browse pages)
     if not light:
@@ -2624,6 +2648,7 @@ def _home_sections(request):
 
 
 def _school_detail(request, key):
+    _auto_seed_if_needed()
     school = by_id_or_slug(published(), key).first()
     if not school:
         raise ApiError(404, 'School not found')

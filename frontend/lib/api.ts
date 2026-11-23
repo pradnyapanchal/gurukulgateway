@@ -916,7 +916,7 @@
 //  * Change the address with NEXT_PUBLIC_API_URL in .env.local.
 //  */
 // const API_URL = (
-//   process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" && window.location.hostname !== "localhost" ? "https://gurukul-backend-0scx.onrender.com/api" : process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-0scx.onrender.com/api" : "http://localhost:8000/api")
+//   process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" && window.location.hostname !== "localhost" ? "https://gurukul-backend-tgj8.onrender.com/api" : process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-tgj8.onrender.com/api" : "http://localhost:8000/api")
 // ).replace(/\/+$/, "");
 
 // /** The backend sends a few extra fields (slug, reviews, ...) on top of ListedSchool; they are harmless. */
@@ -1603,12 +1603,12 @@ import { cleanPlace, normalizeState } from "./india";
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== "undefined" && window.location.hostname !== "localhost"
-    ? "https://gurukul-backend-0scx.onrender.com/api"
+    ? "https://gurukul-backend-tgj8.onrender.com/api"
     : process.env.NODE_ENV === "production" || process.env.VERCEL
-      ? "https://gurukul-backend-0scx.onrender.com/api"
+      ? "https://gurukul-backend-tgj8.onrender.com/api"
       : "http://localhost:8000/api")
 )
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
   .replace(/\/+$/, "");
 
 /** The backend sends a few extra fields (slug, reviews, ...) on top of ListedSchool; they are harmless. */
@@ -1714,7 +1714,7 @@ function toQuery(params: ListParams): string {
  */
 function fixMediaUrl(url?: string | null): string | undefined {
   if (!url || typeof url !== "string") return undefined;
-  return url.replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com");
+  return url.replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com");
 }
 
 export function normalizeSchool(raw: ApiSchool): ApiSchool {

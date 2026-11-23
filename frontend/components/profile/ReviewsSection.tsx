@@ -12,12 +12,12 @@ import { PANEL, PanelHeading, SECTION, SUBTITLE_TOP } from './ui'
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? 'https://gurukul-backend-0scx.onrender.com/api'
+    ? 'https://gurukul-backend-tgj8.onrender.com/api'
     : process.env.NODE_ENV === 'production'
-      ? 'https://gurukul-backend-0scx.onrender.com/api'
+      ? 'https://gurukul-backend-tgj8.onrender.com/api'
       : 'http://localhost:8000/api')
 )
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-0scx.onrender.com')
+  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
   .replace(/\/+$/, '')
 
 interface ReviewCategoryDef {

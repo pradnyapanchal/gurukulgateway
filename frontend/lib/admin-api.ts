@@ -2,7 +2,7 @@
 
 // // // // /** Browser-side API client for auth + admin pages. Cookies are HttpOnly, so no token is ever kept in JS. */
 // // // // const API_URL = (
-// // // //   process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" && window.location.hostname !== "localhost" ? "https://gurukul-backend-0scx.onrender.com/api" : process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-0scx.onrender.com/api" : "http://localhost:8000/api")
+// // // //   process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" && window.location.hostname !== "localhost" ? "https://gurukul-backend-tgj8.onrender.com/api" : process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-tgj8.onrender.com/api" : "http://localhost:8000/api")
 // // // // ).replace(/\/+$/, "");
 
 // // // // export class ApiFail extends Error {
@@ -3234,12 +3234,12 @@
 const DIRECT_API = (
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== "undefined" && window.location.hostname !== "localhost"
-    ? "https://gurukul-backend-0scx.onrender.com/api"
+    ? "https://gurukul-backend-tgj8.onrender.com/api"
     : process.env.NODE_ENV === "production" || process.env.VERCEL
-      ? "https://gurukul-backend-0scx.onrender.com/api"
+      ? "https://gurukul-backend-tgj8.onrender.com/api"
       : "http://localhost:8000/api")
 )
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
   .replace(/\/+$/, "");
 
 /** Inside /super-admin every call goes to the SAME address as the page ("/api/..."); next.config.ts forwards it to Django.
@@ -3501,7 +3501,7 @@ async function raw(
     const base = apiBase();
     if (base.includes("localhost") || base.includes("127.0.0.1") || base === "/api") {
       try {
-        return await doRequest("https://gurukul-backend-0scx.onrender.com/api");
+        return await doRequest("https://gurukul-backend-tgj8.onrender.com/api");
       } catch {
         // preserve original error
       }

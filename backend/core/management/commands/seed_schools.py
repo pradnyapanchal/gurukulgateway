@@ -6,6 +6,23 @@ from django.core.management.color import no_style
 from django.db import connection
 from core.models import School, Facility, Photo, Review, ClassFee
 
+def get_dump_path():
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+    candidates = [
+        os.path.join(base_dir, 'schools_dump.json'),
+        os.path.join(base_dir, 'backend', 'schools_dump.json'),
+        os.path.join(os.getcwd(), 'schools_dump.json'),
+        os.path.join(os.getcwd(), 'backend', 'schools_dump.json'),
+        os.path.abspath('schools_dump.json'),
+        os.path.abspath('backend/schools_dump.json'),
+        '/opt/render/project/src/backend/schools_dump.json',
+        '/opt/render/project/src/schools_dump.json',
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return None
+
 class Command(BaseCommand):
     help = 'Seeds the database with schools from schools_dump.json if fewer than 50 approved schools exist.'
 
@@ -34,13 +51,12 @@ class Command(BaseCommand):
             )
         )
 
-        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-        dump_path = os.path.join(base_dir, 'schools_dump.json')
-
-        if not os.path.exists(dump_path):
-            self.stdout.write(self.style.ERROR(f'Dump file not found at: {dump_path}'))
+        dump_path = get_dump_path()
+        if not dump_path:
+            self.stdout.write(self.style.ERROR(f'Dump file schools_dump.json not found in candidate paths. Cwd: {os.getcwd()}'))
             return
 
+        self.stdout.write(f'Found dump at: {dump_path}')
         try:
             self.stdout.write('Loading schools_dump.json via loaddata...')
             call_command('loaddata', dump_path, ignorenonexistent=True)

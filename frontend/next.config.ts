@@ -1,13 +1,13 @@
 import type { NextConfig } from "next";
 
-/** Address of the Django API as seen from the Next.js server (NOT the browser). Set BACKEND_URL on Vercel, e.g. https://gurukul-backend-0scx.onrender.com */
+/** Address of the Django API as seen from the Next.js server (NOT the browser). Set BACKEND_URL on Vercel, e.g. https://gurukul-backend-tgj8.onrender.com */
 const BACKEND_URL = (
   process.env.BACKEND_URL ??
   (process.env.NODE_ENV === "production" || process.env.VERCEL
-    ? "https://gurukul-backend-0scx.onrender.com"
+    ? "https://gurukul-backend-tgj8.onrender.com"
     : "http://localhost:8000")
 )
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
   .replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {

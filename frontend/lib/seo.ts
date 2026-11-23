@@ -14,7 +14,7 @@
 // export const SERVER_API_URL = (
 //   typeof window === "undefined" && process.env.BACKEND_URL ?
 //     `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api`
-//   : (process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-0scx.onrender.com/api" : "http://localhost:8000/api"))).replace(
+//   : (process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-tgj8.onrender.com/api" : "http://localhost:8000/api"))).replace(
 //   /\/+$/,
 //   "",
 // );
@@ -160,9 +160,9 @@ export type SchoolSeo = {
 export const SERVER_API_URL = (
   typeof window === "undefined" && process.env.BACKEND_URL ?
     `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api`
-  : (process.env.NEXT_PUBLIC_API_URL ?? "https://gurukul-backend-0scx.onrender.com/api")
+  : (process.env.NEXT_PUBLIC_API_URL ?? "https://gurukul-backend-tgj8.onrender.com/api")
 )
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-0scx.onrender.com")
+  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
   .replace(/\/+$/, "");
 
 /** Public website address used in canonical URLs, sitemap and robots.txt. Set NEXT_PUBLIC_SITE_URL on Vercel. */

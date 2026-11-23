@@ -47,7 +47,7 @@ export default function Captcha({
         return await api<CaptchaPayload>('/owner-signup/captcha')
       } catch {
         // Direct fallback to live Render backend if local/proxy API is offline
-        const res = await fetch('https://gurukul-backend-0scx.onrender.com/api/owner-signup/captcha', {
+        const res = await fetch('https://gurukul-backend-tgj8.onrender.com/api/owner-signup/captcha', {
           headers: { 'X-Requested-With': 'gurukul' },
         })
         if (!res.ok) throw new Error('Captcha fetch failed')

@@ -81,6 +81,7 @@ urlpatterns = [
     re_path(r'^api/super-admin/home-sections' + OPT, sa.sa_home_sections),
     re_path(r'^api/super-admin/import' + OPT, sa.sa_import),
     re_path(r'^api/health' + OPT, views.health),
+    re_path(r'^api/seed-database' + OPT, views.seed_database_view),
 
     # --- student & parent panel ---
     re_path(r'^api/auth/otp/send' + OPT, vp.auth_otp_send),

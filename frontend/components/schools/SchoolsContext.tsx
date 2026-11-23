@@ -30,7 +30,7 @@ export function SchoolsProvider({ schools: initialSchools, children }: Readonly<
       } catch {}
 
       try {
-        const directRes = await fetch('https://gurukul-backend-0scx.onrender.com/api/schools?limit=300&sort=name')
+        const directRes = await fetch('https://gurukul-backend-tgj8.onrender.com/api/schools?limit=300&sort=name')
         if (directRes.ok) {
           const directBody = await directRes.json()
           if (Array.isArray(directBody?.data) && directBody.data.length > 0) {

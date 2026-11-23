@@ -19,7 +19,7 @@ export default function SchoolCard({
 }: Readonly<{ school: School; onEnquire?: (school: School) => void }>) {
   const schools = useSchools()
   const href = profileHrefByName(schools, school.name)
-  const cleanImage = school.image ? school.image.replace('gurukul-backend.onrender.com', 'gurukul-backend-0scx.onrender.com') : undefined
+  const cleanImage = school.image ? school.image.replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com') : undefined
   const photo = cleanImage ? `url(${cleanImage}) center / cover, ${FALLBACK}` : FALLBACK
 
   return (
