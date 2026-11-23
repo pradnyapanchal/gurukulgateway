@@ -58,6 +58,13 @@ class Command(BaseCommand):
 
         self.stdout.write(f'Found dump at: {dump_path}')
         try:
+            self.stdout.write('Clearing existing partial school data to prevent duplicate slug conflicts...')
+            ClassFee.objects.all().delete()
+            Review.objects.all().delete()
+            Photo.objects.all().delete()
+            Facility.objects.all().delete()
+            School.objects.all().delete()
+
             self.stdout.write('Loading schools_dump.json via loaddata...')
             call_command('loaddata', dump_path, ignorenonexistent=True)
 
