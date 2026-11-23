@@ -134,20 +134,24 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 def _database() -> dict:
-    url = env('DATABASE_URL')
-    if url:
+    url = env('DATABASE_URL', '')
+    if url and not url.startswith('PASTE_') and ('postgres://' in url or 'postgresql://' in url):
         u = urlparse(url)
         return {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': u.path.lstrip('/'), 'USER': unquote(u.username or ''), 'PASSWORD': unquote(u.password or ''),
-            'HOST': u.hostname or '127.0.0.1', 'PORT': str(u.port or 5432),
+            'NAME': u.path.lstrip('/'),
+            'USER': unquote(u.username or ''),
+            'PASSWORD': unquote(u.password or ''),
+            'HOST': u.hostname or '127.0.0.1',
+            'PORT': str(u.port or 5432),
             'CONN_MAX_AGE': 60,
+            'OPTIONS': {
+                'connect_timeout': 5,
+            },
         }
     return {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': env('PGDATABASE', 'gurukulgateway'), 'USER': env('PGUSER', 'postgres'),
-        'PASSWORD': env('PGPASSWORD', ''), 'HOST': env('PGHOST', '127.0.0.1'), 'PORT': env('PGPORT', '5432'),
-        'CONN_MAX_AGE': 60,
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
 
 
