@@ -2560,7 +2560,7 @@ def build_school_qs(q: dict):
 def _auto_seed_if_needed():
     try:
         from core.models import School
-        if School.objects.filter(status='approved').count() < 10:
+        if School.objects.filter(status='approved').count() < 1500:
             from core.management.commands.seed_schools import Command
             Command().handle(force=True)
     except Exception as e:

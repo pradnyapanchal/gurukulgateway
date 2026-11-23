@@ -6,3 +6,6 @@ backups/
 .venv/
 db.sqlite3
 README.md
+
+extracted_backup/
+*.sql

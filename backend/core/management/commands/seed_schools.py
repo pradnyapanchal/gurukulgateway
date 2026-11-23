@@ -24,20 +24,20 @@ def get_dump_path():
     return None
 
 class Command(BaseCommand):
-    help = 'Seeds the database with schools from schools_dump.json if fewer than 50 approved schools exist.'
+    help = 'Seeds the database with schools from schools_dump.json if fewer than 1500 approved schools exist.'
 
     def add_arguments(self, parser):
         parser.add_argument(
             '--force',
             action='store_true',
-            help='Force seeding even if 50+ schools already exist.',
+            help='Force seeding even if 1500+ schools already exist.',
         )
 
     def handle(self, *args, **options):
         force = options.get('force', False)
         current_count = School.objects.filter(status='approved').count()
 
-        if current_count >= 50 and not force:
+        if current_count >= 1500 and not force:
             self.stdout.write(
                 self.style.SUCCESS(
                     f'Database already populated with {current_count} approved schools. Skipping seed.'
@@ -47,7 +47,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.WARNING(
-                f'Current approved school count ({current_count}) is under 50. Seeding from schools_dump.json...'
+                f'Current approved school count ({current_count}) is under 1500. Seeding from schools_dump.json...'
             )
         )
 
