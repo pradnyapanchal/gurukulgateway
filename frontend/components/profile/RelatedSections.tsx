@@ -8,7 +8,7 @@ import { normalizeSchool, type ApiSchool } from '@/lib/api'
 import SchoolCard from '@/components/home/SchoolCard'
 import { toHomeSchool } from '@/components/home/live'
 
-const API_URL = (
+const RAW_API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
     ? 'https://gurukul-backend-tgj8.onrender.com/api'
@@ -18,6 +18,8 @@ const API_URL = (
 )
   .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
   .replace(/\/+$/, '')
+
+const API_URL = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`
 import { parentsAlsoApplied, similarTo } from './data'
 import { addressOf, resultsOf } from './extras'
 import { IconDoc, IconDownload, IconMic, IconPin, IconSchool, IconTrend, IconUser } from './ProfileIcons'

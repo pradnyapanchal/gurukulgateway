@@ -6,7 +6,7 @@ import SmartBackButton from '@/components/ui/SmartBackButton'
 import { formatIstDateShort, type BlogCategory, type BlogPost } from '@/lib/blog-types'
 import { getStoredBlogPosts } from '@/lib/blog-client-store'
 
-const API_URL = (
+const RAW_API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
     ? 'https://gurukul-backend-tgj8.onrender.com/api'
@@ -16,6 +16,8 @@ const API_URL = (
 )
   .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
   .replace(/\/+$/, '')
+
+const API_URL = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`
 
 export default function BlogsHomePage() {
   const [posts, setPosts] = useState<BlogPost[]>(() => getStoredBlogPosts())

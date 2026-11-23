@@ -112,7 +112,7 @@ export function saveStoredMediaSettings(settings: MediaSettings) {
   } catch {}
 }
 
-const MEDIA_API_URL = (
+const RAW_MEDIA_API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== "undefined" && window.location.hostname !== "localhost"
     ? "https://gurukul-backend-tgj8.onrender.com/api"
@@ -122,6 +122,8 @@ const MEDIA_API_URL = (
 )
   .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
   .replace(/\/+$/, "");
+
+const MEDIA_API_URL = RAW_MEDIA_API_URL.endsWith("/api") ? RAW_MEDIA_API_URL : `${RAW_MEDIA_API_URL}/api`;
 
 export async function fetchSiteMediaFromApi(): Promise<{
   videos: VideoItem[];

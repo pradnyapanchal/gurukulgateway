@@ -157,13 +157,15 @@ export type SchoolSeo = {
 };
 
 // Browser: NEXT_PUBLIC_API_URL. Vercel server: BACKEND_URL directly (a site cannot call itself while building).
-export const SERVER_API_URL = (
+const RAW_SERVER_API_URL = (
   typeof window === "undefined" && process.env.BACKEND_URL ?
     `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api`
   : (process.env.NEXT_PUBLIC_API_URL ?? "https://gurukul-backend-tgj8.onrender.com/api")
 )
   .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
   .replace(/\/+$/, "");
+
+export const SERVER_API_URL = RAW_SERVER_API_URL.endsWith("/api") ? RAW_SERVER_API_URL : `${RAW_SERVER_API_URL}/api`;
 
 /** Public website address used in canonical URLs, sitemap and robots.txt. Set NEXT_PUBLIC_SITE_URL on Vercel. */
 export const SITE_URL = (
