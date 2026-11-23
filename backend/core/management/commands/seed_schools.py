@@ -62,13 +62,14 @@ class Command(BaseCommand):
             call_command('loaddata', dump_path, ignorenonexistent=True)
 
             # Reset database sequences for PostgreSQL
-            with connection.cursor() as cursor:
-                statements = connection.ops.sequence_reset_sql(
-                    no_style(),
-                    [School, Facility, Photo, Review, ClassFee]
-                )
-                for sql in statements:
-                    cursor.execute(sql)
+            if connection.vendor == 'postgresql':
+                with connection.cursor() as cursor:
+                    statements = connection.ops.sequence_reset_sql(
+                        no_style(),
+                        [School, Facility, Photo, Review, ClassFee]
+                    )
+                    for sql in statements:
+                        cursor.execute(sql)
 
             new_count = School.objects.filter(status='approved').count()
             self.stdout.write(
