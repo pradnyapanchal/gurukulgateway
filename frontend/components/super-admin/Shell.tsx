@@ -187,6 +187,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     overview: true,
     approvals: true,
+    'site-settings': true,
   })
 
   // When path changes, auto-expand the active section group
@@ -468,7 +469,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
           {GROUPS.map((g, gIdx) => {
             const perms = me?.permissions || []
-            const filteredItems = perms.length > 0 && !perms.includes('*')
+            const filteredItems = !me?.isSuperRoot && perms.length > 0 && !perms.includes('*')
               ? g.items.filter((it) => perms.includes(it.href) || perms.includes(it.href.split('?')[0] || it.href))
               : g.items
             if (!filteredItems.length) return null
@@ -481,10 +482,10 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                   <button
                     type="button"
                     onClick={() => toggleGroup(g.id)}
-                    className="w-full flex items-center justify-between px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-white/40 hover:text-white/80 transition cursor-pointer"
+                    className="w-full flex items-center justify-between px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-white/40 hover:text-white/80 transition cursor-pointer whitespace-nowrap"
                   >
-                    <span className="flex items-center gap-1.5">
-                      <span>{g.title}</span>
+                    <span className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                      <span className="truncate">{g.title}</span>
                       {groupCountTotal > 0 && (
                         <span className="rounded-full bg-(--ad-rose) px-1.5 py-0.2 text-[9px] font-bold text-white shadow-2xs">
                           {groupCountTotal}
