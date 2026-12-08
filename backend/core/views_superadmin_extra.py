@@ -1022,11 +1022,22 @@ def sa_email_logs(request):
 DEFAULT_SITE_BRAND = {
     'logoUrl': '',
     'logoName': 'Gurukul Gateway',
+    'faviconUrl': '',
     'heroBadge': 'India’s Trusted School & College Discovery',
     'heroTitle': 'Find the Right Boarding & Day School',
     'heroSubtitle': 'Compare verified fees, curriculum, hostel facilities, and parent reviews across India — then connect directly.',
     'heroBannerUrl': '',
     'announcementBanner': '',
+    'socialFacebook': '',
+    'socialInstagram': '',
+    'socialLinkedin': '',
+    'socialYoutube': '',
+    'socialTwitter': '',
+    'socialWhatsapp': '',
+    'supportEmail': '',
+    'supportPhone': '',
+    'footerDesc': '',
+    'footerCopyright': '',
 }
 
 BRAND_CHAR_LIMITS = {

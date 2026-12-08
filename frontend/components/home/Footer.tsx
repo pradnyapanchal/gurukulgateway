@@ -16,6 +16,18 @@ const LEGAL_LINKS = [
 ] as const
 
 export default function Footer() {
+  const [brand, setBrand] = useState<{
+    logoUrl?: string
+    logoName?: string
+    footerDesc?: string
+    supportEmail?: string
+    supportPhone?: string
+    socialFacebook?: string
+    socialInstagram?: string
+    socialLinkedin?: string
+    socialYoutube?: string
+    socialTwitter?: string
+  }>({})
   const [contact, setContact] = useState<FooterContact>({
     phone: CONTACT.phone,
     email: CONTACT.email,
@@ -31,6 +43,26 @@ export default function Footer() {
 
   useEffect(() => {
     setContact(getFooterContact())
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
+    fetch(`${apiBase}/api/site-brand`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || typeof d !== 'object') return
+        setBrand(d)
+        setContact((prev) => ({
+          ...prev,
+          email: d.supportEmail || prev.email,
+          phone: d.supportPhone || prev.phone,
+          socials: {
+            facebook: d.socialFacebook || prev.socials.facebook,
+            instagram: d.socialInstagram || prev.socials.instagram,
+            youtube: d.socialYoutube || prev.socials.youtube,
+            linkedin: d.socialLinkedin || prev.socials.linkedin,
+            twitter: d.socialTwitter || prev.socials.twitter,
+          },
+        }))
+      })
+      .catch(() => {})
   }, [])
 
   return (
@@ -40,10 +72,20 @@ export default function Footer() {
         <div className="grid gap-10 lg:grid-cols-[minmax(300px,380px)_1fr] xl:gap-14">
           <div className="lg:border-r lg:border-white/10 lg:pr-10 flex flex-col items-center sm:items-start text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-3">
-              <LeafLogo />
-              <span className="text-h3 font-bold tracking-tight">Gurukul<span className="text-[#4b83f5]">Gateway</span></span>
+              {brand.logoUrl ? (
+                <img src={brand.logoUrl} alt={brand.logoName || 'Gurukul Gateway'} className="h-9 w-auto max-w-[160px] object-contain" />
+              ) : (
+                <LeafLogo />
+              )}
+              <span className="text-h3 font-bold tracking-tight">
+                {brand.logoName && brand.logoName !== 'Gurukul Gateway' ? (
+                  brand.logoName.slice(0, 26)
+                ) : (
+                  <>Gurukul<span className="text-[#4b83f5]">Gateway</span></>
+                )}
+              </span>
             </div>
-            <p className="mt-2 sm:mt-4 text-[0.9375rem] text-white/85">Better Schools. Brighter Futures.</p>
+            <p className="mt-2 sm:mt-4 text-[0.9375rem] text-white/85">{brand.footerDesc || 'Better Schools. Brighter Futures.'}</p>
 
             <div className="mt-6 w-full max-w-xs sm:max-w-none mx-auto sm:mx-0">
               <ul className="space-y-4 text-[0.8rem] leading-[1.5] text-left">
