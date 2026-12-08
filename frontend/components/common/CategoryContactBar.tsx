@@ -23,9 +23,10 @@ export default function CategoryContactBar({
   const [data, setData] = useState<PublicContactResp | null>(null)
 
   useEffect(() => {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
+    const rawBase = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? 'https://gurukul-backend-tgj8.onrender.com' : 'http://localhost:8000')
+    const apiOrigin = rawBase.replace(/\/api\/?$/, '')
     fetch(
-      `${apiBase}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}`,
+      `${apiOrigin}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}`,
       { cache: 'no-store' }
     )
       .then((r) => (r.ok ? r.json() : null))
