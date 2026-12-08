@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Badge, btn, Card, ConfirmDialog, input, LiveBadge, State, Table, useLoad } from '@/components/admin/ui'
 import { api, getList, type AppUser } from '@/lib/admin-api'
+import DataActionsBar from '@/components/ui/DataActionsBar'
 
 type Action = { user: AppUser; kind: 'suspend' | 'activate' | 'delete' | 'revoke' }
 const TEXT = {
@@ -65,7 +66,10 @@ export default function Users() {
           <h1 className="text-2xl font-bold text-slate-900">Users, Parents &amp; Owners</h1>
           <p className="text-xs text-slate-500">Manage, deactivate, or delete registered parent and school owner accounts.</p>
         </div>
-        <LiveBadge at={updatedAt} />
+        <div className="flex flex-wrap items-center gap-2">
+          <DataActionsBar rows={data?.data || []} filename="gurukul_users" title="Users, Parents & Owners" onRefresh={reload} sqlScope="users" />
+          <LiveBadge at={updatedAt} />
+        </div>
       </div>
 
       {/* Role filter quick tabs */}

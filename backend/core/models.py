@@ -106,6 +106,8 @@ class User(TimestampedModel):
     consent_contact = models.BooleanField(default=True)
     consent_email_updates = models.BooleanField(default=False)
     active_child_id = models.CharField(max_length=40, default='', blank=True)
+    permissions = models.JSONField(default=list, blank=True)
+    staff_role_label = models.CharField(max_length=80, blank=True, default='')
 
     class Meta:
         db_table = 'users'
@@ -239,6 +241,7 @@ class School(TimestampedModel):
     pending_changes = models.JSONField(default=dict, blank=True)
     pending_submitted_at = models.DateTimeField(null=True, blank=True)
     pending_review_note = models.TextField(null=True, blank=True)
+    manual_rank = models.IntegerField(null=True, blank=True, db_index=True)
 
 
     class Meta:
@@ -1203,4 +1206,31 @@ class SchoolPlanSetting(TimestampedModel):
 
     class Meta:
         db_table = 'school_plan_settings'
+
+
+class BdmLead(TimestampedModel):
+    BDM_STAGES = [
+        'fresh_client', 'not_responding', 'proposal_sent',
+        'positive_call', 'hot_call', 'converted', 'with_client',
+    ]
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school_name = models.CharField(max_length=200)
+    school_type = models.CharField(max_length=30, choices=choices(SCHOOL_TYPES), default='Boarding School', db_index=True)
+    contact_name = models.CharField(max_length=120, blank=True, default='')
+    phone = models.CharField(max_length=50, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    city = models.CharField(max_length=100, blank=True, default='')
+    state = models.CharField(max_length=100, blank=True, default='')
+    stage = models.CharField(max_length=30, choices=choices(BDM_STAGES), default='fresh_client', db_index=True)
+    assigned_to = models.CharField(max_length=120, blank=True, default='')
+    notes = models.TextField(blank=True, default='')
+    next_followup_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        db_table = 'bdm_leads'
+        ordering = ['-created_at']
+
+    def __str__(self) -> str:
+        return f'BDM: {self.school_name} ({self.school_type})'
 

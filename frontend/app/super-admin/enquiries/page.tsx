@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, Table } from '@/components/admin/ui'
 import { api } from '@/lib/admin-api'
+import DataActionsBar from '@/components/ui/DataActionsBar'
 
 export interface EnquiryRow {
   id: string
@@ -180,13 +181,9 @@ export default function AdminEnquiries() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadAllEnquiries}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-2xs cursor-pointer"
-        >
-          <span>🔄 Refresh Leads</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <DataActionsBar rows={enquiries} filename="gurukul_enquiries" title="Parent Enquiries & Admissions Leads" onRefresh={loadAllEnquiries} sqlScope="leads" />
+        </div>
       </div>
 
       {/* Stats Summary Cards */}

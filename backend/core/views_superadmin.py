@@ -136,7 +136,11 @@ def _ua(request) -> str:
 
 
 def _me_json(u: User) -> dict:
+    perms = list(getattr(u, 'permissions', None) or [])
     return {'id': u.id, 'firstName': u.first_name, 'lastName': u.last_name, 'email': u.email, 'role': u.role,
+            'permissions': perms,
+            'staffRoleLabel': getattr(u, 'staff_role_label', '') or ('Super Admin' if not perms else 'Staff'),
+            'isSuperRoot': len(perms) == 0,
             'lastLoginAt': u.last_login_at.isoformat() if u.last_login_at else None, 'idleMinutes': sa_idle_minutes()}
 
 

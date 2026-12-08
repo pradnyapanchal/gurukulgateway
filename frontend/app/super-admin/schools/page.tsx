@@ -16,6 +16,7 @@ import {
   useLoad,
 } from "@/components/admin/ui";
 import { api, removeSchoolImages, thumb, type AdminSchool } from "@/lib/admin-api";
+import DataActionsBar from "@/components/ui/DataActionsBar";
 
 type Res = {
   data: AdminSchool[];
@@ -230,7 +231,8 @@ export default function Schools() {
         title="Schools"
         subtitle="Manage all schools, campuses, and profile records. Archived schools are hidden from the website and can be restored."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DataActionsBar rows={schools} filename="gurukul_schools" title="Gurukul Schools Directory" onRefresh={reload} sqlScope="schools" />
             <Link
               className={`${btn} bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200 font-semibold`}
               href="/super-admin/import"

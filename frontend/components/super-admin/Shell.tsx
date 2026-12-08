@@ -13,10 +13,9 @@ import { getThemeById, applyThemeToDom } from '@/lib/admin-theme'
 
 import { IconBell, IconClipboard, IconClock, IconDashboard, IconFileText, IconInfo, IconLayers, IconLogout, IconMenu, IconPalette, IconPhoto, IconSchool, IconSearch, IconSettings, IconShield, IconStar, IconUpload, IconUsers, IconChevronsLeft, IconChevronsRight } from '@/components/admin/icons'
 import DirectPortalLoginModal from './DirectPortalLoginModal'
+import NotificationBell from '@/components/ui/NotificationBell'
 
-
-
-export type SaUser = { id: string; firstName: string; lastName: string; email: string; role: 'admin'; lastLoginAt: string | null; idleMinutes: number }
+export type SaUser = { id: string; firstName: string; lastName: string; email: string; role: 'admin'; permissions?: string[]; staffRoleLabel?: string; isSuperRoot?: boolean; lastLoginAt: string | null; idleMinutes: number }
 
 type Counts = {
   pendingRegistrations: number
@@ -56,6 +55,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/school-registrations', label: 'School registrations and claims', Icon: IconClipboard, count: 'pendingRegistrations' },
       { href: '/super-admin/submissions?tab=submissions', label: 'School submissions', Icon: IconSchool, count: 'pendingSubmissions' },
       { href: '/super-admin/submissions?tab=edits', label: 'Profile changes', Icon: IconFileText, count: 'pendingEdits' },
+      { href: '/super-admin/review-queue', label: 'Data Review Queue', Icon: IconInfo },
       { href: '/super-admin/photos', label: 'Photos and media', Icon: IconPhoto, count: 'pendingPhotos' },
       { href: '/super-admin/reviews', label: 'Reviews', Icon: IconStar, count: 'pendingReviews' },
     ],
@@ -64,7 +64,9 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     id: 'schools',
     title: 'Schools and people',
     items: [
-      { href: '/super-admin/schools', label: 'Schools directory', Icon: IconSchool },
+      { href: '/super-admin/schools', label: 'Schools directory (Boarding/Day/Play)', Icon: IconSchool },
+      { href: '/super-admin/all-schools', label: 'All Data (Incl. Hidden)', Icon: IconLayers },
+      { href: '/super-admin/rank-schools', label: 'Rank Schools', Icon: IconStar },
       { href: '/super-admin/owners', label: 'Owners', Icon: IconUsers },
       { href: '/super-admin/users', label: 'Parents and students', Icon: IconUsers },
       { href: '/super-admin/support', label: 'Support Tickets', Icon: IconInfo },
@@ -76,6 +78,8 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     title: 'Leads and admissions',
     items: [
       { href: '/super-admin/enquiries', label: 'Parent enquiries & leads', Icon: IconBell, count: 'newEnquiries' },
+      { href: '/super-admin/bdm-leads', label: 'BDM Lead Generation', Icon: IconUsers },
+      { href: '/super-admin/counsellor-leads', label: 'Counsellor Lead CRM', Icon: IconClipboard },
       { href: '/super-admin/admissions', label: 'Applications', Icon: IconClipboard },
     ],
   },
@@ -104,6 +108,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/top-schools', label: 'Top Schools & Curated Lists', Icon: IconStar },
       { href: '/super-admin/our-story', label: 'Our Story & Wallpaper', Icon: IconFileText },
       { href: '/super-admin/seo', label: 'Listing page content', Icon: IconSearch },
+      { href: '/super-admin/seo-health', label: 'SEO Health & CWV Suite', Icon: IconSearch },
       { href: '/super-admin/landing-pages', label: 'SEO Landing Pages Hub', Icon: IconLayers },
       { href: '/super-admin/news-desk', label: 'Blogs Management', Icon: IconFileText },
       { href: '/super-admin/pages', label: 'Legal pages', Icon: IconFileText },
@@ -119,6 +124,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     id: 'platform',
     title: 'Platform',
     items: [
+      { href: '/super-admin/staff', label: 'Staff & Roles (RBAC)', Icon: IconUsers },
       { href: '/super-admin/institutions', label: 'Admin users and roles', Icon: IconUsers },
       { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },
       { href: '/super-admin/settings', label: 'Settings', Icon: IconSettings },
@@ -129,6 +135,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     id: 'monitoring',
     title: 'Monitoring',
     items: [
+      { href: '/super-admin/notifications', label: 'Notification History', Icon: IconBell },
       { href: '/super-admin/audit', label: 'History and audit log', Icon: IconFileText },
       { href: '/super-admin/security', label: 'Security', Icon: IconShield },
       { href: '/super-admin/account', label: 'System health', Icon: IconClock },
@@ -450,9 +457,13 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
         <nav aria-label="Main navigation" className={`flex-1 space-y-3 overflow-y-auto ${collapsed ? "no-scrollbar px-1" : "ad-scroll pr-1"}`}>
 
           {GROUPS.map((g, gIdx) => {
-            const groupCountTotal = g.items.reduce((acc, item) => acc + (item.count ? (counts[item.count] ?? 0) : 0), 0)
+            const perms = me?.permissions || []
+            const filteredItems = perms.length > 0 && !perms.includes('*')
+              ? g.items.filter((it) => perms.includes(it.href) || perms.includes(it.href.split('?')[0] || it.href))
+              : g.items
+            if (!filteredItems.length) return null
+            const groupCountTotal = filteredItems.reduce((acc, item) => acc + (item.count ? (counts[item.count] ?? 0) : 0), 0)
             const isGroupOpen = Boolean(expandedGroups[g.id])
-            const filteredItems = g.items
 
             return (
               <div key={g.id || g.title} className="space-y-1">
@@ -634,13 +645,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
             <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-2 text-sm font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98] sm:inline-block">View website ↗</a>
 
-            <Link href="/super-admin/submissions" aria-label={`${counts.pendingSubmissions} submissions waiting for review`} className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-(--ad-card) text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98]">
-
-              <IconBell className="h-5 w-5" />
-
-              {counts.pendingSubmissions > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-(--ad-rose) px-1 text-[0.65rem] font-bold text-white">{counts.pendingSubmissions}</span>}
-
-            </Link>
+            <NotificationBell historyHref="/super-admin/notifications" />
 
             <Link href="/super-admin/account" className="flex items-center gap-2.5 rounded-2xl border border-(--ad-line) bg-(--ad-card) py-1.5 pl-1.5 pr-3 transition hover:border-(--ad-primary) hover:bg-(--ad-primary-soft)/20 active:bg-(--ad-primary-soft)/40 active:scale-[0.98]">
 

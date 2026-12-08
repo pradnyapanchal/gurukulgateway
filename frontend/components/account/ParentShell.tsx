@@ -7,6 +7,7 @@ import { api, type AppUser } from '@/lib/admin-api'
 import { parentApi, type Child } from '@/lib/parent-api'
 import { GURUKUL_STUDENT_DEFAULT_THEME, type StudentThemeConfig } from '@/app/account/appearance/page'
 import ImpersonationBanner from '@/components/ui/ImpersonationBanner'
+import NotificationBell from '@/components/ui/NotificationBell'
 
 interface ParentContextType {
   user: AppUser | null
@@ -41,8 +42,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [showChildPicker, setShowChildPicker] = useState(false)
   const [showAddChildModal, setShowAddChildModal] = useState(false)
-  const [notifications, setNotifications] = useState<Array<{ id: string; title: string; body: string; link?: string; readAt?: string; createdAt: string }>>([])
-  const [showNotifMenu, setShowNotifMenu] = useState(false)
+  const [_notifications, setNotifications] = useState<Array<{ id: string; title: string; body: string; link?: string; readAt?: string; createdAt: string }>>([])
 
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [open, setOpen] = useState(false)
@@ -327,8 +327,6 @@ export default function ParentShell({ children }: { children: ReactNode }) {
     { href: '/account/applications', label: 'Applied', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
     { href: '#menu', label: 'Menu', icon: 'M4 6h16M4 12h16M4 18h16', isMenu: true },
   ]
-
-  const unreadNotifs = notifications.filter((n) => !n.readAt).length
 
   if (loading) {
     return (
@@ -709,66 +707,8 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                 <span className="hidden md:inline">Theme Studio</span>
               </Link>
 
-              {/* Notification Bell */}
-              <div className="relative">
-                <button
-                  onClick={() => setShowNotifMenu(!showNotifMenu)}
-                  style={{
-                    backgroundColor: themeConfig.inputBg,
-                    borderColor: themeConfig.inputBorder,
-                    color: themeConfig.fontColor,
-                  }}
-                  className="relative p-2 rounded-xl border hover:opacity-90 transition cursor-pointer"
-                  aria-label="Notifications"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                  </svg>
-                  {unreadNotifs > 0 && (
-                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-rose-600 ring-2 ring-white" />
-                  )}
-                </button>
-
-                {/* Notifications Dropdown */}
-                {showNotifMenu && (
-                  <div
-                    className="absolute right-0 mt-2 w-80 rounded-2xl border shadow-xl p-3 z-50"
-                    style={{
-                      backgroundColor: themeConfig.cardColor,
-                      borderColor: themeConfig.inputBorder,
-                      color: themeConfig.fontColor,
-                    }}
-                  >
-                    <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: themeConfig.inputBorder }}>
-                      <p className="text-xs font-bold">Notifications ({unreadNotifs})</p>
-                      <Link
-                        href="/account/notifications"
-                        onClick={() => setShowNotifMenu(false)}
-                        className="text-[11px] font-semibold hover:underline"
-                        style={{ color: themeConfig.accentColor }}
-                      >
-                        View all
-                      </Link>
-                    </div>
-                    <div className="py-2 max-h-64 overflow-y-auto space-y-2">
-                      {notifications.length === 0 ? (
-                        <p className="text-xs opacity-60 text-center py-4">No notifications yet.</p>
-                      ) : (
-                        notifications.slice(0, 5).map((n) => (
-                          <div
-                            key={n.id}
-                            className="p-2 rounded-xl text-xs"
-                            style={{ backgroundColor: themeConfig.inputBg }}
-                          >
-                            <p className="font-bold">{n.title}</p>
-                            <p className="text-[11px] opacity-75 line-clamp-2 mt-0.5">{n.body}</p>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+              {/* Live Notification Bell with Sound & Popups */}
+              <NotificationBell historyHref="/account/notifications" />
 
               {/* User Dropdown Menu */}
               <div className="relative">

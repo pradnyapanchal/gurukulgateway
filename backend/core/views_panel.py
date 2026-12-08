@@ -1138,6 +1138,9 @@ def admin_decide_school_edits(request, id):
         pending = dict(s.pending_changes or {})
         to_apply = {k: pending[k] for k in accepted_fields if k in pending}
         if to_apply:
+            extra = dict(s.mongo_extra or {})
+            extra['previous_approved_snapshot'] = {k: getattr(s, k) for k in to_apply if hasattr(s, k)}
+            s.mongo_extra = extra
             apply_school(s, to_apply)
         for k in list(accepted_fields) + list(rejected_fields):
             pending.pop(k, None)
@@ -1147,6 +1150,8 @@ def admin_decide_school_edits(request, id):
             s.pending_review_note = None
         s.save()
         audit(request.me, 'admin.school.partial_decide_edits', 'School', s.pk, {'accepted': accepted_fields, 'rejected': rejected_fields, 'note': note}, request)
+        if s.owner_id:
+            notify(s.owner_id, 'approval', f'{s.name} Edits Reviewed', f'Approved: {len(accepted_fields)} · Rejected: {len(rejected_fields)} field(s).', '/owner/profile')
         return done(school_json(s))
 
     if decision not in ('approve', 'reject', 'info_requested'):
@@ -1154,12 +1159,17 @@ def admin_decide_school_edits(request, id):
 
     if decision == 'approve':
         pending = dict(s.pending_changes or {})
+        extra = dict(s.mongo_extra or {})
+        extra['previous_approved_snapshot'] = {k: getattr(s, k) for k in pending if hasattr(s, k)}
+        s.mongo_extra = extra
         apply_school(s, pending)
         s.has_pending_changes = False
         s.pending_changes = {}
         s.pending_review_note = None
         s.save()
         audit(request.me, 'admin.school.approve_edits', 'School', s.pk, {'fields': list(pending), 'note': note}, request)
+        if s.owner_id:
+            notify(s.owner_id, 'approval', f'{s.name} Profile Changes Approved', 'Your submitted school profile updates are now live.', '/owner/profile')
         if s.owner and s.owner.email:
             try:
                 send_school_edits_approved_email(s.owner.email, s.name, s.slug)
@@ -1169,6 +1179,8 @@ def admin_decide_school_edits(request, id):
         s.pending_review_note = note
         s.save()
         audit(request.me, 'admin.school.info_requested', 'School', s.pk, {'note': note}, request)
+        if s.owner_id:
+            notify(s.owner_id, 'approval', f'More Info Needed: {s.name}', note, '/owner/profile')
         if s.owner and s.owner.email:
             try:
                 send_school_edits_rejected_email(s.owner.email, s.name, f"More information requested: {note}")
@@ -1180,6 +1192,8 @@ def admin_decide_school_edits(request, id):
         s.pending_review_note = note
         s.save()
         audit(request.me, 'admin.school.reject_edits', 'School', s.pk, {'reason': reason, 'note': note}, request)
+        if s.owner_id:
+            notify(s.owner_id, 'approval', f'{s.name} Profile Changes Rejected', note, '/owner/profile')
         if s.owner and s.owner.email:
             try:
                 send_school_edits_rejected_email(s.owner.email, s.name, note)

@@ -14,29 +14,79 @@ interface Note {
   createdAt: string;
 }
 
-/** Bell + pop-up. Checks once a minute while the tab is visible (and as soon as you come back to the tab); any notification that arrives while the page is open slides in as a pop-up. */
-export default function NotificationBell() {
+function playBellChime() {
+  if (typeof window === "undefined") return;
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const now = ctx.currentTime;
+    const tones = [
+      { freq: 880, start: 0, dur: 0.16 },
+      { freq: 1174.66, start: 0.14, dur: 0.28 },
+    ];
+    for (const t of tones) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(t.freq, now + t.start);
+      gain.gain.setValueAtTime(0.001, now + t.start);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + t.start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + t.start + t.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + t.start);
+      osc.stop(now + t.start + t.dur + 0.02);
+    }
+    setTimeout(() => {
+      ctx.close().catch(() => null);
+    }, 600);
+  } catch {
+    /* ignore audio autoplay blocks */
+  }
+}
+
+/** Bell + pop-up + chime. Polls every 15s while visible; plays chime & shows toast when new notifications arrive. */
+export default function NotificationBell({ historyHref }: { historyHref?: string } = {}) {
   const router = useRouter();
   const [notes, setNotes] = useState<Note[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [popups, setPopups] = useState<Note[]>([]);
   const seen = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    try {
+      setMuted(localStorage.getItem("gurukul_bell_muted") === "true");
+    } catch {}
+  }, []);
+
+  const toggleMute = () => {
+    setMuted((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("gurukul_bell_muted", String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const load = useCallback(async () => {
     try {
       const r = await api<{ data: Note[]; unread: number }>("/notifications");
-      setNotes(r.data);
-      setUnread(r.unread);
+      const list = Array.isArray(r.data) ? r.data : [];
+      setNotes(list);
+      setUnread(r.unread ?? 0);
       if (seen.current === null) {
-        seen.current = new Set(r.data.map((n) => n._id));
+        seen.current = new Set(list.map((n) => n._id));
         return;
-      } // first load: no pop-ups for old items
-      const fresh = r.data.filter(
-        (n) => !seen.current!.has(n._id) && !n.readAt,
-      );
+      }
+      const fresh = list.filter((n) => !seen.current!.has(n._id) && !n.readAt);
       fresh.forEach((n) => seen.current!.add(n._id));
       if (fresh.length) {
+        if (!muted) playBellChime();
         setPopups((p) => [...fresh, ...p].slice(0, 3));
         fresh.forEach((n) =>
           setTimeout(
@@ -48,7 +98,8 @@ export default function NotificationBell() {
     } catch {
       /* offline or signed out: keep the last list */
     }
-  }, []);
+  }, [muted]);
+
   useEffect(() => {
     void load();
     const check = () => {
@@ -69,9 +120,23 @@ export default function NotificationBell() {
     void load();
     if (n.link) router.push(n.link);
   };
+
   const readAll = async () => {
     await api("/notifications/read-all", "POST").catch(() => null);
     void load();
+  };
+
+  const triggerTestBell = async () => {
+    setTesting(true);
+    try {
+      await api("/notifications/test-bell", "POST");
+      if (!muted) playBellChime();
+      await load();
+    } catch {
+      /* ignore */
+    } finally {
+      setTesting(false);
+    }
   };
 
   const bellRef = useRef<HTMLDivElement>(null);
@@ -93,9 +158,10 @@ export default function NotificationBell() {
   return (
     <div ref={bellRef} className="relative">
       <button
+        type="button"
         aria-label={`Notifications, ${unread} unread`}
         onClick={() => setOpen(!open)}
-        className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-white text-(--ad-muted) transition hover:text-(--ad-primary)"
+        className="relative grid h-10 w-10 place-items-center rounded-xl border border-(--ad-line) bg-white text-(--ad-muted) transition hover:text-(--ad-primary) cursor-pointer"
       >
         <IconBell className="h-5 w-5" />
         {unread > 0 && (
@@ -105,29 +171,49 @@ export default function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] rounded-2xl border border-(--ad-line) bg-white shadow-xl">
-          <div className="flex items-center justify-between border-b border-(--ad-line) px-4 py-2.5">
-            <p className="text-sm font-semibold">Notifications</p>
-            {unread > 0 && (
+        <div className="absolute right-0 z-50 mt-2 w-84 max-w-[92vw] rounded-2xl border border-(--ad-line) bg-white shadow-xl">
+          <div className="flex items-center justify-between gap-2 border-b border-(--ad-line) px-4 py-2.5">
+            <p className="text-sm font-semibold text-slate-900">Notifications</p>
+            <div className="flex items-center gap-2">
               <button
-                className="text-xs font-semibold text-(--ad-primary)"
-                onClick={readAll}
+                type="button"
+                onClick={toggleMute}
+                title={muted ? "Unmute bell sound" : "Mute bell sound"}
+                className="text-xs px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
-                Mark all read
+                {muted ? "🔇" : "🔊"}
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => void triggerTestBell()}
+                disabled={testing}
+                className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 cursor-pointer disabled:opacity-50"
+              >
+                {testing ? "..." : "Test Bell"}
+              </button>
+              {unread > 0 && (
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-(--ad-primary) cursor-pointer"
+                  onClick={readAll}
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
           </div>
           <ul className="max-h-80 overflow-y-auto">
             {notes.length === 0 && (
               <li className="px-4 py-6 text-center text-sm text-(--ad-muted)">
-                Nothing yet. Updates about your schools appear here.
+                Nothing yet. Updates appear here automatically.
               </li>
             )}
             {notes.map((n) => (
               <li key={n._id}>
                 <button
+                  type="button"
                   onClick={() => go(n)}
-                  className={`block w-full px-4 py-2.5 text-left transition hover:bg-slate-50 ${n.readAt ? "" : "bg-(--ad-primary-soft)/50"}`}
+                  className={`block w-full px-4 py-2.5 text-left transition hover:bg-slate-50 cursor-pointer ${n.readAt ? "" : "bg-(--ad-primary-soft)/50"}`}
                 >
                   <p className="text-sm font-semibold text-(--ad-ink)">
                     {n.title}
@@ -140,6 +226,20 @@ export default function NotificationBell() {
               </li>
             ))}
           </ul>
+          {historyHref && (
+            <div className="border-t border-(--ad-line) px-4 py-2 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  router.push(historyHref);
+                }}
+                className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+              >
+                View Full Notification History →
+              </button>
+            </div>
+          )}
         </div>
       )}
       <div
@@ -148,9 +248,10 @@ export default function NotificationBell() {
       >
         {popups.map((n) => (
           <button
+            type="button"
             key={n._id}
             onClick={() => go(n)}
-            className="pointer-events-auto rounded-2xl border border-(--ad-line) border-l-4 border-l-(--ad-primary) bg-white p-3 text-left shadow-xl"
+            className="pointer-events-auto rounded-2xl border border-(--ad-line) border-l-4 border-l-(--ad-primary) bg-white p-3 text-left shadow-xl cursor-pointer"
           >
             <p className="text-sm font-semibold text-(--ad-ink)">{n.title}</p>
             <p className="text-xs text-(--ad-muted)">{n.body}</p>
@@ -160,4 +261,3 @@ export default function NotificationBell() {
     </div>
   );
 }
-

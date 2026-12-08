@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { api } from '@/lib/admin-api'
 import PageLoader from '@/components/ui/Loading'
+import DataActionsBar from '@/components/ui/DataActionsBar'
 
 interface ReplyItem {
   id: string
@@ -132,6 +133,7 @@ export default function SuperAdminSupportPage() {
             Review and respond to support enquiries raised by school owners and institution administrators.
           </p>
         </div>
+        <DataActionsBar rows={tickets} filename="gurukul_support_tickets" title="Support Tickets" />
       </div>
 
       {notice && (

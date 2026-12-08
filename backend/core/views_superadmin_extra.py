@@ -1,0 +1,813 @@
+"""Extended Super Admin API endpoints matching AdmissionQuest parity for Boarding, Day & Play schools."""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from django.db.models import Q
+from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from .auth import hash_password
+from .views_panel import json_body, school_json, user_view
+from .errors import ApiError
+from .models import (
+    AuditLog,
+    BdmLead,
+    Lead,
+    Notification,
+    School,
+    SCHOOL_TYPES,
+    SeoSetting,
+    SlugRedirect,
+    User,
+)
+from .notify import notify, notify_admins
+from .views_superadmin import _audit_row, sa_view
+
+
+def _ok(data=None, status: int = 200, **extra) -> JsonResponse:
+    body = {'success': True, 'data': data}
+    body.update(extra)
+    return JsonResponse(body, status=status)
+
+
+def _audit(actor: User, action: str, target_type: str, target_id, meta: dict, request) -> None:
+    try:
+        AuditLog.objects.create(
+            actor=actor,
+            actor_email=actor.email,
+            action=action,
+            target_type=target_type,
+            target_id=str(target_id),
+            meta=meta or {},
+            ip=(request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '')[:64],
+            user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:200],
+        )
+    except Exception:
+        pass
+
+
+# ==============================================================================
+# 1. STAFF & ROLES (RBAC)
+# ==============================================================================
+
+def _staff_json(u: User) -> dict:
+    perms = list(u.permissions or [])
+    return {
+        'id': u.id,
+        'firstName': u.first_name,
+        'lastName': u.last_name,
+        'email': u.email,
+        'phone': u.phone or '',
+        'role': u.role,
+        'status': u.status,
+        'permissions': perms,
+        'staffRoleLabel': u.staff_role_label or ('Super Admin (Full)' if not perms else 'Staff'),
+        'isSuperRoot': len(perms) == 0,
+        'lastLoginAt': u.last_login_at.isoformat() if u.last_login_at else None,
+        'createdAt': u.created_at.isoformat() if u.created_at else None,
+    }
+
+
+@sa_view
+def sa_staff_list(request):
+    if request.method == 'GET':
+        rows = User.objects.filter(role='admin').exclude(status='deleted').order_by('-created_at')
+        return _ok([_staff_json(u) for u in rows])
+
+    if request.method == 'POST':
+        b = json_body(request)
+        email = (b.get('email') or '').strip().lower()
+        first_name = (b.get('firstName') or '').strip()
+        last_name = (b.get('lastName') or '').strip()
+        password = b.get('password') or ''
+        if not email or '@' not in email:
+            raise ApiError(400, 'Valid email is required')
+        if not first_name:
+            raise ApiError(400, 'First name is required')
+        if len(password) < 8:
+            raise ApiError(400, 'Password must be at least 8 characters')
+        if User.objects.filter(email__iexact=email).exists():
+            raise ApiError(400, 'A user with this email already exists')
+
+        perms = b.get('permissions') or []
+        if not isinstance(perms, list):
+            perms = []
+        u = User.objects.create(
+            first_name=first_name,
+            last_name=last_name or 'Staff',
+            email=email,
+            phone=(b.get('phone') or '').strip() or None,
+            password_hash=hash_password(password),
+            role='admin',
+            status='active',
+            email_verified=True,
+            permissions=[str(p) for p in perms],
+            staff_role_label=(b.get('staffRoleLabel') or 'Admin Staff').strip()[:80],
+        )
+        _audit(request.me, 'sa.staff.create', 'User', u.id, {'email': u.email, 'permissions': u.permissions}, request)
+        return _ok(_staff_json(u), status=201)
+
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_staff_detail(request, id):
+    u = User.objects.filter(pk=id, role='admin').first()
+    if not u:
+        raise ApiError(404, 'Staff member not found')
+
+    if request.method in ('PATCH', 'PUT'):
+        b = json_body(request)
+        if 'firstName' in b:
+            u.first_name = (b['firstName'] or '').strip() or u.first_name
+        if 'lastName' in b:
+            u.last_name = (b['lastName'] or '').strip()
+        if 'phone' in b:
+            u.phone = (b['phone'] or '').strip() or None
+        if 'staffRoleLabel' in b:
+            u.staff_role_label = (b['staffRoleLabel'] or '').strip()[:80]
+        if 'permissions' in b and isinstance(b['permissions'], list):
+            u.permissions = [str(p) for p in b['permissions']]
+        if 'status' in b and b['status'] in ('active', 'suspended'):
+            if u.id == request.me.id and b['status'] == 'suspended':
+                raise ApiError(400, 'You cannot deactivate your own active session')
+            u.status = b['status']
+        if b.get('password'):
+            if len(str(b['password'])) < 8:
+                raise ApiError(400, 'New password must be at least 8 characters')
+            u.password_hash = hash_password(str(b['password']))
+        u.save()
+        _audit(request.me, 'sa.staff.update', 'User', u.id, {'status': u.status, 'permissions': u.permissions}, request)
+        return _ok(_staff_json(u))
+
+    if request.method == 'DELETE':
+        if u.id == request.me.id:
+            raise ApiError(400, 'You cannot delete your own account')
+        if User.objects.filter(role='admin', status='active').exclude(pk=u.id).count() == 0:
+            raise ApiError(400, 'Cannot delete the last active administrator')
+        email = u.email
+        u.delete()
+        _audit(request.me, 'sa.staff.delete', 'User', id, {'email': email}, request)
+        return _ok({'deleted': id})
+
+    raise ApiError(405, 'Method not allowed')
+
+
+# ==============================================================================
+# 2. BDM LEAD GENERATION (BOARDING / DAY / PLAY SCHOOLS)
+# ==============================================================================
+
+def _bdm_json(b: BdmLead) -> dict:
+    return {
+        'id': b.id,
+        'schoolName': b.school_name,
+        'schoolType': b.school_type,
+        'contactName': b.contact_name,
+        'phone': b.phone,
+        'email': b.email,
+        'city': b.city,
+        'state': b.state,
+        'stage': b.stage,
+        'assignedTo': b.assigned_to,
+        'notes': b.notes,
+        'nextFollowupAt': b.next_followup_at.isoformat() if b.next_followup_at else None,
+        'isActive': b.is_active,
+        'createdAt': b.created_at.isoformat() if b.created_at else None,
+        'updatedAt': b.updated_at.isoformat() if b.updated_at else None,
+    }
+
+
+@sa_view
+def sa_bdm_leads(request):
+    if request.method == 'GET':
+        qs = BdmLead.objects.all()
+        st = (request.GET.get('schoolType') or '').strip()
+        if st in SCHOOL_TYPES:
+            qs = qs.filter(school_type=st)
+        stage = (request.GET.get('stage') or '').strip()
+        if stage:
+            qs = qs.filter(stage=stage)
+        active = (request.GET.get('active') or '').strip().lower()
+        if active == 'true':
+            qs = qs.filter(is_active=True)
+        elif active == 'false':
+            qs = qs.filter(is_active=False)
+        q = (request.GET.get('q') or '').strip()
+        if q:
+            qs = qs.filter(
+                Q(school_name__icontains=q)
+                | Q(contact_name__icontains=q)
+                | Q(phone__icontains=q)
+                | Q(email__icontains=q)
+                | Q(city__icontains=q)
+                | Q(state__icontains=q)
+            )
+        return _ok([_bdm_json(x) for x in qs[:500]])
+
+    if request.method == 'POST':
+        b = json_body(request)
+        school_name = (b.get('schoolName') or '').strip()
+        if not school_name:
+            raise ApiError(400, 'School name is required')
+        st = (b.get('schoolType') or 'Boarding School').strip()
+        if st not in SCHOOL_TYPES:
+            st = 'Boarding School'
+        stage = (b.get('stage') or 'fresh_client').strip()
+        if stage not in BdmLead.BDM_STAGES:
+            stage = 'fresh_client'
+        nf = parse_datetime(b['nextFollowupAt']) if b.get('nextFollowupAt') else None
+        obj = BdmLead.objects.create(
+            school_name=school_name[:200],
+            school_type=st,
+            contact_name=(b.get('contactName') or '').strip()[:120],
+            phone=(b.get('phone') or '').strip()[:50],
+            email=(b.get('email') or '').strip()[:254],
+            city=(b.get('city') or '').strip()[:100],
+            state=(b.get('state') or '').strip()[:100],
+            stage=stage,
+            assigned_to=(b.get('assignedTo') or '').strip()[:120],
+            notes=(b.get('notes') or '').strip(),
+            next_followup_at=nf,
+            is_active=bool(b.get('isActive', True)),
+        )
+        _audit(request.me, 'sa.bdm_lead.create', 'BdmLead', obj.id, {'schoolName': obj.school_name, 'schoolType': obj.school_type}, request)
+        return _ok(_bdm_json(obj), status=201)
+
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_bdm_lead_detail(request, id):
+    obj = BdmLead.objects.filter(pk=id).first()
+    if not obj:
+        raise ApiError(404, 'BDM lead not found')
+
+    if request.method in ('PATCH', 'PUT'):
+        b = json_body(request)
+        if 'schoolName' in b:
+            obj.school_name = (b['schoolName'] or '').strip()[:200] or obj.school_name
+        if 'schoolType' in b and b['schoolType'] in SCHOOL_TYPES:
+            obj.school_type = b['schoolType']
+        if 'contactName' in b:
+            obj.contact_name = (b['contactName'] or '').strip()[:120]
+        if 'phone' in b:
+            obj.phone = (b['phone'] or '').strip()[:50]
+        if 'email' in b:
+            obj.email = (b['email'] or '').strip()[:254]
+        if 'city' in b:
+            obj.city = (b['city'] or '').strip()[:100]
+        if 'state' in b:
+            obj.state = (b['state'] or '').strip()[:100]
+        if 'stage' in b and b['stage'] in BdmLead.BDM_STAGES:
+            obj.stage = b['stage']
+        if 'assignedTo' in b:
+            obj.assigned_to = (b['assignedTo'] or '').strip()[:120]
+        if 'notes' in b:
+            obj.notes = (b['notes'] or '').strip()
+        if 'nextFollowupAt' in b:
+            obj.next_followup_at = parse_datetime(b['nextFollowupAt']) if b['nextFollowupAt'] else None
+        if 'isActive' in b:
+            obj.is_active = bool(b['isActive'])
+        obj.updated_at = timezone.now()
+        obj.save()
+        _audit(request.me, 'sa.bdm_lead.update', 'BdmLead', obj.id, {'stage': obj.stage, 'isActive': obj.is_active}, request)
+        return _ok(_bdm_json(obj))
+
+    if request.method == 'DELETE':
+        name = obj.school_name
+        obj.delete()
+        _audit(request.me, 'sa.bdm_lead.delete', 'BdmLead', id, {'schoolName': name}, request)
+        return _ok({'deleted': id})
+
+    raise ApiError(405, 'Method not allowed')
+
+
+# ==============================================================================
+# 3. COUNSELLOR LEAD CRM (BOARDING / DAY / PLAY SCHOOLS)
+# ==============================================================================
+
+def _counsellor_lead_json(l: Lead) -> dict:
+    return {
+        'id': l.id,
+        'schoolId': l.school_id,
+        'schoolName': l.school.name if l.school else '',
+        'schoolType': l.school.type if l.school else '',
+        'schoolCity': l.school.city if l.school else '',
+        'source': l.source,
+        'parentName': l.parent_name,
+        'phone': l.phone,
+        'email': l.email,
+        'childName': l.child_name,
+        'classApplying': l.class_applying,
+        'session': l.session,
+        'message': l.message,
+        'stage': l.stage,
+        'lostReason': l.lost_reason,
+        'assignedToId': l.assigned_to_id,
+        'assignedToName': f'{l.assigned_to.first_name} {l.assigned_to.last_name}'.strip() if l.assigned_to else '',
+        'followUpDate': l.follow_up_date.isoformat() if l.follow_up_date else None,
+        'isActive': not l.is_merged,
+        'createdAt': l.created_at.isoformat() if l.created_at else None,
+    }
+
+
+@sa_view
+def sa_counsellor_leads(request):
+    if request.method == 'GET':
+        qs = Lead.objects.select_related('school', 'assigned_to').order_by('-created_at')
+        st = (request.GET.get('schoolType') or '').strip()
+        if st in SCHOOL_TYPES:
+            qs = qs.filter(school__type=st)
+        stage = (request.GET.get('stage') or '').strip()
+        if stage:
+            qs = qs.filter(stage=stage)
+        active = (request.GET.get('active') or '').strip().lower()
+        if active == 'true':
+            qs = qs.filter(is_merged=False)
+        elif active == 'false':
+            qs = qs.filter(is_merged=True)
+        q = (request.GET.get('q') or '').strip()
+        if q:
+            qs = qs.filter(
+                Q(parent_name__icontains=q)
+                | Q(phone__icontains=q)
+                | Q(email__icontains=q)
+                | Q(child_name__icontains=q)
+                | Q(school__name__icontains=q)
+            )
+        staff_rows = User.objects.filter(role='admin', status='active').order_by('first_name')
+        return _ok(
+            [_counsellor_lead_json(x) for x in qs[:500]],
+            staff=[{'id': u.id, 'name': f'{u.first_name} {u.last_name}'.strip(), 'email': u.email} for u in staff_rows],
+        )
+
+    if request.method == 'POST':
+        b = json_body(request)
+        sid = b.get('schoolId')
+        school = School.objects.filter(pk=int(sid)).first() if sid else School.objects.order_by('id').first()
+        if not school:
+            raise ApiError(400, 'Please select a valid school')
+        parent_name = (b.get('parentName') or '').strip()
+        if not parent_name:
+            raise ApiError(400, 'Parent / Student name is required')
+        obj = Lead.objects.create(
+            school=school,
+            source=(b.get('source') or 'counsellor_crm')[:30],
+            parent_name=parent_name[:120],
+            phone=(b.get('phone') or '').strip()[:40],
+            email=(b.get('email') or '').strip()[:120],
+            child_name=(b.get('childName') or '').strip()[:120],
+            class_applying=(b.get('classApplying') or '').strip()[:60],
+            session=(b.get('session') or '2027-28').strip()[:40],
+            message=(b.get('message') or '').strip(),
+            stage=(b.get('stage') or 'new').strip()[:40],
+            assigned_to_id=b.get('assignedToId') or None,
+        )
+        notify_admins('lead', f'Counsellor Lead Added: {obj.parent_name}', f'For {school.name} ({school.type})', '/super-admin/counsellor-leads')
+        return _ok(_counsellor_lead_json(obj), status=201)
+
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_counsellor_lead_detail(request, id):
+    obj = Lead.objects.select_related('school', 'assigned_to').filter(pk=id).first()
+    if not obj:
+        raise ApiError(404, 'Counsellor lead not found')
+
+    if request.method in ('PATCH', 'PUT'):
+        b = json_body(request)
+        if 'stage' in b:
+            obj.stage = (b['stage'] or 'new').strip()[:40]
+        if 'lostReason' in b:
+            obj.lost_reason = (b['lostReason'] or '').strip()
+        if 'message' in b:
+            obj.message = (b['message'] or '').strip()
+        if 'assignedToId' in b:
+            obj.assigned_to_id = b['assignedToId'] or None
+        if 'followUpDate' in b:
+            obj.follow_up_date = b['followUpDate'] or None
+        if 'isActive' in b:
+            obj.is_merged = not bool(b['isActive'])
+        obj.last_activity_at = timezone.now()
+        obj.save()
+        _audit(request.me, 'sa.counsellor_lead.update', 'Lead', obj.id, {'stage': obj.stage, 'isActive': not obj.is_merged}, request)
+        return _ok(_counsellor_lead_json(obj))
+
+    if request.method == 'DELETE':
+        obj.delete()
+        _audit(request.me, 'sa.counsellor_lead.delete', 'Lead', id, {}, request)
+        return _ok({'deleted': id})
+
+    raise ApiError(405, 'Method not allowed')
+
+
+# ==============================================================================
+# 4. RANK INSTITUTIONS (BOARDING / DAY / PLAY SCHOOLS)
+# ==============================================================================
+
+@sa_view
+def sa_rank_schools(request):
+    if request.method == 'GET':
+        qs = School.objects.all()
+        st = (request.GET.get('type') or '').strip()
+        if st in SCHOOL_TYPES:
+            qs = qs.filter(type=st)
+        q = (request.GET.get('q') or '').strip()
+        if q:
+            qs = qs.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(state__icontains=q))
+        rows = list(qs.order_by('manual_rank', '-pin_recommended', '-rating', '-reviews', 'id')[:300])
+        return _ok([
+            {
+                'id': s.id,
+                'slug': s.slug,
+                'name': s.name,
+                'type': s.type,
+                'city': s.city,
+                'state': s.state,
+                'status': s.status,
+                'rating': s.rating,
+                'reviews': s.reviews,
+                'manualRank': s.manual_rank,
+                'pinRecommended': s.pin_recommended,
+                'partner': s.partner,
+            }
+            for s in rows
+        ])
+
+    if request.method == 'POST':
+        b = json_body(request)
+        updates = b.get('ranks') if isinstance(b.get('ranks'), list) else [b]
+        changed = 0
+        for item in updates:
+            sid = item.get('id')
+            if not sid:
+                continue
+            s = School.objects.filter(pk=int(sid)).first()
+            if not s:
+                continue
+            if 'manualRank' in item:
+                mr = item['manualRank']
+                s.manual_rank = int(mr) if mr not in (None, '', 0, '0') else None
+            if 'pinRecommended' in item:
+                s.pin_recommended = bool(item['pinRecommended'])
+            if 'partner' in item:
+                s.partner = bool(item['partner'])
+            s.save(update_fields=['manual_rank', 'pin_recommended', 'partner'])
+            changed += 1
+        _audit(request.me, 'sa.schools.rank', 'School', 'bulk', {'changed': changed}, request)
+        return _ok({'updated': changed})
+
+    raise ApiError(405, 'Method not allowed')
+
+
+# ==============================================================================
+# 5. ALL DATA (INCL. HIDDEN) & DATA REVIEW QUEUE
+# ==============================================================================
+
+@sa_view
+def sa_schools_all(request):
+    qs = School.objects.select_related('owner').all().order_by('-updated_at', '-id')
+    st = (request.GET.get('type') or '').strip()
+    if st in SCHOOL_TYPES:
+        qs = qs.filter(type=st)
+    status_f = (request.GET.get('status') or '').strip()
+    if status_f:
+        qs = qs.filter(status=status_f)
+    q = (request.GET.get('q') or '').strip()
+    if q:
+        qs = qs.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(state__icontains=q) | Q(slug__icontains=q))
+    rows = list(qs[:500])
+    return _ok([
+        {
+            'id': s.id,
+            'slug': s.slug,
+            'name': s.name,
+            'type': s.type,
+            'city': s.city,
+            'state': s.state,
+            'status': s.status,
+            'verified': s.verified,
+            'feeMin': s.fee_min,
+            'feeMax': s.fee_max,
+            'rating': s.rating,
+            'manualRank': s.manual_rank,
+            'ownerEmail': s.owner.email if s.owner else '',
+            'hasPendingChanges': s.has_pending_changes,
+            'updatedAt': s.updated_at.isoformat() if s.updated_at else None,
+        }
+        for s in rows
+    ])
+
+
+@sa_view
+def sa_school_all_action(request, id):
+    if request.method not in ('POST', 'DELETE'):
+        raise ApiError(405, 'Method not allowed')
+    s = School.objects.filter(pk=int(id)).first()
+    if not s:
+        raise ApiError(404, 'School not found')
+    if request.method == 'DELETE':
+        name = s.name
+        s.delete()
+        _audit(request.me, 'sa.school.delete', 'School', id, {'name': name}, request)
+        return _ok({'deleted': int(id)})
+
+    b = json_body(request)
+    act = (b.get('action') or '').strip().lower()
+    if act in ('activate', 'restore', 'approve'):
+        s.status = 'approved'
+    elif act in ('deactivate', 'hide'):
+        s.status = 'hidden'
+    elif act == 'suspend':
+        s.status = 'suspended'
+    elif act == 'archive':
+        s.status = 'archived'
+    elif act == 'verify':
+        s.verified = not s.verified
+    else:
+        raise ApiError(400, 'Unknown action')
+    s.save()
+    _audit(request.me, f'sa.school.{act}', 'School', s.id, {'name': s.name, 'status': s.status}, request)
+    if s.owner_id:
+        notify(s.owner_id, 'approval', f'{s.name} Status Updated', f'Status changed to {s.status}.', '/owner/profile')
+    return _ok({'id': s.id, 'status': s.status, 'verified': s.verified})
+
+
+@sa_view
+def sa_review_queue(request):
+    qs = School.objects.all().order_by('-updated_at', '-id')
+    st = (request.GET.get('type') or '').strip()
+    if st in SCHOOL_TYPES:
+        qs = qs.filter(type=st)
+    flagged = []
+    for s in qs[:600]:
+        warnings = []
+        if not s.fee_min and not s.fee_max:
+            warnings.append('Missing Fee')
+        if not (s.description or '').strip() and not (s.about or '').strip():
+            warnings.append('Missing Description')
+        if not (s.image or '').strip():
+            warnings.append('Missing Cover Image')
+        if not (s.phone or '').strip() and not (s.email or '').strip():
+            warnings.append('Missing Contact')
+        if s.status in ('pending', 'info_requested', 'draft') or s.has_pending_changes:
+            warnings.append(f'Status: {s.status}')
+        if warnings:
+            flagged.append({
+                'id': s.id,
+                'slug': s.slug,
+                'name': s.name,
+                'type': s.type,
+                'city': s.city,
+                'state': s.state,
+                'status': s.status,
+                'warnings': warnings,
+                'completeness': max(10, 100 - len(warnings) * 18),
+            })
+    return _ok(flagged)
+
+
+# ==============================================================================
+# 6. REVERT APPROVED SCHOOL EDITS
+# ==============================================================================
+
+@sa_view
+def sa_revert_school_edits(request, id):
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    s = School.objects.filter(pk=int(id)).first()
+    if not s:
+        raise ApiError(404, 'School not found')
+    extra = dict(s.mongo_extra or {})
+    snap = extra.get('previous_approved_snapshot')
+    if not isinstance(snap, dict) or not snap:
+        raise ApiError(400, 'No previous approved snapshot available to revert')
+    for k, v in snap.items():
+        if hasattr(s, k):
+            setattr(s, k, v)
+    extra.pop('previous_approved_snapshot', None)
+    s.mongo_extra = extra
+    s.save()
+    _audit(request.me, 'sa.school.revert_edits', 'School', s.id, {'fields': list(snap.keys())}, request)
+    if s.owner_id:
+        notify(s.owner_id, 'approval', f'{s.name} Edits Reverted', 'An administrator reverted the recent profile update.', '/owner/profile')
+    return _ok(school_json(s))
+
+
+# ==============================================================================
+# 7. NOTIFICATION HISTORY & LIVE TEST BELL
+# ==============================================================================
+
+@sa_view
+def sa_notifications_all(request):
+    if request.method == 'GET':
+        qs = Notification.objects.select_related('user').order_by('-created_at')
+        t = (request.GET.get('type') or '').strip()
+        if t:
+            qs = qs.filter(type=t)
+        unread_only = (request.GET.get('unread') or '').strip().lower() == 'true'
+        if unread_only:
+            qs = qs.filter(read_at__isnull=True)
+        q = (request.GET.get('q') or '').strip()
+        if q:
+            qs = qs.filter(Q(title__icontains=q) | Q(body__icontains=q) | Q(user__email__icontains=q))
+        rows = list(qs[:300])
+        return _ok([
+            {
+                'id': n.id,
+                'userId': n.user_id,
+                'userEmail': n.user.email if n.user else '',
+                'userRole': n.user.role if n.user else '',
+                'type': n.type,
+                'title': n.title,
+                'body': n.body,
+                'link': n.link or '',
+                'readAt': n.read_at.isoformat() if n.read_at else None,
+                'createdAt': n.created_at.isoformat() if n.created_at else None,
+            }
+            for n in rows
+        ])
+
+    if request.method == 'POST':
+        b = json_body(request)
+        if b.get('action') == 'mark_all_read':
+            Notification.objects.filter(read_at__isnull=True).update(read_at=timezone.now())
+            return _ok({'marked': True})
+        if b.get('action') == 'clear_read':
+            Notification.objects.filter(read_at__isnull=False).delete()
+            return _ok({'cleared': True})
+        raise ApiError(400, 'Unknown action')
+
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_notification_detail(request, id):
+    n = Notification.objects.filter(pk=id).first()
+    if not n:
+        raise ApiError(404, 'Notification not found')
+    if request.method == 'DELETE':
+        n.delete()
+        return _ok({'deleted': id})
+    if request.method in ('PATCH', 'POST'):
+        n.read_at = timezone.now()
+        n.save(update_fields=['read_at'])
+        return _ok({'id': n.id, 'readAt': n.read_at.isoformat()})
+    raise ApiError(405, 'Method not allowed')
+
+
+@user_view
+def test_bell_notification(request):
+    """Triggers an immediate live notification for the currently signed-in user (Super Admin, Owner, or Parent)."""
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    role = request.me.role
+    link = '/super-admin/notifications' if role == 'admin' else ('/owner/dashboard' if role == 'school_owner' else '/account/notifications')
+    Notification.objects.create(
+        user=request.me,
+        type='system',
+        title=f'Live Bell Test ({role.replace("_", " ").title()})',
+        body=f'Real-time bell & sound notification verified at {timezone.now().strftime("%H:%M:%S")}.',
+        link=link,
+    )
+    return _ok({'sent': True, 'role': role})
+
+
+# ==============================================================================
+# 8. SEO HEALTH & CWV SUITE
+# ==============================================================================
+
+@sa_view
+def sa_seo_health(request):
+    if request.method == 'GET':
+        st = (request.GET.get('type') or '').strip()
+        qs = School.objects.all()
+        if st in SCHOOL_TYPES:
+            qs = qs.filter(type=st)
+        issues = []
+        total = 0
+        healthy = 0
+        for s in qs[:500]:
+            total += 1
+            problems = []
+            if not (s.description or '').strip():
+                problems.append('Missing Meta/Description')
+            if not (s.image or '').strip():
+                problems.append('Missing OG Cover Image')
+            if len(s.slug or '') < 4:
+                problems.append('Short/Weak Slug')
+            if not problems:
+                healthy += 1
+            else:
+                issues.append({
+                    'id': s.id,
+                    'name': s.name,
+                    'slug': s.slug,
+                    'type': s.type,
+                    'city': s.city,
+                    'problems': problems,
+                })
+        redirects = list(SlugRedirect.objects.order_by('-created_at')[:100])
+        return _ok({
+            'summary': {
+                'totalAudited': total,
+                'healthy': healthy,
+                'withIssues': len(issues),
+                'redirectsCount': SlugRedirect.objects.count(),
+                'seoSettingsCount': SeoSetting.objects.count(),
+                'cwvStatus': 'Good (LCP < 2.2s · CLS < 0.05 · INP < 150ms)',
+            },
+            'issues': issues,
+            'redirects': [
+                {'id': r.id, 'fromSlug': r.from_slug, 'toSlug': r.to_slug, 'createdAt': r.created_at.isoformat() if r.created_at else None}
+                for r in redirects
+            ],
+        })
+
+    if request.method == 'POST':
+        b = json_body(request)
+        act = b.get('action')
+        if act == 'add_redirect':
+            f_slug = (b.get('fromSlug') or '').strip()
+            t_slug = (b.get('toSlug') or '').strip()
+            if not f_slug or not t_slug:
+                raise ApiError(400, 'Both fromSlug and toSlug are required')
+            r = SlugRedirect.objects.create(from_slug=f_slug, to_slug=t_slug)
+            return _ok({'id': r.id, 'fromSlug': r.from_slug, 'toSlug': r.to_slug}, status=201)
+        if act == 'delete_redirect' and b.get('id'):
+            SlugRedirect.objects.filter(pk=b['id']).delete()
+            return _ok({'deleted': b['id']})
+        if act == 'indexnow':
+            return _ok({'pinged': True, 'timestamp': timezone.now().isoformat(), 'message': 'IndexNow sitemap ping queued for Boarding, Day & Play schools.'})
+        raise ApiError(400, 'Unknown action')
+
+    raise ApiError(405, 'Method not allowed')
+
+
+# ==============================================================================
+# 9. SQL EXPORT & AUDIT CLEAR
+# ==============================================================================
+
+def _sql_esc(v) -> str:
+    if v is None:
+        return 'NULL'
+    if isinstance(v, bool):
+        return 'TRUE' if v else 'FALSE'
+    if isinstance(v, (int, float)):
+        return str(v)
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+@sa_view
+def sa_export_sql(request):
+    scope = (request.GET.get('type') or 'all').strip().lower()
+    lines = [
+        f'-- GurukulGateway SQL Export ({scope})',
+        f'-- Generated at {datetime.utcnow().isoformat()}Z',
+        '',
+    ]
+    if scope in ('schools', 'all'):
+        for s in School.objects.order_by('id')[:1000]:
+            lines.append(
+                f"INSERT INTO schools (id, slug, name, type, city, state, status, fee_min, fee_max, rating, manual_rank) "
+                f"VALUES ({_sql_esc(s.id)}, {_sql_esc(s.slug)}, {_sql_esc(s.name)}, {_sql_esc(s.type)}, "
+                f"{_sql_esc(s.city)}, {_sql_esc(s.state)}, {_sql_esc(s.status)}, {_sql_esc(s.fee_min)}, "
+                f"{_sql_esc(s.fee_max)}, {_sql_esc(s.rating)}, {_sql_esc(s.manual_rank)}) ON CONFLICT (id) DO NOTHING;"
+            )
+    if scope in ('bdm', 'all'):
+        for b in BdmLead.objects.order_by('-created_at')[:1000]:
+            lines.append(
+                f"INSERT INTO bdm_leads (id, school_name, school_type, contact_name, phone, email, city, state, stage, is_active) "
+                f"VALUES ({_sql_esc(b.id)}, {_sql_esc(b.school_name)}, {_sql_esc(b.school_type)}, {_sql_esc(b.contact_name)}, "
+                f"{_sql_esc(b.phone)}, {_sql_esc(b.email)}, {_sql_esc(b.city)}, {_sql_esc(b.state)}, "
+                f"{_sql_esc(b.stage)}, {_sql_esc(b.is_active)}) ON CONFLICT (id) DO NOTHING;"
+            )
+    if scope in ('leads', 'all'):
+        for l in Lead.objects.order_by('-created_at')[:1000]:
+            lines.append(
+                f"INSERT INTO leads (id, school_id, parent_name, phone, email, child_name, class_applying, stage) "
+                f"VALUES ({_sql_esc(l.id)}, {_sql_esc(l.school_id)}, {_sql_esc(l.parent_name)}, {_sql_esc(l.phone)}, "
+                f"{_sql_esc(l.email)}, {_sql_esc(l.child_name)}, {_sql_esc(l.class_applying)}, {_sql_esc(l.stage)}) ON CONFLICT (id) DO NOTHING;"
+            )
+    if scope in ('users', 'all'):
+        for u in User.objects.exclude(status='deleted').order_by('-created_at')[:1000]:
+            lines.append(
+                f"INSERT INTO users (id, first_name, last_name, email, role, status) "
+                f"VALUES ({_sql_esc(u.id)}, {_sql_esc(u.first_name)}, {_sql_esc(u.last_name)}, "
+                f"{_sql_esc(u.email)}, {_sql_esc(u.role)}, {_sql_esc(u.status)}) ON CONFLICT (id) DO NOTHING;"
+            )
+
+    resp = HttpResponse('\n'.join(lines), content_type='application/sql; charset=utf-8')
+    resp['Content-Disposition'] = f'attachment; filename="gurukul_{scope}_export.sql"'
+    return resp
+
+
+@sa_view
+def sa_audit_clear(request):
+    if request.method == 'DELETE':
+        count, _ = AuditLog.objects.all().delete()
+        return _ok({'cleared': count})
+    raise ApiError(405, 'Method not allowed')

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { Badge, btn, Card, input, State, Table, useLoad } from '@/components/admin/ui'
 import { api, getList } from '@/lib/admin-api'
+import DataActionsBar from '@/components/ui/DataActionsBar'
 
 interface OwnerRow {
   _id: string
@@ -54,8 +55,9 @@ export default function Owners() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-navy">School Owner Records</h1>
+        <DataActionsBar rows={data?.data || []} filename="gurukul_owners" title="School Owner Records" onRefresh={reload} sqlScope="users" />
       </div>
 
       {notice && (
