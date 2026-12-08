@@ -219,20 +219,20 @@ function SiteStudioContent() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+      <div className="flex flex-nowrap overflow-x-auto gap-1.5 bg-slate-100 p-1.5 rounded-xl">
         {[
-          ['brand', '1. Brand, Logo & Favicon'],
-          ['theme', '2. Theme, Presets & Contrast'],
-          ['sections', '3. Sections & Reorder'],
+          ['brand', '1. Brand & Logo'],
+          ['theme', '2. Theme & Colors'],
+          ['sections', '3. Sections & Order'],
           ['hero', '4. Top Bar & Hero'],
-          ['social', '5. Socials, Contact & Footer'],
+          ['social', '5. Socials & Footer'],
           ['seo', '6. Homepage SEO'],
         ].map(([id, label]) => (
           <button
             key={id}
             type="button"
             onClick={() => setSection(id as typeof section)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
               section === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
