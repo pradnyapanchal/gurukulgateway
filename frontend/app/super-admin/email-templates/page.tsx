@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '@/lib/admin-api'
+import { pushPanelNotification } from '@/components/ui/NotificationBell'
 
 interface TemplateVersion {
   version: number
@@ -544,8 +545,9 @@ export default function EmailTemplatesPage() {
         </div>
       </div>
 
-      {notice && (
-        <div className={`px-4 py-2.5 rounded-xl text-xs font-medium border ${notice.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>
+      {notice && notice.ok && (() => { pushPanelNotification('Email Templates', notice.msg, '/super-admin/email-templates'); setNotice(null); return null; })()}
+      {notice && !notice.ok && (
+        <div className="px-4 py-2.5 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-800">
           {notice.msg}
         </div>
       )}

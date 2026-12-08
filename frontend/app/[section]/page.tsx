@@ -21,7 +21,7 @@ import { SITE_URL } from "@/lib/seo";
 
 // Allow homepage section slugs, DB-created custom landing pages, AND automatic root-level SEO listing URLs
 export const dynamicParams = true;
-export const revalidate = 15;
+export const revalidate = 2;
 
 export function generateStaticParams() {
   return SECTION_SLUGS.map((section) => ({ section }));

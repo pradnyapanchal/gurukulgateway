@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/admin-api'
+import { pushPanelNotification } from '@/components/ui/NotificationBell'
 
 interface CategoryContactItem {
   id: string
@@ -223,7 +224,7 @@ export default function CategoryContactsPage() {
         </div>
       </div>
 
-      {msg && <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">{msg}</div>}
+      {msg && (() => { pushPanelNotification('Category Contacts', msg, '/super-admin/category-contacts'); setMsg(''); return null; })()}
       {err && <div className="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">{err}</div>}
 
       {/* Live Visitor Preview */}

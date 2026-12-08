@@ -46,7 +46,14 @@ function playBellChime() {
   }
 }
 
-/** Bell + pop-up + chime. Polls every 15s while visible; plays chime & shows toast when new notifications arrive. */
+export function pushPanelNotification(title: string, body = "", link = "") {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent("gg:notify", { detail: { title, body, link } }),
+  );
+}
+
+/** Bell + chime. Polls every 3s while visible and listens to instant panel change events; plays chime when new notifications arrive. */
 export default function NotificationBell({ historyHref }: { historyHref?: string } = {}) {
   const router = useRouter();
   const [notes, setNotes] = useState<Note[]>([]);
@@ -54,7 +61,6 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [popups, setPopups] = useState<Note[]>([]);
   const seen = useRef<Set<string> | null>(null);
 
   useEffect(() => {
@@ -87,13 +93,6 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
       fresh.forEach((n) => seen.current!.add(n._id));
       if (fresh.length) {
         if (!muted) playBellChime();
-        setPopups((p) => [...fresh, ...p].slice(0, 3));
-        fresh.forEach((n) =>
-          setTimeout(
-            () => setPopups((p) => p.filter((x) => x._id !== n._id)),
-            7000,
-          ),
-        );
       }
     } catch {
       /* offline or signed out: keep the last list */
@@ -105,18 +104,39 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
     const check = () => {
       if (document.visibilityState === "visible") void load();
     };
-    const t = setInterval(check, 15_000);
+    const onInstant = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ title: string; body?: string; link?: string }>).detail;
+      if (!detail?.title) return;
+      const localNote: Note = {
+        _id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        type: "info",
+        title: detail.title,
+        body: detail.body || "",
+        link: detail.link || "",
+        createdAt: new Date().toISOString(),
+      };
+      setNotes((prev) => [localNote, ...prev].slice(0, 40));
+      setUnread((u) => u + 1);
+      if (!muted) playBellChime();
+    };
+    const t = setInterval(check, 3_000);
     document.addEventListener("visibilitychange", check);
+    window.addEventListener("gg:notify", onInstant);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("gg:notify", onInstant);
     };
-  }, [load]);
+  }, [load, muted]);
 
   const go = async (n: Note) => {
-    await api(`/notifications/${n._id}/read`, "POST").catch(() => null);
+    if (!n._id.startsWith("local-")) {
+      await api(`/notifications/${n._id}/read`, "POST").catch(() => null);
+    } else {
+      setNotes((prev) => prev.map((x) => (x._id === n._id ? { ...x, readAt: new Date().toISOString() } : x)));
+      setUnread((u) => Math.max(0, u - 1));
+    }
     setOpen(false);
-    setPopups((p) => p.filter((x) => x._id !== n._id));
     void load();
     if (n.link) router.push(n.link);
   };
@@ -242,22 +262,6 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
           )}
         </div>
       )}
-      <div
-        className="pointer-events-none fixed right-4 top-20 z-[60] flex w-80 max-w-[90vw] flex-col gap-2"
-        aria-live="polite"
-      >
-        {popups.map((n) => (
-          <button
-            type="button"
-            key={n._id}
-            onClick={() => go(n)}
-            className="pointer-events-auto rounded-2xl border border-(--ad-line) border-l-4 border-l-(--ad-primary) bg-white p-3 text-left shadow-xl cursor-pointer"
-          >
-            <p className="text-sm font-semibold text-(--ad-ink)">{n.title}</p>
-            <p className="text-xs text-(--ad-muted)">{n.body}</p>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

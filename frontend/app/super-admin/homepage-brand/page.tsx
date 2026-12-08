@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { api } from '@/lib/admin-api'
+import { pushPanelNotification } from '@/components/ui/NotificationBell'
 import {
   DEFAULT_SECTIONS,
   DEFAULT_THEME,
@@ -257,7 +258,7 @@ function SiteStudioContent() {
         ))}
       </div>
 
-      {msg && <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">{msg}</div>}
+      {msg && (() => { pushPanelNotification('Website Studio', msg, '/super-admin/homepage-brand'); setMsg(''); return null; })()}
       {err && <div className="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">{err}</div>}
 
       <form onSubmit={saveDraft} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
