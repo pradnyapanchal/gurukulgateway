@@ -1195,11 +1195,13 @@ DEFAULT_SITE_BRAND = {
     'logoUrl': '',
     'logoName': 'Gurukul Gateway',
     'faviconUrl': '',
-    'heroBadge': 'India’s Trusted School & College Discovery',
-    'heroTitle': 'Find the Right Boarding & Day School',
-    'heroSubtitle': 'Compare verified fees, curriculum, hostel facilities, and parent reviews across India — then connect directly.',
+    'heroBadge': 'A smarter way to choose a school',
+    'heroTitle': 'Find the right school. Shape a brighter future.',
+    'heroSubtitle': "Discover, compare, and choose the right school for your child's future with trusted information and smarter school search tools.",
     'heroBannerUrl': '',
     'announcementBanner': '',
+    'topbarLeft': "Your child's next chapter starts here",
+    'topbarRight': '100% Verified School Profiles · Free Parent Counselling',
     'socialFacebook': '',
     'socialInstagram': '',
     'socialLinkedin': '',
@@ -1208,8 +1210,16 @@ DEFAULT_SITE_BRAND = {
     'socialWhatsapp': '',
     'supportEmail': '',
     'supportPhone': '',
-    'footerDesc': '',
-    'footerCopyright': '',
+    'footerDesc': 'Better Schools. Brighter Futures.',
+    'footerCopyright': '© 2026 Gurukul Gateway. All rights reserved.',
+    'seoTitle': 'GurukulGateway: Better Schools',
+    'seoDescription': 'Discover, compare, and choose the right school for your child.',
+    'theme': {},
+    'sectionOrder': [
+        'categories', 'boards', 'featured', 'recommended',
+        'why_us', 'budget', 'rankings', 'counselling', 'blogs', 'faq',
+    ],
+    'sections': {},
 }
 
 BRAND_CHAR_LIMITS = {
@@ -1218,13 +1228,20 @@ BRAND_CHAR_LIMITS = {
     'heroTitle': 60,
     'heroSubtitle': 180,
     'announcementBanner': 120,
+    'topbarLeft': 60,
+    'topbarRight': 60,
+    'seoTitle': 70,
+    'seoDescription': 165,
 }
 
 
-def _read_site_brand():
+def _read_site_brand(draft: bool = False):
     from .models import SiteSetting
     import json as _json
-    row = SiteSetting.objects.filter(key='site_brand_config').first()
+    key = 'site_brand_draft' if draft else 'site_brand_config'
+    row = SiteSetting.objects.filter(key=key).first()
+    if not row and draft:
+        row = SiteSetting.objects.filter(key='site_brand_config').first()
     if not row or not row.value:
         return dict(DEFAULT_SITE_BRAND)
     try:
@@ -1235,7 +1252,8 @@ def _read_site_brand():
 
 
 def public_site_brand(request):
-    return _ok(_read_site_brand())
+    is_preview = (request.GET.get('preview') or '').lower() == 'draft'
+    return _ok(_read_site_brand(draft=is_preview))
 
 
 @sa_view
@@ -1243,21 +1261,54 @@ def sa_site_brand(request):
     from .models import SiteSetting
     import json as _json
     if request.method == 'GET':
-        return _ok({'brand': _read_site_brand(), 'limits': BRAND_CHAR_LIMITS})
+        pub = _read_site_brand(draft=False)
+        dr = _read_site_brand(draft=True)
+        return _ok({
+            'brand': dr,
+            'published': pub,
+            'hasDraftChanges': _json.dumps(dr, sort_keys=True) != _json.dumps(pub, sort_keys=True),
+            'limits': BRAND_CHAR_LIMITS,
+        })
     if request.method in ('PUT', 'POST'):
         b = json_body(request)
-        cur = _read_site_brand()
+        if b.get('action') == 'publish':
+            dr = _read_site_brand(draft=True)
+            SiteSetting.objects.update_or_create(
+                key='site_brand_config',
+                defaults={'value': _json.dumps(dr), 'note': 'Published Site Studio config'},
+            )
+            audit(request.me, 'site_brand.publish', 'SiteSetting', 'site_brand_config', {'published': True}, request)
+            return _ok({'brand': dr, 'published': dr, 'hasDraftChanges': False, 'limits': BRAND_CHAR_LIMITS})
+
+        cur = _read_site_brand(draft=True)
         for k in DEFAULT_SITE_BRAND:
             if k in b:
-                val = str(b[k] or '').strip()
-                if k in BRAND_CHAR_LIMITS:
-                    val = val[:BRAND_CHAR_LIMITS[k]]
-                cur[k] = val
+                if k in ('theme', 'sections') and isinstance(b[k], dict):
+                    cur[k] = b[k]
+                elif k == 'sectionOrder' and isinstance(b[k], list):
+                    cur[k] = [str(x) for x in b[k]]
+                else:
+                    val = str(b[k] or '').strip()
+                    if k in BRAND_CHAR_LIMITS:
+                        val = val[:BRAND_CHAR_LIMITS[k]]
+                    cur[k] = val
+
         SiteSetting.objects.update_or_create(
-            key='site_brand_config',
-            defaults={'value': _json.dumps(cur), 'note': 'Dynamic homepage brand logo, name & hero banners'},
+            key='site_brand_draft',
+            defaults={'value': _json.dumps(cur), 'note': 'Draft Site Studio config'},
         )
-        audit(request.me, 'site_brand.update', 'SiteSetting', 'site_brand_config', cur, request)
-        return _ok({'brand': cur, 'limits': BRAND_CHAR_LIMITS})
+        if b.get('publish', False):
+            SiteSetting.objects.update_or_create(
+                key='site_brand_config',
+                defaults={'value': _json.dumps(cur), 'note': 'Published Site Studio config'},
+            )
+        pub = _read_site_brand(draft=False)
+        audit(request.me, 'site_brand.update', 'SiteSetting', 'site_brand_draft', {'publish': bool(b.get('publish', False))}, request)
+        return _ok({
+            'brand': cur,
+            'published': pub,
+            'hasDraftChanges': _json.dumps(cur, sort_keys=True) != _json.dumps(pub, sort_keys=True),
+            'limits': BRAND_CHAR_LIMITS,
+        })
     raise ApiError(405, 'Method not allowed')
 

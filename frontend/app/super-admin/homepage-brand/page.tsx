@@ -3,6 +3,15 @@
 import React, { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { api } from '@/lib/admin-api'
+import {
+  DEFAULT_SECTIONS,
+  DEFAULT_THEME,
+  SECTION_META,
+  THEME_PRESETS,
+  getContrastRatio,
+  type SectionConfig,
+  type ThemeConfig,
+} from '@/lib/site-studio-defaults'
 
 interface BrandConfig {
   logoUrl: string
@@ -13,6 +22,8 @@ interface BrandConfig {
   heroSubtitle: string
   heroBannerUrl: string
   announcementBanner: string
+  topbarLeft: string
+  topbarRight: string
   socialFacebook: string
   socialInstagram: string
   socialLinkedin: string
@@ -23,6 +34,11 @@ interface BrandConfig {
   supportPhone: string
   footerDesc: string
   footerCopyright: string
+  seoTitle: string
+  seoDescription: string
+  theme: ThemeConfig
+  sectionOrder: string[]
+  sections: Record<string, SectionConfig>
 }
 
 const DEFAULT_BRAND: BrandConfig = {
@@ -30,10 +46,13 @@ const DEFAULT_BRAND: BrandConfig = {
   logoName: 'Gurukul Gateway',
   faviconUrl: '',
   heroBadge: 'A smarter way to choose a school',
-  heroTitle: 'Find the right school. Shape a brighter future.',
-  heroSubtitle: "Discover, compare, and choose the right school for your child's future with trusted information and smarter school search tools.",
+  heroTitle: 'Find the Right Boarding & Day School',
+  heroSubtitle:
+    "Discover, compare, and choose the right school for your child's future with trusted information and smarter school search tools.",
   heroBannerUrl: '',
   announcementBanner: '',
+  topbarLeft: "Your child's next chapter starts here",
+  topbarRight: '100% Verified School Profiles · Free Parent Counselling',
   socialFacebook: '',
   socialInstagram: '',
   socialLinkedin: '',
@@ -42,8 +61,13 @@ const DEFAULT_BRAND: BrandConfig = {
   socialWhatsapp: '',
   supportEmail: '',
   supportPhone: '',
-  footerDesc: '',
-  footerCopyright: '',
+  footerDesc: 'Better Schools. Brighter Futures.',
+  footerCopyright: '© 2026 Gurukul Gateway. All rights reserved.',
+  seoTitle: 'GurukulGateway: Better Schools',
+  seoDescription: 'Discover, compare, and choose the right school for your child.',
+  theme: { ...DEFAULT_THEME },
+  sectionOrder: SECTION_META.map((s) => s.id),
+  sections: { ...DEFAULT_SECTIONS },
 }
 
 const LIMITS = {
@@ -52,40 +76,62 @@ const LIMITS = {
   heroTitle: 60,
   heroSubtitle: 180,
   announcementBanner: 120,
+  topbarLeft: 60,
+  topbarRight: 60,
+  seoTitle: 70,
+  seoDescription: 165,
 }
 
-function HomepageBrandContent() {
+function SiteStudioContent() {
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab')
   const [brand, setBrand] = useState<BrandConfig>(DEFAULT_BRAND)
-  const [section, setSection] = useState<'brand' | 'social' | 'hero'>('brand')
+  const [section, setSection] = useState<'brand' | 'theme' | 'sections' | 'social' | 'hero' | 'seo'>('brand')
+  const [hasDraftChanges, setHasDraftChanges] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [dragIdx, setDragIdx] = useState<number | null>(null)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
   useEffect(() => {
-    if (tabParam === 'brand' || tabParam === 'social' || tabParam === 'hero') {
+    if (tabParam === 'brand' || tabParam === 'theme' || tabParam === 'sections' || tabParam === 'social' || tabParam === 'hero' || tabParam === 'seo') {
       setSection(tabParam)
     }
   }, [tabParam])
 
+  const mergeBrand = (raw: Partial<BrandConfig>): BrandConfig => ({
+    ...DEFAULT_BRAND,
+    ...raw,
+    theme: { ...DEFAULT_THEME, ...(raw.theme || {}) },
+    sectionOrder: Array.isArray(raw.sectionOrder) && raw.sectionOrder.length ? raw.sectionOrder : DEFAULT_BRAND.sectionOrder,
+    sections: { ...DEFAULT_SECTIONS, ...(raw.sections || {}) },
+  })
+
   useEffect(() => {
-    api<{ brand: BrandConfig }>('/super-admin/site-brand')
-      .then((res) => setBrand({ ...DEFAULT_BRAND, ...(res.brand || {}) }))
+    api<{ brand: BrandConfig; hasDraftChanges?: boolean }>('/super-admin/site-brand')
+      .then((res) => {
+        setBrand(mergeBrand(res.brand || {}))
+        setHasDraftChanges(Boolean(res.hasDraftChanges))
+      })
       .catch(() => setErr('Could not load site settings.'))
       .finally(() => setLoading(false))
   }, [])
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const saveDraft = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
     setSaving(true)
     setMsg('')
     setErr('')
     try {
-      const res = await api<{ brand: BrandConfig }>('/super-admin/site-brand', 'PUT', brand)
-      setBrand({ ...DEFAULT_BRAND, ...(res.brand || {}) })
-      setMsg('Site settings saved & applied live across Navbar, Favicon, Hero & Footer!')
+      const res = await api<{ brand: BrandConfig; hasDraftChanges?: boolean }>('/super-admin/site-brand', 'PUT', {
+        ...brand,
+        publish: false,
+      })
+      setBrand(mergeBrand(res.brand || {}))
+      setHasDraftChanges(Boolean(res.hasDraftChanges))
+      setMsg('Saved to Draft! Click "Preview Draft" to review before publishing live.')
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Save failed')
     } finally {
@@ -93,122 +139,448 @@ function HomepageBrandContent() {
     }
   }
 
+  const publishLive = async () => {
+    setPublishing(true)
+    setMsg('')
+    setErr('')
+    try {
+      const res = await api<{ brand: BrandConfig; hasDraftChanges?: boolean }>('/super-admin/site-brand', 'PUT', {
+        ...brand,
+        publish: true,
+      })
+      setBrand(mergeBrand(res.brand || {}))
+      setHasDraftChanges(Boolean(res.hasDraftChanges))
+      setMsg('Published Live! All changes are now visible on your website.')
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : 'Publish failed')
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  const updateTheme = (patch: Partial<ThemeConfig>) => {
+    setBrand((prev) => ({ ...prev, theme: { ...prev.theme, ...patch } }))
+  }
+
+  const updateSectionItem = (id: string, patch: Partial<SectionConfig>) => {
+    const base = DEFAULT_SECTIONS[id] || { enabled: true, title: '', subtitle: '' }
+    setBrand((prev) => ({
+      ...prev,
+      sections: {
+        ...prev.sections,
+        [id]: { ...base, ...(prev.sections[id] || {}), ...patch },
+      },
+    }))
+  }
+
+  const moveSection = (from: number, to: number) => {
+    if (to < 0 || to >= brand.sectionOrder.length) return
+    const next = [...brand.sectionOrder]
+    const [moved] = next.splice(from, 1)
+    if (!moved) return
+    next.splice(to, 0, moved)
+    setBrand((prev) => ({ ...prev, sectionOrder: next }))
+  }
+
+  const contrastChecks = [
+    { label: 'Top Bar Text / Background', fg: brand.theme.topbarText, bg: brand.theme.topbarBg },
+    { label: 'Header Menu Text / Background', fg: brand.theme.headerText, bg: brand.theme.headerBg },
+    { label: 'Primary Button (#fff) / Primary Color', fg: '#ffffff', bg: brand.theme.primary },
+    { label: 'Accent Button (#0f172a) / Accent Color', fg: '#0f172a', bg: brand.theme.accent },
+    { label: 'Heading Text / Card Background', fg: brand.theme.headingText, bg: brand.theme.cardBg },
+    { label: 'Body Text / Page Background', fg: brand.theme.bodyText, bg: brand.theme.pageBg },
+    { label: 'Footer Text / Footer Background', fg: brand.theme.footerText, bg: brand.theme.footerBg },
+  ]
+
   return (
     <div className="space-y-4">
       <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold text-slate-900">Site Settings — Brand, Favicon, Socials &amp; Hero Banners</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-bold text-slate-900">Site Settings Studio — Theme, Sections, Brand &amp; SEO</h1>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${hasDraftChanges ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+              {hasDraftChanges ? 'Unpublished Draft' : 'Live Synced'}
+            </span>
+          </div>
           <p className="text-xs text-slate-500">
-            Segregated site configuration with strict character limits so homepage banners and animations stay unobstructed.
+            Edits stay in Draft until published. Locked items (Jump-to bar, Search box, Button labels/links &amp; School Cards) stay protected.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
-          {[
-            ['brand', '1. Brand, Logo & Favicon'],
-            ['social', '2. Social Links & Contact'],
-            ['hero', '3. Hero & Banners'],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setSection(id as 'brand' | 'social' | 'hero')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                section === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => saveDraft()} disabled={saving} className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer">
+            {saving ? 'Saving...' : 'Save Draft'}
+          </button>
+          <a href="/home?preview=draft" target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 text-blue-700 text-xs font-semibold">
+            Preview Draft
+          </a>
+          <button type="button" onClick={publishLive} disabled={publishing} className="px-4 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer">
+            {publishing ? 'Publishing...' : 'Publish Live'}
+          </button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+        {[
+          ['brand', '1. Brand, Logo & Favicon'],
+          ['theme', '2. Theme, Presets & Contrast'],
+          ['sections', '3. Sections & Reorder'],
+          ['hero', '4. Top Bar & Hero'],
+          ['social', '5. Socials, Contact & Footer'],
+          ['seo', '6. Homepage SEO'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSection(id as typeof section)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              section === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {msg && <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">{msg}</div>}
       {err && <div className="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">{err}</div>}
 
-      <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <form onSubmit={saveDraft} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         {loading ? (
           <div className="text-xs text-slate-400">Loading settings...</div>
         ) : (
           <>
             {section === 'brand' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Logo Image URL (blank = /gurukullogo.png)</label>
-                  <input value={brand.logoUrl} onChange={(e) => setBrand({ ...brand, logoUrl: e.target.value })} placeholder="https://... or /gurukullogo.png" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-sm font-bold text-slate-900">Brand Identity, Logo &amp; Favicon</h2>
+                  <button type="button" onClick={() => setBrand((p) => ({ ...p, logoUrl: '', logoName: DEFAULT_BRAND.logoName, faviconUrl: '' }))} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                    Reset to Default
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Browser Favicon URL (.png / .ico / .svg, blank = /G.png)</label>
-                  <input value={brand.faviconUrl} onChange={(e) => setBrand({ ...brand, faviconUrl: e.target.value })} placeholder="https://... or /G.png" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                </div>
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                    <label>Brand / Logo Name</label>
-                    <span className="text-[11px] text-slate-400">{brand.logoName.length}/{LIMITS.logoName}</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Logo Image URL (blank = /gurukullogo.png)</label>
+                    <input value={brand.logoUrl} onChange={(e) => setBrand({ ...brand, logoUrl: e.target.value })} placeholder="https://... or /gurukullogo.png" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                   </div>
-                  <input maxLength={LIMITS.logoName} value={brand.logoName} onChange={(e) => setBrand({ ...brand, logoName: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Browser Favicon URL (.png / .ico / .svg, blank = /G.png)</label>
+                    <input value={brand.faviconUrl} onChange={(e) => setBrand({ ...brand, faviconUrl: e.target.value })} placeholder="https://... or /G.png" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Brand / Logo Name</label>
+                      <span className="text-[11px] text-slate-400">{brand.logoName.length}/{LIMITS.logoName}</span>
+                    </div>
+                    <input maxLength={LIMITS.logoName} value={brand.logoName} onChange={(e) => setBrand({ ...brand, logoName: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Footer Brand Tagline / Description</label>
-                  <input value={brand.footerDesc} onChange={(e) => setBrand({ ...brand, footerDesc: e.target.value })} placeholder="Better Schools. Brighter Futures." className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+            )}
+
+            {section === 'theme' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">Theme Colors, Presets, Fonts &amp; Roundness</h2>
+                    <p className="text-xs text-slate-500">Button colors &amp; roundness follow your theme even though button text/links stay locked.</p>
+                  </div>
+                  <button type="button" onClick={() => updateTheme(DEFAULT_THEME)} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                    Reset Theme to Default
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(THEME_PRESETS).map(([k, p]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => updateTheme(p.theme)}
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        brand.theme.preset === k ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-300 bg-white'
+                      }`}
+                    >
+                      <span className="w-3.5 h-3.5 rounded-full border border-white shadow-xs" style={{ backgroundColor: p.theme.primary }} />
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {([
+                    ['primary', 'Primary Color'],
+                    ['accent', 'Accent Color'],
+                    ['heroBg', 'Hero Background'],
+                    ['topbarBg', 'Top Bar Background'],
+                    ['topbarText', 'Top Bar Text'],
+                    ['headerBg', 'Header Background'],
+                    ['headerText', 'Header Menu Text'],
+                    ['pageBg', 'Page Background'],
+                    ['cardBg', 'Card Background'],
+                    ['headingText', 'Heading Text'],
+                    ['bodyText', 'Body Text'],
+                    ['footerBg', 'Footer Background'],
+                    ['footerText', 'Footer Text'],
+                  ] as const).map(([key, label]) => (
+                    <label key={key} className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                      <span className="font-medium text-slate-700">{label}</span>
+                      <input
+                        type="color"
+                        value={(brand.theme as unknown as Record<string, string>)[key] || '#000000'}
+                        onChange={(e) => updateTheme({ [key]: e.target.value } as Partial<ThemeConfig>)}
+                        className="w-8 h-6 border-0 bg-transparent cursor-pointer"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Heading Font</label>
+                    <select value={brand.theme.headingFont} onChange={(e) => updateTheme({ headingFont: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                      <option value="Inter">Inter</option>
+                      <option value="Source Serif 4">Source Serif 4</option>
+                      <option value="Poppins">Poppins</option>
+                      <option value="Merriweather">Merriweather</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Body Font</label>
+                    <select value={brand.theme.bodyFont} onChange={(e) => updateTheme({ bodyFont: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                      <option value="Inter">Inter</option>
+                      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                      <option value="Poppins">Poppins</option>
+                      <option value="System UI">System UI</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Button Roundness</label>
+                    <select value={brand.theme.btnRadius} onChange={(e) => updateTheme({ btnRadius: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                      <option value="4px">Sharp (4px)</option>
+                      <option value="10px">Rounded (10px)</option>
+                      <option value="9999px">Pill (Full)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="text-xs font-bold text-slate-800">WCAG Contrast Checker (Target ≥ 4.5:1)</div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {contrastChecks.map((c) => {
+                      const ratio = getContrastRatio(c.fg, c.bg)
+                      const ok = ratio >= 4.5
+                      return (
+                        <div key={c.label} className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
+                          <span className="text-slate-700">{c.label}</span>
+                          <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                            {ratio}:1 {ok ? 'PASS' : 'LOW CONTRAST'}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {section === 'sections' && (
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">Page Sections — Toggle On/Off, Drag to Reorder &amp; Edit</h2>
+                    <p className="text-xs text-slate-500">Drag rows or use ↑ / ↓ to reorder sections on the homepage.</p>
+                  </div>
+                  <button type="button" onClick={() => setBrand((p) => ({ ...p, sectionOrder: DEFAULT_BRAND.sectionOrder, sections: { ...DEFAULT_SECTIONS } }))} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                    Reset All Sections
+                  </button>
+                </div>
+                <div className="space-y-2.5">
+                  {brand.sectionOrder.map((secId, idx) => {
+                    const meta = SECTION_META.find((m) => m.id === secId)
+                    const cfg = brand.sections[secId] || DEFAULT_SECTIONS[secId]
+                    if (!meta || !cfg) return null
+                    return (
+                      <div
+                        key={secId}
+                        draggable
+                        onDragStart={() => setDragIdx(idx)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (dragIdx !== null && dragIdx !== idx) moveSection(dragIdx, idx)
+                          setDragIdx(null)
+                        }}
+                        className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="cursor-grab text-slate-400 font-bold">⠿</span>
+                            <span className="text-xs font-bold text-slate-900">{idx + 1}. {meta.label}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => moveSection(idx, idx - 1)} className="px-2 py-0.5 rounded border bg-white text-xs cursor-pointer">↑</button>
+                            <button type="button" onClick={() => moveSection(idx, idx + 1)} className="px-2 py-0.5 rounded border bg-white text-xs cursor-pointer">↓</button>
+                            <label className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                              <input type="checkbox" checked={cfg.enabled} onChange={(e) => updateSectionItem(secId, { enabled: e.target.checked })} />
+                              {cfg.enabled ? 'Visible' : 'Hidden'}
+                            </label>
+                            <button type="button" onClick={() => { const def = DEFAULT_SECTIONS[secId]; if (def) updateSectionItem(secId, def) }} className="text-[11px] text-rose-600 hover:underline cursor-pointer">
+                              Reset
+                            </button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          <input maxLength={70} value={cfg.title} onChange={(e) => updateSectionItem(secId, { title: e.target.value })} placeholder="Section Title (max 70)" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                          <input maxLength={150} value={cfg.subtitle} onChange={(e) => updateSectionItem(secId, { subtitle: e.target.value })} placeholder="Section Subtitle (max 150)" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                          <input value={cfg.bannerUrl || ''} onChange={(e) => updateSectionItem(secId, { bannerUrl: e.target.value })} placeholder="Optional Banner/Icon URL" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {section === 'hero' && (
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-sm font-bold text-slate-900">Top Bar &amp; Hero Text / Banner</h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBrand((p) => ({
+                        ...p,
+                        topbarLeft: DEFAULT_BRAND.topbarLeft,
+                        topbarRight: DEFAULT_BRAND.topbarRight,
+                        heroBadge: DEFAULT_BRAND.heroBadge,
+                        heroTitle: DEFAULT_BRAND.heroTitle,
+                        heroSubtitle: DEFAULT_BRAND.heroSubtitle,
+                        heroBannerUrl: '',
+                        announcementBanner: '',
+                      }))
+                    }
+                    className="text-xs text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Reset Top Bar &amp; Hero
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Top Bar Left Message</label>
+                      <span className="text-[11px] text-slate-400">{brand.topbarLeft.length}/{LIMITS.topbarLeft}</span>
+                    </div>
+                    <input maxLength={LIMITS.topbarLeft} value={brand.topbarLeft} onChange={(e) => setBrand({ ...brand, topbarLeft: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Top Bar Right Message</label>
+                      <span className="text-[11px] text-slate-400">{brand.topbarRight.length}/{LIMITS.topbarRight}</span>
+                    </div>
+                    <input maxLength={LIMITS.topbarRight} value={brand.topbarRight} onChange={(e) => setBrand({ ...brand, topbarRight: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Hero Eyebrow / Tag</label>
+                      <span className="text-[11px] text-slate-400">{brand.heroBadge.length}/{LIMITS.heroBadge}</span>
+                    </div>
+                    <input maxLength={LIMITS.heroBadge} value={brand.heroBadge} onChange={(e) => setBrand({ ...brand, heroBadge: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Hero Main Heading</label>
+                      <span className="text-[11px] text-slate-400">{brand.heroTitle.length}/{LIMITS.heroTitle}</span>
+                    </div>
+                    <input maxLength={LIMITS.heroTitle} value={brand.heroTitle} onChange={(e) => setBrand({ ...brand, heroTitle: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Hero Subtitle (kept compact so sky &amp; school animations stay visible)</label>
+                      <span className="text-[11px] text-slate-400">{brand.heroSubtitle.length}/{LIMITS.heroSubtitle}</span>
+                    </div>
+                    <textarea rows={2} maxLength={LIMITS.heroSubtitle} value={brand.heroSubtitle} onChange={(e) => setBrand({ ...brand, heroSubtitle: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Hero Background Banner URL (Optional)</label>
+                    <input value={brand.heroBannerUrl} onChange={(e) => setBrand({ ...brand, heroBannerUrl: e.target.value })} placeholder="Optional hero banner image URL" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Top Announcement Banner (Optional)</label>
+                      <span className="text-[11px] text-slate-400">{brand.announcementBanner.length}/{LIMITS.announcementBanner}</span>
+                    </div>
+                    <input maxLength={LIMITS.announcementBanner} value={brand.announcementBanner} onChange={(e) => setBrand({ ...brand, announcementBanner: e.target.value })} placeholder="e.g. Admissions Open for 2027–28 Session" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
                 </div>
               </div>
             )}
 
             {section === 'social' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input value={brand.socialFacebook} onChange={(e) => setBrand({ ...brand, socialFacebook: e.target.value })} placeholder="Facebook URL (https://facebook.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={brand.socialInstagram} onChange={(e) => setBrand({ ...brand, socialInstagram: e.target.value })} placeholder="Instagram URL (https://instagram.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={brand.socialLinkedin} onChange={(e) => setBrand({ ...brand, socialLinkedin: e.target.value })} placeholder="LinkedIn URL (https://linkedin.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={brand.socialYoutube} onChange={(e) => setBrand({ ...brand, socialYoutube: e.target.value })} placeholder="YouTube URL (https://youtube.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={brand.socialTwitter} onChange={(e) => setBrand({ ...brand, socialTwitter: e.target.value })} placeholder="X / Twitter URL (https://x.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={brand.socialWhatsapp} onChange={(e) => setBrand({ ...brand, socialWhatsapp: e.target.value })} placeholder="WhatsApp Link (https://wa.me/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={brand.supportEmail} onChange={(e) => setBrand({ ...brand, supportEmail: e.target.value })} placeholder="Support Email (support@gurukulgateway.com)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={brand.supportPhone} onChange={(e) => setBrand({ ...brand, supportPhone: e.target.value })} placeholder="Support Phone (+91 ...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-              </div>
-            )}
-
-            {section === 'hero' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                    <label>Hero Eyebrow / Tag</label>
-                    <span className="text-[11px] text-slate-400">{brand.heroBadge.length}/{LIMITS.heroBadge}</span>
-                  </div>
-                  <input maxLength={LIMITS.heroBadge} value={brand.heroBadge} onChange={(e) => setBrand({ ...brand, heroBadge: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-sm font-bold text-slate-900">Social Links, Contact &amp; Footer</h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBrand((p) => ({
+                        ...p,
+                        socialFacebook: '',
+                        socialInstagram: '',
+                        socialLinkedin: '',
+                        socialYoutube: '',
+                        socialTwitter: '',
+                        socialWhatsapp: '',
+                        supportEmail: '',
+                        supportPhone: '',
+                        footerDesc: DEFAULT_BRAND.footerDesc,
+                        footerCopyright: DEFAULT_BRAND.footerCopyright,
+                      }))
+                    }
+                    className="text-xs text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Reset Footer &amp; Socials
+                  </button>
                 </div>
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                    <label>Hero Main Heading</label>
-                    <span className="text-[11px] text-slate-400">{brand.heroTitle.length}/{LIMITS.heroTitle}</span>
-                  </div>
-                  <input maxLength={LIMITS.heroTitle} value={brand.heroTitle} onChange={(e) => setBrand({ ...brand, heroTitle: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                </div>
-                <div className="md:col-span-2">
-                  <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                    <label>Hero Subtitle (kept compact so sky &amp; school animations stay visible)</label>
-                    <span className="text-[11px] text-slate-400">{brand.heroSubtitle.length}/{LIMITS.heroSubtitle}</span>
-                  </div>
-                  <textarea rows={2} maxLength={LIMITS.heroSubtitle} value={brand.heroSubtitle} onChange={(e) => setBrand({ ...brand, heroSubtitle: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Hero Background Banner URL (Optional)</label>
-                  <input value={brand.heroBannerUrl} onChange={(e) => setBrand({ ...brand, heroBannerUrl: e.target.value })} placeholder="Optional hero banner image URL" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                </div>
-                <div>
-                  <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                    <label>Top Announcement Banner (Optional)</label>
-                    <span className="text-[11px] text-slate-400">{brand.announcementBanner.length}/{LIMITS.announcementBanner}</span>
-                  </div>
-                  <input maxLength={LIMITS.announcementBanner} value={brand.announcementBanner} onChange={(e) => setBrand({ ...brand, announcementBanner: e.target.value })} placeholder="e.g. Admissions Open for 2027–28 Session" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <input value={brand.socialFacebook} onChange={(e) => setBrand({ ...brand, socialFacebook: e.target.value })} placeholder="Facebook URL (https://facebook.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.socialInstagram} onChange={(e) => setBrand({ ...brand, socialInstagram: e.target.value })} placeholder="Instagram URL (https://instagram.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.socialLinkedin} onChange={(e) => setBrand({ ...brand, socialLinkedin: e.target.value })} placeholder="LinkedIn URL (https://linkedin.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.socialYoutube} onChange={(e) => setBrand({ ...brand, socialYoutube: e.target.value })} placeholder="YouTube URL (https://youtube.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.socialTwitter} onChange={(e) => setBrand({ ...brand, socialTwitter: e.target.value })} placeholder="X / Twitter URL (https://x.com/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.socialWhatsapp} onChange={(e) => setBrand({ ...brand, socialWhatsapp: e.target.value })} placeholder="WhatsApp Link (https://wa.me/...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.supportEmail} onChange={(e) => setBrand({ ...brand, supportEmail: e.target.value })} placeholder="Support Email (support@gurukulgateway.com)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.supportPhone} onChange={(e) => setBrand({ ...brand, supportPhone: e.target.value })} placeholder="Support Phone (+91 ...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.footerDesc} onChange={(e) => setBrand({ ...brand, footerDesc: e.target.value })} placeholder="Footer Brand Tagline" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <input value={brand.footerCopyright} onChange={(e) => setBrand({ ...brand, footerCopyright: e.target.value })} placeholder="Footer Copyright Line" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
               </div>
             )}
 
-            <div className="flex justify-end pt-2 border-t border-slate-100">
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer">
-                {saving ? 'Saving...' : 'Save Site Settings'}
-              </button>
-            </div>
+            {section === 'seo' && (
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-sm font-bold text-slate-900">Homepage SEO Title &amp; Meta Description</h2>
+                  <button type="button" onClick={() => setBrand((p) => ({ ...p, seoTitle: DEFAULT_BRAND.seoTitle, seoDescription: DEFAULT_BRAND.seoDescription }))} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                    Reset SEO
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Homepage Title</label>
+                      <span className="text-[11px] text-slate-400">{brand.seoTitle.length}/{LIMITS.seoTitle}</span>
+                    </div>
+                    <input maxLength={LIMITS.seoTitle} value={brand.seoTitle} onChange={(e) => setBrand({ ...brand, seoTitle: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Homepage Meta Description</label>
+                      <span className="text-[11px] text-slate-400">{brand.seoDescription.length}/{LIMITS.seoDescription}</span>
+                    </div>
+                    <textarea rows={3} maxLength={LIMITS.seoDescription} value={brand.seoDescription} onChange={(e) => setBrand({ ...brand, seoDescription: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </form>
@@ -219,7 +591,7 @@ function HomepageBrandContent() {
 export default function HomepageBrandPage() {
   return (
     <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading Site Settings...</div>}>
-      <HomepageBrandContent />
+      <SiteStudioContent />
     </Suspense>
   )
 }

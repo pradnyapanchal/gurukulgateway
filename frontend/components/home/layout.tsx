@@ -15,6 +15,7 @@
 // import TopProgressBar from "./TopProgressBar";
 import FirstVisitWelcome from "./FirstVisitWelcome";
 import DynamicFavicon from "@/components/ui/DynamicFavicon";
+import ThemeInjector from "./ThemeInjector";
 
 // const serif = Source_Serif_4({
 //   subsets: ["latin"],
@@ -127,6 +128,7 @@ export default async function RootLayout({
     <html lang="en" className={`${serif.variable} ${inter.variable}`}>
       <body className="flex min-h-screen flex-col bg-white text-slate-900 antialiased">
         <DynamicFavicon />
+        <ThemeInjector />
         <GlobalToastProvider>
           <CityProvider>
             <GlobalEnquiryProvider>

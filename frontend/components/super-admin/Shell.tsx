@@ -107,8 +107,11 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     defaultOpen: true,
     items: [
       { href: '/super-admin/homepage-brand?tab=brand', label: 'Brand, Logo & Favicon', Icon: IconPalette },
+      { href: '/super-admin/homepage-brand?tab=theme', label: 'Theme, Presets & Contrast', Icon: IconPalette },
+      { href: '/super-admin/homepage-brand?tab=sections', label: 'Sections & Reorder', Icon: IconLayers },
       { href: '/super-admin/homepage-brand?tab=social', label: 'Socials, Contact & Footer', Icon: IconInfo },
-      { href: '/super-admin/homepage-brand?tab=hero', label: 'Hero, Banners & Copy', Icon: IconLayers },
+      { href: '/super-admin/homepage-brand?tab=hero', label: 'Top Bar, Hero & Banners', Icon: IconLayers },
+      { href: '/super-admin/homepage-brand?tab=seo', label: 'Homepage SEO', Icon: IconSearch },
       { href: '/super-admin/email-templates', label: 'Email Templates & Campaigns', Icon: IconFileText },
       { href: '/super-admin/settings', label: 'Platform Controls & Limits', Icon: IconSettings },
       { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },

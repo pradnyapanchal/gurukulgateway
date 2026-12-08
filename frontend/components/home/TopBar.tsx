@@ -1,17 +1,30 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useCity } from './CityContext'
 import { Chevron, Pin } from './Icons'
 
 export default function TopBar() {
   const { city, openPicker } = useCity()
+  const [tb, setTb] = useState<{ topbarLeft?: string; topbarRight?: string }>({})
+
+  useEffect(() => {
+    const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
+    fetch(`${apiBase}/api/site-brand${preview ? '?preview=draft' : ''}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d === 'object') setTb(d)
+      })
+      .catch(() => {})
+  }, [])
 
   return (
-    <div className="bg-[#0e2250] text-white">
+    <div style={{ backgroundColor: 'var(--gg-topbar-bg, #0e2250)', color: 'var(--gg-topbar-text, #ffffff)' }}>
       <div className="container-x flex h-9 items-center justify-between gap-2 text-[0.68rem] sm:h-11 sm:text-[0.75rem] md:h-12">
         <p className="flex min-w-0 items-center gap-2.5 truncate">
           <span className="h-2 w-2 rounded-full bg-gold" />
-          Your child&apos;s next chapter starts here.
+          {(tb.topbarLeft || "Your child's next chapter starts here.").slice(0, 60)}
         </p>
         <div className="flex items-center gap-4">
           <button
@@ -24,7 +37,9 @@ export default function TopBar() {
             {city ?? 'Select City'}
             <Chevron />
           </button>
-          <span className="hidden md:inline">{city ? `Showing top verified schools in ${city}` : 'Compare verified fee structures, admission dates & top schools across India'}</span>
+          <span className="hidden md:inline truncate max-w-[360px]">
+            {city ? `Showing top verified schools in ${city}` : (tb.topbarRight || 'Compare verified fee structures, admission dates & top schools across India').slice(0, 60)}
+          </span>
         </div>
       </div>
     </div>
