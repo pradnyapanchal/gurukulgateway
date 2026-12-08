@@ -25,6 +25,8 @@ const PERMISSION_OPTIONS = [
   { id: '/super-admin/seo', label: 'Listing SEO' },
   { id: '/super-admin/seo-health', label: 'SEO Health & CWV' },
   { id: '/super-admin/notifications', label: 'Notification History' },
+  { id: '/super-admin/email-templates', label: 'Email Templates & Logs' },
+  { id: '/super-admin/homepage-brand', label: 'Homepage Brand & Banners' },
   { id: '/super-admin/audit', label: 'Audit Logs' },
 ]
 

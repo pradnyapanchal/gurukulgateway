@@ -1001,6 +1001,25 @@ def public_lead_submit(request):
             event_type='created',
             payload={'note': f'New admission enquiry submitted from school profile for {school.name if school else "school"}.'},
         )
+    if email:
+        try:
+            from .email_templates_service import send_templated_email
+            from django.utils import timezone as dj_tz
+            send_templated_email(
+                key='counseling_booked',
+                to_email=email,
+                context={
+                    'student_name': student_name or parent_name,
+                    'college_name': school.name if school else 'Gurukul Gateway Partner',
+                    'counselor_name': 'Gurukul Gateway Admissions Team',
+                    'session_date': dj_tz.localdate().strftime('%d %b %Y'),
+                    'session_time': 'Within 24 hours',
+                    'meeting_link': 'https://gurukulgateway.com',
+                    'profile_url': f'https://gurukulgateway.com/schools/{school.slug}' if school else 'https://gurukulgateway.com',
+                },
+            )
+        except Exception:
+            pass
 
     # 7. Create or link Admission Application (so it shows in Admission Applications & Student Tracker)
     from .models import Admission

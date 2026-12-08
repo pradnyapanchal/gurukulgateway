@@ -811,3 +811,270 @@ def sa_audit_clear(request):
         count, _ = AuditLog.objects.all().delete()
         return _ok({'cleared': count})
     raise ApiError(405, 'Method not allowed')
+
+
+# ---------------- Email Templates & Send Logs ----------------
+def _tpl_json(t):
+    return {
+        'id': t.id,
+        'key': t.key,
+        'name': t.name,
+        'category': t.category,
+        'send_to': t.send_to,
+        'status': t.status,
+        'subject': t.subject,
+        'body_html': t.body_html,
+        'body_text': t.body_text,
+        'width': t.width,
+        'version': t.version,
+        'versions': t.versions or [],
+        'locked': t.locked,
+        'allowed_roles': t.allowed_roles or ['super_admin', 'admin', 'counselor'],
+        'updated_at': t.updated_at.isoformat() if t.updated_at else None,
+    }
+
+
+@sa_view
+def sa_email_templates(request):
+    from .models import EmailTemplate
+    from .email_templates_service import ensure_builtin_templates, html_to_plain_text
+    ensure_builtin_templates()
+    if request.method == 'GET':
+        qs = EmailTemplate.objects.all().order_by('created_at')
+        cat = (request.GET.get('category') or '').strip()
+        q = (request.GET.get('search') or '').strip()
+        if cat and cat.lower() != 'all':
+            qs = qs.filter(category__iexact=cat)
+        if q:
+            qs = qs.filter(Q(name__icontains=q) | Q(key__icontains=q) | Q(subject__icontains=q))
+        return _ok({'items': [_tpl_json(t) for t in qs]})
+    if request.method == 'POST':
+        b = json_body(request)
+        name = str(b.get('name') or '').strip()
+        key = str(b.get('key') or name).strip().lower().replace(' ', '_')
+        if not name or not key:
+            raise ApiError(400, 'Name and key are required.')
+        if EmailTemplate.objects.filter(key=key).exists():
+            raise ApiError(409, f'Template key "{key}" already exists.')
+        body_html = str(b.get('body_html') or '')
+        t = EmailTemplate.objects.create(
+            key=key[:80],
+            name=name[:120],
+            category=str(b.get('category') or 'Custom')[:48],
+            send_to=str(b.get('send_to') or 'Anyone')[:48],
+            status=str(b.get('status') or 'draft'),
+            subject=str(b.get('subject') or name)[:255],
+            body_html=body_html,
+            body_text=str(b.get('body_text') or html_to_plain_text(body_html)),
+            width=str(b.get('width') or '600px'),
+            version=1,
+            versions=[],
+            locked=False,
+            allowed_roles=b.get('allowed_roles') if isinstance(b.get('allowed_roles'), list) else ['super_admin', 'admin', 'counselor'],
+            updated_by=getattr(request, 'me', None),
+        )
+        audit(request.me, 'email_template.create', 'EmailTemplate', t.id, {'key': t.key}, request)
+        return _ok(_tpl_json(t), status=201)
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_email_template_detail(request, id):
+    from .models import EmailTemplate
+    from .email_templates_service import html_to_plain_text
+    t = EmailTemplate.objects.filter(pk=id).first()
+    if not t:
+        raise ApiError(404, 'Template not found')
+    if request.method == 'GET':
+        return _ok(_tpl_json(t))
+    if request.method in ('PUT', 'PATCH'):
+        b = json_body(request)
+        history = list(t.versions or [])
+        history.insert(0, {
+            'version': t.version,
+            'subject': t.subject,
+            'body_html': t.body_html,
+            'body_text': t.body_text,
+            'width': t.width,
+            'saved_at': timezone.now().isoformat(),
+            'saved_by': getattr(getattr(request, 'me', None), 'email', '') or 'super_admin',
+        })
+        if 'name' in b:
+            t.name = str(b['name']).strip()[:120]
+        if 'category' in b:
+            t.category = str(b['category']).strip()[:48]
+        if 'send_to' in b:
+            t.send_to = str(b['send_to']).strip()[:48]
+        if 'status' in b and b['status'] in ('active', 'draft', 'archived'):
+            t.status = b['status']
+        if 'subject' in b:
+            t.subject = str(b['subject'])[:255]
+        if 'body_html' in b:
+            t.body_html = str(b['body_html'])
+            t.body_text = str(b.get('body_text') or html_to_plain_text(t.body_html))
+        elif 'body_text' in b:
+            t.body_text = str(b['body_text'])
+        if 'width' in b and b['width'] in ('100%', '720px', '600px', '480px'):
+            t.width = b['width']
+        t.version += 1
+        t.versions = history[:30]
+        t.updated_by = getattr(request, 'me', None)
+        t.save()
+        audit(request.me, 'email_template.update', 'EmailTemplate', t.id, {'key': t.key, 'version': t.version}, request)
+        return _ok(_tpl_json(t))
+    if request.method == 'DELETE':
+        if t.locked:
+            raise ApiError(400, 'Built-in templates cannot be deleted. Archive it instead.')
+        t.delete()
+        return _ok({'deleted': True})
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_email_template_action(request, id, action):
+    from .models import EmailTemplate
+    from .email_templates_service import send_templated_email
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    t = EmailTemplate.objects.filter(pk=id).first()
+    if not t:
+        raise ApiError(404, 'Template not found')
+    if action == 'duplicate':
+        base_key = f'{t.key}_copy'
+        key = base_key
+        idx = 2
+        while EmailTemplate.objects.filter(key=key).exists():
+            key = f'{base_key}_{idx}'
+            idx += 1
+        dup = EmailTemplate.objects.create(
+            key=key[:80],
+            name=f'{t.name} (Copy)'[:120],
+            category=t.category,
+            send_to=t.send_to,
+            status='draft',
+            subject=t.subject,
+            body_html=t.body_html,
+            body_text=t.body_text,
+            width=t.width,
+            version=1,
+            versions=[],
+            locked=False,
+            allowed_roles=list(t.allowed_roles or []),
+            updated_by=getattr(request, 'me', None),
+        )
+        return _ok(_tpl_json(dup), status=201)
+    if action == 'archive':
+        t.status = 'archived'
+        t.save(update_fields=['status', 'updated_at'])
+        return _ok(_tpl_json(t))
+    if action == 'restore':
+        t.status = 'active'
+        t.save(update_fields=['status', 'updated_at'])
+        return _ok(_tpl_json(t))
+    if action == 'test-send':
+        b = json_body(request)
+        to_email = str(b.get('to_email') or getattr(getattr(request, 'me', None), 'email', '') or '').strip()
+        if not to_email or '@' not in to_email:
+            raise ApiError(400, 'Valid recipient email is required.')
+        res = send_templated_email(
+            key=t.key,
+            to_email=to_email,
+            context=b.get('context') if isinstance(b.get('context'), dict) else {},
+            sent_by=getattr(request, 'me', None),
+            is_test=True,
+            override_subject=b.get('subject'),
+            override_body_html=b.get('body_html'),
+            override_width=b.get('width'),
+        )
+        return _ok({'ok': True, 'result': res, 'to_email': to_email})
+    raise ApiError(400, f'Unknown action: {action}')
+
+
+@sa_view
+def sa_email_logs(request):
+    from .models import EmailSendLog
+    if request.method != 'GET':
+        raise ApiError(405, 'Method not allowed')
+    qs = EmailSendLog.objects.select_related('sent_by').all().order_by('-created_at')
+    key = (request.GET.get('template_key') or '').strip()
+    if key:
+        qs = qs.filter(template_key=key)
+    items = [
+        {
+            'id': l.id,
+            'template_key': l.template_key,
+            'template_name': l.template_name,
+            'to_email': l.to_email,
+            'subject': l.subject,
+            'status': l.status,
+            'provider': l.provider,
+            'error': l.error,
+            'is_test': l.is_test,
+            'sent_by_email': l.sent_by.email if l.sent_by else '',
+            'created_at': l.created_at.isoformat() if l.created_at else None,
+        }
+        for l in qs[:200]
+    ]
+    return _ok({'items': items})
+
+
+# ---------------- Dynamic Homepage Brand, Banners & Text (with Strict Character Limits) ----------------
+DEFAULT_SITE_BRAND = {
+    'logoUrl': '',
+    'logoName': 'Gurukul Gateway',
+    'heroBadge': 'India’s Trusted School & College Discovery',
+    'heroTitle': 'Find the Right Boarding & Day School',
+    'heroSubtitle': 'Compare verified fees, curriculum, hostel facilities, and parent reviews across India — then connect directly.',
+    'heroBannerUrl': '',
+    'announcementBanner': '',
+}
+
+BRAND_CHAR_LIMITS = {
+    'logoName': 26,
+    'heroBadge': 45,
+    'heroTitle': 60,
+    'heroSubtitle': 180,
+    'announcementBanner': 120,
+}
+
+
+def _read_site_brand():
+    from .models import SiteSetting
+    import json as _json
+    row = SiteSetting.objects.filter(key='site_brand_config').first()
+    if not row or not row.value:
+        return dict(DEFAULT_SITE_BRAND)
+    try:
+        parsed = _json.loads(row.value)
+        return {**DEFAULT_SITE_BRAND, **(parsed if isinstance(parsed, dict) else {})}
+    except Exception:
+        return dict(DEFAULT_SITE_BRAND)
+
+
+def public_site_brand(request):
+    return _ok(_read_site_brand())
+
+
+@sa_view
+def sa_site_brand(request):
+    from .models import SiteSetting
+    import json as _json
+    if request.method == 'GET':
+        return _ok({'brand': _read_site_brand(), 'limits': BRAND_CHAR_LIMITS})
+    if request.method in ('PUT', 'POST'):
+        b = json_body(request)
+        cur = _read_site_brand()
+        for k in DEFAULT_SITE_BRAND:
+            if k in b:
+                val = str(b[k] or '').strip()
+                if k in BRAND_CHAR_LIMITS:
+                    val = val[:BRAND_CHAR_LIMITS[k]]
+                cur[k] = val
+        SiteSetting.objects.update_or_create(
+            key='site_brand_config',
+            defaults={'value': _json.dumps(cur), 'note': 'Dynamic homepage brand logo, name & hero banners'},
+        )
+        audit(request.me, 'site_brand.update', 'SiteSetting', 'site_brand_config', cur, request)
+        return _ok({'brand': cur, 'limits': BRAND_CHAR_LIMITS})
+    raise ApiError(405, 'Method not allowed')
+

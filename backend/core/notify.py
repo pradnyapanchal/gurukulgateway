@@ -103,6 +103,8 @@ def notify_profile_submitted(s) -> None:
 
 
 def notify_listing_decision(s, decision: str) -> bool:
+    from .email_templates_service import send_templated_email
+    from django.utils import timezone as dj_tz
     to = owner_recipients(s)
     note = f"\n\nNote from the admin: {s.review_note}" if s.review_note else ""
     t = {
@@ -110,7 +112,23 @@ def notify_listing_decision(s, decision: str) -> bool:
         "rejected": ("Changes needed", f"Changes needed for {label(s)}", f"We could not approve {label(s)} yet.{note}\n\nEdit the profile and submit it again: {FE}/owner/dashboard\n\n- GurukulGateway"),
         "info_requested": ("More information needed", f"More information needed for {label(s)}", f"Before we can approve {label(s)} we need more information.{note}\n\nUpdate the profile and submit it again: {FE}/owner/dashboard\n\n- GurukulGateway"),
     }[decision]
-    send_all(to, t[1], t[2])
+    tpl_key = "college_verified" if decision == "approved" else "college_needs_changes"
+    owner_name = getattr(getattr(s, 'owner', None), 'first_name', '') or 'Partner'
+    for addr in to:
+        try:
+            send_templated_email(
+                key=tpl_key,
+                to_email=addr,
+                context={
+                    'owner_name': owner_name,
+                    'college_name': label(s),
+                    'verified_on': dj_tz.localdate().strftime('%d %b %Y'),
+                    'reason': s.review_note or 'Please review and update your institution details.',
+                    'profile_url': f'{FE}/owner/dashboard',
+                },
+            )
+        except Exception:
+            pass
     notify(s.owner_id, f"school.{decision}", t[0], f"{label(s)}{': ' + s.review_note if s.review_note else ''}", "/owner/dashboard")
     return len(to) > 0
 
@@ -126,4 +144,13 @@ def notify_photo_decision(s, role: str, decision: str, note: str | None = None) 
 
 
 def send_verify_code(s, channel: str, code: str) -> None:
-    send_all(owner_recipients(s), f"Your verification code for {label(s)}", f"Your {channel} verification code is {code}. It is valid for 10 minutes.\n\n- GurukulGateway")
+    from .email_templates_service import send_templated_email
+    for addr in owner_recipients(s):
+        try:
+            send_templated_email(
+                key='otp',
+                to_email=addr,
+                context={'otp': code, 'college_name': label(s)},
+            )
+        except Exception:
+            pass

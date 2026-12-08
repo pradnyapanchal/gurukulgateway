@@ -5,7 +5,7 @@ from typing import Optional
 import requests
 from . import conf as settings
 from django.core.mail import get_connection
-from django.core.mail.message import EmailMessage
+from django.core.mail.message import EmailMessage, EmailMultiAlternatives
 
 log = logging.getLogger("gurukul")
 M = settings.MAIL
@@ -16,7 +16,7 @@ def mail_configured() -> bool:
                 or (M.get("SMTP_HOST") and M.get("SMTP_USER") and M.get("SMTP_PASS")))
 
 
-def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) -> None:
+def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None, html: Optional[str] = None) -> None:
     if not settings.IS_PROD:
         print(f"[mail:dev] to={to}\n  subject={subject}\n  reply_to={reply_to}\n  {text}", flush=True)
     
@@ -38,6 +38,8 @@ def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) 
             "subject": subject,
             "textContent": text,
         }
+        if html:
+            payload["htmlContent"] = html
         if rep and rep[0]:
             payload["replyTo"] = {"email": rep[0]}
         r = requests.post("https://api.brevo.com/v3/smtp/email", timeout=15,
@@ -51,6 +53,8 @@ def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) 
     if resend_key:
         resend_from = M.get("MAIL_FROM") or "GurukulGateway <onboarding@resend.dev>"
         payload = {"from": resend_from, "to": [to], "subject": subject, "text": text}
+        if html:
+            payload["html"] = html
         if rep and rep[0]:
             payload["reply_to"] = rep[0]
         r = requests.post("https://api.resend.com/emails", timeout=15,
@@ -80,7 +84,11 @@ def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None) 
     if M.get("SMTP_HOST") and smtp_user and smtp_pass:
         conn = get_connection("django.core.mail.backends.smtp.EmailBackend", host=M["SMTP_HOST"].strip(), port=int(M["SMTP_PORT"]), username=smtp_user,
                               password=smtp_pass, use_ssl=int(M["SMTP_PORT"]) == 465, use_tls=int(M["SMTP_PORT"]) != 465, timeout=15)
-        msg = EmailMessage(subject=subject, body=text, from_email=from_email, to=[to], reply_to=rep, connection=conn)
+        if html:
+            msg = EmailMultiAlternatives(subject=subject, body=text, from_email=from_email, to=[to], reply_to=rep, connection=conn)
+            msg.attach_alternative(html, "text/html")
+        else:
+            msg = EmailMessage(subject=subject, body=text, from_email=from_email, to=[to], reply_to=rep, connection=conn)
         msg.send()
         return
 

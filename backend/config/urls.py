@@ -348,5 +348,11 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/seo-health' + OPT, sa_ext.sa_seo_health),
     re_path(r'^(?:api/)?super-admin/export-sql' + OPT, sa_ext.sa_export_sql),
     re_path(r'^(?:api/)?super-admin/audit/clear' + OPT, sa_ext.sa_audit_clear),
+    re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/(?P<action>duplicate|archive|restore|test-send)' + OPT, sa_ext.sa_email_template_action),
+    re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)' + OPT, sa_ext.sa_email_template_detail),
+    re_path(r'^(?:api/)?super-admin/email-templates' + OPT, sa_ext.sa_email_templates),
+    re_path(r'^(?:api/)?super-admin/email-logs' + OPT, sa_ext.sa_email_logs),
+    re_path(r'^(?:api/)?super-admin/site-brand' + OPT, sa_ext.sa_site_brand),
+    re_path(r'^(?:api/)?site-brand' + OPT, sa_ext.public_site_brand),
 
 ]

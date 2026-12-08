@@ -163,7 +163,18 @@ function MobileItem({ item, active, onNavigate }: Readonly<{ item: NavItemData; 
 export default function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [brand, setBrand] = useState<{ logoUrl?: string; logoName?: string; announcementBanner?: string }>({})
   const topBarRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
+    fetch(`${apiBase}/api/site-brand`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d === 'object') setBrand(d)
+      })
+      .catch(() => {})
+  }, [])
 
   // Measure only the top bar height so mobile drawer animations NEVER cause layout thrashing
   useEffect(() => {
@@ -190,17 +201,34 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 shadow-xs backdrop-blur-md">
+      {brand.announcementBanner && (
+        <div className="bg-[#0d2152] text-white text-center text-[11px] font-semibold px-4 py-1 truncate">
+          {brand.announcementBanner.slice(0, 120)}
+        </div>
+      )}
       <div ref={topBarRef} className="container-x flex h-[4.5rem] sm:h-[4.75rem] items-center justify-between gap-4">
-        <Link href="/home" aria-label="Gurukul Gateway home" className="flex shrink-0 items-center transition-transform duration-300 hover:scale-[1.02]">
-          <Image
-            src="/gurukullogo.png"
-            alt="Gurukul Gateway — Your Path to Education"
-            width={210}
-            height={55}
-            priority
-            style={{ height: '48px', width: 'auto', maxWidth: '210px' }}
-            className="h-10 sm:h-11 md:h-12 lg:h-[3rem] w-auto object-contain drop-shadow-xs"
-          />
+        <Link href="/home" aria-label={`${brand.logoName || 'Gurukul Gateway'} home`} className="flex shrink-0 items-center gap-2 transition-transform duration-300 hover:scale-[1.02]">
+          {brand.logoUrl ? (
+            <img
+              src={brand.logoUrl}
+              alt={brand.logoName || 'Gurukul Gateway'}
+              style={{ height: '44px', width: 'auto', maxWidth: '180px' }}
+              className="object-contain"
+            />
+          ) : (
+            <Image
+              src="/gurukullogo.png"
+              alt={brand.logoName || 'Gurukul Gateway — Your Path to Education'}
+              width={210}
+              height={55}
+              priority
+              style={{ height: '48px', width: 'auto', maxWidth: '210px' }}
+              className="h-10 sm:h-11 md:h-12 lg:h-[3rem] w-auto object-contain drop-shadow-xs"
+            />
+          )}
+          {brand.logoName && brand.logoName !== 'Gurukul Gateway' && (
+            <span className="font-bold text-slate-900 text-sm max-w-[160px] truncate">{brand.logoName.slice(0, 26)}</span>
+          )}
         </Link>
 
         <nav aria-label="Main" className="hidden lg:block">

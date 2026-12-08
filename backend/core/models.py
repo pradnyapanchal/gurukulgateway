@@ -1234,3 +1234,49 @@ class BdmLead(TimestampedModel):
     def __str__(self) -> str:
         return f'BDM: {self.school_name} ({self.school_type})'
 
+
+class EmailTemplate(TimestampedModel):
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('draft', 'Draft'),
+        ('archived', 'Archived'),
+    ]
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    key = models.SlugField(max_length=80, unique=True)
+    name = models.CharField(max_length=120)
+    category = models.CharField(max_length=48, default='Custom')
+    send_to = models.CharField(max_length=48, default='Anyone')
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='active', db_index=True)
+    subject = models.CharField(max_length=255)
+    body_html = models.TextField(blank=True, default='')
+    body_text = models.TextField(blank=True, default='')
+    width = models.CharField(max_length=16, default='600px')
+    version = models.PositiveIntegerField(default=1)
+    versions = models.JSONField(default=list, blank=True)
+    locked = models.BooleanField(default=False)
+    allowed_roles = models.JSONField(default=list, blank=True)
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='updated_by_id')
+
+    class Meta:
+        db_table = 'email_templates'
+        ordering = ['created_at']
+
+
+class EmailSendLog(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    template_key = models.CharField(max_length=80, blank=True, default='', db_index=True)
+    template_name = models.CharField(max_length=120, blank=True, default='')
+    to_email = models.CharField(max_length=255, db_index=True)
+    subject = models.CharField(max_length=255)
+    status = models.CharField(max_length=24, default='sent', db_index=True)
+    provider = models.CharField(max_length=32, default='mail')
+    error = models.TextField(blank=True, default='')
+    is_test = models.BooleanField(default=False)
+    context_preview = models.JSONField(default=dict, blank=True)
+    sent_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='sent_by_id')
+
+    class Meta:
+        db_table = 'email_send_logs'
+        ordering = ['-created_at']
+
+

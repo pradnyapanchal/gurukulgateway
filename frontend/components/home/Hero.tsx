@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import ExploreTypeLauncher from './ExploreTypeLauncher'
 import { useCity } from './CityContext'
 
@@ -75,22 +75,47 @@ function MobileIllustration() {
 
 export default function Hero() {
   const { city } = useCity()
+  const [brand, setBrand] = useState<{ heroBadge?: string; heroTitle?: string; heroSubtitle?: string; heroBannerUrl?: string }>({})
+
+  useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
+    fetch(`${apiBase}/api/site-brand`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d === 'object') setBrand(d)
+      })
+      .catch(() => {})
+  }, [])
 
   return (
-    <section id="top" className="relative overflow-hidden bg-linear-to-br from-[#0d2152] via-[#112c7a] to-[#1a43b8] text-white">
+    <section
+      id="top"
+      className="relative overflow-hidden bg-linear-to-br from-[#0d2152] via-[#112c7a] to-[#1a43b8] text-white"
+      style={
+        brand.heroBannerUrl
+          ? {
+              backgroundImage: `linear-gradient(135deg, rgba(13,33,82,0.84) 0%, rgba(26,67,184,0.78) 100%), url(${brand.heroBannerUrl})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : undefined
+      }
+    >
       <div className="absolute left-[8%] top-24 h-[260px] w-[260px] animate-glow rounded-full bg-gold/20 blur-3xl" />
       <div className="container-x relative grid grid-cols-1 items-center pb-36 pt-10 md:pt-12 lg:grid-cols-2">
         <div>
-          <p className="mb-5 flex items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold">
-            <span className="h-[2px] w-9 bg-linear-to-r from-red-500 to-orange-400" />
-            {city ? `Verified School Guide · ${city}` : 'A smarter way to choose a school'}
+          <p className="mb-5 flex items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold max-w-full truncate">
+            <span className="h-[2px] w-9 shrink-0 bg-linear-to-r from-red-500 to-orange-400" />
+            {city ? `Verified School Guide · ${city}` : (brand.heroBadge || 'A smarter way to choose a school').slice(0, 45)}
           </p>
 
-          <h1 className="max-w-[640px] text-display font-bold">
+          <h1 className="max-w-[640px] text-display font-bold line-clamp-2">
             {city ? (
               <>
                 Find the right school in <span className="bg-linear-to-r from-[#f8e3a6] via-[#fffaf0] to-[#f8e3a6] bg-clip-text text-transparent">{city}</span>.
               </>
+            ) : brand.heroTitle ? (
+              <>{brand.heroTitle.slice(0, 60)}</>
             ) : (
               <>
                 Find the right school.{' '}
@@ -101,10 +126,10 @@ export default function Hero() {
             )}
           </h1>
 
-          <p className="mt-6 max-w-[560px] text-lead text-white/85">
+          <p className="mt-6 max-w-[560px] text-lead text-white/85 line-clamp-3">
             {city
               ? `Discover, compare, and choose verified boarding and day schools in ${city} with trusted parent reviews and transparent fee breakdowns.`
-              : "Discover, compare, and choose the right school for your child's future with trusted information and smarter school search tools."}
+              : (brand.heroSubtitle || "Discover, compare, and choose the right school for your child's future with trusted information and smarter school search tools.").slice(0, 180)}
           </p>
 
           <ExploreTypeLauncher />
