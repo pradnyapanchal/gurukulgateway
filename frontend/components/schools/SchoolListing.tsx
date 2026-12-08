@@ -25,6 +25,7 @@ import ListingCard from "./ListingCard";
 import Pagination from "./Pagination";
 import DirectorySeoContent from "./DirectorySeoContent";
 import SmartBackButton from "@/components/ui/SmartBackButton";
+import CategoryContactBar from "@/components/common/CategoryContactBar";
 import type { DynamicLandingPage } from "@/lib/landing-cms";
 import { parentApi } from "@/lib/parent-api";
 
@@ -537,6 +538,8 @@ export default function SchoolListing({
             · updated {DATA_UPDATED}
           </span>
         </p>
+        <CategoryContactBar category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()} placement="listing" />
+        <CategoryContactBar category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()} placement="mobile_sticky" />
 
         {/* Search and sort */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start">

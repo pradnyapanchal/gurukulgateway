@@ -13,6 +13,7 @@ import Photos from "./PhotosSection";
 import ProfileFaqs from "./ProfileFaqs";
 import ProfileHero from "./ProfileHero";
 import ProfileTabs from "./ProfileTabs";
+import CategoryContactBar from "@/components/common/CategoryContactBar";
 import Results from "./RelatedSections";
 import Reviews from "./ReviewsSection";
 import { ToastProvider } from "./Toast";
@@ -47,6 +48,9 @@ export default function SchoolProfilePage({
       <AdmissionsModalProvider school={school}>
         <div className="bg-[#f6f8fc]">
           <ProfileHero school={school} profile={profile} />
+        <div className="container-x">
+          <CategoryContactBar category={(school.type || "boarding").toLowerCase()} placement="detail" />
+        </div>
           <ProfileTabs hasAlumni={hasAlumni} hasResults={hasResults} />
           <Overview school={school} profile={profile} />
           <AdmissionForm

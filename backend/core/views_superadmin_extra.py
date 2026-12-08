@@ -1312,3 +1312,225 @@ def sa_site_brand(request):
         })
     raise ApiError(405, 'Method not allowed')
 
+
+# ---------------- Category Contact Numbers (Show/Hide, Schedule, Placement, Global Switch) ----------------
+def _ensure_default_category_contacts():
+    from .models import CategoryContact
+    if CategoryContact.objects.exists():
+        return
+    defaults = [
+        ('boarding', 'Boarding Admissions Helpline', '+91 98100 11001'),
+        ('day', 'Day School Admissions Helpline', '+91 98100 11002'),
+        ('play', 'Play School Admissions Helpline', '+91 98100 11003'),
+    ]
+    for cat, lbl, ph in defaults:
+        CategoryContact.objects.create(
+            category=cat,
+            label=lbl,
+            phone=ph,
+            is_active=True,
+            is_visible=True,
+            show_phone=True,
+            show_on_listing=True,
+            show_on_mobile_sticky=True,
+            show_on_detail=True,
+        )
+
+
+def _contacts_enabled() -> bool:
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key='contacts_enabled').first()
+    return (row.value if row else 'on') != 'off'
+
+
+def _invalidate_contact_cache(category: str = ''):
+    from django.core.cache import cache
+    cats = [category] if category else ['boarding', 'day', 'play']
+    for c in cats:
+        for pl in ('listing', 'mobile_sticky', 'detail'):
+            cache.delete(f'gg_cat_contact:{c}:{pl}')
+
+
+def _parse_dt(val):
+    if not val:
+        return None
+    from django.utils.dateparse import parse_datetime
+    from django.utils import timezone as dj_tz
+    dt = parse_datetime(str(val))
+    if dt and dj_tz.is_naive(dt):
+        dt = dj_tz.make_aware(dt)
+    return dt
+
+
+def _cat_contact_json(c):
+    return {
+        'id': c.id,
+        'category': c.category,
+        'label': c.label,
+        'phone': c.phone,
+        'is_active': c.is_active,
+        'is_visible': c.is_visible,
+        'show_phone': c.show_phone,
+        'show_on_listing': c.show_on_listing,
+        'show_on_mobile_sticky': c.show_on_mobile_sticky,
+        'show_on_detail': c.show_on_detail,
+        'visible_from': c.visible_from.isoformat() if c.visible_from else None,
+        'visible_until': c.visible_until.isoformat() if c.visible_until else None,
+        'updated_at': c.updated_at.isoformat() if c.updated_at else None,
+    }
+
+
+def public_category_contact(request):
+    from django.core.cache import cache
+    from .models import CategoryContact
+    _ensure_default_category_contacts()
+    cat = (request.GET.get('category') or 'boarding').strip().lower()
+    if 'boarding' in cat:
+        cat = 'boarding'
+    elif 'day' in cat:
+        cat = 'day'
+    elif 'play' in cat:
+        cat = 'play'
+    placement = (request.GET.get('placement') or 'listing').strip().lower()
+    if placement not in ('listing', 'mobile_sticky', 'detail'):
+        placement = 'listing'
+
+    if not _contacts_enabled():
+        return _ok({'visible': False})
+
+    c_key = f'gg_cat_contact:{cat}:{placement}'
+    cached = cache.get(c_key)
+    if cached is not None:
+        return _ok(cached)
+
+    c = CategoryContact.objects.filter(category=cat, is_active=True).first()
+    if not c or not c.is_visible:
+        cache.set(c_key, {'visible': False}, 60)
+        return _ok({'visible': False})
+
+    now = timezone.now()
+    if c.visible_from and now < c.visible_from:
+        return _ok({'visible': False})
+    if c.visible_until and now > c.visible_until:
+        return _ok({'visible': False})
+
+    placement_ok = (
+        (placement == 'listing' and c.show_on_listing)
+        or (placement == 'mobile_sticky' and c.show_on_mobile_sticky)
+        or (placement == 'detail' and c.show_on_detail)
+    )
+    if not placement_ok or not c.show_phone or not (c.phone or '').strip():
+        cache.set(c_key, {'visible': False}, 60)
+        return _ok({'visible': False})
+
+    payload = {
+        'visible': True,
+        'category': c.category,
+        'label': c.label,
+        'phone': c.phone,
+    }
+    cache.set(c_key, payload, 60)
+    return _ok(payload)
+
+
+@sa_view
+def admin_category_contacts(request):
+    from .models import CategoryContact
+    _ensure_default_category_contacts()
+    if request.method == 'GET':
+        items = [_cat_contact_json(c) for c in CategoryContact.objects.all()]
+        return _ok({'items': items, 'contacts_enabled': _contacts_enabled()})
+    if request.method == 'POST':
+        b = json_body(request)
+        cat = str(b.get('category') or 'boarding').strip().lower()
+        is_active = bool(b.get('is_active', True))
+        if is_active:
+            CategoryContact.objects.filter(category=cat, is_active=True).update(is_active=False)
+        c = CategoryContact.objects.create(
+            category=cat,
+            label=str(b.get('label') or 'Admissions Helpline')[:80],
+            phone=str(b.get('phone') or '').strip()[:40],
+            is_active=is_active,
+            is_visible=bool(b.get('is_visible', True)),
+            show_phone=bool(b.get('show_phone', True)),
+            show_on_listing=bool(b.get('show_on_listing', True)),
+            show_on_mobile_sticky=bool(b.get('show_on_mobile_sticky', True)),
+            show_on_detail=bool(b.get('show_on_detail', True)),
+            visible_from=_parse_dt(b.get('visible_from')),
+            visible_until=_parse_dt(b.get('visible_until')),
+        )
+        _invalidate_contact_cache(cat)
+        audit(request.me, 'category_contact.create', 'CategoryContact', c.id, _cat_contact_json(c), request)
+        return _ok(_cat_contact_json(c), status=201)
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def admin_category_contact_detail(request, id):
+    from .models import CategoryContact
+    c = CategoryContact.objects.filter(pk=id).first()
+    if not c:
+        raise ApiError(404, 'Contact not found')
+    if request.method in ('PATCH', 'PUT'):
+        b = json_body(request)
+        if b.get('is_active') and not c.is_active:
+            CategoryContact.objects.filter(category=c.category, is_active=True).update(is_active=False)
+        for fld in ('category', 'label', 'phone'):
+            if fld in b:
+                setattr(c, fld, str(b[fld] or '').strip())
+        for bf in ('is_active', 'is_visible', 'show_phone', 'show_on_listing', 'show_on_mobile_sticky', 'show_on_detail'):
+            if bf in b:
+                setattr(c, bf, bool(b[bf]))
+        if 'visible_from' in b:
+            c.visible_from = _parse_dt(b['visible_from'])
+        if 'visible_until' in b:
+            c.visible_until = _parse_dt(b['visible_until'])
+        c.save()
+        _invalidate_contact_cache(c.category)
+        audit(request.me, 'category_contact.update', 'CategoryContact', c.id, _cat_contact_json(c), request)
+        return _ok(_cat_contact_json(c))
+    if request.method == 'DELETE':
+        cat = c.category
+        c.delete()
+        _invalidate_contact_cache(cat)
+        audit(request.me, 'category_contact.delete', 'CategoryContact', id, {'category': cat}, request)
+        return _ok({'deleted': True})
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def admin_category_contact_visibility(request, id):
+    from .models import CategoryContact
+    if request.method != 'PATCH':
+        raise ApiError(405, 'Method not allowed')
+    c = CategoryContact.objects.filter(pk=id).first()
+    if not c:
+        raise ApiError(404, 'Contact not found')
+    b = json_body(request)
+    new_vis = bool(b.get('is_visible', not c.is_visible))
+    other_visible = CategoryContact.objects.filter(category=c.category, is_visible=True).exclude(pk=c.id).exists()
+    c.is_visible = new_vis
+    c.save(update_fields=['is_visible', 'updated_at'])
+    _invalidate_contact_cache(c.category)
+    audit(request.me, 'category_contact.visibility', 'CategoryContact', c.id, {'category': c.category, 'is_visible': new_vis}, request)
+    return _ok({**_cat_contact_json(c), 'last_visible_hidden': (not new_vis and not other_visible)})
+
+
+@sa_view
+def admin_settings_contacts(request):
+    from .models import SiteSetting
+    if request.method == 'GET':
+        return _ok({'contacts_enabled': _contacts_enabled()})
+    if request.method in ('PATCH', 'PUT', 'POST'):
+        b = json_body(request)
+        enabled = bool(b.get('contacts_enabled', True))
+        SiteSetting.objects.update_or_create(
+            key='contacts_enabled',
+            defaults={'value': 'on' if enabled else 'off', 'note': 'Global switch for category contact numbers'},
+        )
+        _invalidate_contact_cache()
+        audit(request.me, 'settings.contacts_enabled', 'SiteSetting', 'contacts_enabled', {'contacts_enabled': enabled}, request)
+        return _ok({'contacts_enabled': enabled})
+    raise ApiError(405, 'Method not allowed')
+
+

@@ -1280,3 +1280,28 @@ class EmailSendLog(TimestampedModel):
         ordering = ['-created_at']
 
 
+class CategoryContact(TimestampedModel):
+    CATEGORY_CHOICES = [
+        ('boarding', 'Boarding School'),
+        ('day', 'Day School'),
+        ('play', 'Play School'),
+    ]
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    category = models.CharField(max_length=40, choices=CATEGORY_CHOICES, db_index=True)
+    label = models.CharField(max_length=80, default='Admissions Helpline')
+    phone = models.CharField(max_length=40, blank=True, default='')
+    is_active = models.BooleanField(default=True, db_index=True)
+    is_visible = models.BooleanField(default=True, db_index=True)
+    show_phone = models.BooleanField(default=True)
+    show_on_listing = models.BooleanField(default=True)
+    show_on_mobile_sticky = models.BooleanField(default=True)
+    show_on_detail = models.BooleanField(default=True)
+    visible_from = models.DateTimeField(null=True, blank=True)
+    visible_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'category_contacts'
+        ordering = ['category', '-is_active', '-created_at']
+
+
+
