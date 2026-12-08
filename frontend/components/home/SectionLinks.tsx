@@ -21,8 +21,8 @@ export default function SectionLinks() {
       const section = sectionFromPath(anchor.pathname)
       if (!section) return
       e.preventDefault()
-      if (section === 'home') window.scrollTo({ top: 0, behavior: 'smooth' })
-      else document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (section === 'home') window.scrollTo({ top: 0, behavior: 'auto' })
+      else document.getElementById(section)?.scrollIntoView({ behavior: 'auto', block: 'start' })
       window.history.replaceState(null, '', `/${section}`)
     }
     document.addEventListener('click', onClick, true)
