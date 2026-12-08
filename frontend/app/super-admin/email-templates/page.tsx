@@ -73,6 +73,18 @@ const SAMPLE_VALUES: Record<string, string> = {
   reason: 'Please upload a valid CBSE/ICSE affiliation certificate and updated fee schedule.',
 }
 
+const TEMPLATE_CATEGORIES = [
+  'Verification',
+  'Counseling',
+  'Promotional',
+  'Admissions',
+  'Newsletter',
+  'Event',
+  'Reminder',
+  'Security',
+  'Custom',
+]
+
 function htmlToPlain(html: string): string {
   if (typeof window === 'undefined') return html.replace(/<[^>]+>/g, '')
   const div = document.createElement('div')
@@ -106,9 +118,20 @@ export default function EmailTemplatesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
-  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'logs'>('edit')
+  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'logs'>('edit')
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [focusedTarget, setFocusedTarget] = useState<'subject' | 'body'>('body')
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [bulkCat, setBulkCat] = useState('Promotional')
+
+  const [campAudience, setCampAudience] = useState<'all' | 'parents' | 'owners' | 'leads' | 'schools' | 'bdm'>('all')
+  const [campCategory, setCampCategory] = useState('all')
+  const [campState, setCampState] = useState('')
+  const [campCity, setCampCity] = useState('')
+  const [campLocality, setCampLocality] = useState('')
+  const [campPreview, setCampPreview] = useState<{ total: number; sample: any[] } | null>(null)
+  const [campSending, setCampSending] = useState(false)
 
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
@@ -353,6 +376,69 @@ export default function EmailTemplatesPage() {
     }
   }
 
+  const handleBulkTemplateAction = async (action: string) => {
+    if (!selectedIds.length) return
+    if (action === 'delete' && !window.confirm(`Delete ${selectedIds.length} selected custom template(s)?`)) return
+    try {
+      const res = await api<{ affected: number }>('/super-admin/email-templates/bulk-action', 'POST', {
+        ids: selectedIds,
+        action,
+        category: action === 'set_category' ? bulkCat : undefined,
+      })
+      setNotice({ ok: true, msg: `Bulk "${action}" applied to ${res.affected} template(s).` })
+      setSelectedIds([])
+      await loadData(selectedId || undefined)
+    } catch {
+      setNotice({ ok: false, msg: 'Bulk action failed.' })
+    }
+  }
+
+  const handlePreviewAudience = async () => {
+    setNotice(null)
+    try {
+      const res = await api<{ total: number; sample: any[] }>('/super-admin/email-templates/audience-preview', 'POST', {
+        audience: campAudience,
+        category: campCategory,
+        state: campState,
+        city: campCity,
+        locality: campLocality,
+      })
+      setCampPreview(res)
+    } catch {
+      setNotice({ ok: false, msg: 'Failed to preview audience.' })
+    }
+  }
+
+  const handleBulkCampaignSend = async () => {
+    if (!selected) return
+    if (!window.confirm(`Send "${selected.name}" to matching recipients (${campPreview?.total ?? 'matched'})?`)) return
+    setCampSending(true)
+    setNotice(null)
+    try {
+      const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml
+      const res = await api<{ matched: number; sent: number; failed: number }>(
+        `/super-admin/email-templates/${selected.id}/bulk-send`,
+        'POST',
+        {
+          audience: campAudience,
+          category: campCategory,
+          state: campState,
+          city: campCity,
+          locality: campLocality,
+          subject,
+          body_html: currentHtml,
+          width,
+        }
+      )
+      setNotice({ ok: true, msg: `Campaign sent: ${res.sent}/${res.matched} dispatched (${res.failed} failed).` })
+      await loadData(selected.id)
+    } catch {
+      setNotice({ ok: false, msg: 'No recipients matched or campaign send failed.' })
+    } finally {
+      setCampSending(false)
+    }
+  }
+
   const fullWrappedHtml = useMemo(() => buildWrappedHtml(bodyHtml, width), [bodyHtml, width])
   const autoPlainText = useMemo(() => htmlToPlain(bodyHtml), [bodyHtml])
   const previewHtml = useMemo(() => buildWrappedHtml(fillVariables(bodyHtml), width), [bodyHtml, width])
@@ -453,24 +539,54 @@ export default function EmailTemplatesPage() {
                 </button>
               ))}
             </div>
-            <div className="space-y-1.5 max-h-[540px] overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={filteredTemplates.length > 0 && filteredTemplates.every((t) => selectedIds.includes(t.id))}
+                  onChange={(e) => setSelectedIds(e.target.checked ? filteredTemplates.map((t) => t.id) : [])}
+                />
+                Select All ({selectedIds.length})
+              </label>
+              {selectedIds.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  <button type="button" onClick={() => handleBulkTemplateAction('activate')} className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer">Activate</button>
+                  <button type="button" onClick={() => handleBulkTemplateAction('draft')} className="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-semibold cursor-pointer">Draft</button>
+                  <button type="button" onClick={() => handleBulkTemplateAction('archive')} className="px-2 py-0.5 rounded bg-slate-600 text-white text-[10px] font-semibold cursor-pointer">Archive</button>
+                  <button type="button" onClick={() => handleBulkTemplateAction('delete')} className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold cursor-pointer">Delete</button>
+                  <select value={bulkCat} onChange={(e) => setBulkCat(e.target.value)} className="border rounded px-1 py-0.5 text-[10px] bg-white">
+                    {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <button type="button" onClick={() => handleBulkTemplateAction('set_category')} className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-semibold cursor-pointer">Move</button>
+                </div>
+              )}
+            </div>
+            <div className="space-y-1.5 max-h-[500px] overflow-y-auto">
               {loading && <div className="text-xs text-slate-400 p-2">Loading...</div>}
               {filteredTemplates.map((t) => (
-                <button
+                <div
                   key={t.id}
-                  type="button"
                   onClick={() => selectTemplate(t)}
-                  className={`w-full text-left p-2.5 rounded-lg border cursor-pointer ${t.id === selectedId ? 'bg-blue-50 border-blue-400' : 'bg-white border-slate-200 hover:bg-slate-50'}`}
+                  className={`w-full text-left p-2.5 rounded-lg border cursor-pointer flex items-start gap-2 ${t.id === selectedId ? 'bg-blue-50 border-blue-400' : 'bg-white border-slate-200 hover:bg-slate-50'}`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 truncate">{t.locked ? '🔒 ' : ''}{t.name}</span>
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${t.status === 'active' ? 'bg-emerald-100 text-emerald-800' : t.status === 'draft' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>{t.status}</span>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(t.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => setSelectedIds((prev) => e.target.checked ? [...prev, t.id] : prev.filter((id) => id !== t.id))}
+                    className="mt-1 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 truncate">{t.locked ? '🔒 ' : ''}{t.name}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${t.status === 'active' ? 'bg-emerald-100 text-emerald-800' : t.status === 'draft' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>{t.status}</span>
+                    </div>
+                    <div className="flex justify-between mt-1 text-[10px] text-slate-500">
+                      <span className="font-mono truncate">{t.category} · {t.key}</span>
+                      <span>{t.send_to} · v{t.version}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between mt-1 text-[10px] text-slate-500">
-                    <span className="font-mono">{t.key}</span>
-                    <span>{t.send_to} · v{t.version}</span>
-                  </div>
-                </button>
+                </div>
               ))}
             </div>
           </div>
@@ -482,12 +598,17 @@ export default function EmailTemplatesPage() {
               <>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Name</label>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Name <span className="font-mono lowercase text-slate-400">({key})</span>
+                    </label>
                     <input value={name} onChange={(e) => setName(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold" />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Key</label>
-                    <input value={key} disabled className="w-full bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category</label>
+                    <input list="gg-tpl-cats" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Promotional, Counseling..." className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                    <datalist id="gg-tpl-cats">
+                      {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c} />)}
+                    </datalist>
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Send To</label>
@@ -544,15 +665,15 @@ export default function EmailTemplatesPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                  <div className="flex gap-1">
-                    {(['edit', 'html', 'text', 'preview'] as const).map((tb) => (
+                  <div className="flex flex-wrap gap-1">
+                    {(['edit', 'html', 'text', 'preview', 'campaign'] as const).map((tb) => (
                       <button
                         key={tb}
                         type="button"
                         onClick={() => setActiveTab(tb)}
                         className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize cursor-pointer ${activeTab === tb ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}
                       >
-                        {tb === 'text' ? 'Plain text' : tb}
+                        {tb === 'text' ? 'Plain text' : tb === 'campaign' ? 'Bulk Campaign' : tb}
                       </button>
                     ))}
                   </div>
@@ -661,6 +782,56 @@ export default function EmailTemplatesPage() {
                   </div>
                 )}
 
+                {activeTab === 'campaign' && (
+                  <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900">Bulk Email Campaign — Filter by State, City, Locality &amp; Category</h4>
+                      <p className="text-[11px] text-slate-500">Target Parents, School Owners, Enquiry Leads, BDM Leads, or Schools using live database filters.</p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+                      <select value={campAudience} onChange={(e) => setCampAudience(e.target.value as any)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="all">All Audiences</option>
+                        <option value="parents">Parents / Students</option>
+                        <option value="leads">Parent Enquiries</option>
+                        <option value="owners">School Owners</option>
+                        <option value="schools">All Schools</option>
+                        <option value="bdm">BDM Leads</option>
+                      </select>
+                      <select value={campCategory} onChange={(e) => setCampCategory(e.target.value)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="all">All Categories</option>
+                        <option value="Boarding School">Boarding School</option>
+                        <option value="Day School">Day School</option>
+                        <option value="Play School">Play School</option>
+                      </select>
+                      <input value={campState} onChange={(e) => setCampState(e.target.value)} placeholder="State (e.g. Uttarakhand)" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                      <input value={campCity} onChange={(e) => setCampCity(e.target.value)} placeholder="City (e.g. Dehradun)" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                      <input value={campLocality} onChange={(e) => setCampLocality(e.target.value)} placeholder="Locality / Area" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={handlePreviewAudience} className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold cursor-pointer">
+                        Preview Matching Recipients
+                      </button>
+                      <button type="button" disabled={campSending} onClick={handleBulkCampaignSend} className="px-4 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer disabled:opacity-50">
+                        {campSending ? 'Dispatching...' : `Send Bulk Email (${campPreview ? campPreview.total : 'Matched'})`}
+                      </button>
+                    </div>
+                    {campPreview && (
+                      <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
+                        <div className="text-xs font-bold text-slate-800">Matched Recipients: {campPreview.total}</div>
+                        <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 text-[11px]">
+                          {campPreview.sample.map((r, idx) => (
+                            <div key={idx} className="py-1.5 flex items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-800">{r.name} ({r.email})</span>
+                              <span className="text-slate-500">{[r.role, r.category, r.city, r.state, r.locality].filter(Boolean).join(' · ')}</span>
+                            </div>
+                          ))}
+                          {campPreview.sample.length === 0 && <div className="text-slate-400 py-3 text-center">No matching emails found for these filters.</div>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="pt-3 border-t border-slate-200 flex flex-wrap gap-2">
                   <input
                     type="email"
@@ -686,7 +857,10 @@ export default function EmailTemplatesPage() {
             <input required value={newForm.name} onChange={(e) => setNewForm({ ...newForm, name: e.target.value })} placeholder="Template Name" className="w-full border rounded-lg px-3 py-2 text-xs" />
             <input value={newForm.key} onChange={(e) => setNewForm({ ...newForm, key: e.target.value })} placeholder="Key slug (optional)" className="w-full border rounded-lg px-3 py-2 text-xs font-mono" />
             <div className="grid grid-cols-2 gap-2">
-              <input value={newForm.category} onChange={(e) => setNewForm({ ...newForm, category: e.target.value })} placeholder="Category" className="border rounded-lg px-3 py-2 text-xs" />
+              <input list="gg-new-tpl-cats" value={newForm.category} onChange={(e) => setNewForm({ ...newForm, category: e.target.value })} placeholder="Category (Promotional, Counseling...)" className="border rounded-lg px-3 py-2 text-xs" />
+              <datalist id="gg-new-tpl-cats">
+                {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c} />)}
+              </datalist>
               <select value={newForm.send_to} onChange={(e) => setNewForm({ ...newForm, send_to: e.target.value })} className="border rounded-lg px-3 py-2 text-xs">
                 <option value="Anyone">Anyone</option>
                 <option value="Student">Student</option>

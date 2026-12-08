@@ -991,6 +991,178 @@ def sa_email_template_action(request, id, action):
 
 
 @sa_view
+def sa_email_template_bulk_action(request):
+    from .models import EmailTemplate
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    b = json_body(request)
+    ids = b.get('ids') or []
+    act = str(b.get('action') or '').strip()
+    if not isinstance(ids, list) or not ids:
+        raise ApiError(400, 'Select at least one template.')
+    qs = EmailTemplate.objects.filter(id__in=ids)
+    count = 0
+    if act in ('activate', 'restore'):
+        count = qs.update(status='active')
+    elif act == 'draft':
+        count = qs.update(status='draft')
+    elif act == 'archive':
+        count = qs.update(status='archived')
+    elif act == 'set_category':
+        cat = str(b.get('category') or '').strip()[:48]
+        if not cat:
+            raise ApiError(400, 'Category is required.')
+        count = qs.update(category=cat)
+    elif act == 'delete':
+        count, _ = qs.filter(locked=False).delete()
+    else:
+        raise ApiError(400, f'Unknown bulk action: {act}')
+    audit(request.me, f'email_template.bulk_{act}', 'EmailTemplate', ','.join(str(x) for x in ids[:20]), {'affected': count}, request)
+    return _ok({'ok': True, 'affected': count, 'action': act})
+
+
+def _resolve_gurukul_recipients(audience: str, state: str, city: str, locality: str, category: str):
+    from .models import BdmLead, Lead, School, User
+    seen = {}
+    aud = (audience or 'all').lower()
+    st = (state or '').strip()
+    ct = (city or '').strip()
+    loc = (locality or '').strip()
+    cat = (category or '').strip()
+
+    def add_rec(email, name, role, r_state='', r_city='', r_loc='', r_cat=''):
+        em = (email or '').strip().lower()
+        if not em or '@' not in em or em in seen:
+            return
+        seen[em] = {
+            'email': em,
+            'name': (name or em.split('@')[0]).strip(),
+            'role': role,
+            'state': r_state or '',
+            'city': r_city or '',
+            'locality': r_loc or '',
+            'category': r_cat or '',
+        }
+
+    if aud in ('all', 'parents'):
+        u_qs = User.objects.filter(role='parent').exclude(status='deleted')
+        if st:
+            u_qs = u_qs.filter(state__icontains=st)
+        if ct:
+            u_qs = u_qs.filter(city__icontains=ct)
+        for u in u_qs[:300]:
+            add_rec(u.email, f'{u.first_name} {u.last_name}'.strip(), 'Parent', u.state, u.city)
+
+    if aud in ('all', 'owners'):
+        o_qs = User.objects.filter(role='owner').exclude(status='deleted')
+        if st:
+            o_qs = o_qs.filter(state__icontains=st)
+        if ct:
+            o_qs = o_qs.filter(city__icontains=ct)
+        for u in o_qs[:300]:
+            add_rec(u.email, f'{u.first_name} {u.last_name}'.strip(), 'Owner', u.state, u.city)
+
+    if aud in ('all', 'schools'):
+        s_qs = School.objects.exclude(email__isnull=True).exclude(email='')
+        if st:
+            s_qs = s_qs.filter(state__icontains=st)
+        if ct:
+            s_qs = s_qs.filter(city__icontains=ct)
+        if loc:
+            s_qs = s_qs.filter(locality__icontains=loc)
+        if cat and cat.lower() != 'all':
+            s_qs = s_qs.filter(type__iexact=cat)
+        for s in s_qs[:300]:
+            add_rec(s.email, s.name, 'School', s.state, s.city, s.locality, s.type)
+
+    if aud in ('all', 'leads'):
+        l_qs = Lead.objects.select_related('school').filter(is_merged=False)
+        if st:
+            l_qs = l_qs.filter(school__state__icontains=st)
+        if ct:
+            l_qs = l_qs.filter(school__city__icontains=ct)
+        if loc:
+            l_qs = l_qs.filter(school__locality__icontains=loc)
+        if cat and cat.lower() != 'all':
+            l_qs = l_qs.filter(school__type__iexact=cat)
+        for l in l_qs[:300]:
+            sc = l.school
+            add_rec(l.email, l.parent_name or l.child_name, 'Lead', sc.state if sc else '', sc.city if sc else '', sc.locality if sc else '', sc.type if sc else '')
+
+    if aud in ('all', 'bdm'):
+        b_qs = BdmLead.objects.filter(is_active=True)
+        if st:
+            b_qs = b_qs.filter(state__icontains=st)
+        if ct:
+            b_qs = b_qs.filter(city__icontains=ct)
+        if cat and cat.lower() != 'all':
+            b_qs = b_qs.filter(school_type__iexact=cat)
+        for b in b_qs[:300]:
+            add_rec(b.email, b.contact_name or b.school_name, 'BDM Lead', b.state, b.city, '', b.school_type)
+
+    return list(seen.values())
+
+
+@sa_view
+def sa_email_audience_preview(request):
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    b = json_body(request)
+    recs = _resolve_gurukul_recipients(
+        audience=b.get('audience') or 'all',
+        state=b.get('state') or '',
+        city=b.get('city') or '',
+        locality=b.get('locality') or '',
+        category=b.get('category') or 'all',
+    )
+    return _ok({'total': len(recs), 'sample': recs[:50]})
+
+
+@sa_view
+def sa_email_template_bulk_send(request, id):
+    from .models import EmailTemplate
+    from .email_templates_service import send_templated_email
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    t = EmailTemplate.objects.filter(pk=id).first()
+    if not t:
+        raise ApiError(404, 'Template not found')
+    b = json_body(request)
+    recs = _resolve_gurukul_recipients(
+        audience=b.get('audience') or 'all',
+        state=b.get('state') or '',
+        city=b.get('city') or '',
+        locality=b.get('locality') or '',
+        category=b.get('category') or 'all',
+    )
+    if not recs:
+        raise ApiError(400, 'No matching recipients found for the selected State/City/Locality/Category filters.')
+    sent_count = 0
+    failed_count = 0
+    for rec in recs[:250]:
+        res = send_templated_email(
+            key=t.key,
+            to_email=rec['email'],
+            context={
+                'student_name': rec['name'],
+                'owner_name': rec['name'],
+                'college_name': rec['name'] if rec['role'] == 'School' else 'Gurukul Gateway Partner',
+                'profile_url': 'https://gurukulgateway.com',
+            },
+            sent_by=getattr(request, 'me', None),
+            override_subject=b.get('subject'),
+            override_body_html=b.get('body_html'),
+            override_width=b.get('width'),
+        )
+        if res.get('sent') or res.get('mode') == 'dev_fallback':
+            sent_count += 1
+        else:
+            failed_count += 1
+    audit(request.me, 'email_template.bulk_send', 'EmailTemplate', t.id, {'matched': len(recs), 'sent': sent_count}, request)
+    return _ok({'ok': True, 'matched': len(recs), 'sent': sent_count, 'failed': failed_count})
+
+
+@sa_view
 def sa_email_logs(request):
     from .models import EmailSendLog
     if request.method != 'GET':

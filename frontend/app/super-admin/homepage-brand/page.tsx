@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { api } from '@/lib/admin-api'
 
 interface BrandConfig {
@@ -53,13 +54,21 @@ const LIMITS = {
   announcementBanner: 120,
 }
 
-export default function HomepageBrandPage() {
+function HomepageBrandContent() {
+  const searchParams = useSearchParams()
+  const tabParam = searchParams.get('tab')
   const [brand, setBrand] = useState<BrandConfig>(DEFAULT_BRAND)
   const [section, setSection] = useState<'brand' | 'social' | 'hero'>('brand')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+
+  useEffect(() => {
+    if (tabParam === 'brand' || tabParam === 'social' || tabParam === 'hero') {
+      setSection(tabParam)
+    }
+  }, [tabParam])
 
   useEffect(() => {
     api<{ brand: BrandConfig }>('/super-admin/site-brand')
@@ -204,5 +213,13 @@ export default function HomepageBrandPage() {
         )}
       </form>
     </div>
+  )
+}
+
+export default function HomepageBrandPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading Site Settings...</div>}>
+      <HomepageBrandContent />
+    </Suspense>
   )
 }
