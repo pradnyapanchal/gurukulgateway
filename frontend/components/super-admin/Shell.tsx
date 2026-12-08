@@ -43,7 +43,6 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     defaultOpen: true,
     items: [
       { href: '/super-admin', label: 'Dashboard', Icon: IconDashboard },
-      { href: '/super-admin/appearance', label: 'Appearance & Themes', Icon: IconPalette },
     ],
   },
   {

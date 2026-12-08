@@ -101,19 +101,33 @@ function SiteStudioContent() {
     }
   }, [tabParam])
 
-  const mergeBrand = (raw: Partial<BrandConfig>): BrandConfig => ({
-    ...DEFAULT_BRAND,
-    ...raw,
-    theme: { ...DEFAULT_THEME, ...(raw.theme || {}) },
-    sectionOrder: Array.isArray(raw.sectionOrder) && raw.sectionOrder.length ? raw.sectionOrder : DEFAULT_BRAND.sectionOrder,
-    sections: { ...DEFAULT_SECTIONS, ...(raw.sections || {}) },
-  })
+  const mergeBrand = (raw: Partial<BrandConfig>): BrandConfig => {
+    const mergedSections: Record<string, SectionConfig> = { ...DEFAULT_SECTIONS }
+    if (raw.sections && typeof raw.sections === 'object') {
+      for (const [k, v] of Object.entries(raw.sections)) {
+        mergedSections[k] = { ...(DEFAULT_SECTIONS[k] || { enabled: true, title: '', subtitle: '' }), ...v }
+      }
+    }
+    return {
+      ...DEFAULT_BRAND,
+      ...raw,
+      theme: { ...DEFAULT_THEME, ...(raw.theme || {}) },
+      sectionOrder: Array.isArray(raw.sectionOrder) && raw.sectionOrder.length ? raw.sectionOrder : DEFAULT_BRAND.sectionOrder,
+      sections: mergedSections,
+    }
+  }
+
+  const unwrap = (res: unknown): { brand?: Partial<BrandConfig>; hasDraftChanges?: boolean } => {
+    const r = res as { data?: { brand?: Partial<BrandConfig>; hasDraftChanges?: boolean }; brand?: Partial<BrandConfig>; hasDraftChanges?: boolean } | null
+    return r?.data && typeof r.data === 'object' ? r.data : (r || {})
+  }
 
   useEffect(() => {
     api<{ brand: BrandConfig; hasDraftChanges?: boolean }>('/super-admin/site-brand')
       .then((res) => {
-        setBrand(mergeBrand(res.brand || {}))
-        setHasDraftChanges(Boolean(res.hasDraftChanges))
+        const payload = unwrap(res)
+        setBrand(mergeBrand(payload.brand || {}))
+        setHasDraftChanges(Boolean(payload.hasDraftChanges))
       })
       .catch(() => setErr('Could not load site settings.'))
       .finally(() => setLoading(false))
@@ -129,8 +143,9 @@ function SiteStudioContent() {
         ...brand,
         publish: false,
       })
-      setBrand(mergeBrand(res.brand || {}))
-      setHasDraftChanges(Boolean(res.hasDraftChanges))
+      const payload = unwrap(res)
+      setBrand(mergeBrand(payload.brand || {}))
+      setHasDraftChanges(Boolean(payload.hasDraftChanges))
       setMsg('Saved to Draft! Click "Preview Draft" to review before publishing live.')
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Save failed')
@@ -148,8 +163,9 @@ function SiteStudioContent() {
         ...brand,
         publish: true,
       })
-      setBrand(mergeBrand(res.brand || {}))
-      setHasDraftChanges(Boolean(res.hasDraftChanges))
+      const payload = unwrap(res)
+      setBrand(mergeBrand(payload.brand || {}))
+      setHasDraftChanges(Boolean(payload.hasDraftChanges))
       setMsg('Published Live! All changes are now visible on your website.')
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Publish failed')

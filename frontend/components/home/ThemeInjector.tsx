@@ -12,10 +12,11 @@ export default function ThemeInjector() {
     const preview = params.get('preview') === 'draft'
     setIsDraftPreview(preview)
 
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
-    fetch(`${apiBase}/api/site-brand${preview ? '?preview=draft' : ''}`)
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
+    fetch(`${apiBase}/site-brand${preview ? '?preview=draft' : ''}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
+      .then((raw) => {
+        const data = raw?.data && typeof raw.data === 'object' ? raw.data : raw
         if (!data || typeof data !== 'object') return
         const t: ThemeConfig = { ...DEFAULT_THEME, ...(data.theme || {}) }
         const root = document.documentElement

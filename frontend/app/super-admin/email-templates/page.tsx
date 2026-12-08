@@ -111,6 +111,70 @@ function buildWrappedHtml(inner: string, width: string): string {
 </div>`
 }
 
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+function exportRowsAsCsv(filename: string, headers: string[], rows: (string | number | boolean | null | undefined)[][]) {
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const lines = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))]
+  downloadBlob(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }), `${filename}.csv`)
+}
+
+function exportRowsAsExcel(filename: string, headers: string[], rows: (string | number | boolean | null | undefined)[][]) {
+  const escHtml = (v: unknown) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+  const ths = headers.map((h) => `<th style="background:#0d2152;color:#fff;padding:6px 10px;border:1px solid #cbd5e1;">${escHtml(h)}</th>`).join('')
+  const trs = rows
+    .map((r) => `<tr>${r.map((c) => `<td style="padding:5px 10px;border:1px solid #cbd5e1;">${escHtml(c)}</td>`).join('')}</tr>`)
+    .join('')
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8" /></head><body><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></body></html>`
+  downloadBlob(new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' }), `${filename}.xls`)
+}
+
+function exportRowsAsJson(filename: string, data: unknown) {
+  downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8;' }), `${filename}.json`)
+}
+
+function exportRowsAsPdf(title: string, headers: string[], rows: (string | number | boolean | null | undefined)[][]) {
+  const escHtml = (v: unknown) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+  const ths = headers.map((h) => `<th>${escHtml(h)}</th>`).join('')
+  const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${escHtml(c)}</td>`).join('')}</tr>`).join('')
+  const win = window.open('', '_blank', 'width=1024,height=768')
+  if (!win) return
+  win.document.write(`<!DOCTYPE html><html><head><title>${escHtml(title)}</title><style>
+    body{font-family:Arial,Helvetica,sans-serif;padding:24px;color:#0f172a;}
+    h1{font-size:18px;margin:0 0 6px;}
+    p{font-size:11px;color:#64748b;margin:0 0 14px;}
+    table{width:100%;border-collapse:collapse;font-size:11px;}
+    th{background:#0d2152;color:#fff;text-align:left;padding:7px 8px;border:1px solid #cbd5e1;}
+    td{padding:6px 8px;border:1px solid #e2e8f0;vertical-align:top;word-break:break-word;}
+    tr:nth-child(even) td{background:#f8fafc;}
+  </style></head><body><h1>${escHtml(title)}</h1><p>Generated ${new Date().toLocaleString('en-IN')} · ${rows.length} record(s)</p><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></body></html>`)
+  win.document.close()
+  win.focus()
+  setTimeout(() => win.print(), 250)
+}
+
+function unwrapApi<T>(res: unknown): T {
+  const r = res as { data?: T } | null
+  return (r?.data !== undefined && r.data !== null ? r.data : res) as T
+}
+
 export default function EmailTemplatesPage() {
   const [templates, setTemplates] = useState<EmailTemplateItem[]>([])
   const [logs, setLogs] = useState<EmailSendLogItem[]>([])
@@ -118,7 +182,7 @@ export default function EmailTemplatesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
-  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'logs'>('edit')
+  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'history' | 'logs'>('edit')
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [focusedTarget, setFocusedTarget] = useState<'subject' | 'body'>('body')
 
@@ -171,13 +235,15 @@ export default function EmailTemplatesPage() {
   const loadData = async (keepId?: string) => {
     setLoading(true)
     try {
-      const [tplRes, logRes] = await Promise.all([
-        api<{ items: EmailTemplateItem[] }>('/super-admin/email-templates'),
-        api<{ items: EmailSendLogItem[] }>('/super-admin/email-logs'),
+      const [tplRaw, logRaw] = await Promise.all([
+        api<any>('/super-admin/email-templates'),
+        api<any>('/super-admin/email-logs'),
       ])
-      const list = tplRes.items || []
+      const tplRes = unwrapApi<{ items?: EmailTemplateItem[] }>(tplRaw)
+      const logRes = unwrapApi<{ items?: EmailSendLogItem[] }>(logRaw)
+      const list = tplRes?.items || []
       setTemplates(list)
-      setLogs(logRes.items || [])
+      setLogs(logRes?.items || [])
       const targetId = keepId || selectedId || (list[0]?.id ?? null)
       if (targetId) {
         const found = list.find((t) => t.id === targetId) || list[0]
@@ -263,7 +329,7 @@ export default function EmailTemplatesPage() {
     setNotice(null)
     try {
       const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml
-      const res = await api<EmailTemplateItem>(`/super-admin/email-templates/${selected.id}`, 'PATCH', {
+      const raw = await api<any>(`/super-admin/email-templates/${selected.id}`, 'PATCH', {
         name,
         category,
         send_to: sendTo,
@@ -273,6 +339,7 @@ export default function EmailTemplatesPage() {
         body_text: htmlToPlain(currentHtml),
         width,
       })
+      const res = unwrapApi<EmailTemplateItem>(raw)
       setBodyHtml(currentHtml)
       setNotice({ ok: true, msg: `Saved "${res.name}" (v${res.version}).` })
       await loadData(selected.id)
@@ -288,7 +355,7 @@ export default function EmailTemplatesPage() {
     const slug = (newForm.key || newForm.name).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
     if (!newForm.name.trim() || !slug) return
     try {
-      const res = await api<EmailTemplateItem>('/super-admin/email-templates', 'POST', {
+      const raw = await api<any>('/super-admin/email-templates', 'POST', {
         name: newForm.name.trim(),
         key: slug,
         category: newForm.category || 'Custom',
@@ -298,6 +365,7 @@ export default function EmailTemplatesPage() {
         body_html: `<h2 style="margin:0 0 12px;">${newForm.name.trim()}</h2><p>Hi {{student_name}},</p><p>Write your email message here...</p>`,
         width: '600px',
       })
+      const res = unwrapApi<EmailTemplateItem>(raw)
       setShowCreateModal(false)
       setNewForm({ name: '', key: '', category: 'Custom', send_to: 'Anyone', subject: '' })
       setNotice({ ok: true, msg: `Created "${res.name}".` })
@@ -310,7 +378,8 @@ export default function EmailTemplatesPage() {
   const handleDuplicate = async () => {
     if (!selected) return
     try {
-      const res = await api<EmailTemplateItem>(`/super-admin/email-templates/${selected.id}/duplicate`, 'POST')
+      const raw = await api<any>(`/super-admin/email-templates/${selected.id}/duplicate`, 'POST')
+      const res = unwrapApi<EmailTemplateItem>(raw)
       setNotice({ ok: true, msg: `Duplicated as "${res.name}".` })
       await loadData(res.id)
     } catch {
@@ -354,13 +423,14 @@ export default function EmailTemplatesPage() {
     setNotice(null)
     try {
       const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml
-      const res = await api<{ result?: { mode?: string } }>(`/super-admin/email-templates/${selected.id}/test-send`, 'POST', {
+      const raw = await api<any>(`/super-admin/email-templates/${selected.id}/test-send`, 'POST', {
         to_email: target,
         subject,
         body_html: currentHtml,
         width,
       })
-      const mode = res.result?.mode || 'sent'
+      const res = unwrapApi<{ result?: { mode?: string } }>(raw)
+      const mode = res?.result?.mode || 'sent'
       setNotice({
         ok: true,
         msg:
@@ -380,11 +450,12 @@ export default function EmailTemplatesPage() {
     if (!selectedIds.length) return
     if (action === 'delete' && !window.confirm(`Delete ${selectedIds.length} selected custom template(s)?`)) return
     try {
-      const res = await api<{ affected: number }>('/super-admin/email-templates/bulk-action', 'POST', {
+      const raw = await api<any>('/super-admin/email-templates/bulk-action', 'POST', {
         ids: selectedIds,
         action,
         category: action === 'set_category' ? bulkCat : undefined,
       })
+      const res = unwrapApi<{ affected: number }>(raw)
       setNotice({ ok: true, msg: `Bulk "${action}" applied to ${res.affected} template(s).` })
       setSelectedIds([])
       await loadData(selectedId || undefined)
@@ -396,14 +467,14 @@ export default function EmailTemplatesPage() {
   const handlePreviewAudience = async () => {
     setNotice(null)
     try {
-      const res = await api<{ total: number; sample: any[] }>('/super-admin/email-templates/audience-preview', 'POST', {
+      const raw = await api<any>('/super-admin/email-templates/audience-preview', 'POST', {
         audience: campAudience,
         category: campCategory,
         state: campState,
         city: campCity,
         locality: campLocality,
       })
-      setCampPreview(res)
+      setCampPreview(unwrapApi<{ total: number; sample: any[] }>(raw))
     } catch {
       setNotice({ ok: false, msg: 'Failed to preview audience.' })
     }
@@ -416,7 +487,7 @@ export default function EmailTemplatesPage() {
     setNotice(null)
     try {
       const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml
-      const res = await api<{ matched: number; sent: number; failed: number }>(
+      const raw = await api<any>(
         `/super-admin/email-templates/${selected.id}/bulk-send`,
         'POST',
         {
@@ -430,6 +501,7 @@ export default function EmailTemplatesPage() {
           width,
         }
       )
+      const res = unwrapApi<{ matched: number; sent: number; failed: number }>(raw)
       setNotice({ ok: true, msg: `Campaign sent: ${res.sent}/${res.matched} dispatched (${res.failed} failed).` })
       await loadData(selected.id)
     } catch {
@@ -480,11 +552,56 @@ export default function EmailTemplatesPage() {
 
       {activeTab === 'logs' ? (
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Email Send Logs</h2>
-            <button type="button" onClick={() => setActiveTab('edit')} className="px-3 py-1 rounded bg-slate-900 text-white text-xs cursor-pointer">
-              Back to Editor
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Email Send Logs &amp; Dispatch History ({logs.length})</h2>
+              <p className="text-[11px] text-slate-500">Export full dispatch logs in Excel, CSV, JSON, or PDF format.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = ['Time', 'Template', 'Key', 'Recipient', 'Subject', 'Status', 'Provider', 'Test', 'Sent By', 'Error']
+                  const rows = logs.map((l) => [new Date(l.created_at).toLocaleString('en-IN'), l.template_name, l.template_key, l.to_email, l.subject, l.status, l.provider, l.is_test ? 'Yes' : 'No', l.sent_by_email, l.error])
+                  exportRowsAsExcel(`email-send-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+                }}
+                className="px-2.5 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold cursor-pointer hover:bg-emerald-100"
+              >
+                Excel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = ['Time', 'Template', 'Key', 'Recipient', 'Subject', 'Status', 'Provider', 'Test', 'Sent By', 'Error']
+                  const rows = logs.map((l) => [new Date(l.created_at).toLocaleString('en-IN'), l.template_name, l.template_key, l.to_email, l.subject, l.status, l.provider, l.is_test ? 'Yes' : 'No', l.sent_by_email, l.error])
+                  exportRowsAsCsv(`email-send-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+                }}
+                className="px-2.5 py-1 rounded border border-blue-300 bg-blue-50 text-blue-800 text-xs font-semibold cursor-pointer hover:bg-blue-100"
+              >
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => exportRowsAsJson(`email-send-logs-${new Date().toISOString().slice(0, 10)}`, logs)}
+                className="px-2.5 py-1 rounded border border-violet-300 bg-violet-50 text-violet-800 text-xs font-semibold cursor-pointer hover:bg-violet-100"
+              >
+                JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = ['Time', 'Template', 'Recipient', 'Subject', 'Status', 'Provider']
+                  const rows = logs.map((l) => [new Date(l.created_at).toLocaleString('en-IN'), l.template_name || l.template_key, l.to_email, l.subject, l.status, l.provider])
+                  exportRowsAsPdf('Gurukul Gateway — Email Send Logs', headers, rows)
+                }}
+                className="px-2.5 py-1 rounded border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold cursor-pointer hover:bg-rose-100"
+              >
+                PDF
+              </button>
+              <button type="button" onClick={() => setActiveTab('edit')} className="px-3 py-1 rounded bg-slate-900 text-white text-xs cursor-pointer">
+                Back to Editor
+              </button>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
@@ -666,14 +783,14 @@ export default function EmailTemplatesPage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                   <div className="flex flex-wrap gap-1">
-                    {(['edit', 'html', 'text', 'preview', 'campaign'] as const).map((tb) => (
+                    {(['edit', 'html', 'text', 'preview', 'campaign', 'history'] as const).map((tb) => (
                       <button
                         key={tb}
                         type="button"
                         onClick={() => setActiveTab(tb)}
                         className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize cursor-pointer ${activeTab === tb ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}
                       >
-                        {tb === 'text' ? 'Plain text' : tb === 'campaign' ? 'Bulk Campaign' : tb}
+                        {tb === 'text' ? 'Plain text' : tb === 'campaign' ? 'Bulk Campaign' : tb === 'history' ? `History (${selected.versions?.length || 0})` : tb}
                       </button>
                     ))}
                   </div>
@@ -829,6 +946,103 @@ export default function EmailTemplatesPage() {
                         </div>
                       </div>
                     )}
+                  </div>
+                )}
+
+                {activeTab === 'history' && (
+                  <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-900">Template Version History — {selected.name} (Current v{selected.version})</h4>
+                        <p className="text-[11px] text-slate-500">Restore any previous revision into the editor or download version history.</p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const vers = selected.versions || []
+                            const headers = ['Version', 'Saved At', 'Saved By', 'Subject', 'Width']
+                            const rows = vers.map((v) => [`v${v.version}`, new Date(v.saved_at).toLocaleString('en-IN'), v.saved_by || 'Super Admin', v.subject, v.width])
+                            exportRowsAsExcel(`${selected.key}-history`, headers, rows)
+                          }}
+                          className="px-2.5 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-semibold cursor-pointer"
+                        >
+                          Excel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const vers = selected.versions || []
+                            const headers = ['Version', 'Saved At', 'Saved By', 'Subject', 'Width']
+                            const rows = vers.map((v) => [`v${v.version}`, new Date(v.saved_at).toLocaleString('en-IN'), v.saved_by || 'Super Admin', v.subject, v.width])
+                            exportRowsAsCsv(`${selected.key}-history`, headers, rows)
+                          }}
+                          className="px-2.5 py-1 rounded border border-blue-300 bg-blue-50 text-blue-800 text-[11px] font-semibold cursor-pointer"
+                        >
+                          CSV
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => exportRowsAsJson(`${selected.key}-history`, selected.versions || [])}
+                          className="px-2.5 py-1 rounded border border-violet-300 bg-violet-50 text-violet-800 text-[11px] font-semibold cursor-pointer"
+                        >
+                          JSON
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const vers = selected.versions || []
+                            const headers = ['Version', 'Saved At', 'Saved By', 'Subject', 'Width']
+                            const rows = vers.map((v) => [`v${v.version}`, new Date(v.saved_at).toLocaleString('en-IN'), v.saved_by || 'Super Admin', v.subject, v.width])
+                            exportRowsAsPdf(`Template History — ${selected.name}`, headers, rows)
+                          }}
+                          className="px-2.5 py-1 rounded border border-rose-300 bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer"
+                        >
+                          PDF
+                        </button>
+                      </div>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                          <tr>
+                            <th className="py-2 px-3">Version</th>
+                            <th className="py-2 px-3">Saved At</th>
+                            <th className="py-2 px-3">Saved By</th>
+                            <th className="py-2 px-3">Subject</th>
+                            <th className="py-2 px-3">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {(selected.versions || []).map((v, idx) => (
+                            <tr key={idx}>
+                              <td className="py-2 px-3 font-bold">v{v.version}</td>
+                              <td className="py-2 px-3 text-slate-500 whitespace-nowrap">{new Date(v.saved_at).toLocaleString('en-IN')}</td>
+                              <td className="py-2 px-3 text-slate-600">{v.saved_by || 'Super Admin'}</td>
+                              <td className="py-2 px-3 max-w-xs truncate">{v.subject}</td>
+                              <td className="py-2 px-3">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSubject(v.subject)
+                                    setBodyHtml(v.body_html)
+                                    if (editorRef.current) editorRef.current.innerHTML = v.body_html
+                                    setActiveTab('edit')
+                                    setNotice({ ok: true, msg: `Loaded v${v.version} into editor. Click Save to apply.` })
+                                  }}
+                                  className="px-2.5 py-1 rounded border border-blue-300 bg-blue-50 text-blue-700 text-[11px] font-semibold cursor-pointer hover:bg-blue-100"
+                                >
+                                  Restore
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                          {(!selected.versions || selected.versions.length === 0) && (
+                            <tr><td colSpan={5} className="py-6 text-center text-slate-400">No previous versions saved yet. Edit and save this template to record history.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
 

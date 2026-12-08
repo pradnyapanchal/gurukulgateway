@@ -64,9 +64,10 @@ export default function CategoryContactsPage() {
   const load = async () => {
     setLoading(true)
     try {
-      const res = await api<{ items: CategoryContactItem[]; contacts_enabled: boolean }>('/admin/category-contacts')
-      setItems(res.items || [])
-      setContactsEnabled(res.contacts_enabled !== false)
+      const res = await api<any>('/admin/category-contacts')
+      const d = res?.data && typeof res.data === 'object' ? res.data : res
+      setItems(d?.items || [])
+      setContactsEnabled(d?.contacts_enabled !== false)
     } catch {
       setErr('Failed to load category contacts.')
     } finally {
@@ -97,13 +98,14 @@ export default function CategoryContactsPage() {
       }
     }
     try {
-      const res = await api<CategoryContactItem & { last_visible_hidden?: boolean }>(`/admin/category-contacts/${row.id}/visibility`, 'PATCH', {
+      const res = await api<any>(`/admin/category-contacts/${row.id}/visibility`, 'PATCH', {
         is_visible: !row.is_visible,
       })
+      const d = res?.data && typeof res.data === 'object' ? res.data : res
       setMsg(
-        res.is_visible
+        d?.is_visible
           ? `${row.label} is now visible.`
-          : `${row.label} hidden from visitors${res.last_visible_hidden ? ' (no visible contacts remain for this category)' : ''}.`
+          : `${row.label} hidden from visitors${d?.last_visible_hidden ? ' (no visible contacts remain for this category)' : ''}.`
       )
       await load()
     } catch {
@@ -306,9 +308,27 @@ export default function CategoryContactsPage() {
                     : 'Always'}
                 </td>
                 <td className="py-2.5 px-3">
-                  <button type="button" onClick={() => openEdit(r)} className="px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100 text-xs font-semibold cursor-pointer">
-                    Edit
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button type="button" onClick={() => openEdit(r)} className="px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100 text-xs font-semibold cursor-pointer">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm(`Delete contact "${r.label}"?`)) return
+                        try {
+                          await api(`/admin/category-contacts/${r.id}`, 'DELETE')
+                          setMsg('Contact deleted.')
+                          await load()
+                        } catch {
+                          setErr('Could not delete contact.')
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

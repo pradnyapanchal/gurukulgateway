@@ -43,10 +43,11 @@ export default function Footer() {
 
   useEffect(() => {
     setContact(getFooterContact())
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
-    fetch(`${apiBase}/api/site-brand`)
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
+    fetch(`${apiBase}/site-brand`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
+      .then((raw) => {
+        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
         if (!d || typeof d !== 'object') return
         setBrand(d)
         setContact((prev) => ({
