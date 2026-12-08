@@ -83,8 +83,11 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
     try {
       const r = await api<{ data: Note[]; unread: number }>("/notifications");
       const list = Array.isArray(r.data) ? r.data : [];
-      setNotes(list);
-      setUnread(r.unread ?? 0);
+      setNotes((prev) => {
+        const localUnread = prev.filter((x) => x._id.startsWith("local-") && !x.readAt);
+        setUnread((r.unread ?? 0) + localUnread.length);
+        return [...localUnread, ...list];
+      });
       if (seen.current === null) {
         seen.current = new Set(list.map((n) => n._id));
         return;
@@ -142,6 +145,9 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
   };
 
   const readAll = async () => {
+    const now = new Date().toISOString();
+    setNotes((prev) => prev.map((x) => ({ ...x, readAt: x.readAt || now })));
+    setUnread(0);
     await api("/notifications/read-all", "POST").catch(() => null);
     void load();
   };
