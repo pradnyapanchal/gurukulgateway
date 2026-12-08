@@ -245,11 +245,15 @@
 
 /* ---------- Section visibility ----------
    All sections render immediately with zero scroll-triggered hiding or bottom-to-top motion. */
+html { scroll-behavior: auto !important; scroll-snap-type: none !important; }
 .reveal,
 .reveal.reveal-pending,
-.reveal.reveal-pending.is-shown {
-  opacity: 1;
+.reveal.reveal-pending.is-shown,
+.anim-settle,
+.pop-in {
+  opacity: 1 !important;
   transform: none !important;
+  animation: none !important;
 }
 
 /* Eliminate all jumpy vertical animations (both bottom-to-top and top-to-bottom) across all buttons and cards */
