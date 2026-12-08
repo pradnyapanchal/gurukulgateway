@@ -6,6 +6,8 @@ import { api } from '@/lib/admin-api'
 interface CategoryContactItem {
   id: string
   category: 'boarding' | 'day' | 'play'
+  state: string
+  city: string
   label: string
   phone: string
   is_active: boolean
@@ -39,10 +41,14 @@ export default function CategoryContactsPage() {
   const [editing, setEditing] = useState<CategoryContactItem | null>(null)
   const [showNew, setShowNew] = useState(false)
   const [previewCat, setPreviewCat] = useState<'boarding' | 'day' | 'play'>('boarding')
+  const [previewState, setPreviewState] = useState('')
+  const [previewCity, setPreviewCity] = useState('')
   const [previewPlacement, setPreviewPlacement] = useState<'listing' | 'mobile_sticky' | 'detail'>('listing')
 
   const [form, setForm] = useState({
     category: 'boarding' as 'boarding' | 'day' | 'play',
+    state: '',
+    city: '',
     label: 'Admissions Helpline',
     phone: '',
     is_active: true,
@@ -110,6 +116,8 @@ export default function CategoryContactsPage() {
     setShowNew(false)
     setForm({
       category: row.category,
+      state: row.state || '',
+      city: row.city || '',
       label: row.label,
       phone: row.phone,
       is_active: row.is_active,
@@ -150,8 +158,14 @@ export default function CategoryContactsPage() {
 
   const previewResult = useMemo(() => {
     if (!contactsEnabled) return { visible: false, reason: 'Global switch is OFF' }
-    const active = items.find((i) => i.category === previewCat && i.is_active)
-    if (!active) return { visible: false, reason: 'No active contact for this category' }
+    const st = previewState.trim().toLowerCase()
+    const ct = previewCity.trim().toLowerCase()
+    let active =
+      (st && ct ? items.find((i) => i.category === previewCat && i.state.toLowerCase() === st && i.city.toLowerCase() === ct && i.is_active) : undefined) ||
+      (st ? items.find((i) => i.category === previewCat && i.state.toLowerCase() === st && !i.city && i.is_active) : undefined) ||
+      (ct ? items.find((i) => i.category === previewCat && !i.state && i.city.toLowerCase() === ct && i.is_active) : undefined) ||
+      items.find((i) => i.category === previewCat && !i.state && !i.city && i.is_active)
+    if (!active) return { visible: false, reason: 'No active contact for this category/state/city' }
     if (!active.is_visible) return { visible: false, reason: 'Category is_visible is OFF' }
     const now = Date.now()
     if (active.visible_from && now < new Date(active.visible_from).getTime()) return { visible: false, reason: 'Outside visible_from schedule' }
@@ -163,7 +177,7 @@ export default function CategoryContactsPage() {
     if (!plOk) return { visible: false, reason: `Placement "${previewPlacement}" switch is OFF` }
     if (!active.show_phone || !active.phone.trim()) return { visible: false, reason: 'show_phone is OFF or phone is empty' }
     return { visible: true, label: active.label, phone: active.phone }
-  }, [contactsEnabled, items, previewCat, previewPlacement])
+  }, [contactsEnabled, items, previewCat, previewState, previewCity, previewPlacement])
 
   return (
     <div className="space-y-4">
@@ -186,6 +200,8 @@ export default function CategoryContactsPage() {
               setShowNew(true)
               setForm({
                 category: 'boarding',
+                state: '',
+                city: '',
                 label: 'Admissions Helpline',
                 phone: '',
                 is_active: true,
@@ -212,12 +228,14 @@ export default function CategoryContactsPage() {
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-bold text-slate-800">Live Visitor Contact Bar Preview</div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <select value={previewCat} onChange={(e) => setPreviewCat(e.target.value as 'boarding' | 'day' | 'play')} className="border rounded-lg px-2 py-1 text-xs">
               <option value="boarding">Boarding School</option>
               <option value="day">Day School</option>
               <option value="play">Play School</option>
             </select>
+            <input value={previewState} onChange={(e) => setPreviewState(e.target.value)} placeholder="State (blank = All States)" className="border rounded-lg px-2 py-1 text-xs w-36" />
+            <input value={previewCity} onChange={(e) => setPreviewCity(e.target.value)} placeholder="City (blank = All Cities)" className="border rounded-lg px-2 py-1 text-xs w-36" />
             <select value={previewPlacement} onChange={(e) => setPreviewPlacement(e.target.value as 'listing' | 'mobile_sticky' | 'detail')} className="border rounded-lg px-2 py-1 text-xs">
               <option value="listing">Listing Header</option>
               <option value="mobile_sticky">Mobile Sticky</option>
@@ -242,7 +260,7 @@ export default function CategoryContactsPage() {
         <table className="w-full text-xs text-left">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
             <tr>
-              <th className="py-2.5 px-3">Category</th>
+              <th className="py-2.5 px-3">Category &amp; Location</th>
               <th className="py-2.5 px-3">Label &amp; Phone</th>
               <th className="py-2.5 px-3">Active</th>
               <th className="py-2.5 px-3">Show / Hide</th>
@@ -255,7 +273,10 @@ export default function CategoryContactsPage() {
             {loading && <tr><td colSpan={7} className="py-6 text-center text-slate-400">Loading...</td></tr>}
             {items.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
-                <td className="py-2.5 px-3 font-bold text-slate-900">{CAT_LABELS[r.category] || r.category}</td>
+                <td className="py-2.5 px-3">
+                  <div className="font-bold text-slate-900">{CAT_LABELS[r.category] || r.category}</div>
+                  <div className="text-[11px] text-slate-500">{r.state || 'All States'} · {r.city || 'All Cities'}</div>
+                </td>
                 <td className="py-2.5 px-3">
                   <div className="font-semibold text-slate-800">{r.label}</div>
                   <div className="text-slate-500">{r.phone || '—'} {!r.show_phone && '(phone hidden)'}</div>
@@ -306,6 +327,8 @@ export default function CategoryContactsPage() {
                 <option value="play">Play School</option>
               </select>
               <input required value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Label" className="border rounded-lg px-3 py-2 text-xs" />
+              <input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} placeholder="State (leave blank = All States)" className="border rounded-lg px-3 py-2 text-xs" />
+              <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City (leave blank = All Cities)" className="border rounded-lg px-3 py-2 text-xs" />
               <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone Number" className="col-span-2 border rounded-lg px-3 py-2 text-xs" />
             </div>
 

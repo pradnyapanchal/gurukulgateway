@@ -1288,6 +1288,8 @@ class CategoryContact(TimestampedModel):
     ]
     id = models.CharField(max_length=24, primary_key=True, default=new_oid)
     category = models.CharField(max_length=40, choices=CATEGORY_CHOICES, db_index=True)
+    state = models.CharField(max_length=120, blank=True, default='', db_index=True)
+    city = models.CharField(max_length=120, blank=True, default='', db_index=True)
     label = models.CharField(max_length=80, default='Admissions Helpline')
     phone = models.CharField(max_length=40, blank=True, default='')
     is_active = models.BooleanField(default=True, db_index=True)

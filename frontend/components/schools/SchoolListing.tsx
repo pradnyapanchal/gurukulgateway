@@ -538,8 +538,18 @@ export default function SchoolListing({
             · updated {DATA_UPDATED}
           </span>
         </p>
-        <CategoryContactBar category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()} placement="listing" />
-        <CategoryContactBar category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()} placement="mobile_sticky" />
+        <CategoryContactBar
+          category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()}
+          state={lockedScope?.state || f.groups.state?.[0] || ""}
+          city={lockedScope?.city || f.groups.city?.[0] || ""}
+          placement="listing"
+        />
+        <CategoryContactBar
+          category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()}
+          state={lockedScope?.state || f.groups.state?.[0] || ""}
+          city={lockedScope?.city || f.groups.city?.[0] || ""}
+          placement="mobile_sticky"
+        />
 
         {/* Search and sort */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start">

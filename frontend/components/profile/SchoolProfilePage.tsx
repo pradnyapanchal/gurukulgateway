@@ -49,7 +49,12 @@ export default function SchoolProfilePage({
         <div className="bg-[#f6f8fc]">
           <ProfileHero school={school} profile={profile} />
         <div className="container-x">
-          <CategoryContactBar category={(school.type || "boarding").toLowerCase()} placement="detail" />
+          <CategoryContactBar
+            category={(school.type || "boarding").toLowerCase()}
+            state={school.state || ""}
+            city={school.city || ""}
+            placement="detail"
+          />
         </div>
           <ProfileTabs hasAlumni={hasAlumni} hasResults={hasResults} />
           <Overview school={school} profile={profile} />

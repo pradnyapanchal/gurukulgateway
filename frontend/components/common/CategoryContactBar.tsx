@@ -11,25 +11,30 @@ interface PublicContactResp {
 
 export default function CategoryContactBar({
   category,
+  state = '',
+  city = '',
   placement = 'listing',
 }: {
   category: string
+  state?: string
+  city?: string
   placement?: 'listing' | 'mobile_sticky' | 'detail'
 }) {
   const [data, setData] = useState<PublicContactResp | null>(null)
 
   useEffect(() => {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || ''
-    fetch(`${apiBase}/api/contact?category=${encodeURIComponent(category)}&placement=${placement}`, {
-      cache: 'no-store',
-    })
+    fetch(
+      `${apiBase}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}`,
+      { cache: 'no-store' }
+    )
       .then((r) => (r.ok ? r.json() : null))
       .then((d: PublicContactResp | null) => {
         if (d && d.visible && d.phone) setData(d)
         else setData(null)
       })
       .catch(() => setData(null))
-  }, [category, placement])
+  }, [category, state, city, placement])
 
   if (!data || !data.visible || !data.phone) return null
 
