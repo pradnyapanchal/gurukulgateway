@@ -23,6 +23,7 @@ from .models import (
     User,
 )
 from .notify import notify, notify_admins
+from .panel_services import audit
 from .views_superadmin import _audit_row, sa_view
 
 
