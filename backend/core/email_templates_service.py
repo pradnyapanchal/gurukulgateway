@@ -95,6 +95,23 @@ BUILTIN_TEMPLATES = [
         ),
     },
     {
+        'key': 'homepage_counseling_success',
+        'name': 'Homepage counselling request received',
+        'category': 'Counseling',
+        'send_to': 'Student',
+        'status': 'active',
+        'width': '600px',
+        'locked': True,
+        'subject': 'Thank you {{student_name}}! Your Gurukul Gateway counselling request is confirmed',
+        'body_html': (
+            '<h2 style="margin:0 0 12px;color:#0f172a;">Counselling Request Received Successfully</h2>'
+            '<p>Hi <strong>{{student_name}}</strong>,</p>'
+            '<p>Thank you for submitting your free counselling request on Gurukul Gateway regarding <strong>{{college_name}}</strong>.</p>'
+            '<p>Our school admissions counsellor <strong>{{counselor_name}}</strong> will reach out shortly with personalised school recommendations and fee details.</p>'
+            '<p style="margin:24px 0;"><a href="{{profile_url}}" style="display:inline-block;background:#0d2152;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">Browse Schools</a></p>'
+        ),
+    },
+    {
         'key': 'otp',
         'name': 'Login OTP',
         'category': 'Security',

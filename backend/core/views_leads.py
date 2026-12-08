@@ -1005,8 +1005,13 @@ def public_lead_submit(request):
         try:
             from .email_templates_service import send_templated_email
             from django.utils import timezone as dj_tz
+            tpl_key = (
+                'homepage_counseling_success'
+                if (source == 'counselling' or (not data.get('school_id') and not data.get('school_slug')))
+                else 'counseling_booked'
+            )
             send_templated_email(
-                key='counseling_booked',
+                key=tpl_key,
                 to_email=email,
                 context={
                     'student_name': student_name or parent_name,

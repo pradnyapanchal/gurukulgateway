@@ -1316,25 +1316,34 @@ def sa_site_brand(request):
 # ---------------- Category Contact Numbers (Show/Hide, Schedule, Placement, Global Switch) ----------------
 def _ensure_default_category_contacts():
     from .models import CategoryContact
-    if CategoryContact.objects.exists():
-        return
     defaults = [
-        ('boarding', 'Boarding Admissions Helpline', '+91 98100 11001'),
-        ('day', 'Day School Admissions Helpline', '+91 98100 11002'),
-        ('play', 'Play School Admissions Helpline', '+91 98100 11003'),
+        ('boarding', '', '', 'Boarding Helpline (All India)', '+91 98100 11001'),
+        ('boarding', 'Uttarakhand', '', 'Uttarakhand Boarding Helpline', '+91 98100 11101'),
+        ('boarding', 'Uttarakhand', 'Dehradun', 'Dehradun Boarding Desk', '+91 98100 11102'),
+        ('day', '', '', 'Day School Helpline (All India)', '+91 98100 11002'),
+        ('day', 'Karnataka', '', 'Karnataka Day School Helpline', '+91 98100 11201'),
+        ('day', 'Karnataka', 'Bengaluru', 'Bengaluru Day School Desk', '+91 98100 11202'),
+        ('day', 'Delhi', '', 'Delhi Day School Helpline', '+91 98100 11203'),
+        ('play', '', '', 'Play School Helpline (All India)', '+91 98100 11003'),
+        ('play', 'Maharashtra', '', 'Maharashtra Play School Helpline', '+91 98100 11301'),
+        ('play', 'Maharashtra', 'Pune', 'Pune Play School Desk', '+91 98100 11302'),
+        ('play', 'Maharashtra', 'Mumbai', 'Mumbai Play School Desk', '+91 98100 11303'),
     ]
-    for cat, lbl, ph in defaults:
-        CategoryContact.objects.create(
-            category=cat,
-            label=lbl,
-            phone=ph,
-            is_active=True,
-            is_visible=True,
-            show_phone=True,
-            show_on_listing=True,
-            show_on_mobile_sticky=True,
-            show_on_detail=True,
-        )
+    for cat, st, ct, lbl, ph in defaults:
+        if not CategoryContact.objects.filter(category=cat, state__iexact=st, city__iexact=ct).exists():
+            CategoryContact.objects.create(
+                category=cat,
+                state=st,
+                city=ct,
+                label=lbl,
+                phone=ph,
+                is_active=True,
+                is_visible=True,
+                show_phone=True,
+                show_on_listing=True,
+                show_on_mobile_sticky=True,
+                show_on_detail=True,
+            )
 
 
 def _contacts_enabled() -> bool:
