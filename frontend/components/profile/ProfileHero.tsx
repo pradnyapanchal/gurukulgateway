@@ -39,7 +39,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
   const logoSrc = school.logo || school.image || school.gallery?.[0] || ''
   const fee = feeHeadline(school)
   const addr = addressOf(school)
-  const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, 0)
+  const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, school.views ?? 0)
   const heroPhotos = [
     ...(school.image ? [{ src: school.image, label: `${school.name} - Cover & Campus photo` }] : []),
     ...((school.gallery ?? []).map((src, i) => ({ src, label: `${school.name} - Photo ${i + 1}` }))),
@@ -144,7 +144,10 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                   className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white font-medium backdrop-blur-xs shadow-xs drop-shadow-none"
                   suppressHydrationWarning
                 >
-                  👁 {dynamicViews}
+                  👁 {school.views && school.views > 0 ? `${Number(school.views).toLocaleString('en-IN')} views` : dynamicViews}
+                </li>
+                <li className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white font-medium backdrop-blur-xs shadow-xs drop-shadow-none">
+                  ★ {Number(school.rating || 4.5).toFixed(1)} · {Number(school.reviews || 0).toLocaleString('en-IN')} reviews
                 </li>
               </ul>
 

@@ -53,9 +53,13 @@ export default function SchoolCard({
             <div className="min-w-0 pr-2">
               <dt className="text-white/70 text-[0.66rem] sm:text-[0.7rem] uppercase tracking-wider font-medium">Rating</dt>
               <dd className="mt-0.5 truncate text-[0.84rem] sm:text-[0.88rem] font-bold text-white">
-                <span className="rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-xs font-bold text-emerald-300 uppercase tracking-wide">
-                  New
-                </span>
+                {Number(school.rating) > 0 ? (
+                  <span>★ {Number(school.rating).toFixed(1)}{school.reviews ? ` (${school.reviews})` : ''}</span>
+                ) : (
+                  <span className="rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-xs font-bold text-emerald-300 uppercase tracking-wide">
+                    New
+                  </span>
+                )}
               </dd>
             </div>
             <div className="min-w-0 px-2 sm:px-3 text-center sm:text-left">
