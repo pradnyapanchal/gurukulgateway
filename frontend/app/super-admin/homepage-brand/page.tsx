@@ -509,41 +509,88 @@ function SiteStudioContent() {
                     const cfg = brand.sections[meta.id] || DEFAULT_SECTIONS[meta.id]
                     if (!cfg) return null
                     return (
-                      <div key={meta.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                      <div key={meta.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-900">{meta.label}</span>
+                          <div>
+                            <span className="text-xs font-bold text-slate-900">{meta.label}</span>
+                            <p className="text-[10px] text-slate-500">Controls the heading block shown above the {meta.label} section on the homepage.</p>
+                          </div>
                           <button
                             type="button"
                             onClick={() => {
                               const def = DEFAULT_SECTIONS[meta.id]
                               if (def) updateSectionItem(meta.id, { eyebrow: '', title: def.title, subtitle: def.subtitle })
                             }}
-                            className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                            className="text-[11px] text-rose-600 hover:underline cursor-pointer shrink-0"
                           >
                             Reset
                           </button>
                         </div>
-                        <input
-                          maxLength={40}
-                          value={cfg.eyebrow || ''}
-                          onChange={(e) => updateSectionItem(meta.id, { eyebrow: e.target.value })}
-                          placeholder="Eyebrow label (e.g. BLOGS, CURRICULUM)"
-                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                        />
-                        <input
-                          maxLength={70}
-                          value={cfg.title}
-                          onChange={(e) => updateSectionItem(meta.id, { title: e.target.value })}
-                          placeholder="Section Heading (max 70)"
-                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                        />
-                        <input
-                          maxLength={150}
-                          value={cfg.subtitle}
-                          onChange={(e) => updateSectionItem(meta.id, { subtitle: e.target.value })}
-                          placeholder="Section Subtitle (max 150)"
-                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                        />
+
+                        {/* Live Website Preview */}
+                        <div className="rounded-lg bg-[#0d1f4b] px-4 py-3 text-white space-y-1 border border-slate-800">
+                          <div className="text-[9px] font-semibold uppercase tracking-widest text-amber-300/90">
+                            Live Website Preview
+                          </div>
+                          {(cfg.eyebrow || meta.label) && (
+                            <div className="flex items-center gap-2">
+                              <span className="inline-block h-0.5 w-4 rounded bg-gradient-to-r from-rose-500 to-amber-400" />
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">
+                                {cfg.eyebrow || meta.label.toUpperCase()}
+                              </span>
+                            </div>
+                          )}
+                          <div className="text-sm font-bold leading-snug text-white">
+                            {cfg.title || 'Section Heading'}
+                          </div>
+                          {cfg.subtitle && (
+                            <div className="text-[11px] text-slate-300 line-clamp-2">
+                              {cfg.subtitle}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <div>
+                            <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-0.5">
+                              <span>1. Eyebrow Tag <span className="font-normal text-slate-400">(small uppercase text above title)</span></span>
+                              <span className="text-slate-400">{(cfg.eyebrow || '').length}/40</span>
+                            </div>
+                            <input
+                              maxLength={40}
+                              value={cfg.eyebrow || ''}
+                              onChange={(e) => updateSectionItem(meta.id, { eyebrow: e.target.value })}
+                              placeholder="e.g. BLOGS, CURRICULUM, FEATURED"
+                              className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-0.5">
+                              <span>2. Main Section Heading <span className="font-normal text-slate-400">(large bold title)</span></span>
+                              <span className="text-slate-400">{(cfg.title || '').length}/70</span>
+                            </div>
+                            <input
+                              maxLength={70}
+                              value={cfg.title}
+                              onChange={(e) => updateSectionItem(meta.id, { title: e.target.value })}
+                              placeholder="Section Heading (max 70)"
+                              className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-0.5">
+                              <span>3. Subtitle / Description <span className="font-normal text-slate-400">(short line below heading)</span></span>
+                              <span className="text-slate-400">{(cfg.subtitle || '').length}/150</span>
+                            </div>
+                            <input
+                              maxLength={150}
+                              value={cfg.subtitle}
+                              onChange={(e) => updateSectionItem(meta.id, { subtitle: e.target.value })}
+                              placeholder="Section Subtitle (max 150)"
+                              className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                        </div>
                       </div>
                     )
                   })}
