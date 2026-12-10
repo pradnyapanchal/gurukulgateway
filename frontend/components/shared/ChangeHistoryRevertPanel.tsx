@@ -229,19 +229,54 @@ export function ChangeHistoryRevertPanel({
                 Close
               </button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 space-y-1.5">
-                <div className="font-bold text-rose-800 uppercase text-[10px]">Before Change</div>
-                <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-64 overflow-y-auto">
-                  {JSON.stringify(viewingItem.before_snapshot ?? viewingItem.before ?? viewingItem.previous_data ?? {}, null, 2)}
-                </pre>
-              </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-1.5">
-                <div className="font-bold text-emerald-800 uppercase text-[10px]">After Change</div>
-                <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-64 overflow-y-auto">
-                  {JSON.stringify(viewingItem.after_snapshot ?? viewingItem.after ?? viewingItem.new_data ?? {}, null, 2)}
-                </pre>
-              </div>
+            <div className="space-y-3 text-xs">
+              {(() => {
+                const beforeObj = viewingItem.before_data ?? viewingItem.before_snapshot ?? viewingItem.before ?? viewingItem.previous_data ?? null
+                const afterObj = viewingItem.after_data ?? viewingItem.after_snapshot ?? viewingItem.after ?? viewingItem.new_data ?? null
+                const allKeys = Array.from(new Set([
+                  ...(beforeObj && typeof beforeObj === 'object' ? Object.keys(beforeObj) : []),
+                  ...(afterObj && typeof afterObj === 'object' ? Object.keys(afterObj) : []),
+                ]))
+                const changedKeys = allKeys.filter((k) => JSON.stringify(beforeObj?.[k]) !== JSON.stringify(afterObj?.[k]))
+                return (
+                  <>
+                    {changedKeys.length > 0 && (
+                      <div className="rounded-xl border border-slate-200 overflow-hidden">
+                        <div className="bg-slate-50 px-3 py-2 font-bold text-slate-700 text-[11px]">
+                          Changed Fields ({changedKeys.length})
+                        </div>
+                        <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                          {changedKeys.map((k) => (
+                            <div key={k} className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-3 py-2">
+                              <div className="font-semibold text-slate-800 break-all">{k}</div>
+                              <div className="text-rose-700 bg-rose-50/60 rounded px-2 py-1 break-words font-mono text-[11px]">
+                                {beforeObj?.[k] === undefined ? '—' : typeof beforeObj[k] === 'object' ? JSON.stringify(beforeObj[k]) : String(beforeObj[k])}
+                              </div>
+                              <div className="text-emerald-700 bg-emerald-50/60 rounded px-2 py-1 break-words font-mono text-[11px]">
+                                {afterObj?.[k] === undefined ? '—' : typeof afterObj[k] === 'object' ? JSON.stringify(afterObj[k]) : String(afterObj[k])}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 space-y-1.5">
+                        <div className="font-bold text-rose-800 uppercase text-[10px]">Before Change (Full Snapshot)</div>
+                        <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-52 overflow-y-auto">
+                          {beforeObj ? JSON.stringify(beforeObj, null, 2) : 'No previous snapshot (new item created)'}
+                        </pre>
+                      </div>
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-1.5">
+                        <div className="font-bold text-emerald-800 uppercase text-[10px]">After Change (Full Snapshot)</div>
+                        <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-52 overflow-y-auto">
+                          {afterObj ? JSON.stringify(afterObj, null, 2) : 'Deleted / no after snapshot'}
+                        </pre>
+                      </div>
+                    </div>
+                  </>
+                )
+              })()}
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               {!viewingItem.reverted && viewingItem.action !== 'revert' && (
