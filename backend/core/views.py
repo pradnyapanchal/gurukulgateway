@@ -2689,13 +2689,30 @@ def review_summary(school_id: int) -> dict:
     }
 
 
+def school_view(request, key):
+    return route(request, {'POST': _school_view, 'GET': _school_view}, key)
+
+
+def _school_view(request, key):
+    from django.db.models import F
+    from .serializers import _apply_display_counts
+    school = school_or_404(key)
+    School.objects.filter(id=school.id).update(views=F('views') + 1)
+    school.refresh_from_db(fields=['views'])
+    payload = _apply_display_counts({'views': int(school.views or 0), 'reviews': int(school.reviews or 0)}, school)
+    return ok({'views': int(payload.get('views') or 0)})
+
+
 def school_profile(request, key):
     return route(request, {'GET': _school_profile}, key)
 
 
 def _school_profile(request, key):
+    from django.db.models import F
     # Published schools only, approved photos only, published reviews only (the Express version also returned drafts and pending photos).
     school = school_or_404(key)
+    School.objects.filter(id=school.id).update(views=F('views') + 1)
+    school.views = int(school.views or 0) + 1
     reviews = Review.objects.filter(school_id=school.id, status='published').order_by('-reviewed_on')[:100]
     facilities = Facility.objects.filter(school_id=school.id).order_by('group', 'sort_order', 'name')
     photos = Photo.objects.filter(school_id=school.id).exclude(status__in=['pending', 'rejected']).order_by('-is_cover', 'sort_order', 'id')

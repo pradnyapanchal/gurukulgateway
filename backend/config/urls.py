@@ -308,6 +308,7 @@ urlpatterns = [
 
     # --- /api/schools/:idOrSlug/{profile,reviews,facilities,photos} must come before /api/schools/:idOrSlug ---
     re_path(r'^(?:api/)?schools/scope' + OPT, vscope.scope_view),   # MUST stay above api/schools/<key>
+    re_path(r'^(?:api/)?schools/(?P<key>[^/]+)/view' + OPT, views.school_view),
     re_path(r'^(?:api/)?schools/(?P<key>[^/]+)/profile' + OPT, views.school_profile),
     re_path(r'^(?:api/)?seo/sitemap' + OPT, views_seo.seo_sitemap),
     re_path(r'^(?:api/)?seo/scopes' + OPT, vscope.seo_scopes_view),

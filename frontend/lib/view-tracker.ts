@@ -85,15 +85,54 @@ export function setManualSchoolViews(schoolId: number | string, count: number): 
   }
 }
 
-/** React hook for dynamic live views that automatically counts +1 when viewed */
+const VIEW_API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || 'https://gurukul-backend-tgj8.onrender.com/api'
+)
+  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
+  .replace(/\/+$/, '')
+
+const VIEW_API_URL = VIEW_API_BASE.endsWith('/api') ? VIEW_API_BASE : `${VIEW_API_BASE}/api`
+
+/** React hook for dynamic live views that increments in PostgreSQL and respects Super Admin overrides */
 export function useDynamicSchoolViews(schoolId: number | string, fallback: unknown = 0) {
-  // Always start from 0 for all schools
-  const [views, setViews] = useState<number>(0)
+  const initialFallback = parseViews(fallback)
+  const [views, setViews] = useState<number>(initialFallback)
 
   useEffect(() => {
-    // When viewed on client, increment by 1
-    const nextViews = incrementSchoolView(schoolId, fallback)
-    setViews(nextViews)
+    const baseVal = parseViews(fallback)
+    setViews((prev) => (baseVal > prev ? baseVal : prev))
+    if (!schoolId) return
+
+    let cancelled = false
+    const key = `${STORAGE_PREFIX}${schoolId}`
+
+    const recordBackendView = async () => {
+      try {
+        const res = await fetch(`${VIEW_API_URL}/schools/${encodeURIComponent(String(schoolId))}/view`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        })
+        if (res.ok) {
+          const json = await res.json()
+          const serverViews = parseViews(json?.data?.views ?? json?.views)
+          if (!cancelled && serverViews > 0) {
+            setViews(serverViews)
+            try {
+              window.localStorage.setItem(key, String(serverViews))
+              window.dispatchEvent(new CustomEvent('gg-school-view-incremented', { detail: { schoolId, views: serverViews } }))
+            } catch {}
+            return
+          }
+        }
+      } catch {}
+
+      if (!cancelled) {
+        const nextViews = incrementSchoolView(schoolId, fallback)
+        setViews(Math.max(nextViews, baseVal))
+      }
+    }
+
+    recordBackendView()
 
     const handler = (e: Event) => {
       const custom = e as CustomEvent<{ schoolId: number | string; views: number }>
@@ -103,8 +142,11 @@ export function useDynamicSchoolViews(schoolId: number | string, fallback: unkno
     }
 
     window.addEventListener('gg-school-view-incremented', handler)
-    return () => window.removeEventListener('gg-school-view-incremented', handler)
-  }, [schoolId])
+    return () => {
+      cancelled = true
+      window.removeEventListener('gg-school-view-incremented', handler)
+    }
+  }, [schoolId, fallback])
 
   return {
     views,

@@ -8,9 +8,11 @@ import {
   type StoredCuratedList,
 } from '@/app/top-schools/TopSchoolsListClient'
 import { TOP_LISTS } from '@/lib/top-schools-data'
+import { fetchAllSchools } from '@/lib/api'
 
 interface DirectorySchool {
   id: string | number
+  slug?: string
   name: string
   city: string
   state: string
@@ -18,6 +20,11 @@ interface DirectorySchool {
   rating: number
   boardingType: string
   board?: string
+  boards?: string[]
+  gender?: string
+  categories?: string[]
+  views?: number
+  reviews?: number
 }
 
 const DEFAULT_DIRECTORY_SCHOOLS: DirectorySchool[] = [
@@ -58,13 +65,17 @@ export default function SuperAdminTopSchoolsPage() {
   const [toast, setToast] = useState<string | null>(null)
 
   // School selector & search state
-  const [schoolSort, setSchoolSort] = useState<'lowest_fee' | 'highest_fee' | 'rating' | 'name'>('lowest_fee')
+  const [schoolSort, setSchoolSort] = useState<'lowest_fee' | 'highest_fee' | 'rating' | 'name' | 'views' | 'reviews'>('lowest_fee')
   const [schoolSearch, setSchoolSearch] = useState('')
+  const [selectedStateFilter, setSelectedStateFilter] = useState('All')
   const [selectedCityFilter, setSelectedCityFilter] = useState('All')
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('All')
+  const [selectedBoardFilter, setSelectedBoardFilter] = useState('All')
+  const [selectedGenderFilter, setSelectedGenderFilter] = useState('All')
   const [selectedSchoolIds, setSelectedSchoolIds] = useState<(string | number)[]>([])
+  const [loadingDirectory, setLoadingDirectory] = useState(false)
 
-  // Dynamic school directory (combining defaults + localStorage additions)
+  // Dynamic school directory (loaded from full database + defaults fallback)
   const [allSchools, setAllSchools] = useState<DirectorySchool[]>(DEFAULT_DIRECTORY_SCHOOLS)
 
   useEffect(() => {
@@ -88,7 +99,40 @@ export default function SuperAdminTopSchoolsPage() {
       saveCustomTopSchoolLists(defaults)
     }
 
-    // 2. Load any extra registered schools from localStorage
+    // 2. Fetch ALL schools from the real PostgreSQL database
+    let cancelled = false
+    setLoadingDirectory(true)
+    fetchAllSchools()
+      .then((apiSchools) => {
+        if (cancelled || !Array.isArray(apiSchools) || apiSchools.length === 0) return
+        const mapped: DirectorySchool[] = apiSchools.map((s) => {
+          const boardsArr = Array.isArray(s.boards) ? s.boards.filter(Boolean) : []
+          const catsArr = Array.isArray(s.categories) ? s.categories.filter(Boolean) : []
+          return {
+            id: s.id,
+            slug: s.slug,
+            name: s.name,
+            city: s.city || '',
+            state: s.state || '',
+            annualFee: Number(s.feeMin || 0),
+            rating: Number(s.rating || 4.5),
+            boardingType: s.type || 'Boarding School',
+            board: boardsArr.join(' / '),
+            boards: boardsArr,
+            gender: s.gender || '',
+            categories: catsArr,
+            views: Number(s.views || 0),
+            reviews: Number(s.reviews || 0),
+          }
+        })
+        setAllSchools(mapped)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingDirectory(false)
+      })
+
+    // 3. Load any extra registered schools from localStorage
     try {
       const regRaw = localStorage.getItem('school_registrations')
       if (regRaw) {
@@ -112,12 +156,58 @@ export default function SuperAdminTopSchoolsPage() {
         }
       }
     } catch {}
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const showToast = (msg: string) => {
     setToast(msg)
     setTimeout(() => setToast(null), 3500)
   }
+
+  // Dynamic filter options derived from the entire database
+  const stateOptions = useMemo(() => {
+    const set = new Set<string>()
+    allSchools.forEach((s) => { if (s.state?.trim()) set.add(s.state.trim()) })
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [allSchools])
+
+  const cityOptions = useMemo(() => {
+    const set = new Set<string>()
+    allSchools.forEach((s) => {
+      if (selectedStateFilter !== 'All' && s.state?.trim().toLowerCase() !== selectedStateFilter.toLowerCase()) return
+      if (s.city?.trim()) set.add(s.city.trim())
+    })
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [allSchools, selectedStateFilter])
+
+  const typeOptions = useMemo(() => {
+    const set = new Set<string>()
+    allSchools.forEach((s) => {
+      if (s.boardingType?.trim()) set.add(s.boardingType.trim())
+      s.categories?.forEach((c) => { if (c?.trim()) set.add(c.trim()) })
+    })
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [allSchools])
+
+  const boardOptions = useMemo(() => {
+    const set = new Set<string>()
+    allSchools.forEach((s) => {
+      if (s.boards && s.boards.length > 0) {
+        s.boards.forEach((b) => { if (b?.trim()) set.add(b.trim()) })
+      } else if (s.board) {
+        s.board.split('/').forEach((b) => { if (b.trim()) set.add(b.trim()) })
+      }
+    })
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [allSchools])
+
+  const genderOptions = useMemo(() => {
+    const set = new Set<string>()
+    allSchools.forEach((s) => { if (s.gender?.trim()) set.add(s.gender.trim()) })
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [allSchools])
 
   // Sorted and filtered schools for selector
   const availableSchools = useMemo(() => {
@@ -130,42 +220,73 @@ export default function SuperAdminTopSchoolsPage() {
           s.name.toLowerCase().includes(q) ||
           s.city.toLowerCase().includes(q) ||
           s.state.toLowerCase().includes(q) ||
-          (s.board && s.board.toLowerCase().includes(q))
+          (s.board && s.board.toLowerCase().includes(q)) ||
+          (s.boardingType && s.boardingType.toLowerCase().includes(q))
       )
+    }
+
+    if (selectedStateFilter !== 'All') {
+      result = result.filter((s) => s.state.trim().toLowerCase() === selectedStateFilter.toLowerCase())
     }
 
     if (selectedCityFilter !== 'All') {
       result = result.filter(
         (s) =>
-          s.city.toLowerCase() === selectedCityFilter.toLowerCase() ||
-          s.state.toLowerCase() === selectedCityFilter.toLowerCase()
+          s.city.trim().toLowerCase() === selectedCityFilter.toLowerCase() ||
+          s.state.trim().toLowerCase() === selectedCityFilter.toLowerCase()
       )
     }
 
     if (selectedTypeFilter !== 'All') {
-      result = result.filter((s) => s.boardingType.toLowerCase().includes(selectedTypeFilter.toLowerCase()))
+      const tf = selectedTypeFilter.toLowerCase()
+      result = result.filter(
+        (s) =>
+          s.boardingType.toLowerCase() === tf ||
+          s.boardingType.toLowerCase().includes(tf) ||
+          (s.categories && s.categories.some((c) => c.toLowerCase() === tf))
+      )
+    }
+
+    if (selectedBoardFilter !== 'All') {
+      const bf = selectedBoardFilter.toLowerCase()
+      result = result.filter(
+        (s) =>
+          (s.boards && s.boards.some((b) => b.toLowerCase() === bf)) ||
+          (s.board && s.board.toLowerCase().includes(bf))
+      )
+    }
+
+    if (selectedGenderFilter !== 'All') {
+      result = result.filter((s) => (s.gender || '').trim().toLowerCase() === selectedGenderFilter.toLowerCase())
     }
 
     if (schoolSort === 'lowest_fee') {
-      result.sort((a, b) => a.annualFee - b.annualFee)
+      result.sort((a, b) => (a.annualFee || 99999999) - (b.annualFee || 99999999))
     } else if (schoolSort === 'highest_fee') {
-      result.sort((a, b) => b.annualFee - a.annualFee)
+      result.sort((a, b) => (b.annualFee || 0) - (a.annualFee || 0))
     } else if (schoolSort === 'rating') {
-      result.sort((a, b) => b.rating - a.rating)
+      result.sort((a, b) => (b.rating || 0) - (a.rating || 0))
+    } else if (schoolSort === 'views') {
+      result.sort((a, b) => (b.views || 0) - (a.views || 0))
+    } else if (schoolSort === 'reviews') {
+      result.sort((a, b) => (b.reviews || 0) - (a.reviews || 0))
     } else if (schoolSort === 'name') {
       result.sort((a, b) => a.name.localeCompare(b.name))
     }
 
     return result
-  }, [allSchools, schoolSearch, selectedCityFilter, selectedTypeFilter, schoolSort])
+  }, [allSchools, schoolSearch, selectedStateFilter, selectedCityFilter, selectedTypeFilter, selectedBoardFilter, selectedGenderFilter, schoolSort])
 
   const openNewModal = (presetTitle = 'Low Fees Schools in India') => {
     const isLowFee = presetTitle.toLowerCase().includes('low') || presetTitle.toLowerCase().includes('fee')
     const initialSort = isLowFee ? 'lowest_fee' : 'rating'
     setSchoolSort(initialSort)
     setSchoolSearch('')
+    setSelectedStateFilter('All')
     setSelectedCityFilter('All')
     setSelectedTypeFilter('All')
+    setSelectedBoardFilter('All')
+    setSelectedGenderFilter('All')
 
     // Preselect top 6 schools matching criteria
     const preselected = isLowFee
@@ -194,8 +315,11 @@ export default function SuperAdminTopSchoolsPage() {
     setEditingList({ ...list })
     setIsNew(false)
     setSchoolSearch('')
+    setSelectedStateFilter('All')
     setSelectedCityFilter('All')
     setSelectedTypeFilter('All')
+    setSelectedBoardFilter('All')
+    setSelectedGenderFilter('All')
     setSchoolSort(list.sortCriteria || 'lowest_fee')
     if (list.schools && list.schools.length > 0) {
       setSelectedSchoolIds(list.schools.map((s) => s.id))
@@ -694,6 +818,28 @@ export default function SuperAdminTopSchoolsPage() {
                     >
                       💎 Highest Fee
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setSchoolSort('views')}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                        schoolSort === 'views'
+                          ? 'bg-[#3441d6] text-white shadow-xs'
+                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      👁 Most Viewed
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSchoolSort('reviews')}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                        schoolSort === 'reviews'
+                          ? 'bg-[#3441d6] text-white shadow-xs'
+                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      💬 Most Reviewed
+                    </button>
                   </div>
                 </div>
 
@@ -745,29 +891,102 @@ export default function SuperAdminTopSchoolsPage() {
                     </div>
                   </div>
 
-                  {/* QUICK CITY PILLS */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1 border-t border-slate-200/60">
-                    <span className="font-bold text-slate-500 mr-1">City Filter:</span>
-                    {['All', 'Dehradun', 'Pune', 'Mumbai', 'New Delhi', 'Ajmer', 'Shimla', 'Karnataka', 'Uttarakhand'].map((city) => (
-                      <button
-                        key={city}
-                        type="button"
-                        onClick={() => setSelectedCityFilter(city)}
-                        className={`rounded-md px-2 py-0.5 font-medium transition cursor-pointer ${
-                          selectedCityFilter === city
-                            ? 'bg-slate-800 text-white font-bold'
-                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                        }`}
+                  {/* FULL DATABASE FILTERS: STATE, CITY, CATEGORY/TYPE, BOARD, GENDER */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-2 border-t border-slate-200/70">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">State ({stateOptions.length})</label>
+                      <select
+                        value={selectedStateFilter}
+                        onChange={(e) => {
+                          setSelectedStateFilter(e.target.value)
+                          setSelectedCityFilter('All')
+                        }}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
                       >
-                        {city}
+                        <option value="All">All States</option>
+                        {stateOptions.map((st) => (
+                          <option key={st} value={st}>{st}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">City ({cityOptions.length})</label>
+                      <select
+                        value={selectedCityFilter}
+                        onChange={(e) => setSelectedCityFilter(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+                      >
+                        <option value="All">All Cities</option>
+                        {cityOptions.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Category / Type ({typeOptions.length})</label>
+                      <select
+                        value={selectedTypeFilter}
+                        onChange={(e) => setSelectedTypeFilter(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+                      >
+                        <option value="All">All Categories</option>
+                        {typeOptions.map((t) => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Board ({boardOptions.length})</label>
+                      <select
+                        value={selectedBoardFilter}
+                        onChange={(e) => setSelectedBoardFilter(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+                      >
+                        <option value="All">All Boards</option>
+                        {boardOptions.map((b) => (
+                          <option key={b} value={b}>{b}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Gender ({genderOptions.length})</label>
+                      <select
+                        value={selectedGenderFilter}
+                        onChange={(e) => setSelectedGenderFilter(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+                      >
+                        <option value="All">All Genders</option>
+                        {genderOptions.map((g) => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSchoolSearch('')
+                          setSelectedStateFilter('All')
+                          setSelectedCityFilter('All')
+                          setSelectedTypeFilter('All')
+                          setSelectedBoardFilter('All')
+                          setSelectedGenderFilter('All')
+                        }}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      >
+                        Reset Filters
                       </button>
-                    ))}
+                    </div>
                   </div>
                 </div>
 
                 {/* SCHOOL SELECTION LIST (SEARCH RESULTS) */}
                 <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-between px-1">
-                  <span>Showing {availableSchools.length} schools matching search criteria:</span>
+                  <span>
+                    {loadingDirectory
+                      ? 'Loading all schools from database...'
+                      : `Showing ${availableSchools.length} of ${allSchools.length} schools matching search criteria:`}
+                  </span>
                   <span>{selectedSchoolIds.length} currently selected</span>
                 </div>
 
