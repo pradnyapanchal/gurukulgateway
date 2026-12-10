@@ -7,7 +7,7 @@ import { statsOf } from "./live";
 import CountUp from "./CountUp";
 import { Pin } from "./Icons";
 import ParentStoryCard from "./ParentStoryCard";
-import SectionHeading from "./SectionHeading";
+import SectionHeading, { useHomeSection } from "./SectionHeading";
 import type { SchoolType, VideoItem, ParentStory } from "./types";
 import {
   fetchSiteMediaFromApi,
@@ -202,6 +202,8 @@ export default function WhyUs() {
       "Play school & early childhood tours on YouTube"
     : "Campus tours & student life on YouTube";
 
+  const whySec = useHomeSection("why_us");
+
   return (
     <section
       id="why-us"
@@ -209,13 +211,14 @@ export default function WhyUs() {
     >
       <div className="container-x">
         <SectionHeading
+          sectionKey="why_us"
           eyebrow="Why parents trust us"
           title="Clarity you can check"
           eyebrowClass="text-gold"
           titleClass="text-white"
         />
         <p className="mt-4 text-[0.9375rem] text-slate-300">
-          Figures below are counted live from verified schools listed on this platform.
+          {whySec?.subtitle?.trim() || "Figures below are counted live from verified schools listed on this platform."}
         </p>
 
         <dl className="mt-8 grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-3 xl:grid-cols-6">

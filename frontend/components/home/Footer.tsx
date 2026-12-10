@@ -20,6 +20,7 @@ export default function Footer() {
     logoUrl?: string
     logoName?: string
     footerDesc?: string
+    footerCopyright?: string
     supportEmail?: string
     supportPhone?: string
     socialFacebook?: string
@@ -156,7 +157,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center sm:items-start md:flex-row md:items-center justify-between gap-4 border-t border-white/10 pt-6 pb-20 sm:pb-8 text-[0.75rem] text-white/80 text-center sm:text-left">
-          <p>© {new Date().getFullYear()} GurukulGateway. All rights reserved.</p>
+          <p>{brand.footerCopyright || `© ${new Date().getFullYear()} GurukulGateway. All rights reserved.`}</p>
           <ul className="flex flex-wrap items-center justify-center">
             {LEGAL_LINKS.map((item, idx) => (
               <li key={item.label} className={`${idx < LEGAL_LINKS.length - 1 ? 'border-r border-white/20' : ''} px-3 sm:px-4 first:pl-0`}>

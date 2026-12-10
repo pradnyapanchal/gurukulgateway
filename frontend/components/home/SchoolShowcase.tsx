@@ -3,7 +3,7 @@ import { keyOf } from "./keys";
 import Link from "next/link";
 import { useState } from "react";
 import SchoolCard from "./SchoolCard";
-import SectionHeading from "./SectionHeading";
+import SectionHeading, { useHomeSection } from "./SectionHeading";
 import TypeFilterBar from "./TypeFilterBar";
 import type { School, SchoolTypeFilter } from "./types";
 
@@ -36,6 +36,9 @@ export default function SchoolShowcase({
   showFooter = true,
 }: Readonly<SchoolShowcaseProps>) {
   const [type, setType] = useState<SchoolTypeFilter>("Boarding School");
+  const secKey = id === "featured" ? "featured" : id === "recommended" ? "recommended" : undefined;
+  const sec = useHomeSection(secKey || "");
+  const finalSubtitle = sec?.subtitle?.trim() || subtitle;
 
   const matches = schools.filter(
     (s) => s.type === type,
@@ -46,11 +49,11 @@ export default function SchoolShowcase({
   return (
     <section id={id} className={`${surface} py-14 md:py-20 w-full`}>
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
-        <SectionHeading eyebrow={eyebrow} title={title} />
+        <SectionHeading {...(secKey ? { sectionKey: secKey } : {})} eyebrow={eyebrow} title={title} />
 
         <div className="mt-5 flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
           <p className="min-w-0 max-w-[760px] text-lead text-slate-500 md:flex-1">
-            {subtitle}
+            {finalSubtitle}
           </p>
           <Link
             href={seeAll}

@@ -7,7 +7,7 @@ import { useSchools } from "@/components/schools/SchoolsContext";
 import { boardCounts, categoryCounts, feeBandCounts, genderCounts } from "./live";
 import { useHomeSchools } from "./useHomeSchools";
 import SchoolCard from "./SchoolCard";
-import SectionHeading from "./SectionHeading";
+import SectionHeading, { useHomeSection } from "./SectionHeading";
 import TypeFilterBar from "./TypeFilterBar";
 import type {
   Category,
@@ -202,14 +202,22 @@ export default function BudgetSearch() {
   );
   const shown = matches.slice(0, 3);
 
+  const budgetSec = useHomeSection("budget");
+
   return (
     <section id="budget" className="bg-[#fafbff] py-10 md:py-14 border-t border-slate-100 w-full">
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <SectionHeading
-            eyebrow="Refine by Attributes"
-            title="Search by Budget, Gender and Category"
-          />
+          <div>
+            <SectionHeading
+              sectionKey="budget"
+              eyebrow="Refine by Attributes"
+              title="Search by Budget, Gender and Category"
+            />
+            {budgetSec?.subtitle?.trim() && (
+              <p className="mt-3 text-[0.9375rem] text-slate-500">{budgetSec.subtitle}</p>
+            )}
+          </div>
         </div>
 
         {/* School Type Selector */}

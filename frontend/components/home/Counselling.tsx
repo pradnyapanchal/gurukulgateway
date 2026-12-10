@@ -11,7 +11,7 @@ import { useCity } from './CityContext'
 import { CLASS_OPTIONS } from './data'
 import { Arrow } from './Icons'
 import Reveal from './Reveal'
-import SectionHeading from './SectionHeading'
+import SectionHeading, { useHomeSection } from './SectionHeading'
 
 const EMPTY: CounsellingValues = { name: '', phone: '', email: '', classLevel: '' }
 const INPUT = 'h-12 w-full rounded-xl border bg-white px-4 text-[0.84rem] text-[#0e1f4d] outline-hidden transition duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:ring-4 focus:ring-brand/15'
@@ -138,14 +138,16 @@ export default function Counselling() {
         <Reveal variant="right">
         <div>
           <SectionHeading
+            sectionKey="counselling"
             eyebrow={city ? `Free counselling in ${city}` : "Free counselling"}
             title="Your next school is one conversation away"
             tight
           />
           <p className="mt-5 text-[0.9375rem] text-slate-500">
-            {city
-              ? `Share a few details and our ${city} admission expert will reach out.`
-              : 'Share a few details and a counsellor will reach out.'}
+            {useHomeSection('counselling')?.subtitle?.trim() ||
+              (city
+                ? `Share a few details and our ${city} admission expert will reach out.`
+                : 'Share a few details and a counsellor will reach out.')}
           </p>
 
           <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">

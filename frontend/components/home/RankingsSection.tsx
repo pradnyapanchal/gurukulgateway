@@ -6,7 +6,7 @@ import { rankSchools } from "@/lib/ranking";
 import { useHomeSchools } from "./useHomeSchools";
 import { useCity } from "./CityContext";
 import SchoolCard from "./SchoolCard";
-import SectionHeading from "./SectionHeading";
+import SectionHeading, { useHomeSection } from "./SectionHeading";
 import TypeFilterBar from "./TypeFilterBar";
 import type { SchoolTypeFilter } from "./types";
 
@@ -49,10 +49,13 @@ export default function RankingsSection() {
     setStart(0);
   };
 
+  const rankSec = useHomeSection("rankings");
+
   return (
     <section id="rankings" className="bg-[#10275c] py-14 text-white md:py-20 w-full">
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
         <SectionHeading
+          sectionKey="rankings"
           eyebrow={city ? `Rankings in ${city}` : "Rankings"}
           title={title}
           eyebrowClass="text-[#4d84ff]"
@@ -61,8 +64,7 @@ export default function RankingsSection() {
 
         <div className="mt-3 sm:mt-6 flex flex-col items-start justify-between gap-3 sm:gap-6 md:flex-row md:items-center">
           <p className="max-w-[760px] text-body text-white/85 text-[0.8rem] sm:text-[0.95rem]">
-            Compare schools using verified data on academics, pastoral care,
-            affordability, facilities, admissions, and verified parent feedback.
+            {rankSec?.subtitle?.trim() || "Compare schools using verified data on academics, pastoral care, affordability, facilities, admissions, and verified parent feedback."}
           </p>
           <div className="flex items-center gap-2">
             <Link

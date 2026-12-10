@@ -6,7 +6,7 @@ import { useSchools } from "@/components/schools/SchoolsContext";
 import { TYPE_FILTERS } from "./data";
 import { boardCounts } from "./live";
 import { useHomeSchools } from "./useHomeSchools";
-import SectionHeading from "./SectionHeading";
+import SectionHeading, { useHomeSection } from "./SectionHeading";
 import SchoolCard from "./SchoolCard";
 import type { TypeFilter } from "./types";
 
@@ -54,12 +54,14 @@ export default function BoardSchools() {
   );
   const shown = visible.slice(0, HOME_LIMIT);
 
+  const sec = useHomeSection("boards");
+
   return (
     <section id="boards" className="bg-[#f6f8fc] py-14 md:py-20">
       <div className="container-x">
-        <SectionHeading eyebrow="Curriculum" title="Find schools by board" />
+        <SectionHeading sectionKey="boards" eyebrow="Curriculum" title="Find schools by board" />
         <p className="mt-6 text-[0.9375rem] text-slate-500">
-          Filter schools by the curriculum that fits your child.
+          {sec?.subtitle?.trim() || "Filter schools by the curriculum that fits your child."}
         </p>
 
         {availableTypes.length > 1 && (

@@ -9,7 +9,7 @@ import {
   type AboutBesideFaqContent,
 } from '@/lib/site-settings-store'
 import { FAQS } from './data'
-import SectionHeading from './SectionHeading'
+import SectionHeading, { useHomeSection } from './SectionHeading'
 
 const RAW_API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
@@ -57,6 +57,8 @@ export default function AboutFaq() {
   }, [])
 
   const hasExtraAbout = Boolean(about.p2 || about.p3 || (about.p1 && about.p1.length > 220))
+
+  const faqSec = useHomeSection('faq')
 
   return (
     <section id="faq" className="w-full bg-linear-to-b from-white via-[#f8faff] to-white py-12 sm:py-16 lg:py-20 border-t border-slate-100">
@@ -109,7 +111,10 @@ export default function AboutFaq() {
           {faqList.length > 0 && (
             <div className="lg:col-span-7 w-full flex flex-col space-y-4">
               <div className="mb-2">
-                <SectionHeading eyebrow="FAQ" title="Frequently asked questions" tight />
+                <SectionHeading sectionKey="faq" eyebrow="FAQ" title="Frequently asked questions" tight />
+                {faqSec?.subtitle?.trim() && (
+                  <p className="mt-2 text-sm text-slate-500">{faqSec.subtitle}</p>
+                )}
               </div>
 
               <ul className="space-y-3">
