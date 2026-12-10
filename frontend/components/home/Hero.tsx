@@ -73,9 +73,11 @@ function MobileIllustration() {
   )
 }
 
-export default function Hero() {
+type HeroBrand = { heroBadge?: string; heroTitle?: string; heroSubtitle?: string; heroBannerUrl?: string }
+
+export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}) {
   const { city } = useCity()
-  const [brand, setBrand] = useState<{ heroBadge?: string; heroTitle?: string; heroSubtitle?: string; heroBannerUrl?: string }>({})
+  const [brand, setBrand] = useState<HeroBrand>(initialBrand || {})
 
   useEffect(() => {
     const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
