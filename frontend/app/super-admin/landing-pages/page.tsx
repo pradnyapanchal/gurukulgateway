@@ -2853,8 +2853,14 @@ export default function SuperAdminLandingPagesHub() {
             {/* Step 4: Full Dynamic Editorial Content */}
             {wizardStep === 4 && (
               <div className="space-y-3 text-xs">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-[11px] text-slate-700 space-y-1">
+                  <div className="font-bold text-blue-900">Where Each Field Appears on the Listing Page:</div>
+                  <div>• <strong>Page H1 &amp; Intro Paragraph</strong> → Top of the listing page (above the school cards &amp; filters)</div>
+                  <div>• <strong>Overview Section</strong> → Below the listing cards &amp; Top-10 Fee Table</div>
+                  <div>• <strong>Why Popular / Admission Process / How to Choose / Methodology / Bottom Text</strong> → Below-listing SEO guide sections &amp; comparison tables</div>
+                </div>
                 <div>
-                  <label className="block font-bold mb-1">Page H1 Heading (Top of Page)</label>
+                  <label className="block font-bold mb-1">Page H1 Heading <span className="font-normal text-blue-600">[Appears at Top of Listing Page]</span></label>
                   <input
                     type="text"
                     value={editingPage.h1}

@@ -35,6 +35,9 @@ interface BrandConfig {
   socialWhatsapp: string
   supportEmail: string
   supportPhone: string
+  officeAddress1: string
+  officeAddress2: string
+  officeAddressIconUrl: string
   footerDesc: string
   footerCopyright: string
   seoTitle: string
@@ -65,6 +68,9 @@ const DEFAULT_BRAND: BrandConfig = {
   socialWhatsapp: '',
   supportEmail: '',
   supportPhone: '',
+  officeAddress1: '4th Floor, Academic Arcade, Connaught Place',
+  officeAddress2: 'New Delhi — 110001, India',
+  officeAddressIconUrl: '',
   footerDesc: 'Better Schools. Brighter Futures.',
   footerCopyright: '© 2026 Gurukul Gateway. All rights reserved.',
   seoTitle: 'GurukulGateway: Better Schools',
@@ -746,6 +752,9 @@ function SiteStudioContent() {
                         socialWhatsapp: '',
                         supportEmail: '',
                         supportPhone: '',
+                        officeAddress1: DEFAULT_BRAND.officeAddress1,
+                        officeAddress2: DEFAULT_BRAND.officeAddress2,
+                        officeAddressIconUrl: '',
                         footerDesc: DEFAULT_BRAND.footerDesc,
                         footerCopyright: DEFAULT_BRAND.footerCopyright,
                       }))
@@ -766,6 +775,23 @@ function SiteStudioContent() {
                   <input value={brand.supportPhone} onChange={(e) => setBrand({ ...brand, supportPhone: e.target.value })} placeholder="Support Phone (+91 ...)" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                   <input value={brand.footerDesc} onChange={(e) => setBrand({ ...brand, footerDesc: e.target.value })} placeholder="Footer Brand Tagline" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                   <input value={brand.footerCopyright} onChange={(e) => setBrand({ ...brand, footerCopyright: e.target.value })} placeholder="Footer Copyright Line" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Office Address Line 1 (Shown in Footer)</label>
+                    <input value={brand.officeAddress1} onChange={(e) => setBrand({ ...brand, officeAddress1: e.target.value })} placeholder="4th Floor, Academic Arcade, Connaught Place" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Office Address Line 2 (City / Pincode)</label>
+                    <input value={brand.officeAddress2} onChange={(e) => setBrand({ ...brand, officeAddress2: e.target.value })} placeholder="New Delhi — 110001, India" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Office Address Pin / Logo Icon URL <span className="font-normal text-slate-400">(optional custom PNG/SVG icon; leave blank for default map pin)</span></label>
+                    <div className="flex items-center gap-2">
+                      {brand.officeAddressIconUrl && (
+                        <img src={brand.officeAddressIconUrl} alt="Address icon preview" className="h-7 w-7 rounded border border-slate-200 object-contain bg-slate-900 p-0.5 shrink-0" />
+                      )}
+                      <input value={brand.officeAddressIconUrl} onChange={(e) => setBrand({ ...brand, officeAddressIconUrl: e.target.value })} placeholder="https://... or /images/pin-icon.png (blank = default pin)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

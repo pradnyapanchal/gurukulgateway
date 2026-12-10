@@ -21,6 +21,9 @@ export default function Footer() {
     logoName?: string
     footerDesc?: string
     footerCopyright?: string
+    officeAddress1?: string
+    officeAddress2?: string
+    officeAddressIconUrl?: string
     supportEmail?: string
     supportPhone?: string
     socialFacebook?: string
@@ -93,10 +96,20 @@ export default function Footer() {
             <div className="mt-6 w-full max-w-xs sm:max-w-none mx-auto sm:mx-0">
               <ul className="space-y-4 text-[0.8rem] leading-[1.5] text-left">
                 <li className="flex gap-3.5 items-start">
-                  <span className="mt-0.5 shrink-0"><PinIcon /></span>
+                  <span className="mt-0.5 shrink-0">
+                    {brand.officeAddressIconUrl ? (
+                      <img src={brand.officeAddressIconUrl} alt="Address" className="h-4 w-4 object-contain rounded-xs" />
+                    ) : (
+                      <PinIcon />
+                    )}
+                  </span>
                   <div>
                     <span className="font-semibold text-white/95">Office address</span>
-                    <p className="text-white/80 mt-0.5">{contact.address[0]}<br />{contact.address[1]}</p>
+                    <p className="text-white/80 mt-0.5">
+                      {brand.officeAddress1 || contact.address[0]}
+                      <br />
+                      {brand.officeAddress2 || contact.address[1]}
+                    </p>
                   </div>
                 </li>
                 <li className="flex items-center gap-3.5">
