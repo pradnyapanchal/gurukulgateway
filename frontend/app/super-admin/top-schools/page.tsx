@@ -508,15 +508,34 @@ export default function SuperAdminTopSchoolsPage() {
   }
 
   const autoSelectTopN = (n: number) => {
-    const top = availableSchools.slice(0, n).map((s) => s.id)
-    setSelectedSchoolIds(top)
-    showToast(`Selected top ${top.length} schools matching your criteria.`)
+    const existingSet = new Set(selectedSchoolIds.map((id) => String(id)))
+    const toAdd = availableSchools
+      .filter((s) => !existingSet.has(String(s.id)))
+      .slice(0, n)
+      .map((s) => s.id)
+    if (toAdd.length === 0) {
+      showToast('All matching schools are already selected.')
+      return
+    }
+    setSelectedSchoolIds((prev) => [...prev, ...toAdd])
+    showToast(`Added ${toAdd.length} more schools to the list.`)
   }
 
   const selectAllFiltered = () => {
-    const allFilteredIds = availableSchools.map((s) => s.id)
-    setSelectedSchoolIds(Array.from(new Set([...selectedSchoolIds, ...allFilteredIds])))
-    showToast(`Added ${allFilteredIds.length} schools to the list.`)
+    const existingSet = new Set(selectedSchoolIds.map((id) => String(id)))
+    const toAdd = availableSchools.filter((s) => !existingSet.has(String(s.id))).map((s) => s.id)
+    if (toAdd.length === 0) {
+      showToast('All filtered schools are already selected.')
+      return
+    }
+    setSelectedSchoolIds((prev) => [...prev, ...toAdd])
+    showToast(`Added ${toAdd.length} filtered schools to the list.`)
+  }
+
+  const deselectAllFiltered = () => {
+    const filteredSet = new Set(availableSchools.map((s) => String(s.id)))
+    setSelectedSchoolIds((prev) => prev.filter((id) => !filteredSet.has(String(id))))
+    showToast('Deselected all filtered schools.')
   }
 
   return (
@@ -990,7 +1009,7 @@ export default function SuperAdminTopSchoolsPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => autoSelectTopN(5)}
@@ -1007,11 +1026,27 @@ export default function SuperAdminTopSchoolsPage() {
                       </button>
                       <button
                         type="button"
+                        onClick={() => autoSelectTopN(20)}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        + Top 20
+                      </button>
+                      <button
+                        type="button"
                         onClick={selectAllFiltered}
                         className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 cursor-pointer"
                       >
                         ✓ Select All Filtered ({availableSchools.length})
                       </button>
+                      {selectedSchoolIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={deselectAllFiltered}
+                          className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                        >
+                          ✕ Deselect Filtered
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1175,6 +1210,7 @@ export default function SuperAdminTopSchoolsPage() {
                             <input
                               type="checkbox"
                               checked={isChecked}
+                              onClick={(e) => e.stopPropagation()}
                               onChange={() => toggleSchool(s.id)}
                               className="size-4 rounded text-blue-600 cursor-pointer"
                             />
