@@ -233,48 +233,54 @@ export function ChangeHistoryRevertPanel({
               {(() => {
                 const beforeObj = viewingItem.before_data ?? viewingItem.before_snapshot ?? viewingItem.before ?? viewingItem.previous_data ?? null
                 const afterObj = viewingItem.after_data ?? viewingItem.after_snapshot ?? viewingItem.after ?? viewingItem.new_data ?? null
-                const allKeys = Array.from(new Set([
-                  ...(beforeObj && typeof beforeObj === 'object' ? Object.keys(beforeObj) : []),
-                  ...(afterObj && typeof afterObj === 'object' ? Object.keys(afterObj) : []),
-                ]))
-                const changedKeys = allKeys.filter((k) => JSON.stringify(beforeObj?.[k]) !== JSON.stringify(afterObj?.[k]))
-                return (
-                  <>
-                    {changedKeys.length > 0 && (
-                      <div className="rounded-xl border border-slate-200 overflow-hidden">
-                        <div className="bg-slate-50 px-3 py-2 font-bold text-slate-700 text-[11px]">
-                          Changed Fields ({changedKeys.length})
-                        </div>
-                        <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
-                          {changedKeys.map((k) => (
-                            <div key={k} className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-3 py-2">
-                              <div className="font-semibold text-slate-800 break-all">{k}</div>
-                              <div className="text-rose-700 bg-rose-50/60 rounded px-2 py-1 break-words font-mono text-[11px]">
-                                {beforeObj?.[k] === undefined ? '—' : typeof beforeObj[k] === 'object' ? JSON.stringify(beforeObj[k]) : String(beforeObj[k])}
-                              </div>
-                              <div className="text-emerald-700 bg-emerald-50/60 rounded px-2 py-1 break-words font-mono text-[11px]">
-                                {afterObj?.[k] === undefined ? '—' : typeof afterObj[k] === 'object' ? JSON.stringify(afterObj[k]) : String(afterObj[k])}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 space-y-1.5">
-                        <div className="font-bold text-rose-800 uppercase text-[10px]">Before Change (Full Snapshot)</div>
-                        <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-52 overflow-y-auto">
-                          {beforeObj ? JSON.stringify(beforeObj, null, 2) : 'No previous snapshot (new item created)'}
-                        </pre>
-                      </div>
-                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-1.5">
-                        <div className="font-bold text-emerald-800 uppercase text-[10px]">After Change (Full Snapshot)</div>
-                        <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-52 overflow-y-auto">
-                          {afterObj ? JSON.stringify(afterObj, null, 2) : 'Deleted / no after snapshot'}
-                        </pre>
-                      </div>
+                const flattenObj = (obj: any, prefix = ''): Record<string, string> => {
+                  if (!obj || typeof obj !== 'object') return obj !== null && obj !== undefined ? { [prefix || 'Value']: String(obj) } : {}
+                  const out: Record<string, string> = {}
+                  for (const [k, v] of Object.entries(obj)) {
+                    const keyPath = prefix ? `${prefix} › ${k}` : k
+                    if (v && typeof v === 'object' && !Array.isArray(v)) {
+                      Object.assign(out, flattenObj(v, keyPath))
+                    } else if (Array.isArray(v)) {
+                      out[keyPath] = v.map((x) => (typeof x === 'object' ? Object.values(x || {}).filter(Boolean).join(' — ') : String(x))).join(', ')
+                    } else {
+                      out[keyPath] = v === null || v === undefined ? '' : String(v)
+                    }
+                  }
+                  return out
+                }
+                const flatBefore = flattenObj(beforeObj)
+                const flatAfter = flattenObj(afterObj)
+                const allKeys = Array.from(new Set([...Object.keys(flatBefore), ...Object.keys(flatAfter)]))
+                const changedKeys = allKeys.filter((k) => (flatBefore[k] ?? '') !== (flatAfter[k] ?? ''))
+                const formatLabel = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/[_]/g, ' ').replace(/\s+/g, ' ').trim()
+                if (changedKeys.length === 0) {
+                  return (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-slate-500">
+                      No field-level text differences recorded for this action ({viewingItem.action}).
                     </div>
-                  </>
+                  )
+                }
+                return (
+                  <div className="rounded-xl border border-slate-200 overflow-hidden">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-100 px-3 py-2 font-bold text-slate-700 text-[11px] uppercase tracking-wider">
+                      <div>Field ({changedKeys.length})</div>
+                      <div className="text-rose-700">Before Change</div>
+                      <div className="text-emerald-700">After Change</div>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                      {changedKeys.map((k) => (
+                        <div key={k} className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-3 py-2.5 items-start">
+                          <div className="font-semibold text-slate-800 capitalize break-words">{formatLabel(k)}</div>
+                          <div className="text-rose-800 bg-rose-50/70 rounded-lg px-2.5 py-1.5 break-words text-xs">
+                            {flatBefore[k] || <span className="text-slate-400 italic">Empty</span>}
+                          </div>
+                          <div className="text-emerald-800 bg-emerald-50/70 rounded-lg px-2.5 py-1.5 break-words text-xs">
+                            {flatAfter[k] || <span className="text-slate-400 italic">Empty</span>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )
               })()}
             </div>
