@@ -1221,6 +1221,7 @@ def sa_email_logs(request):
 DEFAULT_SITE_BRAND = {
     'logoUrl': '',
     'logoName': 'Gurukul Gateway',
+    'logoNameColor': '',
     'faviconUrl': '',
     'heroBadge': 'A smarter way to choose a school',
     'heroTitle': 'Find the right school. Shape a brighter future.',

@@ -17,6 +17,7 @@ import {
 interface BrandConfig {
   logoUrl: string
   logoName: string
+  logoNameColor: string
   faviconUrl: string
   heroBadge: string
   heroTitle: string
@@ -45,6 +46,7 @@ interface BrandConfig {
 const DEFAULT_BRAND: BrandConfig = {
   logoUrl: '',
   logoName: 'Gurukul Gateway',
+  logoNameColor: '',
   faviconUrl: '',
   heroBadge: 'A smarter way to choose a school',
   heroTitle: 'Find the Right Boarding & Day School',
@@ -286,11 +288,34 @@ function SiteStudioContent() {
           <>
             {section === 'brand' && (
               <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <h2 className="text-sm font-bold text-slate-900">Brand Identity, Logo &amp; Favicon</h2>
-                  <button type="button" onClick={() => void persistReset({ logoUrl: '', logoName: DEFAULT_BRAND.logoName, faviconUrl: '' }, 'Brand Identity')} className="text-xs text-rose-600 hover:underline cursor-pointer">
-                    Reset to Default
-                  </button>
+                <div className="flex flex-wrap justify-between items-center gap-2">
+                  <h2 className="text-sm font-bold text-slate-900">Brand Identity, Logo, Colors &amp; Favicon</h2>
+                  <div className="flex items-center gap-3">
+                    <a
+                      href="/super-admin/category-contacts"
+                      className="text-xs font-semibold text-blue-700 hover:underline"
+                    >
+                      Listing Contact Settings →
+                    </a>
+                    <button type="button" onClick={() => void persistReset({ logoUrl: '', logoName: DEFAULT_BRAND.logoName, logoNameColor: '', faviconUrl: '' }, 'Brand Identity')} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                      Reset to Default
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void publishLive()}
+                      disabled={publishing}
+                      className="px-3 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      {publishing ? 'Applying...' : 'Save & Publish Logo Now'}
+                    </button>
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+                  <img src={brand.logoUrl || '/gurukullogo.png'} alt="Logo Preview" className="h-10 w-auto object-contain rounded" />
+                  <span className="text-base font-extrabold" style={{ color: brand.logoNameColor || '#0f172a' }}>
+                    {brand.logoName || 'Gurukul Gateway'}
+                  </span>
+                  <span className="ml-auto text-[11px] text-slate-400">Live Navbar Preview</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -307,6 +332,25 @@ function SiteStudioContent() {
                       <span className="text-[11px] text-slate-400">{brand.logoName.length}/{LIMITS.logoName}</span>
                     </div>
                     <input maxLength={LIMITS.logoName} value={brand.logoName} onChange={(e) => setBrand({ ...brand, logoName: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label>Logo Name Color</label>
+                      <button type="button" onClick={() => setBrand({ ...brand, logoNameColor: '' })} className="text-[11px] text-rose-600 hover:underline cursor-pointer">Reset Color</button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <input type="color" value={brand.logoNameColor || '#0f172a'} onChange={(e) => setBrand({ ...brand, logoNameColor: e.target.value })} className="h-8 w-10 rounded border border-slate-300 cursor-pointer" />
+                      {['#0f172a', '#1d3fb0', '#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#4f46e5', '#be123c', '#0d9488', '#334155', '#ffffff'].map((col) => (
+                        <button
+                          key={col}
+                          type="button"
+                          onClick={() => setBrand({ ...brand, logoNameColor: col })}
+                          style={{ backgroundColor: col }}
+                          title={col}
+                          className={`w-6 h-6 rounded-full border cursor-pointer ${brand.logoNameColor === col ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-slate-300'}`}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>

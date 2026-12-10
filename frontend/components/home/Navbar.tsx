@@ -163,7 +163,7 @@ function MobileItem({ item, active, onNavigate }: Readonly<{ item: NavItemData; 
 export default function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [brand, setBrand] = useState<{ logoUrl?: string; logoName?: string; announcementBanner?: string }>({})
+  const [brand, setBrand] = useState<{ logoUrl?: string; logoName?: string; logoNameColor?: string; announcementBanner?: string }>({})
   const topBarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -228,8 +228,8 @@ export default function Navbar() {
               className="h-10 sm:h-11 md:h-12 lg:h-[3rem] w-auto object-contain drop-shadow-xs"
             />
           )}
-          {brand.logoName && brand.logoName !== 'Gurukul Gateway' && (
-            <span className="font-bold text-slate-900 text-sm max-w-[160px] truncate">{brand.logoName.slice(0, 26)}</span>
+          {(brand.logoName && (brand.logoName !== 'Gurukul Gateway' || brand.logoNameColor)) && (
+            <span className="font-bold text-sm max-w-[160px] truncate" style={{ color: brand.logoNameColor || '#0f172a' }}>{brand.logoName.slice(0, 26)}</span>
           )}
         </Link>
 
