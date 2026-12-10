@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import Reveal from './Reveal'
 
 interface SectionHeadingProps {
@@ -14,27 +14,48 @@ interface SectionHeadingProps {
   titleClass?: string
 }
 
-type SectionMap = Record<string, { eyebrow?: string; title?: string; subtitle?: string; enabled?: boolean }>
+export type SectionMap = Record<string, { eyebrow?: string; title?: string; subtitle?: string; enabled?: boolean }>
 
-let _brandPromise: Promise<SectionMap | null> | null = null
+const HomeSectionsContext = createContext<SectionMap | null>(null)
 
 export function getCachedSectionMap(): Promise<SectionMap | null> {
   if (typeof window === 'undefined') return Promise.resolve(null)
-  if (!_brandPromise) {
-    const preview = new URLSearchParams(window.location.search).get('preview') === 'draft'
-    const apiBase = (
-      process.env.NEXT_PUBLIC_API_URL ??
-      (window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')
-    ).replace(/\/+$/, '')
-    _brandPromise = fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-        return d?.sections && typeof d.sections === 'object' ? (d.sections as SectionMap) : null
-      })
-      .catch(() => null)
-  }
-  return _brandPromise
+  const preview = new URLSearchParams(window.location.search).get('preview') === 'draft'
+  const apiBase = (
+    process.env.NEXT_PUBLIC_API_URL ??
+    (window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')
+  ).replace(/\/+$/, '')
+  return fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((raw) => {
+      const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
+      return d?.sections && typeof d.sections === 'object' ? (d.sections as SectionMap) : null
+    })
+    .catch(() => null)
+}
+
+export function HomeSectionsProvider({
+  initialSections,
+  children,
+}: Readonly<{ initialSections?: SectionMap | null; children: ReactNode }>) {
+  const [sections, setSections] = useState<SectionMap | null>(initialSections ?? null)
+
+  useEffect(() => {
+    let alive = true
+    void getCachedSectionMap().then((m) => {
+      if (alive && m) setSections(m)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  return <HomeSectionsContext.Provider value={sections}>{children}</HomeSectionsContext.Provider>
+}
+
+export function useHomeSection(key: string) {
+  const ctx = useContext(HomeSectionsContext)
+  return ctx?.[key]
 }
 
 function resolveSectionKey(eyebrow: string, sectionKey?: string): string | null {
@@ -61,18 +82,21 @@ export default function SectionHeading({
   eyebrowClass = 'text-[#1d3fb0]',
   titleClass = 'text-[#0e1f4d]',
 }: Readonly<SectionHeadingProps>) {
-  const [sections, setSections] = useState<SectionMap | null>(null)
+  const ctxSections = useContext(HomeSectionsContext)
+  const [fallbackSections, setFallbackSections] = useState<SectionMap | null>(null)
 
   useEffect(() => {
+    if (ctxSections) return
     let alive = true
     void getCachedSectionMap().then((m) => {
-      if (alive && m) setSections(m)
+      if (alive && m) setFallbackSections(m)
     })
     return () => {
       alive = false
     }
-  }, [])
+  }, [ctxSections])
 
+  const sections = ctxSections || fallbackSections
   const key = resolveSectionKey(eyebrow, sectionKey)
   const override = key && sections ? sections[key] : undefined
   const finalEyebrow = override?.eyebrow?.trim() ? override.eyebrow : eyebrow
