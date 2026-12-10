@@ -66,7 +66,7 @@ export async function resolveLandingPageBySlug(
     const res = await fetch(
       `${SERVER_API_URL}/landing-pages/resolve?slug=${encodeURIComponent(clean)}`,
       {
-        next: { revalidate: 15 },
+        cache: 'no-store',
         signal: AbortSignal.timeout(8_000),
       },
     )

@@ -210,6 +210,10 @@ export default function DirectorySeoContent({
   const [helpfulClicked, setHelpfulClicked] = useState<Record<string, boolean>>({})
   const [reportedClicked, setReportedClicked] = useState<Record<string, boolean>>({})
   const [showAllReviews, setShowAllReviews] = useState(false)
+  const [tblQuery, setTblQuery] = useState('')
+  const [tblBoard, setTblBoard] = useState('')
+  const [tblFee, setTblFee] = useState('')
+  const [tblSort, setTblSort] = useState<'rating' | 'fee_asc' | 'fee_desc'>('rating')
 
   const selectedIdsKey = selectedSchoolIds?.length ? selectedSchoolIds.join(',') : ''
   const selectedBlogIdsKey = cmsContent?.selectedBlogIds?.length ? cmsContent.selectedBlogIds.join(',') : ''
@@ -1198,6 +1202,115 @@ export default function DirectorySeoContent({
           </div>
         )}
       </div>
+
+      {/* 10B. Interactive Filterable Schools Table */}
+      {(() => {
+        const sourceList: DigestSchool[] = fallbackSchools.length > 0 ? fallbackSchools : top10
+        if (!sourceList.length) return null
+        const boardsList = Array.from(new Set(sourceList.flatMap((s) => s.boards || []).filter(Boolean))).sort()
+        const q = tblQuery.trim().toLowerCase()
+        const filtered = sourceList
+          .filter((s) => {
+            if (q && !`${s.name} ${s.city} ${s.state} ${(s.boards || []).join(' ')}`.toLowerCase().includes(q)) return false
+            if (tblBoard && !(s.boards || []).some((b) => b.toLowerCase() === tblBoard.toLowerCase())) return false
+            if (tblFee === 'under_2l' && (s.feeMax || s.feeMin || 0) > 200000) return false
+            if (tblFee === '2l_5l' && ((s.feeMin || 0) < 200000 || (s.feeMin || 0) > 500000)) return false
+            if (tblFee === 'above_5l' && (s.feeMin || 0) < 500000) return false
+            return true
+          })
+          .sort((a, b) => {
+            if (tblSort === 'fee_asc') return (a.feeMin || 99999999) - (b.feeMin || 99999999)
+            if (tblSort === 'fee_desc') return (b.feeMax || b.feeMin || 0) - (a.feeMax || a.feeMin || 0)
+            return (b.rating || 0) - (a.rating || 0)
+          })
+        return (
+          <div id="interactive-schools-table" className="rounded-2xl border border-[#e3e7f2] bg-white p-5 sm:p-7 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#3441d6]">
+                  Interactive Comparison Table
+                </span>
+                <h2 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0e1f4d] tracking-tight">
+                  Compare {pageTitle} ({filtered.length})
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={tblQuery}
+                  onChange={(e) => setTblQuery(e.target.value)}
+                  placeholder="Search school or city..."
+                  className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
+                />
+                <select
+                  value={tblBoard}
+                  onChange={(e) => setTblBoard(e.target.value)}
+                  className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
+                >
+                  <option value="">All Boards</option>
+                  {boardsList.map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+                <select
+                  value={tblFee}
+                  onChange={(e) => setTblFee(e.target.value)}
+                  className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
+                >
+                  <option value="">All Fee Ranges</option>
+                  <option value="under_2l">Under ₹2L / yr</option>
+                  <option value="2l_5l">₹2L – ₹5L / yr</option>
+                  <option value="above_5l">Above ₹5L / yr</option>
+                </select>
+                <select
+                  value={tblSort}
+                  onChange={(e) => setTblSort(e.target.value as 'rating' | 'fee_asc' | 'fee_desc')}
+                  className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
+                >
+                  <option value="rating">Sort: Highest Rated</option>
+                  <option value="fee_asc">Sort: Fee Low to High</option>
+                  <option value="fee_desc">Sort: Fee High to Low</option>
+                </select>
+              </div>
+            </div>
+            <div className="overflow-x-auto rounded-xl border border-[#e3e7f2]">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-[#f4f6fc] text-[#0e1f4d] font-bold">
+                  <tr>
+                    <th className="px-4 py-3">School Name</th>
+                    <th className="px-4 py-3">Location</th>
+                    <th className="px-4 py-3">Boards</th>
+                    <th className="px-4 py-3">Annual Fee</th>
+                    <th className="px-4 py-3">Rating</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#eef1f8]">
+                  {filtered.slice(0, 25).map((s) => (
+                    <tr key={s.id} className="hover:bg-[#f8faff] transition-colors">
+                      <td className="px-4 py-3 font-semibold text-[#0e1f4d]">
+                        <Link href={`/schools/${s.slug || s.id}`} className="hover:text-[#3441d6] hover:underline">
+                          {s.name}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 text-[#4a5568]">{[s.city, s.state].filter(Boolean).join(', ')}</td>
+                      <td className="px-4 py-3 text-[#4a5568]">{(s.boards || []).join(', ') || '—'}</td>
+                      <td className="px-4 py-3 font-semibold text-[#0e1f4d]">{formatAnnualFee(s)}</td>
+                      <td className="px-4 py-3 font-bold text-[#3441d6]">★ {Number(s.rating || 4.5).toFixed(1)}</td>
+                    </tr>
+                  ))}
+                  {filtered.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-6 text-center text-[#64748b]">
+                        No schools match the selected table filters.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* 11. Related Blogs & Guides for This URL (Strictly Live Published Blogs) */}
       {relatedBlogs.length > 0 && (

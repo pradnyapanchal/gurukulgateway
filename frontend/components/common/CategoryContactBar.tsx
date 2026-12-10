@@ -26,11 +26,12 @@ export default function CategoryContactBar({
     const rawBase = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? 'https://gurukul-backend-tgj8.onrender.com' : 'http://localhost:8000')
     const apiOrigin = rawBase.replace(/\/api\/?$/, '')
     fetch(
-      `${apiOrigin}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}`,
+      `${apiOrigin}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}&_t=${Date.now()}`,
       { cache: 'no-store' }
     )
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: PublicContactResp | null) => {
+      .then((raw: any) => {
+        const d = (raw?.data && typeof raw.data === 'object' ? raw.data : raw) as PublicContactResp | null
         if (d && d.visible && d.phone) setData(d)
         else setData(null)
       })
