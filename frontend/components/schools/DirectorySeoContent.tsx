@@ -210,6 +210,7 @@ export default function DirectorySeoContent({
   const [helpfulClicked, setHelpfulClicked] = useState<Record<string, boolean>>({})
   const [reportedClicked, setReportedClicked] = useState<Record<string, boolean>>({})
   const [showAllReviews, setShowAllReviews] = useState(false)
+  const [seoExpanded, setSeoExpanded] = useState(false)
   const [tblQuery, setTblQuery] = useState('')
   const [tblBoard, setTblBoard] = useState('')
   const [tblFee, setTblFee] = useState('')
@@ -544,23 +545,39 @@ export default function DirectorySeoContent({
         </div>
       )}
 
-      {/* 2. Dynamic Editorial Overview */}
-      <div className="space-y-3 leading-relaxed text-slate-600 text-sm">
+      {/* 2. Dynamic Editorial Overview (Collapsed visually with Read more, full text stays in HTML for SEO) */}
+      <div className="space-y-2 leading-relaxed text-slate-600 text-sm">
         <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
           <span>📊 Live Verified Directory Data · 2027-28</span>
         </div>
-        {cmsContent?.overviewText ? (
-          <div className="whitespace-pre-line">{cmsContent.overviewText}</div>
-        ) : (
-          <>
-            <p>
-              With {totalCount > 0 ? `over ${totalCount.toLocaleString('en-IN')}` : 'hundreds of'} verified institutions cataloged across {locationText}, {pageTitle.toLowerCase()} combine modern pedagogy with strong value systems, structured learning environments, and comprehensive co-curricular exposure.
-            </p>
-            <p>
-              Whether you are prioritizing academic traditions, English-medium instruction, sports complexes, or affordable quality education, parents can evaluate verified fee structures, student-teacher ratios, board affiliations, and genuine parent reviews directly on GurukulGateway.
-            </p>
-          </>
-        )}
+        <div className={`relative transition-all ${seoExpanded ? '' : 'max-h-36 overflow-hidden'}`}>
+          {cmsContent?.overviewText ? (
+            /<[a-z][\s\S]*>/i.test(cmsContent.overviewText) ? (
+              <div className="prose prose-sm max-w-none text-slate-600" dangerouslySetInnerHTML={{ __html: cmsContent.overviewText }} />
+            ) : (
+              <div className="whitespace-pre-line">{cmsContent.overviewText}</div>
+            )
+          ) : (
+            <>
+              <p>
+                With {totalCount > 0 ? `over ${totalCount.toLocaleString('en-IN')}` : 'hundreds of'} verified institutions cataloged across {locationText}, {pageTitle.toLowerCase()} combine modern pedagogy with strong value systems, structured learning environments, and comprehensive co-curricular exposure.
+              </p>
+              <p>
+                Whether you are prioritizing academic traditions, English-medium instruction, sports complexes, or affordable quality education, parents can evaluate verified fee structures, student-teacher ratios, board affiliations, and genuine parent reviews directly on GurukulGateway.
+              </p>
+            </>
+          )}
+          {!seoExpanded && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setSeoExpanded((v) => !v)}
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#3441d6] hover:underline cursor-pointer"
+        >
+          {seoExpanded ? 'Read less ↑' : 'Read more ↓'}
+        </button>
       </div>
 
       {/* 3. Key Highlights Table */}

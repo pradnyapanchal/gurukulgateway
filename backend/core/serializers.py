@@ -69,7 +69,36 @@ USER_FIELDS = ['id', 'first_name', 'last_name', 'email', 'phone', 'class_applyin
                'phone_verified', 'last_login_at', 'created_at', 'updated_at']  # password_hash is never listed
 
 
-def school_json(o): return serialize(o, SCHOOL_FIELDS)
+def _get_display_count_overrides():
+    from django.core.cache import cache
+    cached = cache.get('gg_display_count_overrides')
+    if cached is not None:
+        return cached
+    try:
+        import json
+        from .models import SiteSetting
+        row = SiteSetting.objects.filter(key='school_display_counts').first()
+        data = json.loads(row.value) if row and row.value else {}
+        if not isinstance(data, dict):
+            data = {}
+    except Exception:
+        data = {}
+    cache.set('gg_display_count_overrides', data, 60)
+    return data
+
+
+def _apply_display_counts(d, obj):
+    ov = _get_display_count_overrides().get(str(obj.id))
+    if isinstance(ov, dict):
+        if ov.get('views') is not None:
+            d['views'] = int(ov['views'])
+        if ov.get('reviews') is not None:
+            d['reviews'] = int(ov['reviews'])
+    return d
+
+
+def school_json(o):
+    return _apply_display_counts(serialize(o, SCHOOL_FIELDS), o)
 
 # Light version for list pages (home, browse): only what a card needs. No about/description/gallery/alumni/results/
 # address/email/phone/owner/review_note..., so each school is ~10x smaller and private fields are never sent.
@@ -84,7 +113,7 @@ def school_light_json(o):
     d = serialize(o, LIGHT_SCHOOL_FIELDS)
     if d.get('highlights'):
         d['highlights'] = d['highlights'][:1]  # cards show only the first highlight
-    return d
+    return _apply_display_counts(d, o)
 def review_json(o): return serialize(o, REVIEW_FIELDS, drop_empty_dict=('ratings',))
 def facility_json(o): return serialize(o, FACILITY_FIELDS)
 def photo_json(o): return serialize(o, PHOTO_FIELDS)

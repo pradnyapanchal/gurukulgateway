@@ -16,14 +16,34 @@ export default function ProfileFaqs({ faqs, school }: Readonly<{ faqs: SchoolPro
     ? `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] ?? '')}&phone=${encodeURIComponent(school.phone ?? '')}`
     : '/school/register?claim=1'
 
+  const templateFaqs = school
+    ? [
+        {
+          q: `What is the fee at ${school.name}, ${school.city}?`,
+          a: school.feeLabel
+            ? `The annual fee at ${school.name}, ${school.city}, ${school.state} is ${school.feeLabel}.`
+            : `Please check the Fee Structure section above or submit an admission enquiry for the latest ${school.name}, ${school.city} fee schedule.`,
+        },
+        {
+          q: `Which board and classes does ${school.name}, ${school.city} offer?`,
+          a: `${school.name} in ${school.city}, ${school.state} follows ${(school.boards || []).join(', ') || 'recognized board'} curriculum for ${school.classes ? `classes ${school.classes}` : 'all eligible grades'}.`,
+        },
+        {
+          q: `How can parents apply for admission to ${school.name}, ${school.city}, ${school.state}?`,
+          a: `Parents can submit an online admission enquiry directly through GurukulGateway or request a free callback from the admissions desk of ${school.name}, ${school.city}.`,
+        },
+      ]
+    : []
+  const displayFaqs = faqs.length > 0 ? faqs : templateFaqs
+
   return (
     <section id="faqs" className={`${WRAP} scroll-mt-[3.9rem] pb-16 pt-[1.4rem]`}>
       <Reveal>
         <div className={PANEL}>
-          <PanelHeading icon={<IconQuestion className="h-5 w-5" />} title="Frequently asked questions" tint="#fdf1d2" color="#d98a0b" />
-          <p className={SUBTITLE_TOP}>Quick answers to the questions parents ask most.</p>
+          <PanelHeading icon={<IconQuestion className="h-5 w-5" />} title={`Frequently asked questions${school ? ` — ${school.name}, ${school.city}` : ''}`} tint="#fdf1d2" color="#d98a0b" />
+          <p className={SUBTITLE_TOP}>Quick answers to the questions parents ask most{school ? ` about ${school.name}, ${school.city}, ${school.state}` : ''}.</p>
           <ul className="mt-5 space-y-3">
-            {faqs.map((f, i) => {
+            {displayFaqs.map((f, i) => {
               const isOpen = open === i
               const panel = `${uid}-${i}`
               return (

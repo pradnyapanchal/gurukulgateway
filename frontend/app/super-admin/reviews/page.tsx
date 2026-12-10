@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/admin-api'
+import { DisplayCountsEditor } from '@/components/super-admin/DisplayCountsEditor'
 
 interface ReviewModerationItem {
   id: string
@@ -18,6 +19,10 @@ interface ReviewModerationItem {
   overallRating: number
   recommended: boolean
   submittedAt: string
+  rawDate: string
+  title: string
+  source: 'admin' | 'user'
+  rawStatus: 'published' | 'hidden' | 'pending'
   status: 'new' | 'reported' | 'removal_requested' | 'approved' | 'rejected' | 'deleted'
   reportReason?: string
   removalReason?: string
@@ -34,8 +39,10 @@ interface ReviewModerationItem {
 }
 
 export default function SuperAdminReviewsPage() {
-  const [tab, setTab] = useState<'new' | 'reported' | 'removal_requested' | 'deleted'>('new')
+  const [sectionMode, setSectionMode] = useState<'reviews' | 'counts'>('reviews')
+  const [tab, setTab] = useState<'all' | 'new' | 'reported' | 'removal_requested' | 'deleted'>('all')
   const [reviews, setReviews] = useState<ReviewModerationItem[]>([])
+  const [schoolsList, setSchoolsList] = useState<Array<{ id: number; name: string; city: string }>>([])
   const [loading, setLoading] = useState(true)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
@@ -43,6 +50,20 @@ export default function SuperAdminReviewsPage() {
   const [boardFilter, setBoardFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [starFilter, setStarFilter] = useState<number | 0>(0)
+  const [sourceFilter, setSourceFilter] = useState<'' | 'admin' | 'user'>('')
+  const [dateFilter, setDateFilter] = useState('')
+  const [reviewModal, setReviewModal] = useState<{
+    open: boolean
+    editingId?: number | undefined
+    schoolId: string
+    author: string
+    rating: number
+    title: string
+    text: string
+    reviewedOn: string
+    status: 'published' | 'hidden'
+    source: 'admin' | 'user'
+  } | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [reviewCats, setReviewCats] = useState<Array<{ key: string; label: string; description?: string }>>([])
   const [newCatLabel, setNewCatLabel] = useState('')
@@ -84,7 +105,11 @@ export default function SuperAdminReviewsPage() {
           overallRating: Number(r.rating || 5),
           recommended: Number(r.rating || 5) >= 4,
           submittedAt: r.reviewedOn ? new Date(r.reviewedOn).toLocaleDateString('en-IN') : 'Recently',
-          status: r.status === 'published' ? 'approved' : r.status === 'rejected' || r.status === 'deleted' ? 'deleted' : r.status === 'reported' ? 'reported' : r.status === 'removal_requested' ? 'removal_requested' : 'new',
+          rawDate: r.reviewedOn ? String(r.reviewedOn).slice(0, 10) : '',
+          title: r.title || '',
+          source: String(r.source || '').toLowerCase() === 'admin' ? 'admin' : 'user',
+          rawStatus: (r.status === 'hidden' || r.status === 'rejected' ? 'hidden' : r.status === 'published' ? 'published' : 'pending') as 'published' | 'hidden' | 'pending',
+          status: r.status === 'published' ? 'approved' : r.status === 'rejected' || r.status === 'deleted' || r.status === 'hidden' ? 'deleted' : r.status === 'reported' ? 'reported' : r.status === 'removal_requested' ? 'removal_requested' : 'new',
           text: r.text || r.title || '',
           redactedWords: [],
           categories: r.ratings || {},
@@ -97,6 +122,11 @@ export default function SuperAdminReviewsPage() {
 
   useEffect(() => {
     loadReviews()
+    api<{ data?: { schools?: Array<{ id: number; name: string; city: string }> } }>('/super-admin/display-counts')
+      .then((res) => {
+        if (Array.isArray(res?.data?.schools)) setSchoolsList(res.data.schools)
+      })
+      .catch(() => {})
   }, [])
 
   // Local word redaction toggle
@@ -187,7 +217,7 @@ export default function SuperAdminReviewsPage() {
 
     if (search.trim()) {
       const q = search.toLowerCase()
-      if (!r.schoolName.toLowerCase().includes(q) && !r.authorName.toLowerCase().includes(q) && !r.text.toLowerCase().includes(q)) {
+      if (!r.schoolName.toLowerCase().includes(q) && !r.authorName.toLowerCase().includes(q) && !r.text.toLowerCase().includes(q) && !r.title.toLowerCase().includes(q)) {
         return false
       }
     }
@@ -195,6 +225,8 @@ export default function SuperAdminReviewsPage() {
     if (boardFilter && r.schoolBoard.toLowerCase() !== boardFilter.toLowerCase()) return false
     if (typeFilter && r.schoolType.toLowerCase() !== typeFilter.toLowerCase()) return false
     if (starFilter > 0 && Math.round(r.overallRating) !== starFilter) return false
+    if (sourceFilter && r.source !== sourceFilter) return false
+    if (dateFilter && r.rawDate !== dateFilter) return false
     return true
   })
 
@@ -205,18 +237,58 @@ export default function SuperAdminReviewsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-(--ad-ink)">Parent Reviews Moderation</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-(--ad-ink)">Views &amp; Reviews Management</h1>
           <p className="mt-1 text-xs sm:text-sm text-(--ad-muted)">
-            Moderate genuine parent reviews, filter by city/board/type, bulk approve or hide, and redact inappropriate words.
+            Manage display views/review counts for featured or selected schools, and add, edit, publish, hide, or delete reviews.
           </p>
         </div>
-        <Link
-          href="/super-admin"
-          className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary)"
-        >
-          ← Super Admin Home
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSectionMode('reviews')}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'reviews' ? 'bg-(--ad-primary) text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
+          >
+            Reviews Management ({reviews.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSectionMode('counts')}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'counts' ? 'bg-(--ad-primary) text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
+          >
+            Views &amp; Review Counts
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setReviewModal({
+                open: true,
+                schoolId: String(schoolsList[0]?.id || ''),
+                author: '',
+                rating: 5,
+                title: '',
+                text: '',
+                reviewedOn: new Date().toISOString().slice(0, 10),
+                status: 'published',
+                source: 'admin',
+              })
+            }
+            className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+          >
+            + Add Review
+          </button>
+          <Link
+            href="/super-admin"
+            className="rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-1.5 text-xs font-semibold text-(--ad-ink) hover:border-(--ad-primary)"
+          >
+            ← Super Admin Home
+          </Link>
+        </div>
       </div>
+
+      {sectionMode === 'counts' && <DisplayCountsEditor />}
+
+      {sectionMode === 'reviews' && (
+        <>
 
       {msg && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
@@ -294,9 +366,11 @@ export default function SuperAdminReviewsPage() {
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-(--ad-line) pb-3 text-xs sm:text-sm font-semibold">
         {[
+          { key: 'all', label: 'All Reviews', count: reviews.length },
           { key: 'new', label: 'Pending Reviews', count: reviews.filter((r) => r.status === 'new').length },
           { key: 'reported', label: 'Reported by Users', count: reviews.filter((r) => r.status === 'reported').length },
           { key: 'removal_requested', label: 'Owner Removal Requests', count: reviews.filter((r) => r.status === 'removal_requested').length },
+          { key: 'deleted', label: 'Hidden / Rejected', count: reviews.filter((r) => r.status === 'deleted').length },
         ].map((t) => (
           <button
             key={t.key}
@@ -378,6 +452,23 @@ export default function SuperAdminReviewsPage() {
           <option value={2}>2 Stars (Poor)</option>
           <option value={1}>1 Star (Critical)</option>
         </select>
+
+        <select
+          value={sourceFilter}
+          onChange={(e) => setSourceFilter(e.target.value as '' | 'admin' | 'user')}
+          className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary) cursor-pointer"
+        >
+          <option value="">All Sources ▾</option>
+          <option value="admin">Admin-added</option>
+          <option value="user">User submitted</option>
+        </select>
+
+        <input
+          type="date"
+          value={dateFilter}
+          onChange={(e) => setDateFilter(e.target.value)}
+          className="h-9 rounded-xl bg-(--ad-card) border border-(--ad-line) px-3 text-xs font-medium text-(--ad-ink) focus:outline-none focus:border-(--ad-primary)"
+        />
       </div>
 
       {/* Bulk Moderation Toolbar */}
@@ -472,6 +563,12 @@ export default function SuperAdminReviewsPage() {
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                           {r.schoolBoard} · {r.schoolType}
                         </span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.source === 'admin' ? 'bg-purple-100 text-purple-800 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}`}>
+                          {r.source === 'admin' ? 'Admin-added' : 'User submitted'}
+                        </span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.rawStatus === 'published' ? 'bg-emerald-100 text-emerald-800' : r.rawStatus === 'hidden' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800'}`}>
+                          {r.rawStatus}
+                        </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-(--ad-muted) mt-1">
                         <span className="text-(--ad-ink) font-semibold">{r.authorName}</span>
@@ -559,6 +656,28 @@ export default function SuperAdminReviewsPage() {
 
                 {/* Actions Footer */}
                 <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-(--ad-line)">
+                  {r.dbId && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReviewModal({
+                          open: true,
+                          editingId: r.dbId,
+                          schoolId: String(r.schoolId),
+                          author: r.authorName,
+                          rating: r.overallRating,
+                          title: r.title,
+                          text: r.text,
+                          reviewedOn: r.rawDate || new Date().toISOString().slice(0, 10),
+                          status: r.rawStatus === 'hidden' ? 'hidden' : 'published',
+                          source: r.source,
+                        })
+                      }
+                      className="rounded-xl border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition cursor-pointer"
+                    >
+                      Edit Review
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -583,7 +702,7 @@ export default function SuperAdminReviewsPage() {
                     onClick={() => handleDecide(r.id, 'approve')}
                     className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
                   >
-                    {r.redactedWords.length > 0 ? 'Redact & Approve' : 'Approve Review'}
+                    {r.redactedWords.length > 0 ? 'Redact & Approve' : 'Publish / Approve'}
                   </button>
                 </div>
               </div>
@@ -591,6 +710,109 @@ export default function SuperAdminReviewsPage() {
           })
         )}
       </div>
+        </>
+      )}
+
+      {reviewModal?.open && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setReviewModal(null)}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              try {
+                if (reviewModal.editingId) {
+                  await api(`/reviews/${reviewModal.editingId}`, 'PATCH', {
+                    author: reviewModal.author,
+                    rating: reviewModal.rating,
+                    title: reviewModal.title,
+                    text: reviewModal.text,
+                    reviewedOn: reviewModal.reviewedOn,
+                    status: reviewModal.status,
+                    source: reviewModal.source,
+                  })
+                  setMsg('✓ Review updated.')
+                } else {
+                  await api('/reviews', 'POST', {
+                    schoolId: Number(reviewModal.schoolId),
+                    author: reviewModal.author,
+                    rating: reviewModal.rating,
+                    title: reviewModal.title,
+                    text: reviewModal.text,
+                    reviewedOn: reviewModal.reviewedOn,
+                    status: reviewModal.status,
+                    source: reviewModal.source,
+                  })
+                  setMsg('✓ New review added.')
+                }
+                setReviewModal(null)
+                loadReviews()
+              } catch {
+                setMsg('Could not save review.')
+              }
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl text-xs"
+          >
+            <h3 className="text-base font-bold text-slate-900">{reviewModal.editingId ? 'Edit Review' : 'Add Review'}</h3>
+            {!reviewModal.editingId && (
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">School</label>
+                <select
+                  required
+                  value={reviewModal.schoolId}
+                  onChange={(e) => setReviewModal({ ...reviewModal, schoolId: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                >
+                  {schoolsList.map((sc) => (
+                    <option key={sc.id} value={sc.id}>{sc.name} ({sc.city})</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Reviewer Name</label>
+                <input required value={reviewModal.author} onChange={(e) => setReviewModal({ ...reviewModal, author: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Rating (1 to 5)</label>
+                <select value={reviewModal.rating} onChange={(e) => setReviewModal({ ...reviewModal, rating: Number(e.target.value) })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+                  {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} Stars</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Date</label>
+                <input type="date" value={reviewModal.reviewedOn} onChange={(e) => setReviewModal({ ...reviewModal, reviewedOn: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Status</label>
+                <select value={reviewModal.status} onChange={(e) => setReviewModal({ ...reviewModal, status: e.target.value as 'published' | 'hidden' })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+                  <option value="published">Published</option>
+                  <option value="hidden">Hidden</option>
+                </select>
+              </div>
+              <div className="col-span-2">
+                <label className="block font-semibold text-slate-700 mb-1">Source</label>
+                <select value={reviewModal.source} onChange={(e) => setReviewModal({ ...reviewModal, source: e.target.value as 'admin' | 'user' })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+                  <option value="admin">Admin-added</option>
+                  <option value="user">User submitted</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Review Title</label>
+              <input value={reviewModal.title} onChange={(e) => setReviewModal({ ...reviewModal, title: e.target.value })} placeholder="Headline..." className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Review Text</label>
+              <textarea required rows={3} value={reviewModal.text} onChange={(e) => setReviewModal({ ...reviewModal, text: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setReviewModal(null)} className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-700 cursor-pointer">Cancel</button>
+              <button type="submit" className="rounded-xl bg-(--ad-primary) px-4 py-2 font-bold text-white cursor-pointer">Save Review</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

@@ -363,6 +363,7 @@ urlpatterns = [
     re_path(r'^(?:api/)?admin/category-contacts' + OPT, sa_ext.admin_category_contacts),
     re_path(r'^(?:api/)?admin/settings/contacts' + OPT, sa_ext.admin_settings_contacts),
     re_path(r'^(?:api/)?super-admin/legal-pages' + OPT, sa_ext.sa_legal_pages),
+    re_path(r'^(?:api/)?super-admin/display-counts' + OPT, sa_ext.sa_display_counts),
     re_path(r'^(?:api/)?legal-pages' + OPT, sa_ext.public_legal_pages),
     re_path(r'^(?:api/)?super-admin/change-history/(?P<id>[0-9]+)/revert' + OPT, px.sa_change_history_revert),
     re_path(r'^(?:api/)?super-admin/change-history' + OPT, px.sa_change_history),

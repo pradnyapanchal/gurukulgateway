@@ -193,7 +193,7 @@ function About({ school, profile }: Readonly<{ school: ListedSchool; profile: Sc
   return (
     <Reveal variant="left" as="article" className={PANEL}>
       <div className="flex items-center justify-between">
-        <PanelHeading icon={<IconCap className="h-5 w-5" />} title={`About ${school.name}`} />
+        <PanelHeading icon={<IconCap className="h-5 w-5" />} title={`About ${school.name}${school.city ? `, ${school.city}` : ''}${school.state ? `, ${school.state}` : ''}`} />
         {getSchoolSectionVerifications(school).about && (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[0.72rem] font-bold text-emerald-700 border border-emerald-200">
             ✓ Verified

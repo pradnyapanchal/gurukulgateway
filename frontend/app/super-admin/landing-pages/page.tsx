@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/admin-api'
 import { INDIAN_STATES } from '@/lib/india'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
+import { LandingBuilderRulesPanel, type BuilderRulesConfig } from '@/components/super-admin/LandingBuilderRulesPanel'
 
 export interface LandingPageFaq {
   id: string
@@ -51,6 +53,7 @@ export interface LandingPageRecord {
   howToChooseText?: string
   methodologyText?: string
   bottomText: string
+  rulesConfig?: BuilderRulesConfig
   authorName?: string
   authorRole?: string
   authorBio?: string
@@ -2658,6 +2661,21 @@ export default function SuperAdminLandingPagesHub() {
                     </p>
                   </div>
 
+                  <div>
+                    <LandingBuilderRulesPanel
+                      config={editingPage.rulesConfig || { selectionMode: (editingPage.selectedSchoolIds?.length ? 'manual' : 'auto'), limitCount: 20, multiSort: [editingPage.defaultSort || 'rating_desc'] }}
+                      onChange={(rc) =>
+                        setEditingPage({
+                          ...editingPage,
+                          rulesConfig: rc,
+                          defaultSort: rc.multiSort?.[0] || editingPage.defaultSort || 'rating',
+                        })
+                      }
+                      totalCatalogCount={editingPage.schoolCount || 50}
+                      selectedCount={(editingPage.selectedSchoolIds ?? []).length}
+                    />
+                  </div>
+
                   {/* Already picked schools */}
                   {(editingPage.selectedSchoolIds ?? []).length > 0 && (
                     <div className="space-y-1.5">
@@ -2878,13 +2896,12 @@ export default function SuperAdminLandingPagesHub() {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">Overview Section (Below Top 10 Fee Table — Leave blank for auto)</label>
-                  <textarea
-                    rows={3}
+                  <label className="block font-bold mb-1">Overview Section (Rich Text Editor — Headings, Lists, Images, Links · Below Top 10 Fee Table)</label>
+                  <RichTextEditor
                     value={editingPage.overviewText ?? ''}
-                    onChange={(e) => setEditingPage({ ...editingPage, overviewText: e.target.value })}
+                    onChange={(val) => setEditingPage({ ...editingPage, overviewText: val })}
                     placeholder="Custom overview paragraphs about these schools..."
-                    className="w-full rounded-xl border border-(--ad-line) p-3"
+                    minHeight="120px"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

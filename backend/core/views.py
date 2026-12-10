@@ -2760,7 +2760,51 @@ def _photo_qs(q, school_id=None):
 
 
 def reviews_list(request):
-    return route(request, {'GET': lambda r: _page(_review_qs(r, related_list_query(r.GET)), related_list_query(r.GET), review_json)})
+    @admin_view
+    def post(r):
+        b = json_body(r)
+        sid = int(b.get('schoolId') or b.get('school_id') or 0)
+        sc = School.objects.filter(id=sid).first()
+        if not sc:
+            raise ApiError(404, 'School not found')
+        author = str(b.get('author') or '').strip() or 'Parent'
+        rating = float(b.get('rating') or 5)
+        rating = max(1.0, min(5.0, rating))
+        title = str(b.get('title') or '').strip()
+        text = str(b.get('text') or '').strip()
+        status_val = str(b.get('status') or 'published').strip()
+        if status_val not in ('published', 'pending', 'hidden'):
+            status_val = 'published'
+        source_val = str(b.get('source') or 'admin').strip()
+        role_val = str(b.get('role') or 'Parent').strip()
+        reviewed_on = timezone.now()
+        if b.get('reviewedOn'):
+            from django.utils.dateparse import parse_datetime, parse_date
+            dt = parse_datetime(str(b['reviewedOn']))
+            if dt:
+                reviewed_on = dt
+            else:
+                d = parse_date(str(b['reviewedOn'])[:10])
+                if d:
+                    reviewed_on = timezone.make_aware(timezone.datetime.combine(d, timezone.datetime.min.time()))
+        rv = Review.objects.create(
+            school=sc,
+            author=author,
+            role=role_val,
+            rating=rating,
+            title=title or None,
+            text=text,
+            verified=True,
+            reviewed_on=reviewed_on,
+            source=source_val,
+            status=status_val,
+        )
+        return ok(review_json(rv), status=201)
+
+    return route(request, {
+        'GET': lambda r: _page(_review_qs(r, related_list_query(r.GET)), related_list_query(r.GET), review_json),
+        'POST': post,
+    })
 
 
 def facilities_list(request):
@@ -2799,6 +2843,23 @@ def review_detail(request, pk):
             o.rating = num(b['rating'])
         if 'text' in b:
             o.text = str(b['text'])
+        if 'title' in b:
+            o.title = str(b['title']) or None
+        if 'author' in b:
+            o.author = str(b['author']).strip() or o.author
+        if 'role' in b:
+            o.role = str(b['role']).strip() or o.role
+        if 'source' in b:
+            o.source = str(b['source']).strip() or None
+        if 'reviewedOn' in b and b['reviewedOn']:
+            from django.utils.dateparse import parse_datetime, parse_date
+            dt = parse_datetime(str(b['reviewedOn']))
+            if dt:
+                o.reviewed_on = dt
+            else:
+                d = parse_date(str(b['reviewedOn'])[:10])
+                if d:
+                    o.reviewed_on = timezone.make_aware(timezone.datetime.combine(d, timezone.datetime.min.time()))
         o.save()
         return ok(review_json(o))
 

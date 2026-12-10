@@ -258,8 +258,16 @@ export default function Results({ school }: Readonly<{ school: ListedSchool }>) 
       {similar.length > 0 && (
         <Reveal>
           <article className={PANEL}>
-            <PanelHeading icon={<IconSchool className="h-5 w-5" />} title="Similar schools" tint="#e8f0ff" color="#3441d6" />
-            <p className={SUBTITLE_TOP}>Other schools worth comparing with this one.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <PanelHeading icon={<IconSchool className="h-5 w-5" />} title={`Similar schools in ${school.city}, ${school.state}`} tint="#e8f0ff" color="#3441d6" />
+              <a
+                href={`/explore-schools?state=${encodeURIComponent(school.state)}&city=${encodeURIComponent(school.city)}`}
+                className="text-xs font-bold text-[#3441d6] hover:underline"
+              >
+                See more schools in {school.city}, {school.state} →
+              </a>
+            </div>
+            <p className={SUBTITLE_TOP}>Other schools in {school.city}, {school.state} worth comparing with {school.name}.</p>
             <SchoolTiles list={similar} />
           </article>
         </Reveal>

@@ -1651,3 +1651,56 @@ def sa_legal_pages(request):
     raise ApiError(405, 'Method not allowed')
 
 
+@sa_view
+def sa_display_counts(request):
+    from django.core.cache import cache
+    from .models import School, SiteSetting
+    row = SiteSetting.objects.filter(key='school_display_counts').first()
+    try:
+        overrides = json.loads(row.value) if row and row.value else {}
+        if not isinstance(overrides, dict):
+            overrides = {}
+    except Exception:
+        overrides = {}
+
+    if request.method == 'GET':
+        featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
+        try:
+            featured_ids = json.loads(featured_row.value) if featured_row and featured_row.value else []
+        except Exception:
+            featured_ids = []
+        schools = list(
+            School.objects.filter(status='approved')
+            .order_by('-pin_recommended', 'name')
+            .values('id', 'name', 'city', 'state', 'type', 'views', 'reviews', 'pin_recommended')[:500]
+        )
+        return _ok({'overrides': overrides, 'featured_ids': featured_ids, 'schools': schools})
+
+    if request.method in ('PUT', 'POST', 'PATCH'):
+        b = json_body(request)
+        next_ov = b.get('overrides')
+        if not isinstance(next_ov, dict):
+            raise ApiError(400, 'overrides object is required')
+        cleaned = {}
+        for k, v in next_ov.items():
+            if isinstance(v, dict):
+                entry = {}
+                if v.get('views') is not None and str(v.get('views')).strip() != '':
+                    entry['views'] = max(0, int(v['views']))
+                if v.get('reviews') is not None and str(v.get('reviews')).strip() != '':
+                    entry['reviews'] = max(0, int(v['reviews']))
+                if entry:
+                    cleaned[str(k)] = entry
+        before_ov = dict(overrides)
+        SiteSetting.objects.update_or_create(
+            key='school_display_counts',
+            defaults={'value': json.dumps(cleaned), 'note': 'Manual display views and reviews counts per school'},
+        )
+        cache.delete('gg_display_count_overrides')
+        from .parity_extra_views import record_change_and_notify
+        record_change_and_notify(request.me, 'display_counts', 'school_display_counts', 'Views & Reviews Display Counts', 'update', before_ov, cleaned, notify_owners=False)
+        return _ok({'overrides': cleaned})
+
+    raise ApiError(405, 'Method not allowed')
+
+
