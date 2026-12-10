@@ -1280,7 +1280,9 @@ def _read_site_brand(draft: bool = False):
 
 def public_site_brand(request):
     is_preview = (request.GET.get('preview') or '').lower() == 'draft'
-    return _ok(_read_site_brand(draft=is_preview))
+    resp = _ok(_read_site_brand(draft=is_preview))
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @sa_view
