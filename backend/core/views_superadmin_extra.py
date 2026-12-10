@@ -1622,7 +1622,9 @@ def _read_legal_pages():
 
 
 def public_legal_pages(request):
-    return _ok(_read_legal_pages())
+    resp = _ok(_read_legal_pages())
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @sa_view

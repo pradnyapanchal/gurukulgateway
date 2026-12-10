@@ -22,7 +22,6 @@ export default function LegalDocumentView({
   defaultDoc: LegalDoc
 }) {
   const [doc, setDoc] = useState<LegalDoc>(defaultDoc)
-  const [search, setSearch] = useState('')
 
   useEffect(() => {
     const apiBase = (
@@ -32,7 +31,7 @@ export default function LegalDocumentView({
         : 'https://gurukul-backend-tgj8.onrender.com/api')
     ).replace(/\/+$/, '')
 
-    fetch(`${apiBase}/legal-pages`, { cache: 'no-store' })
+    fetch(`${apiBase}/legal-pages?_t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => {
         const payload = raw?.data && typeof raw.data === 'object' ? raw.data : raw
@@ -48,48 +47,43 @@ export default function LegalDocumentView({
       .catch(() => {})
   }, [slug, defaultDoc.title, defaultDoc.subtitle])
 
-  const filtered = doc.sections.filter(
-    (s) =>
-      !search.trim() ||
-      s.title.toLowerCase().includes(search.toLowerCase()) ||
-      s.content.toLowerCase().includes(search.toLowerCase())
-  )
-
   return (
-    <main className="min-h-screen bg-[#f4f7fb] text-slate-900 pb-16">
-      <section className="bg-linear-to-br from-[#0e2250] to-[#1a3f9c] text-white py-12 px-4">
-        <div className="max-w-4xl mx-auto space-y-2">
-          <div className="flex items-center gap-2 text-xs text-blue-200">
-            <Link href="/" className="hover:underline">Home</Link>
-            <span>/</span>
-            <span>{doc.title}</span>
+    <main className="min-h-screen bg-white text-slate-900 pb-20">
+      {/* Soft Light Blue Centered Header Banner */}
+      <section className="bg-[#eaf2fb] border-b border-blue-100 py-14 sm:py-16 px-4 text-center">
+        <div className="max-w-3xl mx-auto">
+          <p className="text-xs sm:text-sm font-semibold text-[#1d4ed8] mb-2">
+            {doc.title}
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+            {doc.title}
+          </h1>
+          {doc.subtitle && (
+            <p className="mt-3 text-sm sm:text-base text-slate-500 max-w-2xl mx-auto leading-relaxed">
+              {doc.subtitle}
+            </p>
+          )}
+          <div className="mt-5 flex items-center justify-center gap-4 text-xs font-semibold text-slate-500">
+            <Link href="/privacy" className={`hover:text-blue-700 ${slug === 'privacy' ? 'text-blue-700 underline underline-offset-4' : ''}`}>Privacy Policy</Link>
+            <span>·</span>
+            <Link href="/terms" className={`hover:text-blue-700 ${slug === 'terms' ? 'text-blue-700 underline underline-offset-4' : ''}`}>Terms of Service</Link>
+            <span>·</span>
+            <Link href="/refund" className={`hover:text-blue-700 ${slug === 'refund' ? 'text-blue-700 underline underline-offset-4' : ''}`}>Refund Policy</Link>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{doc.title}</h1>
-          {doc.subtitle && <p className="text-sm text-blue-100">{doc.subtitle}</p>}
         </div>
       </section>
 
-      <div className="max-w-4xl mx-auto px-4 -mt-5 space-y-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search policy sections..."
-            className="flex-1 min-w-[220px] rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-          />
-          <span className="text-xs font-semibold text-slate-500">{filtered.length} Section(s)</span>
-        </div>
-
-        {filtered.map((s, i) => (
-          <div key={i} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-2">
-            <div className="flex items-center gap-2.5">
-              <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <h2 className="text-base font-bold text-slate-900">{s.title}</h2>
+      {/* Clean White Editorial Reading Column */}
+      <div className="max-w-3xl mx-auto px-5 sm:px-6 pt-12 space-y-10">
+        {doc.sections.map((s, i) => (
+          <section key={i} className="space-y-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              {s.title}
+            </h2>
+            <div className="text-sm sm:text-[15px] text-slate-600 leading-7 whitespace-pre-line">
+              {s.content}
             </div>
-            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{s.content}</p>
-          </div>
+          </section>
         ))}
       </div>
     </main>
