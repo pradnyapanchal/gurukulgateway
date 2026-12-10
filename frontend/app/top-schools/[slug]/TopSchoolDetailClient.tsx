@@ -19,6 +19,12 @@ import { useSchools } from '@/components/schools/SchoolsContext'
 import { toHomeSchool } from '@/components/home/live'
 import type { ListedSchool } from '@/components/schools/types'
 import type { School } from '@/components/home/types'
+import {
+  fetchPublicTopSchoolLists,
+  getCustomTopSchoolLists,
+  type StoredCuratedList,
+} from '../TopSchoolsListClient'
+import { fetchAllSchools } from '@/lib/api'
 
 const FEE_RANGES = [
   { id: 'under-1.5l', label: 'Under ₹1.5 Lakh', min: 0, max: 150000 },
@@ -76,13 +82,71 @@ function synthesizeRankingConfig(top: TopListConfig): RankingPageConfig {
 }
 
 export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string }>) {
+  // Load Super Admin curated list for this slug (localStorage immediately + live PostgreSQL)
+  const [customList, setCustomList] = useState<StoredCuratedList | null>(() => {
+    const local = getCustomTopSchoolLists()
+    return local.find((l) => l.slug === slug) ?? null
+  })
+  const [fullCatalogSchools, setFullCatalogSchools] = useState<readonly ListedSchool[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    const syncLocal = () => {
+      const local = getCustomTopSchoolLists()
+      const match = local.find((l) => l.slug === slug) ?? null
+      if (!cancelled && match) setCustomList(match)
+    }
+    syncLocal()
+    fetchPublicTopSchoolLists().then((remote) => {
+      if (cancelled || !remote) return
+      const match = remote.find((l) => l.slug === slug) ?? null
+      if (match) setCustomList(match)
+    })
+    window.addEventListener('gg_top_schools_updated', syncLocal)
+    return () => {
+      cancelled = true
+      window.removeEventListener('gg_top_schools_updated', syncLocal)
+    }
+  }, [slug])
+
+  // If Super Admin explicitly selected schools for this list, load full school catalog so all selected IDs hydrate with full details
+  useEffect(() => {
+    if (!customList?.schools || customList.schools.length === 0) return
+    let cancelled = false
+    fetchAllSchools()
+      .then((all) => {
+        if (!cancelled && Array.isArray(all) && all.length > 0) {
+          setFullCatalogSchools(all)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [customList?.schools])
+
   const pageConfig: RankingPageConfig = useMemo(() => {
     const storedOrDefault = getRankingPageBySlug(slug) ?? DEFAULT_RANKING_PAGES.find((p) => p.slug === slug)
-    if (storedOrDefault) return storedOrDefault
     const topDef = TOP_LISTS.find((t) => t.slug === slug)
-    if (topDef) return synthesizeRankingConfig(topDef)
-    return DEFAULT_RANKING_PAGES[0]!
-  }, [slug])
+    const base: RankingPageConfig = storedOrDefault ?? (topDef ? synthesizeRankingConfig(topDef) : DEFAULT_RANKING_PAGES[0]!)
+    if (!customList) return base
+    return {
+      ...base,
+      slug: customList.slug || base.slug,
+      title: customList.title || base.title,
+      shortTitle: customList.shortTitle || customList.title || base.shortTitle,
+      session: customList.session || base.session,
+      eyebrow: customList.eyebrow || base.eyebrow,
+      introText: customList.intro || base.introText,
+      readMoreIntro: customList.intro || base.readMoreIntro,
+      size: (customList.schools?.length || customList.schoolCount || base.size) as RankingPageConfig['size'],
+      seo: {
+        ...base.seo,
+        metaTitle: customList.title || base.seo.metaTitle,
+        metaDescription: customList.intro || base.seo.metaDescription,
+      },
+    }
+  }, [slug, customList])
 
   const fallbackTopListConfig: TopListConfig = useMemo(() => {
     return getTopList(slug) ?? {
@@ -149,25 +213,77 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
     pageConfig.size,
   ])
 
-  // Merge context schools + live fetched schools (deduped by id)
+  // Merge context schools + live fetched schools + full catalog (deduped by id)
   const { allHomeSchools, listedById } = useMemo(() => {
     const map = new Map<number, ListedSchool>()
     for (const s of contextListedSchools) map.set(s.id, s)
     for (const s of liveFetchedSchools) map.set(s.id, s)
+    for (const s of fullCatalogSchools) map.set(s.id, s)
     const home = [...map.values()].map((s) => toHomeSchool(s))
     return { allHomeSchools: home, listedById: map }
-  }, [contextListedSchools, liveFetchedSchools])
+  }, [contextListedSchools, liveFetchedSchools, fullCatalogSchools])
 
-  const rankedSchools = useMemo(
-    () =>
-      getSchoolsForTopList(fallbackTopListConfig, allHomeSchools, {
-        listedById,
-        limit: pageConfig.size,
-        pinnedIds: pageConfig.pinnedSchoolIds,
-        excludedIds: pageConfig.excludedSchoolIds,
-      }),
-    [fallbackTopListConfig, allHomeSchools, listedById, pageConfig.size, pageConfig.pinnedSchoolIds, pageConfig.excludedSchoolIds],
-  )
+  const rankedSchools = useMemo(() => {
+    // If Super Admin explicitly curated specific schools for this list, render them in that exact order!
+    if (customList?.schools && customList.schools.length > 0) {
+      const homeById = new Map<string, School>()
+      const homeByName = new Map<string, School>()
+      for (const s of allHomeSchools) {
+        homeById.set(String(s.id), s)
+        homeByName.set(s.name.trim().toLowerCase(), s)
+      }
+      const picked: School[] = []
+      const seen = new Set<string>()
+      customList.schools.forEach((entry, idx) => {
+        const hit =
+          homeById.get(String(entry.id)) ||
+          homeByName.get(String(entry.name || '').trim().toLowerCase())
+        if (hit) {
+          const k = String(hit.id)
+          if (!seen.has(k)) {
+            seen.add(k)
+            picked.push(hit)
+          }
+          return
+        }
+        const numId = Number(entry.id)
+        const syntheticId = Number.isFinite(numId) && numId > 0 ? numId : 900000 + idx
+        const k = String(syntheticId)
+        if (!seen.has(k)) {
+          seen.add(k)
+          const feeVal = Number(entry.fee || 0)
+          picked.push({
+            id: syntheticId,
+            slug: entry.slug || String(entry.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            name: entry.name,
+            initials: (entry.name || 'S').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+            place: [entry.city, entry.state].filter(Boolean).join(', ') || 'India',
+            type: entry.boardingType || 'Boarding School',
+            boards: entry.board ? entry.board.split('/').map((b) => b.trim()).filter(Boolean) : ['CBSE'],
+            classes: 'Class 1–12',
+            gender: 'Co-ed',
+            fee: feeVal > 0 ? `₹${(feeVal / 100000).toFixed(2)}L / yr` : 'On request',
+            rating: Number(entry.rating || 4.5),
+            reviews: 0,
+            views: 0,
+            open: true,
+            verified: true,
+            partner: false,
+            image: '',
+            highlights: [],
+          } as unknown as School)
+        }
+      })
+      if (picked.length > 0) return picked
+    }
+
+    return getSchoolsForTopList(fallbackTopListConfig, allHomeSchools, {
+      listedById,
+      limit: pageConfig.size,
+      pinnedIds: pageConfig.pinnedSchoolIds,
+      excludedIds: pageConfig.excludedSchoolIds,
+    })
+  }, [customList, fallbackTopListConfig, allHomeSchools, listedById, pageConfig.size, pageConfig.pinnedSchoolIds, pageConfig.excludedSchoolIds])
 
   const filteredDirectoryHref = useMemo(() => {
     const scope: Record<string, string> = {}

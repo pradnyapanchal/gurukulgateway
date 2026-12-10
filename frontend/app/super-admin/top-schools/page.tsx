@@ -5,6 +5,8 @@ import Link from 'next/link'
 import {
   getCustomTopSchoolLists,
   saveCustomTopSchoolLists,
+  fetchPublicTopSchoolLists,
+  saveRemoteTopSchoolLists,
   type StoredCuratedList,
 } from '@/app/top-schools/TopSchoolsListClient'
 import { TOP_LISTS } from '@/lib/top-schools-data'
@@ -135,7 +137,8 @@ export default function SuperAdminTopSchoolsPage() {
   const [allSchools, setAllSchools] = useState<DirectorySchool[]>(DEFAULT_DIRECTORY_SCHOOLS)
 
   useEffect(() => {
-    // 1. Load custom lists
+    let cancelled = false
+    // 1. Load custom lists (PostgreSQL first, then localStorage, then TOP_LISTS defaults)
     const existing = getCustomTopSchoolLists()
     if (existing.length > 0) {
       setLists(existing)
@@ -155,8 +158,13 @@ export default function SuperAdminTopSchoolsPage() {
       saveCustomTopSchoolLists(defaults)
     }
 
+    fetchPublicTopSchoolLists().then((remote) => {
+      if (!cancelled && remote && remote.length > 0) {
+        setLists(remote)
+      }
+    })
+
     // 2. Fetch ALL schools from the real PostgreSQL database
-    let cancelled = false
     setLoadingDirectory(true)
     fetchAllSchools()
       .then((apiSchools) => {
@@ -412,22 +420,27 @@ export default function SuperAdminTopSchoolsPage() {
     if (list.schools && list.schools.length > 0) {
       setSelectedSchoolIds(list.schools.map((s) => s.id))
     } else {
-      setSelectedSchoolIds([1, 2, 3, 6, 7, 8])
+      setSelectedSchoolIds([])
     }
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!editingList) return
 
     const selectedSchoolsData = selectedSchoolIds.map((id) => {
       const match = allSchools.find((s) => String(s.id) === String(id))
+      const prevMatch = editingList.schools?.find((s) => String(s.id) === String(id))
       return {
         id,
-        name: match?.name || `School #${id}`,
-        city: match?.city || 'India',
-        fee: match?.annualFee || 250000,
-        rating: match?.rating || 4.7,
+        slug: match?.slug || prevMatch?.slug || '',
+        name: match?.name || prevMatch?.name || `School #${id}`,
+        city: match?.city || prevMatch?.city || 'India',
+        state: match?.state || prevMatch?.state || '',
+        fee: match?.annualFee ?? prevMatch?.fee ?? 250000,
+        rating: match?.rating ?? prevMatch?.rating ?? 4.7,
+        boardingType: match?.boardingType || prevMatch?.boardingType || '',
+        board: match?.board || prevMatch?.board || '',
       }
     })
 
@@ -446,18 +459,24 @@ export default function SuperAdminTopSchoolsPage() {
     }
 
     setLists(next)
-    saveCustomTopSchoolLists(next)
+    const savedRemote = await saveRemoteTopSchoolLists(next)
     setEditingList(null)
     setIsNew(false)
-    showToast(isNew ? 'Curated ranking list created successfully!' : 'Ranking list updated successfully!')
+    showToast(
+      savedRemote
+        ? isNew
+          ? 'Curated ranking list created & published live!'
+          : 'Ranking list updated & published live!'
+        : 'Saved locally (please check Super Admin login to sync to database).'
+    )
   }
 
-  const handleDelete = (id: string, title: string) => {
+  const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Are you sure you want to delete the list "${title}"?`)) return
     const next = lists.filter((l) => l.id !== id)
     setLists(next)
-    saveCustomTopSchoolLists(next)
-    showToast('Ranking list removed.')
+    await saveRemoteTopSchoolLists(next)
+    showToast('Ranking list removed & synced live.')
   }
 
   const toggleSchool = (id: string | number) => {

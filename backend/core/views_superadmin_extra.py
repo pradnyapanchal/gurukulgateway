@@ -1704,3 +1704,65 @@ def sa_display_counts(request):
     raise ApiError(405, 'Method not allowed')
 
 
+def public_top_schools_lists(request):
+    """GET /api/top-schools — public read-only curated Top Schools lists from PostgreSQL (no-store for instant updates)."""
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key='top_schools_lists').first()
+    lists = []
+    try:
+        parsed = json.loads(row.value) if row and row.value else []
+        if isinstance(parsed, list):
+            lists = parsed
+    except Exception:
+        lists = []
+    resp = _ok({'lists': lists})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+@sa_view
+def sa_top_schools_lists(request):
+    """GET/PUT/POST /api/super-admin/top-schools — read or persist curated Top Schools lists in PostgreSQL."""
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key='top_schools_lists').first()
+    existing = []
+    try:
+        parsed = json.loads(row.value) if row and row.value else []
+        if isinstance(parsed, list):
+            existing = parsed
+    except Exception:
+        existing = []
+
+    if request.method == 'GET':
+        return _ok({'lists': existing})
+
+    if request.method in ('PUT', 'POST', 'PATCH'):
+        b = json_body(request)
+        next_lists = b.get('lists')
+        if not isinstance(next_lists, list):
+            raise ApiError(400, 'lists array is required')
+        SiteSetting.objects.update_or_create(
+            key='top_schools_lists',
+            defaults={'value': json.dumps(next_lists), 'note': 'Super Admin curated Top Schools & Rankings lists'},
+        )
+        try:
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                request.me,
+                'top_schools',
+                'top_schools_lists',
+                f'Top Schools Curated Lists ({len(next_lists)})',
+                'update',
+                {'count': len(existing)},
+                {'count': len(next_lists)},
+                notify_owners=False,
+            )
+        except Exception:
+            pass
+        resp = _ok({'lists': next_lists, 'saved': True})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    raise ApiError(405, 'Method not allowed')
+
+

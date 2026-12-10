@@ -14,8 +14,59 @@ export interface StoredCuratedList {
   eyebrow: string
   intro: string
   schoolCount?: number
-  schools?: Array<{ id: string | number; name: string; city: string; fee?: number; rating?: number }>
+  schools?: Array<{
+    id: string | number
+    slug?: string
+    name: string
+    city: string
+    state?: string
+    fee?: number
+    rating?: number
+    boardingType?: string
+    board?: string
+  }>
   sortCriteria?: string
+}
+
+const TOP_API_RAW = (
+  process.env.NEXT_PUBLIC_API_URL || 'https://gurukul-backend-tgj8.onrender.com/api'
+)
+  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
+  .replace(/\/+$/, '')
+
+const TOP_API_URL = TOP_API_RAW.endsWith('/api') ? TOP_API_RAW : `${TOP_API_RAW}/api`
+
+export async function fetchPublicTopSchoolLists(): Promise<StoredCuratedList[] | null> {
+  try {
+    const res = await fetch(`${TOP_API_URL}/top-schools?_t=${Date.now()}`, {
+      cache: 'no-store',
+    })
+    if (!res.ok) return null
+    const json = await res.json()
+    const arr = json?.data?.lists ?? json?.lists
+    if (Array.isArray(arr) && arr.length > 0) {
+      saveCustomTopSchoolLists(arr)
+      return arr as StoredCuratedList[]
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+export async function saveRemoteTopSchoolLists(lists: StoredCuratedList[]): Promise<boolean> {
+  saveCustomTopSchoolLists(lists)
+  try {
+    const res = await fetch(`${TOP_API_URL}/super-admin/top-schools`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lists }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }
 
 export function getCustomTopSchoolLists(): StoredCuratedList[] {
@@ -42,6 +93,23 @@ export default function TopSchoolsListClient({ initialLists }: { initialLists: T
   const [lists, setLists] = useState<TopListConfig[]>(initialLists)
   const [isAdmin, setIsAdmin] = useState(false)
 
+  const applyCustomLists = (customLists: StoredCuratedList[]) => {
+    const mappedCustom: TopListConfig[] = customLists.map((c) => ({
+      slug: c.slug,
+      title: c.title,
+      shortTitle: c.shortTitle || c.title,
+      session: c.session || '2027-28',
+      eyebrow: c.eyebrow || 'Curated Rankings',
+      intro: c.intro || 'Carefully curated and verified ranking list.',
+      metaTitle: c.title,
+      metaDescription: c.intro,
+      readMoreIntro: c.intro,
+      faqs: [],
+      relatedSlugs: [],
+    }))
+    setLists(mappedCustom)
+  }
+
   const refreshLists = () => {
     try {
       // Check admin status
@@ -53,27 +121,10 @@ export default function TopSchoolsListClient({ initialLists }: { initialLists: T
         }
       }
 
-      // 1. Check custom admin top school lists
+      // 1. Check custom admin top school lists cached locally
       const customLists = getCustomTopSchoolLists()
       if (customLists.length > 0) {
-        const mappedCustom: TopListConfig[] = customLists.map((c) => ({
-          slug: c.slug,
-          title: c.title,
-          shortTitle: c.shortTitle || c.title,
-          session: c.session || '2027-28',
-          eyebrow: c.eyebrow || 'Curated Rankings',
-          intro: c.intro || 'Carefully curated and verified ranking list.',
-          metaTitle: c.title,
-          metaDescription: c.intro,
-          readMoreIntro: c.intro,
-          faqs: [],
-          relatedSlugs: [],
-        }))
-
-        // Merge custom with initial, custom first
-        const customSlugs = new Set(mappedCustom.map((m) => m.slug))
-        const remainingInitial = initialLists.filter((l) => !customSlugs.has(l.slug))
-        setLists([...mappedCustom, ...remainingInitial])
+        applyCustomLists(customLists)
         return
       }
 
@@ -107,9 +158,19 @@ export default function TopSchoolsListClient({ initialLists }: { initialLists: T
 
   useEffect(() => {
     refreshLists()
+    // Always fetch live DB lists from PostgreSQL so every visitor sees Super Admin changes immediately
+    let cancelled = false
+    fetchPublicTopSchoolLists().then((remote) => {
+      if (!cancelled && remote && remote.length > 0) {
+        applyCustomLists(remote)
+      }
+    })
     const onSync = () => refreshLists()
     window.addEventListener('gg_top_schools_updated', onSync)
-    return () => window.removeEventListener('gg_top_schools_updated', onSync)
+    return () => {
+      cancelled = true
+      window.removeEventListener('gg_top_schools_updated', onSync)
+    }
   }, [initialLists])
 
   return (
