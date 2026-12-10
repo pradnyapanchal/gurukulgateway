@@ -22,6 +22,7 @@ export function ChangeHistoryRevertPanel({
   const [filterType, setFilterType] = useState(entityType)
   const [search, setSearch] = useState('')
   const [revertingId, setRevertingId] = useState<number | null>(null)
+  const [viewingItem, setViewingItem] = useState<any | null>(null)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
@@ -149,7 +150,7 @@ export function ChangeHistoryRevertPanel({
               <th className="px-3 py-2.5">Action</th>
               <th className="px-3 py-2.5">Actor</th>
               <th className="px-3 py-2.5">Timestamp</th>
-              <th className="px-3 py-2.5 text-right">Revert</th>
+              <th className="px-3 py-2.5 text-right">View &amp; Revert</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -176,22 +177,31 @@ export function ChangeHistoryRevertPanel({
                     {it.created_at ? new Date(it.created_at).toLocaleString('en-IN') : '—'}
                   </td>
                   <td className="px-3 py-2.5 text-right">
-                    {it.reverted ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-500 font-semibold text-[11px]">
-                        Reverted
-                      </span>
-                    ) : it.action === 'revert' ? (
-                      <span className="text-slate-400 text-[11px]">—</span>
-                    ) : (
+                    <div className="inline-flex items-center justify-end gap-1.5">
                       <button
                         type="button"
-                        disabled={revertingId === it.id}
-                        onClick={() => void handleRevert(it)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-semibold text-[11px] disabled:opacity-50"
+                        onClick={() => setViewingItem(it)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 font-semibold text-[11px] cursor-pointer"
                       >
-                        <span>↩</span> {revertingId === it.id ? 'Reverting...' : 'Revert'}
+                        View
                       </button>
-                    )}
+                      {it.reverted ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-500 font-semibold text-[11px]">
+                          Reverted
+                        </span>
+                      ) : it.action === 'revert' ? (
+                        <span className="text-slate-400 text-[11px]">—</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={revertingId === it.id}
+                          onClick={() => void handleRevert(it)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-semibold text-[11px] disabled:opacity-50 cursor-pointer"
+                        >
+                          <span>↩</span> {revertingId === it.id ? 'Reverting...' : 'Revert'}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))
@@ -199,6 +209,61 @@ export function ChangeHistoryRevertPanel({
           </tbody>
         </table>
       </div>
+
+      {viewingItem && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setViewingItem(null)}>
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] uppercase">{viewingItem.entity_type}</span>
+                  <span className="text-xs font-semibold text-slate-500 capitalize">{viewingItem.action}</span>
+                </div>
+                <h4 className="text-base font-bold text-slate-900 mt-1">{viewingItem.entity_label}</h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Changed by <strong>{viewingItem.actor_email || 'Super Admin'}</strong> at{' '}
+                  <strong>{viewingItem.created_at ? new Date(viewingItem.created_at).toLocaleString('en-IN') : '—'}</strong>
+                </p>
+              </div>
+              <button type="button" onClick={() => setViewingItem(null)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 space-y-1.5">
+                <div className="font-bold text-rose-800 uppercase text-[10px]">Before Change</div>
+                <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-64 overflow-y-auto">
+                  {JSON.stringify(viewingItem.before_snapshot ?? viewingItem.before ?? viewingItem.previous_data ?? {}, null, 2)}
+                </pre>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-1.5">
+                <div className="font-bold text-emerald-800 uppercase text-[10px]">After Change</div>
+                <pre className="whitespace-pre-wrap break-words text-[11px] text-slate-700 font-mono max-h-64 overflow-y-auto">
+                  {JSON.stringify(viewingItem.after_snapshot ?? viewingItem.after ?? viewingItem.new_data ?? {}, null, 2)}
+                </pre>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              {!viewingItem.reverted && viewingItem.action !== 'revert' && (
+                <button
+                  type="button"
+                  disabled={revertingId === viewingItem.id}
+                  onClick={async () => {
+                    await handleRevert(viewingItem)
+                    setViewingItem(null)
+                  }}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  ↩ {revertingId === viewingItem.id ? 'Reverting...' : 'Revert This Change'}
+                </button>
+              )}
+              <button type="button" onClick={() => setViewingItem(null)} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

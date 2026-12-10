@@ -20,6 +20,7 @@ import {
   IconUsers,
 } from '@/components/admin/icons'
 import { State, Table, useLoad } from '@/components/admin/ui'
+import { ChangeHistoryRevertPanel } from '@/components/shared/ChangeHistoryRevertPanel'
 import {
   api,
   type DailyStats,
@@ -1028,6 +1029,14 @@ export default function SuperAdminDashboard() {
             </div>
           )}
         </State>
+      </section>
+
+      {/* Complete Change History & 1-Click Revert directly inside Overview */}
+      <section id="overview-history-revert">
+        <ChangeHistoryRevertPanel
+          title="Recent & Complete Change History (View & Revert)"
+          onReverted={() => window.location.reload()}
+        />
       </section>
     </div>
   )
