@@ -1,8 +1,12 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import Reveal from './Reveal'
 
 interface SectionHeadingProps {
   eyebrow: string
   title: string
+  sectionKey?: string
   /** Use the tighter line height for headings that wrap onto two lines. */
   tight?: boolean
   /** Eyebrow colour utility. */
@@ -10,15 +14,79 @@ interface SectionHeadingProps {
   titleClass?: string
 }
 
+type SectionMap = Record<string, { eyebrow?: string; title?: string; subtitle?: string; enabled?: boolean }>
+
+let _brandPromise: Promise<SectionMap | null> | null = null
+
+export function getCachedSectionMap(): Promise<SectionMap | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null)
+  if (!_brandPromise) {
+    const preview = new URLSearchParams(window.location.search).get('preview') === 'draft'
+    const apiBase = (
+      process.env.NEXT_PUBLIC_API_URL ??
+      (window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')
+    ).replace(/\/+$/, '')
+    _brandPromise = fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw) => {
+        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
+        return d?.sections && typeof d.sections === 'object' ? (d.sections as SectionMap) : null
+      })
+      .catch(() => null)
+  }
+  return _brandPromise
+}
+
+function resolveSectionKey(eyebrow: string, sectionKey?: string): string | null {
+  if (sectionKey) return sectionKey
+  const eb = eyebrow.trim().toLowerCase()
+  if (eb.includes('blog')) return 'blogs'
+  if (eb.includes('curriculum') || eb.includes('board')) return 'boards'
+  if (eb.includes('featured')) return 'featured'
+  if (eb.includes('recommend')) return 'recommended'
+  if (eb.includes('why')) return 'why_us'
+  if (eb.includes('budget') || eb.includes('fee')) return 'budget'
+  if (eb.includes('rank')) return 'rankings'
+  if (eb.includes('counsel')) return 'counselling'
+  if (eb.includes('faq')) return 'faq'
+  if (eb.includes('explore') || eb.includes('type') || eb.includes('categor')) return 'categories'
+  return null
+}
+
 export default function SectionHeading({
-  eyebrow, title, tight = false, eyebrowClass = 'text-[#1d3fb0]', titleClass = 'text-[#0e1f4d]',
+  eyebrow,
+  title,
+  sectionKey,
+  tight = false,
+  eyebrowClass = 'text-[#1d3fb0]',
+  titleClass = 'text-[#0e1f4d]',
 }: Readonly<SectionHeadingProps>) {
+  const [sections, setSections] = useState<SectionMap | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void getCachedSectionMap().then((m) => {
+      if (alive && m) setSections(m)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const key = resolveSectionKey(eyebrow, sectionKey)
+  const override = key && sections ? sections[key] : undefined
+  const finalEyebrow = override?.eyebrow?.trim() ? override.eyebrow : eyebrow
+  const finalTitle = override?.title?.trim() ? override.title : title
+
   return (
     <Reveal>
       <p className={`flex items-center gap-3 text-[0.72rem] font-bold uppercase tracking-[0.2em] ${eyebrowClass}`}>
-        <span className="h-[3px] w-8 bg-linear-to-r from-red-500 to-orange-400" />{eyebrow}
+        <span className="h-[3px] w-8 bg-linear-to-r from-red-500 to-orange-400" />
+        {finalEyebrow}
       </p>
-      <h2 className={`mt-3 text-h2 font-bold tracking-tight ${tight ? 'leading-[1.1]' : ''} ${titleClass}`}>{title}</h2>
+      <h2 className={`mt-3 text-h2 font-bold tracking-tight ${tight ? 'leading-[1.1]' : ''} ${titleClass}`}>
+        {finalTitle}
+      </h2>
       <span className="mt-3 block h-1 w-[72px] rounded-full bg-linear-to-r from-red-500 to-orange-400" />
     </Reveal>
   )

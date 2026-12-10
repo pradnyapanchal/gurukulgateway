@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import SectionHeading from "./SectionHeading";
+import SectionHeading, { getCachedSectionMap } from "./SectionHeading";
 import type { Article, SchoolType } from "./types";
 import { getStoredNews } from "@/lib/media-content-store";
 
@@ -74,11 +74,15 @@ const TYPE_TABS: (SchoolType | "All")[] = [
 export default function NewsBlogs() {
   const [blogs, setBlogs] = useState<Article[]>(() => getStoredNews());
   const [selectedType, setSelectedType] = useState<SchoolType | "All">("All");
+  const [blogSub, setBlogSub] = useState<string>("");
 
   const syncBlogs = () => setBlogs(getStoredNews());
 
   useEffect(() => {
     syncBlogs();
+    void getCachedSectionMap().then((m) => {
+      if (m?.blogs?.subtitle?.trim()) setBlogSub(m.blogs.subtitle);
+    });
     window.addEventListener("gg-media-updated", syncBlogs);
     return () => window.removeEventListener("gg-media-updated", syncBlogs);
   }, []);
@@ -107,13 +111,14 @@ export default function NewsBlogs() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <SectionHeading
+              sectionKey="blogs"
               eyebrow="Blogs"
               title="Latest educational blogs & parenting guides"
               eyebrowClass="text-[#4d84ff]"
               titleClass="text-white"
             />
             <p className="mt-2 text-lead text-blue-200">
-              Insightful admissions guidance, fee breakdowns, and curriculum comparisons.
+              {blogSub || "Insightful admissions guidance, fee breakdowns, and curriculum comparisons."}
             </p>
           </div>
         </div>

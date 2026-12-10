@@ -87,7 +87,7 @@ function SiteStudioContent() {
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab')
   const [brand, setBrand] = useState<BrandConfig>(DEFAULT_BRAND)
-  const [section, setSection] = useState<'brand' | 'theme' | 'sections' | 'social' | 'hero' | 'seo'>('brand')
+  const [section, setSection] = useState<'brand' | 'theme' | 'sections' | 'headings' | 'social' | 'hero' | 'seo'>('brand')
   const [hasDraftChanges, setHasDraftChanges] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -261,6 +261,7 @@ function SiteStudioContent() {
           ['hero', '4. Top Bar & Hero'],
           ['social', '5. Socials & Footer'],
           ['seo', '6. Homepage SEO'],
+          ['headings', '7. Section Headings'],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -413,6 +414,68 @@ function SiteStudioContent() {
                       )
                     })}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {section === 'headings' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">All Section Headings, Eyebrows &amp; Subtitles</h2>
+                    <p className="text-xs text-slate-500">Edit the eyebrow tag, main heading, and subtitle for every homepage section, then click &ldquo;Publish Live&rdquo;.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void persistReset({ sections: { ...DEFAULT_SECTIONS } }, 'All Section Headings')}
+                    className="text-xs text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Reset All Headings
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {SECTION_META.map((meta) => {
+                    const cfg = brand.sections[meta.id] || DEFAULT_SECTIONS[meta.id]
+                    if (!cfg) return null
+                    return (
+                      <div key={meta.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-900">{meta.label}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const def = DEFAULT_SECTIONS[meta.id]
+                              if (def) updateSectionItem(meta.id, { eyebrow: '', title: def.title, subtitle: def.subtitle })
+                            }}
+                            className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        </div>
+                        <input
+                          maxLength={40}
+                          value={cfg.eyebrow || ''}
+                          onChange={(e) => updateSectionItem(meta.id, { eyebrow: e.target.value })}
+                          placeholder="Eyebrow label (e.g. BLOGS, CURRICULUM)"
+                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          maxLength={70}
+                          value={cfg.title}
+                          onChange={(e) => updateSectionItem(meta.id, { title: e.target.value })}
+                          placeholder="Section Heading (max 70)"
+                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          maxLength={150}
+                          value={cfg.subtitle}
+                          onChange={(e) => updateSectionItem(meta.id, { subtitle: e.target.value })}
+                          placeholder="Section Subtitle (max 150)"
+                          className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             )}

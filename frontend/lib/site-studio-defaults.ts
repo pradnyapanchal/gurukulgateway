@@ -163,6 +163,7 @@ export function getContrastRatio(fgHex: string, bgHex: string): number {
 
 export interface SectionConfig {
   enabled: boolean
+  eyebrow?: string
   title: string
   subtitle: string
   bannerUrl?: string
