@@ -18,6 +18,7 @@ export default function Users() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [action, setAction] = useState<Action | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [msg, setMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
@@ -154,9 +155,68 @@ export default function Users() {
         )}
 
         <State loading={loading && !data} error={error} empty={data?.data.length === 0}>
-          <Table head={['Name', 'Email', 'Mobile', 'Class', 'Role', 'Joined', 'Status', 'Actions']}>
+          {selectedIds.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2.5 text-xs">
+              <span className="font-bold text-blue-900">{selectedIds.length} selected</span>
+              <button
+                type="button"
+                onClick={async () => {
+                  for (const id of selectedIds) await api(`/admin/users/${id}`, 'PATCH', { status: 'active' }).catch(() => null)
+                  setSuccessMsg(`Activated ${selectedIds.length} user(s).`)
+                  setSelectedIds([])
+                  reload()
+                }}
+                className="rounded bg-emerald-600 px-2.5 py-1 font-semibold text-white cursor-pointer"
+              >
+                Activate Selected
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  for (const id of selectedIds) await api(`/admin/users/${id}`, 'PATCH', { status: 'suspended' }).catch(() => null)
+                  setSuccessMsg(`Suspended ${selectedIds.length} user(s).`)
+                  setSelectedIds([])
+                  reload()
+                }}
+                className="rounded bg-amber-600 px-2.5 py-1 font-semibold text-white cursor-pointer"
+              >
+                Suspend Selected
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm(`Delete ${selectedIds.length} selected user(s)?`)) return
+                  for (const id of selectedIds) await api(`/admin/users/${id}`, 'DELETE').catch(() => null)
+                  setSuccessMsg(`Deleted ${selectedIds.length} user(s).`)
+                  setSelectedIds([])
+                  reload()
+                }}
+                className="rounded bg-rose-600 px-2.5 py-1 font-semibold text-white cursor-pointer"
+              >
+                Delete Selected
+              </button>
+            </div>
+          )}
+          <div className="mb-2 flex items-center gap-2 text-xs">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={(data?.data?.length || 0) > 0 && (data?.data || []).every((u) => selectedIds.includes(String(u.id)))}
+                onChange={(e) => setSelectedIds(e.target.checked ? (data?.data || []).map((u) => String(u.id)) : [])}
+              />
+              Select All ({selectedIds.length})
+            </label>
+          </div>
+          <Table head={['Select', 'Name', 'Email', 'Mobile', 'Class', 'Role', 'Joined', 'Status', 'Actions']}>
             {data?.data.map((u) => (
               <tr key={u.id}>
+                <td className="px-3 py-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(String(u.id))}
+                    onChange={(e) => setSelectedIds((prev) => e.target.checked ? [...prev, String(u.id)] : prev.filter((x) => x !== String(u.id)))}
+                  />
+                </td>
                 <td className="px-3 py-2 font-medium text-slate-900">
                   {u.firstName} {u.lastName}
                 </td>

@@ -451,7 +451,12 @@ def sa_rank_schools(request):
                 continue
             if 'manualRank' in item:
                 mr = item['manualRank']
-                s.manual_rank = int(mr) if mr not in (None, '', 0, '0') else None
+                parsed_mr = int(mr) if mr not in (None, '', 0, '0') else None
+                if parsed_mr is not None:
+                    conflict = School.objects.filter(manual_rank=parsed_mr).exclude(pk=s.pk).first()
+                    if conflict:
+                        raise ApiError(400, f'Rank #{parsed_mr} is already assigned to "{conflict.name}". Remove or change that rank first.')
+                s.manual_rank = parsed_mr
             if 'pinRecommended' in item:
                 s.pin_recommended = bool(item['pinRecommended'])
             if 'partner' in item:
@@ -1562,6 +1567,43 @@ def admin_settings_contacts(request):
         _invalidate_contact_cache()
         audit(request.me, 'settings.contacts_enabled', 'SiteSetting', 'contacts_enabled', {'contacts_enabled': enabled}, request)
         return _ok({'contacts_enabled': enabled})
+    raise ApiError(405, 'Method not allowed')
+
+
+def _read_legal_pages():
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key='legal_pages_config').first()
+    if not row or not row.value:
+        return {}
+    try:
+        data = json.loads(row.value)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def public_legal_pages(request):
+    return _ok(_read_legal_pages())
+
+
+@sa_view
+def sa_legal_pages(request):
+    from .models import SiteSetting
+    if request.method == 'GET':
+        return _ok(_read_legal_pages())
+    if request.method in ('PUT', 'PATCH', 'POST'):
+        b = json_body(request)
+        cur = _read_legal_pages()
+        if 'pages' in b and isinstance(b['pages'], dict):
+            cur = b['pages']
+        elif 'slug' in b and 'doc' in b and isinstance(b['doc'], dict):
+            cur[str(b['slug'])] = b['doc']
+        SiteSetting.objects.update_or_create(
+            key='legal_pages_config',
+            defaults={'value': json.dumps(cur), 'note': 'Super Admin Legal Pages (Privacy, Terms, Refund)'},
+        )
+        audit(request.me, 'legal_pages.update', 'SiteSetting', 'legal_pages_config', {'keys': list(cur.keys())}, request)
+        return _ok(cur)
     raise ApiError(405, 'Method not allowed')
 
 

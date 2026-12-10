@@ -179,6 +179,23 @@ function SiteStudioContent() {
     setBrand((prev) => ({ ...prev, theme: { ...prev.theme, ...patch } }))
   }
 
+  const persistReset = async (patch: Partial<BrandConfig>, label: string) => {
+    const next = mergeBrand({ ...brand, ...patch })
+    setBrand(next)
+    try {
+      const res = await api<{ brand: BrandConfig; hasDraftChanges?: boolean }>('/super-admin/site-brand', 'PUT', {
+        ...next,
+        publish: true,
+      })
+      const payload = unwrap(res)
+      setBrand(mergeBrand(payload.brand || next))
+      setHasDraftChanges(Boolean(payload.hasDraftChanges))
+      setMsg(`${label} reset to default and published live!`)
+    } catch {
+      setErr('Could not save reset to server.')
+    }
+  }
+
   const updateSectionItem = (id: string, patch: Partial<SectionConfig>) => {
     const base = DEFAULT_SECTIONS[id] || { enabled: true, title: '', subtitle: '' }
     setBrand((prev) => ({
@@ -270,7 +287,7 @@ function SiteStudioContent() {
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h2 className="text-sm font-bold text-slate-900">Brand Identity, Logo &amp; Favicon</h2>
-                  <button type="button" onClick={() => setBrand((p) => ({ ...p, logoUrl: '', logoName: DEFAULT_BRAND.logoName, faviconUrl: '' }))} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                  <button type="button" onClick={() => void persistReset({ logoUrl: '', logoName: DEFAULT_BRAND.logoName, faviconUrl: '' }, 'Brand Identity')} className="text-xs text-rose-600 hover:underline cursor-pointer">
                     Reset to Default
                   </button>
                 </div>
@@ -301,7 +318,7 @@ function SiteStudioContent() {
                     <h2 className="text-sm font-bold text-slate-900">Theme Colors, Presets, Fonts &amp; Roundness</h2>
                     <p className="text-xs text-slate-500">Button colors &amp; roundness follow your theme even though button text/links stay locked.</p>
                   </div>
-                  <button type="button" onClick={() => updateTheme(DEFAULT_THEME)} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                  <button type="button" onClick={() => void persistReset({ theme: { ...DEFAULT_THEME } }, 'Theme')} className="text-xs text-rose-600 hover:underline cursor-pointer">
                     Reset Theme to Default
                   </button>
                 </div>
@@ -576,7 +593,7 @@ function SiteStudioContent() {
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h2 className="text-sm font-bold text-slate-900">Homepage SEO Title &amp; Meta Description</h2>
-                  <button type="button" onClick={() => setBrand((p) => ({ ...p, seoTitle: DEFAULT_BRAND.seoTitle, seoDescription: DEFAULT_BRAND.seoDescription }))} className="text-xs text-rose-600 hover:underline cursor-pointer">
+                  <button type="button" onClick={() => void persistReset({ seoTitle: DEFAULT_BRAND.seoTitle, seoDescription: DEFAULT_BRAND.seoDescription }, 'Homepage SEO')} className="text-xs text-rose-600 hover:underline cursor-pointer">
                     Reset SEO
                   </button>
                 </div>

@@ -2,21 +2,32 @@
 
 import { useState, useEffect } from 'react'
 import { Card, PageHeader } from '@/components/admin/ui'
+import { api } from '@/lib/admin-api'
+import { pushPanelNotification } from '@/components/ui/NotificationBell'
 import { getLegalPages, saveLegalPage, type LegalPageContent } from '@/lib/site-settings-store'
 
 export default function SuperAdminLegalPages() {
   const [activeTab, setActiveTab] = useState<'privacy' | 'terms' | 'refund'>('privacy')
+  const [allRemote, setAllRemote] = useState<Record<string, LegalPageContent>>({})
   const [editingContent, setEditingContent] = useState<LegalPageContent | null>(null)
-  const [msg, setMsg] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api<{ data?: Record<string, LegalPageContent> }>('/super-admin/legal-pages')
+      .then((res) => {
+        const remote = res?.data && typeof res.data === 'object' ? res.data : {}
+        setAllRemote(remote)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     const loaded = getLegalPages()
-    setEditingContent(loaded[activeTab] || null)
-  }, [activeTab])
+    setEditingContent(allRemote[activeTab] || loaded[activeTab] || null)
+  }, [activeTab, allRemote])
 
   const notify = (text: string) => {
-    setMsg(text)
-    setTimeout(() => setMsg(''), 3500)
+    pushPanelNotification('Legal Pages', text, '/super-admin/pages')
   }
 
   const handleUpdateSection = (index: number, field: 'title' | 'content', value: string) => {
@@ -44,11 +55,42 @@ export default function SuperAdminLegalPages() {
     setEditingContent({ ...editingContent, sections: updatedSections })
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!editingContent) return
+    setSaving(true)
     saveLegalPage(activeTab, editingContent)
-    notify(`Saved updates to ${editingContent.title} successfully!`)
+    try {
+      const res = await api<{ data?: Record<string, LegalPageContent> }>('/super-admin/legal-pages', 'PUT', {
+        slug: activeTab,
+        doc: editingContent,
+      })
+      if (res?.data) setAllRemote(res.data)
+      notify(`Saved updates to ${editingContent.title} live!`)
+    } catch {
+      notify(`Saved ${editingContent.title} locally (backend sync pending).`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleReset = async () => {
+    if (!confirm(`Reset ${activeTab} policy to default?`)) return
+    const defaults = getLegalPages()
+    const def = defaults[activeTab]
+    if (!def) return
+    setEditingContent(def)
+    setSaving(true)
+    try {
+      const res = await api<{ data?: Record<string, LegalPageContent> }>('/super-admin/legal-pages', 'PUT', {
+        slug: activeTab,
+        doc: def,
+      })
+      if (res?.data) setAllRemote(res.data)
+      notify(`Reset ${def.title} to default!`)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -59,6 +101,14 @@ export default function SuperAdminLegalPages() {
           subtitle="Directly control and update the Privacy Policy, Terms of Service, and Refund & Cancellation rules."
         />
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleReset}
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+          >
+            Reset to Default
+          </button>
           <a
             href={`/${activeTab}`}
             target="_blank"
@@ -69,12 +119,6 @@ export default function SuperAdminLegalPages() {
           </a>
         </div>
       </div>
-
-      {msg && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-bold text-emerald-800 dark:text-emerald-200 shadow-2xs">
-          ✓ {msg}
-        </div>
-      )}
 
       {/* Tabs */}
       <div className="flex border-b border-(--ad-line) text-xs font-bold gap-2">

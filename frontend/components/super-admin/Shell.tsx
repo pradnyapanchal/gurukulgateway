@@ -77,8 +77,6 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     title: 'Leads and admissions',
     items: [
       { href: '/super-admin/enquiries', label: 'Parent enquiries & leads', Icon: IconBell, count: 'newEnquiries' },
-      { href: '/super-admin/bdm-leads', label: 'BDM Lead Generation', Icon: IconUsers },
-      { href: '/super-admin/counsellor-leads', label: 'Counsellor Lead CRM', Icon: IconClipboard },
       { href: '/super-admin/admissions', label: 'Applications', Icon: IconClipboard },
     ],
   },

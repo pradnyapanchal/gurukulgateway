@@ -26,6 +26,8 @@ const PRESET_REASONS = [
 /** Photo approval queue & watermark moderation: review owner uploads and manage watermark protections. */
 export default function PhotoQueue() {
   const [status, setStatus] = useState("pending");
+  const [schoolFilter, setSchoolFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [presetReason, setPresetReason] = useState<Record<number, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
@@ -38,7 +40,14 @@ export default function PhotoQueue() {
     [status],
   );
 
-  const photos = data?.data ?? [];
+  const allPhotos = data?.data ?? [];
+  const schoolNames = Array.from(new Set(allPhotos.map((p: any) => p.school || p.schoolName || "").filter(Boolean))).sort() as string[];
+  const photos = allPhotos.filter((p: any) => {
+    const sName = p.school || p.schoolName || "";
+    if (schoolFilter && sName !== schoolFilter) return false;
+    if (searchQuery.trim() && !`${sName} ${p.caption || ""} ${p.id || ""}`.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    return true;
+  });
 
   async function decide(p: PhotoRec, decision: "approved" | "rejected") {
     setMsg(null);
@@ -218,6 +227,20 @@ export default function PhotoQueue() {
             </button>
           )}
 
+          <input
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); setFocusedIndex(0); }}
+            placeholder="Search school..."
+            className={`${input} w-44 text-xs`}
+          />
+          <select
+            className={`${input} w-48 text-xs font-semibold`}
+            value={schoolFilter}
+            onChange={(e) => { setSchoolFilter(e.target.value); setFocusedIndex(0); }}
+          >
+            <option value="">All Schools ({schoolNames.length})</option>
+            {schoolNames.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
           <select
             className={`${input} w-auto text-xs font-semibold`}
             value={status}
@@ -229,6 +252,7 @@ export default function PhotoQueue() {
             <option value="pending">Pending Review</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
+            <option value="all">All Statuses</option>
           </select>
         </div>
       </div>

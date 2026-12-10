@@ -37,17 +37,24 @@ export default function RankSchoolsPage() {
     void load()
   }, [load])
 
+  const [err, setErr] = useState('')
+
   const saveRow = async (s: any, overrides?: Record<string, any>) => {
     setMsg('')
-    const mr = draftRanks[s.id]
-    await api('/super-admin/rank-schools', 'POST', {
-      id: s.id,
-      manualRank: mr ? Number(mr) : null,
-      pinRecommended: overrides?.pinRecommended ?? s.pinRecommended,
-      partner: overrides?.partner ?? s.partner,
-    })
-    setMsg(`Updated rank for ${s.name}.`)
-    await load()
+    setErr('')
+    const mr = overrides && 'manualRank' in overrides ? overrides.manualRank : draftRanks[s.id]
+    try {
+      await api('/super-admin/rank-schools', 'POST', {
+        id: s.id,
+        manualRank: mr ? Number(mr) : null,
+        pinRecommended: overrides?.pinRecommended ?? s.pinRecommended,
+        partner: overrides?.partner ?? s.partner,
+      })
+      setMsg(`Updated rank for ${s.name}.`)
+      await load()
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : 'Could not update rank.')
+    }
   }
 
   return (
@@ -61,6 +68,7 @@ export default function RankSchoolsPage() {
       </div>
 
       {msg && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">{msg}</div>}
+      {err && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800">{err}</div>}
 
       <div className="flex flex-wrap items-center gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search school, city, state..." className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs w-64" />
@@ -110,10 +118,19 @@ export default function RankSchoolsPage() {
                     {s.partner ? 'Partner' : 'Non-Partner'}
                   </button>
                 </td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
                   <button type="button" onClick={() => void saveRow(s)} className="px-3 py-1 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer">
                     Save Rank
                   </button>
+                  {(s.manualRank || s.pinRecommended) && (
+                    <button
+                      type="button"
+                      onClick={() => void saveRow(s, { manualRank: null, pinRecommended: false })}
+                      className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100 cursor-pointer"
+                    >
+                      Remove Rank
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

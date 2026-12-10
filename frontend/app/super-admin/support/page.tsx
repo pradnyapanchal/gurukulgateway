@@ -32,7 +32,10 @@ interface SupportTicket {
 export default function SuperAdminSupportPage() {
   const [tickets, setTickets] = useState<SupportTicket[]>([])
   const [loading, setLoading] = useState(true)
-  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<string>('active')
+  const [stateFilter, setStateFilter] = useState('')
+  const [cityFilter, setCityFilter] = useState('')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [activeTicket, setActiveTicket] = useState<SupportTicket | null>(null)
   const [replyText, setReplyText] = useState('')
@@ -43,7 +46,6 @@ export default function SuperAdminSupportPage() {
   const loadTickets = useCallback(() => {
     setLoading(true)
     const params = new URLSearchParams()
-    if (filterStatus !== 'all') params.set('status', filterStatus)
     if (searchQuery.trim()) params.set('q', searchQuery.trim())
 
     api<{ data: SupportTicket[] }>(`/super-admin/support/tickets?${params.toString()}`)
@@ -54,7 +56,7 @@ export default function SuperAdminSupportPage() {
         setTickets([])
       })
       .finally(() => setLoading(false))
-  }, [filterStatus, searchQuery])
+  }, [searchQuery])
 
   useEffect(() => {
     loadTickets()
@@ -133,7 +135,13 @@ export default function SuperAdminSupportPage() {
             Review and respond to support enquiries raised by school owners and institution administrators.
           </p>
         </div>
-        <DataActionsBar rows={tickets} filename="gurukul_support_tickets" title="Support Tickets" />
+        <DataActionsBar rows={tickets.filter((t) => {
+          const isHist = t.status === 'resolved' || t.status === 'closed'
+          if (filterStatus === 'active' && isHist) return false
+          if (filterStatus === 'history' && !isHist) return false
+          if (filterStatus !== 'all' && filterStatus !== 'active' && filterStatus !== 'history' && t.status !== filterStatus) return false
+          return true
+        })} filename="gurukul_support_tickets" title="Support Tickets" onRefresh={loadTickets} />
       </div>
 
       {notice && (
@@ -143,29 +151,55 @@ export default function SuperAdminSupportPage() {
       )}
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"
-          placeholder="Search by ticket ID, subject, owner email, or name..."
+          placeholder="Search by ticket ID, subject, owner email, state, city..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="h-10 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:outline-hidden"
+          className="h-10 flex-1 min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:outline-hidden"
         />
+        <input value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} placeholder="State filter..." className="h-10 w-36 rounded-xl border border-slate-300 bg-white px-3 text-xs" />
+        <input value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} placeholder="City filter..." className="h-10 w-36 rounded-xl border border-slate-300 bg-white px-3 text-xs" />
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          {(['all', 'open', 'in_progress', 'resolved', 'closed'] as const).map((st) => (
+          {([
+            ['active', 'Active'],
+            ['open', 'Open'],
+            ['in_progress', 'In Progress'],
+            ['history', 'History (Closed/Solved)'],
+            ['all', 'All'],
+          ] as const).map(([st, lbl]) => (
             <button
               key={st}
               onClick={() => setFilterStatus(st)}
-              className={`rounded-xl px-3 py-2 text-xs font-semibold capitalize transition cursor-pointer whitespace-nowrap ${
+              className={`rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                 filterStatus === st
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
-              {st.replace('_', ' ')}
+              {lbl}
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+        <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={tickets.length > 0 && tickets.every((t) => selectedIds.includes(t.id))}
+            onChange={(e) => setSelectedIds(e.target.checked ? tickets.map((t) => t.id) : [])}
+          />
+          Select All ({selectedIds.length})
+        </label>
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={async () => { for (const id of selectedIds) await handleStatusChange(id, 'resolved'); setSelectedIds([]) }} className="rounded bg-emerald-600 px-2.5 py-1 font-semibold text-white cursor-pointer">Mark Resolved</button>
+            <button type="button" onClick={async () => { for (const id of selectedIds) await handleStatusChange(id, 'closed'); setSelectedIds([]) }} className="rounded bg-slate-700 px-2.5 py-1 font-semibold text-white cursor-pointer">Close (History)</button>
+            <button type="button" onClick={async () => { for (const id of selectedIds) await handleStatusChange(id, 'open'); setSelectedIds([]) }} className="rounded bg-blue-600 px-2.5 py-1 font-semibold text-white cursor-pointer">Reopen</button>
+          </div>
+        )}
       </div>
 
       {/* Tickets Table / List */}
@@ -188,6 +222,7 @@ export default function SuperAdminSupportPage() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
+                  <th className="p-3.5 w-8">Select</th>
                   <th className="p-3.5">Ticket ID</th>
                   <th className="p-3.5">Owner / User</th>
                   <th className="p-3.5">Subject</th>
@@ -197,12 +232,30 @@ export default function SuperAdminSupportPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {tickets.map((t) => (
+                {tickets
+                  .filter((t) => {
+                    const isHist = t.status === 'resolved' || t.status === 'closed'
+                    if (filterStatus === 'active' && isHist) return false
+                    if (filterStatus === 'history' && !isHist) return false
+                    if (filterStatus !== 'all' && filterStatus !== 'active' && filterStatus !== 'history' && t.status !== filterStatus) return false
+                    const hay = `${t.subject} ${t.message} ${t.userName} ${t.userEmail}`.toLowerCase()
+                    if (stateFilter.trim() && !hay.includes(stateFilter.trim().toLowerCase())) return false
+                    if (cityFilter.trim() && !hay.includes(cityFilter.trim().toLowerCase())) return false
+                    return true
+                  })
+                  .map((t) => (
                   <tr
                     key={t.id}
                     onClick={() => setActiveTicket(t)}
                     className="hover:bg-slate-50/80 transition cursor-pointer"
                   >
+                    <td className="p-3.5" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(t.id)}
+                        onChange={(e) => setSelectedIds((prev) => e.target.checked ? [...prev, t.id] : prev.filter((x) => x !== t.id))}
+                      />
+                    </td>
                     <td className="p-3.5 font-mono font-bold text-blue-600">
                       {t.id}
                     </td>

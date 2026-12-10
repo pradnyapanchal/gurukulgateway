@@ -45,6 +45,10 @@ export default function CategoryContactsPage() {
   const [previewState, setPreviewState] = useState('')
   const [previewCity, setPreviewCity] = useState('')
   const [previewPlacement, setPreviewPlacement] = useState<'listing' | 'mobile_sticky' | 'detail'>('listing')
+  const [filterCat, setFilterCat] = useState('')
+  const [filterState, setFilterState] = useState('')
+  const [filterCity, setFilterCity] = useState('')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const [form, setForm] = useState({
     category: 'boarding' as 'boarding' | 'day' | 'play',
@@ -258,11 +262,51 @@ export default function CategoryContactsPage() {
         )}
       </div>
 
+      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={filterCat} onChange={(e) => setFilterCat(e.target.value)} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+            <option value="">All Categories</option>
+            <option value="boarding">Boarding School</option>
+            <option value="day">Day School</option>
+            <option value="play">Play School</option>
+          </select>
+          <select value={filterState} onChange={(e) => { setFilterState(e.target.value); setFilterCity('') }} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+            <option value="">All States (Filter)</option>
+            <option value="__ALL__">All States (National Only)</option>
+            {Array.from(new Set(items.map((i) => i.state).filter(Boolean))).sort().map((st) => (
+              <option key={st} value={st}>{st}</option>
+            ))}
+          </select>
+          <select value={filterCity} onChange={(e) => setFilterCity(e.target.value)} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+            <option value="">All Cities (Filter)</option>
+            <option value="__ALL__">All Cities Only</option>
+            {Array.from(new Set(items.filter((i) => !filterState || filterState === '__ALL__' || i.state === filterState).map((i) => i.city).filter(Boolean))).sort().map((ct) => (
+              <option key={ct} value={ct}>{ct}</option>
+            ))}
+          </select>
+        </div>
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-bold text-slate-700">{selectedIds.length} selected</span>
+            <button type="button" onClick={async () => { for (const id of selectedIds) await api(`/admin/category-contacts/${id}/visibility`, 'PATCH', { is_visible: true }).catch(() => null); setSelectedIds([]); await load() }} className="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold cursor-pointer">Show Selected</button>
+            <button type="button" onClick={async () => { for (const id of selectedIds) await api(`/admin/category-contacts/${id}/visibility`, 'PATCH', { is_visible: false }).catch(() => null); setSelectedIds([]); await load() }} className="px-2.5 py-1 rounded bg-amber-600 text-white font-semibold cursor-pointer">Hide Selected</button>
+            <button type="button" onClick={async () => { if (!window.confirm(`Delete ${selectedIds.length} selected contact(s)?`)) return; for (const id of selectedIds) await api(`/admin/category-contacts/${id}`, 'DELETE').catch(() => null); setSelectedIds([]); await load() }} className="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold cursor-pointer">Delete Selected</button>
+          </div>
+        )}
+      </div>
+
       {/* Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-xs text-left">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
             <tr>
+              <th className="py-2.5 px-2">
+                <input
+                  type="checkbox"
+                  checked={items.length > 0 && items.every((r) => selectedIds.includes(r.id))}
+                  onChange={(e) => setSelectedIds(e.target.checked ? items.map((r) => r.id) : [])}
+                />
+              </th>
               <th className="py-2.5 px-3">Category &amp; Location</th>
               <th className="py-2.5 px-3">Label &amp; Phone</th>
               <th className="py-2.5 px-3">Active</th>
@@ -273,9 +317,25 @@ export default function CategoryContactsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan={7} className="py-6 text-center text-slate-400">Loading...</td></tr>}
-            {items.map((r) => (
+            {loading && <tr><td colSpan={8} className="py-6 text-center text-slate-400">Loading...</td></tr>}
+            {items
+              .filter((r) => {
+                if (filterCat && r.category !== filterCat) return false
+                if (filterState === '__ALL__' && r.state) return false
+                if (filterState && filterState !== '__ALL__' && r.state !== filterState) return false
+                if (filterCity === '__ALL__' && r.city) return false
+                if (filterCity && filterCity !== '__ALL__' && r.city !== filterCity) return false
+                return true
+              })
+              .map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
+                <td className="py-2.5 px-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(r.id)}
+                    onChange={(e) => setSelectedIds((prev) => (e.target.checked ? [...prev, r.id] : prev.filter((x) => x !== r.id)))}
+                  />
+                </td>
                 <td className="py-2.5 px-3">
                   <div className="font-bold text-slate-900">{CAT_LABELS[r.category] || r.category}</div>
                   <div className="text-[11px] text-slate-500">{r.state || 'All States'} · {r.city || 'All Cities'}</div>
