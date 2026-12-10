@@ -40,9 +40,12 @@ def watermark_get_config(request: HttpRequest) -> JsonResponse:
 @admin_view
 def admin_save_watermark_config(request: HttpRequest) -> JsonResponse:
     """Super Admin: Save and standardize the platform watermark design for all schools and owners."""
+    from .parity_extra_views import record_change_and_notify
+    before = get_platform_watermark_settings()
     b = json_body(request)
     cfg = set_platform_watermark_settings(b)
     audit(request.me, "admin.watermark.update_config", "SiteSetting", "watermark_config", cfg, request)
+    record_change_and_notify(request.me, "watermark", "watermark_config", "Watermark Settings", "update", before, cfg, notify_owners=True)
     return done(cfg)
 
 

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ChangeHistoryRevertPanel } from '@/components/shared/ChangeHistoryRevertPanel'
 import { api } from '@/lib/admin-api'
 import DataActionsBar from '@/components/ui/DataActionsBar'
 
@@ -150,6 +151,7 @@ export default function SeoHealthSuitePage() {
           </tbody>
         </table>
       </div>
+      <ChangeHistoryRevertPanel entityType="redirect" title="Redirect History & Revert" compact onReverted={() => void load()} />
     </div>
   )
 }

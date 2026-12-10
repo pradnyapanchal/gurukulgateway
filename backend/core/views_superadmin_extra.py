@@ -121,6 +121,7 @@ def sa_staff_detail(request, id):
 
     if request.method in ('PATCH', 'PUT'):
         b = json_body(request)
+        before_c = _cat_contact_json(c)
         if 'firstName' in b:
             u.first_name = (b['firstName'] or '').strip() or u.first_name
         if 'lastName' in b:
@@ -247,6 +248,7 @@ def sa_bdm_lead_detail(request, id):
 
     if request.method in ('PATCH', 'PUT'):
         b = json_body(request)
+        before_c = _cat_contact_json(c)
         if 'schoolName' in b:
             obj.school_name = (b['schoolName'] or '').strip()[:200] or obj.school_name
         if 'schoolType' in b and b['schoolType'] in SCHOOL_TYPES:
@@ -380,6 +382,7 @@ def sa_counsellor_lead_detail(request, id):
 
     if request.method in ('PATCH', 'PUT'):
         b = json_body(request)
+        before_c = _cat_contact_json(c)
         if 'stage' in b:
             obj.stage = (b['stage'] or 'new').strip()[:40]
         if 'lostReason' in b:
@@ -716,7 +719,7 @@ def sa_seo_health(request):
                     'city': s.city,
                     'problems': problems,
                 })
-        redirects = list(SlugRedirect.objects.order_by('-created_at')[:100])
+        redirects = list(SlugRedirect.objects.select_related('school').order_by('-created_at')[:100])
         return _ok({
             'summary': {
                 'totalAudited': total,
@@ -728,7 +731,7 @@ def sa_seo_health(request):
             },
             'issues': issues,
             'redirects': [
-                {'id': r.id, 'fromSlug': r.from_slug, 'toSlug': r.to_slug, 'createdAt': r.created_at.isoformat() if r.created_at else None}
+                {'id': r.id, 'fromSlug': r.old_slug, 'toSlug': r.school.slug if r.school else '', 'schoolId': r.school_id, 'createdAt': r.created_at.isoformat() if r.created_at else None}
                 for r in redirects
             ],
         })
@@ -737,14 +740,32 @@ def sa_seo_health(request):
         b = json_body(request)
         act = b.get('action')
         if act == 'add_redirect':
-            f_slug = (b.get('fromSlug') or '').strip()
-            t_slug = (b.get('toSlug') or '').strip()
+            from .parity_extra_views import record_change_and_notify
+            f_slug = (b.get('fromSlug') or '').strip().lstrip('/')
+            t_slug = (b.get('toSlug') or '').strip().lstrip('/')
+            if t_slug.startswith('schools/'):
+                t_slug = t_slug[len('schools/'):]
+            if f_slug.startswith('schools/'):
+                f_slug = f_slug[len('schools/'):]
             if not f_slug or not t_slug:
                 raise ApiError(400, 'Both fromSlug and toSlug are required')
-            r = SlugRedirect.objects.create(from_slug=f_slug, to_slug=t_slug)
-            return _ok({'id': r.id, 'fromSlug': r.from_slug, 'toSlug': r.to_slug}, status=201)
+            school = School.objects.filter(slug=t_slug).first() or (School.objects.filter(pk=int(t_slug)).first() if t_slug.isdigit() else None) or School.objects.first()
+            if not school:
+                raise ApiError(400, 'Target school not found for redirect')
+            r, _ = SlugRedirect.objects.update_or_create(old_slug=f_slug, defaults={'school': school})
+            record_change_and_notify(
+                request.me, 'redirect', r.id, f'{r.old_slug} -> {school.slug}', 'create',
+                None, {'old_slug': r.old_slug, 'school_id': school.id, 'toSlug': school.slug}, notify_owners=True,
+            )
+            return _ok({'id': r.id, 'fromSlug': r.old_slug, 'toSlug': school.slug}, status=201)
         if act == 'delete_redirect' and b.get('id'):
-            SlugRedirect.objects.filter(pk=b['id']).delete()
+            from .parity_extra_views import record_change_and_notify
+            r = SlugRedirect.objects.select_related('school').filter(pk=b['id']).first()
+            if r:
+                before = {'old_slug': r.old_slug, 'school_id': r.school_id, 'toSlug': r.school.slug if r.school else ''}
+                lbl = f'{r.old_slug} -> {before["toSlug"]}'
+                r.delete()
+                record_change_and_notify(request.me, 'redirect', b['id'], lbl, 'delete', before, None, notify_owners=True)
             return _ok({'deleted': b['id']})
         if act == 'indexnow':
             return _ok({'pinged': True, 'timestamp': timezone.now().isoformat(), 'message': 'IndexNow sitemap ping queued for Boarding, Day & Play schools.'})
@@ -1278,15 +1299,19 @@ def sa_site_brand(request):
     if request.method in ('PUT', 'POST'):
         b = json_body(request)
         if b.get('action') == 'publish':
+            from .parity_extra_views import record_change_and_notify
+            prev_pub = _read_site_brand(draft=False)
             dr = _read_site_brand(draft=True)
             SiteSetting.objects.update_or_create(
                 key='site_brand_config',
                 defaults={'value': _json.dumps(dr), 'note': 'Published Site Studio config'},
             )
             audit(request.me, 'site_brand.publish', 'SiteSetting', 'site_brand_config', {'published': True}, request)
+            record_change_and_notify(request.me, 'site_brand', 'site_brand_config', 'Website Studio Publish', 'publish', {**prev_pub, '_published': True}, dr, notify_owners=True)
             return _ok({'brand': dr, 'published': dr, 'hasDraftChanges': False, 'limits': BRAND_CHAR_LIMITS})
 
         cur = _read_site_brand(draft=True)
+        before_brand = dict(cur)
         for k in DEFAULT_SITE_BRAND:
             if k in b:
                 if k in ('theme', 'sections') and isinstance(b[k], dict):
@@ -1310,6 +1335,8 @@ def sa_site_brand(request):
             )
         pub = _read_site_brand(draft=False)
         audit(request.me, 'site_brand.update', 'SiteSetting', 'site_brand_draft', {'publish': bool(b.get('publish', False))}, request)
+        from .parity_extra_views import record_change_and_notify
+        record_change_and_notify(request.me, 'site_brand', 'site_brand_draft', 'Website Studio Update', 'update', before_brand, cur, notify_owners=True)
         return _ok({
             'brand': cur,
             'published': pub,
@@ -1494,6 +1521,8 @@ def admin_category_contacts(request):
         )
         _invalidate_contact_cache(cat)
         audit(request.me, 'category_contact.create', 'CategoryContact', c.id, _cat_contact_json(c), request)
+        from .parity_extra_views import record_change_and_notify
+        record_change_and_notify(request.me, 'category_contact', c.id, f'{c.category} {c.state} {c.city}'.strip(), 'create', None, _cat_contact_json(c), notify_owners=True)
         return _ok(_cat_contact_json(c), status=201)
     raise ApiError(405, 'Method not allowed')
 
@@ -1506,6 +1535,7 @@ def admin_category_contact_detail(request, id):
         raise ApiError(404, 'Contact not found')
     if request.method in ('PATCH', 'PUT'):
         b = json_body(request)
+        before_c = _cat_contact_json(c)
         new_cat = str(b.get('category', c.category) or c.category).strip().lower()
         new_st = str(b.get('state', c.state) or '').strip()[:120]
         new_ct = str(b.get('city', c.city) or '').strip()[:120]
@@ -1524,12 +1554,18 @@ def admin_category_contact_detail(request, id):
         c.save()
         _invalidate_contact_cache(c.category)
         audit(request.me, 'category_contact.update', 'CategoryContact', c.id, _cat_contact_json(c), request)
+        from .parity_extra_views import record_change_and_notify
+        record_change_and_notify(request.me, 'category_contact', c.id, f'{c.category} {c.state} {c.city}'.strip(), 'update', before_c, _cat_contact_json(c), notify_owners=True)
         return _ok(_cat_contact_json(c))
     if request.method == 'DELETE':
         cat = c.category
+        before_c = _cat_contact_json(c)
+        lbl = f'{c.category} {c.state} {c.city}'.strip()
         c.delete()
         _invalidate_contact_cache(cat)
         audit(request.me, 'category_contact.delete', 'CategoryContact', id, {'category': cat}, request)
+        from .parity_extra_views import record_change_and_notify
+        record_change_and_notify(request.me, 'category_contact', id, lbl, 'delete', before_c, None, notify_owners=True)
         return _ok({'deleted': True})
     raise ApiError(405, 'Method not allowed')
 
@@ -1594,6 +1630,7 @@ def sa_legal_pages(request):
     if request.method in ('PUT', 'PATCH', 'POST'):
         b = json_body(request)
         cur = _read_legal_pages()
+        before_legal = dict(cur)
         if 'pages' in b and isinstance(b['pages'], dict):
             cur = b['pages']
         elif 'slug' in b and 'doc' in b and isinstance(b['doc'], dict):
@@ -1603,6 +1640,8 @@ def sa_legal_pages(request):
             defaults={'value': json.dumps(cur), 'note': 'Super Admin Legal Pages (Privacy, Terms, Refund)'},
         )
         audit(request.me, 'legal_pages.update', 'SiteSetting', 'legal_pages_config', {'keys': list(cur.keys())}, request)
+        from .parity_extra_views import record_change_and_notify
+        record_change_and_notify(request.me, 'legal_pages', 'legal_pages_config', 'Legal Pages', 'update', before_legal, cur, notify_owners=True)
         return _ok(cur)
     raise ApiError(405, 'Method not allowed')
 

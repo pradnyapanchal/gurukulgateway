@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
+import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel'
 import {
   useSchoolSubscription,
   getActiveSubscription,
@@ -765,6 +766,7 @@ export default function OwnerBillingPage() {
           </div>
         </div>
       )}
+      <PaymentGatewayPanel title="School Payment Gateways" />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Card, input, PageHeader, Pagination, State, Table, useLoad } from '@/components/admin/ui'
 import { api } from '@/lib/admin-api'
 import DataActionsBar from '@/components/ui/DataActionsBar'
+import { ChangeHistoryRevertPanel } from '@/components/shared/ChangeHistoryRevertPanel'
 
 type Row = { id: string; action: string; targetType: string; targetId: string; meta: Record<string, unknown> | null; ip: string | null; createdAt: string; actor: { email: string; name: string } | null }
 type Res = { data: Row[]; meta: { total: number; page: number; pages: number; limit: number } }
@@ -47,6 +48,7 @@ export default function Audit() {
           {data?.meta && <Pagination page={page} pages={data.meta.pages} total={data.meta.total} noun="events" onPage={setPage} />}
         </State>
       </Card>
+      <ChangeHistoryRevertPanel />
     </div>
   )
 }

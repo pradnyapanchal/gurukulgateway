@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Badge, Card, PageHeader } from '@/components/admin/ui'
 import { api } from '@/lib/admin-api'
+import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel'
 
 interface PaymentItem {
   id: string
@@ -512,6 +513,7 @@ export default function SuperAdminPaymentsPage() {
           </div>
         </div>
       )}
+      <PaymentGatewayPanel />
     </div>
   )
 }

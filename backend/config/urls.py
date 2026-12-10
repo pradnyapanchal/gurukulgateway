@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, views_superadmin_extra as sa_ext, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
+from core import views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -364,4 +364,10 @@ urlpatterns = [
     re_path(r'^(?:api/)?admin/settings/contacts' + OPT, sa_ext.admin_settings_contacts),
     re_path(r'^(?:api/)?super-admin/legal-pages' + OPT, sa_ext.sa_legal_pages),
     re_path(r'^(?:api/)?legal-pages' + OPT, sa_ext.public_legal_pages),
+    re_path(r'^(?:api/)?super-admin/change-history/(?P<id>[0-9]+)/revert' + OPT, px.sa_change_history_revert),
+    re_path(r'^(?:api/)?super-admin/change-history' + OPT, px.sa_change_history),
+    re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)/toggle' + OPT, px.payment_gateway_toggle),
+    re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)/validate' + OPT, px.payment_gateway_validate),
+    re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)' + OPT, px.payment_gateway_detail),
+    re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways' + OPT, px.payment_gateways),
 ]

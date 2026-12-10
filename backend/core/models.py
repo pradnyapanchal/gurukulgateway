@@ -1306,4 +1306,41 @@ class CategoryContact(TimestampedModel):
         ordering = ['category', '-is_active', '-created_at']
 
 
+class ChangeSnapshot(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    entity_type = models.CharField(max_length=64, db_index=True)
+    entity_id = models.CharField(max_length=128, db_index=True)
+    entity_label = models.CharField(max_length=255, blank=True, default='')
+    action = models.CharField(max_length=32, default='update', db_index=True)
+    before_data = models.JSONField(default=dict, blank=True, null=True)
+    after_data = models.JSONField(default=dict, blank=True, null=True)
+    actor_email = models.CharField(max_length=200, blank=True, default='Super Admin')
+    reverted = models.BooleanField(default=False, db_index=True)
+    reverted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'change_snapshots'
+        ordering = ['-created_at']
+
+
+class PaymentGatewayConfig(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='payment_gateways', db_column='owner_id')
+    gateway = models.CharField(max_length=32, default='razorpay', db_index=True)
+    display_name = models.CharField(max_length=120, default='Razorpay Live')
+    is_active = models.BooleanField(default=False, db_index=True)
+    is_sandbox = models.BooleanField(default=True)
+    key_id = models.CharField(max_length=255, blank=True, default='')
+    key_secret = models.CharField(max_length=255, blank=True, default='')
+    webhook_secret = models.CharField(max_length=255, blank=True, default='')
+    upi_id = models.CharField(max_length=120, blank=True, default='')
+    validation_status = models.CharField(max_length=32, default='unverified')
+    last_error = models.TextField(blank=True, default='')
+    last_validated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'payment_gateway_configs'
+        ordering = ['-is_active', '-updated_at']
+
+
 

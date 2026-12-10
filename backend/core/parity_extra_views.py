@@ -1,0 +1,442 @@
+import json
+from django.db.models import Q
+from django.http import JsonResponse
+from django.utils import timezone
+
+from .errors import ApiError
+from .models import (
+    AuditLog,
+    CategoryContact,
+    ChangeSnapshot,
+    Notification,
+    PaymentGatewayConfig,
+    School,
+    SiteSetting,
+    SlugRedirect,
+    User,
+)
+from .validators import json_body
+from .views import route
+from .views_superadmin import sa_view
+
+
+APPEARANCE_ENTITY_TYPES = {'appearance', 'theme', 'admin_appearance', 'owner_appearance', 'student_appearance'}
+
+
+def _ok(data=None, status: int = 200, **extra) -> JsonResponse:
+    out = {'success': True}
+    if data is not None:
+        out['data'] = data
+    out.update(extra)
+    return JsonResponse(out, status=status, json_dumps_params={'ensure_ascii': False})
+
+
+def _owner_or_admin_user(request):
+    u = request.get_user()
+    if u is None or u.status != 'active' or u.role not in ('admin', 'owner'):
+        raise ApiError(401, 'Please sign in as an Owner or Super Admin')
+    return u
+
+
+def record_change_and_notify(
+    actor,
+    entity_type: str,
+    entity_id,
+    entity_label: str,
+    action: str,
+    before_data=None,
+    after_data=None,
+    notify_owners: bool = False,
+    notify_parents: bool = False,
+    link: str = '',
+):
+    """Record a revertible ChangeSnapshot + AuditLog and dispatch bell notifications (excluding appearance)."""
+    def _safe(v):
+        if v is None:
+            return None
+        d = v if isinstance(v, dict) else {'raw': v}
+        return json.loads(json.dumps(d, default=str))
+
+    actor_email = getattr(actor, 'email', None) or 'System'
+    snap = ChangeSnapshot.objects.create(
+        entity_type=entity_type,
+        entity_id=str(entity_id),
+        entity_label=str(entity_label)[:255],
+        action=action,
+        before_data=_safe(before_data),
+        after_data=_safe(after_data),
+        actor_email=actor_email[:200],
+    )
+    AuditLog.objects.create(
+        actor=actor if getattr(actor, 'id', None) else None,
+        action=f'{entity_type}.{action}',
+        target_type=entity_type,
+        target_id=str(entity_id),
+        meta={'label': entity_label, 'snapshot_id': snap.id},
+    )
+
+    # Exclude appearance-related changes from cross-panel notifications
+    if entity_type.lower() in APPEARANCE_ENTITY_TYPES:
+        return snap
+
+    title = f'{entity_type.replace("_", " ").title()} {action.title()}: {entity_label}'[:160]
+    body = f'Updated by {actor_email} at {timezone.localtime().strftime("%d %b %Y %I:%M %p")}.'
+
+    if notify_owners:
+        owner_ids = list(User.objects.filter(role='owner', status='active').values_list('id', flat=True)[:200])
+        Notification.objects.bulk_create([
+            Notification(user_id=uid, type=f'{entity_type}_{action}', title=title, body=body, link=link or '/owner/dashboard')
+            for uid in owner_ids
+        ])
+    if notify_parents:
+        parent_ids = list(User.objects.filter(role='parent', status='active').values_list('id', flat=True)[:200])
+        Notification.objects.bulk_create([
+            Notification(user_id=uid, type=f'{entity_type}_{action}', title=title, body=body, link=link or '/account')
+            for uid in parent_ids
+        ])
+    return snap
+
+
+@sa_view
+def sa_change_history(request):
+    if request.method != 'GET':
+        raise ApiError(405, 'Method not allowed')
+    qs = ChangeSnapshot.objects.all()
+    etype = (request.GET.get('entity_type') or '').strip()
+    q = (request.GET.get('search') or '').strip()
+    if etype:
+        qs = qs.filter(entity_type=etype)
+    if q:
+        qs = qs.filter(Q(entity_label__icontains=q) | Q(entity_type__icontains=q) | Q(actor_email__icontains=q))
+    items = [
+        {
+            'id': s.id,
+            'entity_type': s.entity_type,
+            'entity_id': s.entity_id,
+            'entity_label': s.entity_label,
+            'action': s.action,
+            'before_data': s.before_data,
+            'after_data': s.after_data,
+            'actor_email': s.actor_email,
+            'reverted': s.reverted,
+            'reverted_at': s.reverted_at.isoformat() if s.reverted_at else None,
+            'created_at': s.created_at.isoformat() if s.created_at else None,
+        }
+        for s in qs[:200]
+    ]
+    return _ok({'items': items})
+
+
+@sa_view
+def sa_change_history_revert(request, id):
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    snap = ChangeSnapshot.objects.filter(id=id).first()
+    if not snap:
+        raise ApiError(404, 'Change snapshot not found')
+    if snap.reverted:
+        raise ApiError(400, 'This change has already been reverted')
+    before = snap.before_data
+    if not before and snap.action != 'create':
+        raise ApiError(400, 'No previous snapshot data available to revert')
+
+    et = snap.entity_type
+    eid = snap.entity_id
+
+    if et == 'redirect':
+        if snap.action == 'create':
+            SlugRedirect.objects.filter(id=eid).delete()
+        else:
+            school = None
+            if before.get('school_id'):
+                school = School.objects.filter(id=before['school_id']).first()
+            elif before.get('toSlug'):
+                school = School.objects.filter(slug=before['toSlug']).first()
+            if school and before.get('old_slug'):
+                SlugRedirect.objects.update_or_create(
+                    old_slug=before['old_slug'],
+                    defaults={'school': school},
+                )
+    elif et == 'site_brand':
+        SiteSetting.objects.update_or_create(
+            key='site_brand_draft',
+            defaults={'value': json.dumps(before), 'note': 'Reverted Site Studio draft'},
+        )
+        if before.get('_published'):
+            pub_data = {k: v for k, v in before.items() if k != '_published'}
+            SiteSetting.objects.update_or_create(
+                key='site_brand_config',
+                defaults={'value': json.dumps(pub_data), 'note': 'Reverted Site Studio published'},
+            )
+    elif et == 'legal_pages':
+        SiteSetting.objects.update_or_create(
+            key='legal_pages_config',
+            defaults={'value': json.dumps(before), 'note': 'Reverted Legal Pages'},
+        )
+    elif et == 'category_contact':
+        if snap.action == 'create':
+            CategoryContact.objects.filter(id=eid).delete()
+        else:
+            CategoryContact.objects.update_or_create(
+                id=int(eid) if str(eid).isdigit() else None,
+                defaults={
+                    k: v for k, v in before.items()
+                    if k in ('category', 'state', 'city', 'label', 'phone', 'is_active', 'is_visible', 'show_phone', 'show_on_listing', 'show_on_mobile_sticky', 'show_on_detail')
+                },
+            )
+    elif et == 'payment_gateway':
+        if snap.action == 'create':
+            PaymentGatewayConfig.objects.filter(id=eid).delete()
+        else:
+            gw = PaymentGatewayConfig.objects.filter(id=eid).first()
+            if gw:
+                for f in ('display_name', 'is_active', 'is_sandbox', 'key_id', 'upi_id', 'validation_status'):
+                    if f in before:
+                        setattr(gw, f, before[f])
+                gw.save()
+    elif et == 'watermark':
+        SiteSetting.objects.update_or_create(
+            key='watermark_config',
+            defaults={'value': json.dumps(before), 'note': 'Reverted Watermark Config'},
+        )
+    else:
+        raise ApiError(400, f'Revert not supported for entity_type "{et}"')
+
+    snap.reverted = True
+    snap.reverted_at = timezone.now()
+    snap.save(update_fields=['reverted', 'reverted_at'])
+    record_change_and_notify(
+        request.me,
+        et,
+        eid,
+        f'Reverted: {snap.entity_label}',
+        'revert',
+        after_data=before,
+        notify_owners=True,
+    )
+    return _ok({'reverted': True, 'id': snap.id, 'entity_type': et})
+
+
+def validate_gateway_payload(provider: str, key_id: str, key_secret: str, upi_id: str) -> tuple[bool, str]:
+    p = (provider or '').lower()
+    if p == 'razorpay':
+        if not key_id.startswith('rzp_'):
+            return False, 'Razorpay Key ID must start with "rzp_test_" or "rzp_live_".'
+        if len(key_secret.strip()) < 8:
+            return False, 'Razorpay Key Secret must be at least 8 characters.'
+    elif p == 'stripe':
+        if not (key_id.startswith('pk_test_') or key_id.startswith('pk_live_')):
+            return False, 'Stripe Publishable Key must start with "pk_test_" or "pk_live_".'
+        if not (key_secret.startswith('sk_test_') or key_secret.startswith('sk_live_') or key_secret.startswith('rk_')):
+            return False, 'Stripe Secret Key must start with "sk_test_" or "sk_live_".'
+    elif p == 'cashfree':
+        if len(key_id.strip()) < 6 or len(key_secret.strip()) < 8:
+            return False, 'Cashfree App ID and Secret Key are required.'
+    elif p == 'payu':
+        if len(key_id.strip()) < 4 or len(key_secret.strip()) < 6:
+            return False, 'PayU Merchant Key and Salt are required.'
+    elif p == 'upi_manual':
+        if '@' not in upi_id or len(upi_id.strip()) < 5:
+            return False, 'Valid UPI ID (e.g. school@oksbi) is required for Manual UPI.'
+    else:
+        return False, f'Unsupported provider "{provider}".'
+    return True, 'Configuration validated successfully.'
+
+
+def _gw_json(gw: PaymentGatewayConfig) -> dict:
+    return {
+        'id': gw.id,
+        'owner_id': gw.owner_id,
+        'owner_email': gw.owner.email if gw.owner else '',
+        'school_name': gw.owner.institution_name if gw.owner and gw.owner.institution_name else 'Platform Default',
+        'provider': gw.gateway,
+        'gateway': gw.gateway,
+        'display_name': gw.display_name,
+        'is_active': gw.is_active,
+        'is_sandbox': gw.is_sandbox,
+        'key_id': gw.key_id,
+        'key_secret': '••••••••' if gw.key_secret else '',
+        'webhook_secret': '••••••••' if gw.webhook_secret else '',
+        'upi_id': gw.upi_id,
+        'validation_status': gw.validation_status,
+        'last_error': gw.last_error,
+        'last_validated_at': gw.last_validated_at.isoformat() if gw.last_validated_at else None,
+        'created_at': gw.created_at.isoformat() if gw.created_at else None,
+        'updated_at': gw.updated_at.isoformat() if gw.updated_at else None,
+    }
+
+
+def payment_gateways(request):
+    def get(r):
+        u = _owner_or_admin_user(r)
+        qs = PaymentGatewayConfig.objects.select_related('owner').all()
+        if u.role == 'owner':
+            qs = qs.filter(Q(owner=u) | Q(owner__isnull=True))
+        return _ok({'items': [_gw_json(g) for g in qs]})
+
+    def post(r):
+        u = _owner_or_admin_user(r)
+        b = json_body(r)
+        provider = (b.get('provider') or b.get('gateway') or 'razorpay').strip().lower()
+        key_id = (b.get('key_id') or '').strip()
+        key_secret = (b.get('key_secret') or '').strip()
+        upi_id = (b.get('upi_id') or '').strip()
+        valid, msg = validate_gateway_payload(provider, key_id, key_secret, upi_id)
+        if not valid:
+            raise ApiError(400, msg)
+
+        gw = PaymentGatewayConfig.objects.create(
+            owner=None if (u.role == 'admin' and b.get('platform_default')) else u,
+            gateway=provider,
+            display_name=(b.get('display_name') or provider.replace('_', ' ').title()).strip()[:120],
+            is_active=bool(b.get('is_active', True)),
+            is_sandbox=bool(b.get('is_sandbox', True)),
+            key_id=key_id,
+            key_secret=key_secret,
+            webhook_secret=(b.get('webhook_secret') or '').strip(),
+            upi_id=upi_id,
+            validation_status='valid',
+            last_error='',
+            last_validated_at=timezone.now(),
+        )
+        record_change_and_notify(
+            u,
+            'payment_gateway',
+            gw.id,
+            f'{gw.display_name} ({gw.gateway})',
+            'create',
+            None,
+            _gw_json(gw),
+            notify_owners=True,
+            notify_parents=(u.role == 'owner'),
+            link='/owner/billing',
+        )
+        return _ok(_gw_json(gw), status=201)
+
+    return route(request, {'GET': get, 'POST': post})
+
+
+def payment_gateway_detail(request, id):
+    def patch(r, id):
+        u = _owner_or_admin_user(r)
+        gw = PaymentGatewayConfig.objects.filter(id=id).first()
+        if not gw:
+            raise ApiError(404, 'Payment gateway not found')
+        if u.role == 'owner' and gw.owner_id not in (u.id, None):
+            raise ApiError(403, 'Permission denied')
+        b = json_body(r)
+        before = _gw_json(gw)
+        provider = (b.get('provider') or b.get('gateway') or gw.gateway).strip().lower()
+        key_id = b.get('key_id', gw.key_id)
+        key_secret = b.get('key_secret', gw.key_secret)
+        if key_secret == '••••••••':
+            key_secret = gw.key_secret
+        upi_id = b.get('upi_id', gw.upi_id)
+        valid, msg = validate_gateway_payload(provider, key_id, key_secret, upi_id)
+        if not valid:
+            gw.validation_status = 'invalid'
+            gw.last_error = msg
+            gw.is_active = False
+            gw.save(update_fields=['validation_status', 'last_error', 'is_active'])
+            raise ApiError(400, msg)
+
+        gw.gateway = provider
+        if 'display_name' in b:
+            gw.display_name = str(b['display_name']).strip()[:120]
+        if 'is_sandbox' in b:
+            gw.is_sandbox = bool(b['is_sandbox'])
+        if 'is_active' in b:
+            gw.is_active = bool(b['is_active'])
+        gw.key_id = key_id
+        gw.key_secret = key_secret
+        if 'webhook_secret' in b and b['webhook_secret'] != '••••••••':
+            gw.webhook_secret = b['webhook_secret']
+        gw.upi_id = upi_id
+        gw.validation_status = 'valid'
+        gw.last_error = ''
+        gw.last_validated_at = timezone.now()
+        gw.save()
+        record_change_and_notify(
+            u,
+            'payment_gateway',
+            gw.id,
+            f'{gw.display_name} ({gw.gateway})',
+            'update',
+            before,
+            _gw_json(gw),
+            notify_owners=True,
+            notify_parents=(u.role == 'owner'),
+            link='/owner/billing',
+        )
+        return _ok(_gw_json(gw))
+
+    def delete(r, id):
+        u = _owner_or_admin_user(r)
+        gw = PaymentGatewayConfig.objects.filter(id=id).first()
+        if not gw:
+            raise ApiError(404, 'Payment gateway not found')
+        if u.role == 'owner' and gw.owner_id not in (u.id, None):
+            raise ApiError(403, 'Permission denied')
+        before = _gw_json(gw)
+        lbl = f'{gw.display_name} ({gw.gateway})'
+        gw.delete()
+        record_change_and_notify(u, 'payment_gateway', id, lbl, 'delete', before, None, notify_owners=True)
+        return _ok({'deleted': True})
+
+    return route(request, {'PATCH': patch, 'PUT': patch, 'DELETE': delete}, id)
+
+
+def payment_gateway_toggle(request, id):
+    def post(r, id):
+        u = _owner_or_admin_user(r)
+        gw = PaymentGatewayConfig.objects.filter(id=id).first()
+        if not gw:
+            raise ApiError(404, 'Payment gateway not found')
+        if u.role == 'owner' and gw.owner_id not in (u.id, None):
+            raise ApiError(403, 'Permission denied')
+        before = _gw_json(gw)
+        if not gw.is_active:
+            valid, msg = validate_gateway_payload(gw.gateway, gw.key_id, gw.key_secret, gw.upi_id)
+            if not valid:
+                gw.validation_status = 'invalid'
+                gw.last_error = msg
+                gw.save(update_fields=['validation_status', 'last_error'])
+                raise ApiError(400, f'Cannot activate invalid gateway: {msg}')
+        gw.is_active = not gw.is_active
+        gw.validation_status = 'valid' if gw.is_active else gw.validation_status
+        gw.save(update_fields=['is_active', 'validation_status'])
+        record_change_and_notify(
+            u,
+            'payment_gateway',
+            gw.id,
+            f'{gw.display_name} ({"Activated" if gw.is_active else "Deactivated"})',
+            'toggle',
+            before,
+            _gw_json(gw),
+            notify_owners=True,
+            notify_parents=(u.role == 'owner'),
+            link='/owner/billing',
+        )
+        return _ok(_gw_json(gw))
+
+    return route(request, {'POST': post}, id)
+
+
+def payment_gateway_validate(request, id):
+    def post(r, id):
+        u = _owner_or_admin_user(r)
+        gw = PaymentGatewayConfig.objects.filter(id=id).first()
+        if not gw:
+            raise ApiError(404, 'Payment gateway not found')
+        valid, msg = validate_gateway_payload(gw.gateway, gw.key_id, gw.key_secret, gw.upi_id)
+        gw.validation_status = 'valid' if valid else 'invalid'
+        gw.last_error = '' if valid else msg
+        gw.last_validated_at = timezone.now()
+        if not valid:
+            gw.is_active = False
+        gw.save(update_fields=['validation_status', 'last_error', 'last_validated_at', 'is_active'])
+        if not valid:
+            raise ApiError(400, msg)
+        return _ok({'valid': True, 'message': msg, 'gateway': _gw_json(gw)})
+
+    return route(request, {'POST': post}, id)
