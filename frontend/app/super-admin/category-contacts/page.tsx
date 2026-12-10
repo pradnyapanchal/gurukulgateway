@@ -401,16 +401,31 @@ export default function CategoryContactsPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-xl">
             <h3 className="text-sm font-bold text-slate-900">{editing ? 'Edit Category Contact' : 'New Category Contact'}</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as 'boarding' | 'day' | 'play' })} className="border rounded-lg px-3 py-2 text-xs">
-                <option value="boarding">Boarding School</option>
-                <option value="day">Day School</option>
-                <option value="play">Play School</option>
-              </select>
-              <input required value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Label" className="border rounded-lg px-3 py-2 text-xs" />
-              <input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} placeholder="State (leave blank = All States)" className="border rounded-lg px-3 py-2 text-xs" />
-              <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City (leave blank = All Cities)" className="border rounded-lg px-3 py-2 text-xs" />
-              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone Number" className="col-span-2 border rounded-lg px-3 py-2 text-xs" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Category</label>
+                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as 'boarding' | 'day' | 'play' })} className="w-full border rounded-lg px-3 py-2 text-xs">
+                  <option value="boarding">Boarding School</option>
+                  <option value="day">Day School</option>
+                  <option value="play">Play School</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Contact Title / Display Label <span className="font-normal text-slate-400">(shown before phone)</span></label>
+                <input required value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Admissions Helpline" className="w-full border rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">State <span className="font-normal text-slate-400">(blank = All States)</span></label>
+                <input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} placeholder="e.g. Jammu and Kashmir" className="w-full border rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">City <span className="font-normal text-slate-400">(blank = All Cities)</span></label>
+                <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="e.g. Dehradun" className="w-full border rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Phone Number</label>
+                <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98100 00000" className="w-full border rounded-lg px-3 py-2 text-xs" />
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">

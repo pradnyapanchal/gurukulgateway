@@ -465,43 +465,53 @@ export default function SchoolListing({
   return (
     <div className="bg-[#f7f8fc] pb-16 min-h-screen">
       <div className="container-x">
-        {/* Inline Back + Breadcrumb (No extra section!) */}
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 pb-2 pt-5 text-xs sm:text-[0.85rem]"
-        >
-          <SmartBackButton fallbackHref="/home" />
-          <span className="text-slate-300" aria-hidden="true">
-            |
-          </span>
-          {breadcrumbs && breadcrumbs.length > 0 ? (
-            breadcrumbs.map((crumb, idx) => (
-              <span key={`${crumb.label}-${idx}`} className="flex items-center gap-2">
-                {crumb.href ? (
-                  <Link
-                    href={crumb.href}
-                    className="text-slate-500 hover:text-[#3441d6] hover:underline"
-                  >
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <span className="font-semibold text-slate-700">
-                    {crumb.label}
-                  </span>
-                )}
-                {idx < breadcrumbs.length - 1 && (
-                  <span className="text-slate-400" aria-hidden="true">
-                    ›
-                  </span>
-                )}
-              </span>
-            ))
-          ) : (
-            <span className="font-semibold text-slate-500">
-              Search results
+        {/* Inline Back + Breadcrumb + Top-Right Contact Pill */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2 pt-5">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-2 text-xs sm:text-[0.85rem]"
+          >
+            <SmartBackButton fallbackHref="/home" />
+            <span className="text-slate-300" aria-hidden="true">
+              |
             </span>
-          )}
-        </nav>
+            {breadcrumbs && breadcrumbs.length > 0 ? (
+              breadcrumbs.map((crumb, idx) => (
+                <span key={`${crumb.label}-${idx}`} className="flex items-center gap-2">
+                  {crumb.href ? (
+                    <Link
+                      href={crumb.href}
+                      className="text-slate-500 hover:text-[#3441d6] hover:underline"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-slate-700">
+                      {crumb.label}
+                    </span>
+                  )}
+                  {idx < breadcrumbs.length - 1 && (
+                    <span className="text-slate-400" aria-hidden="true">
+                      ›
+                    </span>
+                  )}
+                </span>
+              ))
+            ) : (
+              <span className="font-semibold text-slate-500">
+                Search results
+              </span>
+            )}
+          </nav>
+          <div className="shrink-0">
+            <CategoryContactBar
+              category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()}
+              state={lockedScope?.state || f.groups.state?.[0] || ""}
+              city={lockedScope?.city || f.groups.city?.[0] || ""}
+              placement="listing"
+            />
+          </div>
+        </div>
 
         <h1 className="mt-6 text-[clamp(1.505rem,1.204rem+1.2vw,2.064rem)] font-bold leading-tight tracking-tight text-[#0e1f4d]">
           {pageTitle || "Schools that fit your child"}
@@ -538,12 +548,6 @@ export default function SchoolListing({
             · updated {DATA_UPDATED}
           </span>
         </p>
-        <CategoryContactBar
-          category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()}
-          state={lockedScope?.state || f.groups.state?.[0] || ""}
-          city={lockedScope?.city || f.groups.city?.[0] || ""}
-          placement="listing"
-        />
         <CategoryContactBar
           category={(lockedScope?.type || f.groups.type?.[0] || "boarding").toLowerCase()}
           state={lockedScope?.state || f.groups.state?.[0] || ""}
