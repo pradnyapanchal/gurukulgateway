@@ -82,11 +82,8 @@ function synthesizeRankingConfig(top: TopListConfig): RankingPageConfig {
 }
 
 export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string }>) {
-  // Load Super Admin curated list for this slug (localStorage immediately + live PostgreSQL)
-  const [customList, setCustomList] = useState<StoredCuratedList | null>(() => {
-    const local = getCustomTopSchoolLists()
-    return local.find((l) => l.slug === slug) ?? null
-  })
+  // Initialize as null to match SSR identically (prevents hydration error), then hydrate from localStorage + PostgreSQL in useEffect
+  const [customList, setCustomList] = useState<StoredCuratedList | null>(null)
   const [fullCatalogSchools, setFullCatalogSchools] = useState<readonly ListedSchool[]>([])
 
   useEffect(() => {
@@ -252,26 +249,28 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
         if (!seen.has(k)) {
           seen.add(k)
           const feeVal = Number(entry.fee || 0)
+          const ratingNum = Number(entry.rating || 4.5)
+          const rawType = entry.boardingType || 'Boarding School'
+          const safeType: School['type'] =
+            rawType === 'Day School' || rawType === 'Play School' ? rawType : 'Boarding School'
           picked.push({
             id: syntheticId,
-            slug: entry.slug || String(entry.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            name: entry.name,
-            initials: (entry.name || 'S').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+            name: entry.name || `School #${syntheticId}`,
             place: [entry.city, entry.state].filter(Boolean).join(', ') || 'India',
-            type: entry.boardingType || 'Boarding School',
-            boards: entry.board ? entry.board.split('/').map((b) => b.trim()).filter(Boolean) : ['CBSE'],
-            classes: 'Class 1–12',
+            badge: 'Admissions open',
+            type: safeType,
+            classes: 'Class 1 – 12',
+            board: entry.board || 'CBSE',
+            rating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum.toFixed(1) : '4.5',
+            logo: (entry.name || 'S').split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || 'SC',
             gender: 'Co-ed',
-            fee: feeVal > 0 ? `₹${(feeVal / 100000).toFixed(2)}L / yr` : 'On request',
-            rating: Number(entry.rating || 4.5),
+            views: '0 views',
+            parentRating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum : 4.5,
+            feeLabel: safeType === 'Boarding School' ? 'Annual fee' : 'Monthly fee',
+            feeText: feeVal > 0 ? `₹${(feeVal / 100000).toFixed(2)}L / yr` : 'On request',
+            highlight: safeType === 'Boarding School' ? 'Residential campus with hostel' : 'Verified school profile',
             reviews: 0,
-            views: 0,
-            open: true,
-            verified: true,
-            partner: false,
-            image: '',
-            highlights: [],
-          } as unknown as School)
+          })
         }
       })
       if (picked.length > 0) return picked
