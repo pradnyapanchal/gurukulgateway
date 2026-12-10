@@ -43,6 +43,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     defaultOpen: true,
     items: [
       { href: '/super-admin', label: 'Dashboard', Icon: IconDashboard },
+      { href: '/super-admin/audit', label: 'History & Revert', Icon: IconFileText },
     ],
   },
   {
@@ -143,7 +144,6 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     title: 'Monitoring',
     items: [
       { href: '/super-admin/notifications', label: 'Notification History', Icon: IconBell },
-      { href: '/super-admin/audit', label: 'History and audit log', Icon: IconFileText },
       { href: '/super-admin/security', label: 'Security', Icon: IconShield },
       { href: '/super-admin/account', label: 'System health', Icon: IconClock },
       { href: '/super-admin/import', label: 'Exports & Imports', Icon: IconUpload },
