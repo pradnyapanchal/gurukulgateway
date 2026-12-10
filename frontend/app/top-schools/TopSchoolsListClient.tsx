@@ -15,7 +15,7 @@ export interface StoredCuratedList {
   intro: string
   schoolCount?: number
   schools?: Array<{ id: string | number; name: string; city: string; fee?: number; rating?: number }>
-  sortCriteria?: 'lowest_fee' | 'highest_fee' | 'rating' | 'name' | 'views' | 'reviews'
+  sortCriteria?: string
 }
 
 export function getCustomTopSchoolLists(): StoredCuratedList[] {

@@ -25,6 +25,11 @@ interface DirectorySchool {
   categories?: string[]
   views?: number
   reviews?: number
+  admissionsOpen?: boolean
+  hostel?: boolean
+  recommended?: boolean
+  partner?: boolean
+  international?: boolean
 }
 
 const DEFAULT_DIRECTORY_SCHOOLS: DirectorySchool[] = [
@@ -65,13 +70,19 @@ export default function SuperAdminTopSchoolsPage() {
   const [toast, setToast] = useState<string | null>(null)
 
   // School selector & search state
-  const [schoolSort, setSchoolSort] = useState<'lowest_fee' | 'highest_fee' | 'rating' | 'name' | 'views' | 'reviews'>('lowest_fee')
+  const [schoolSort, setSchoolSort] = useState<string>('lowest_fee')
   const [schoolSearch, setSchoolSearch] = useState('')
   const [selectedStateFilter, setSelectedStateFilter] = useState('All')
   const [selectedCityFilter, setSelectedCityFilter] = useState('All')
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('All')
   const [selectedBoardFilter, setSelectedBoardFilter] = useState('All')
   const [selectedGenderFilter, setSelectedGenderFilter] = useState('All')
+  const [selectedFeeRange, setSelectedFeeRange] = useState('All')
+  const [onlyAdmissionsOpen, setOnlyAdmissionsOpen] = useState(false)
+  const [onlyHostel, setOnlyHostel] = useState(false)
+  const [onlyRecommended, setOnlyRecommended] = useState(false)
+  const [onlyPartner, setOnlyPartner] = useState(false)
+  const [onlyInternational, setOnlyInternational] = useState(false)
   const [selectedSchoolIds, setSelectedSchoolIds] = useState<(string | number)[]>([])
   const [loadingDirectory, setLoadingDirectory] = useState(false)
 
@@ -123,6 +134,11 @@ export default function SuperAdminTopSchoolsPage() {
             categories: catsArr,
             views: Number(s.views || 0),
             reviews: Number(s.reviews || 0),
+            admissionsOpen: Boolean(s.admissionsOpen),
+            hostel: Boolean(s.hostel),
+            recommended: Boolean(s.pinRecommended),
+            partner: Boolean(s.partner),
+            international: Boolean(s.international),
           }
         })
         setAllSchools(mapped)
@@ -260,22 +276,57 @@ export default function SuperAdminTopSchoolsPage() {
       result = result.filter((s) => (s.gender || '').trim().toLowerCase() === selectedGenderFilter.toLowerCase())
     }
 
+    if (selectedFeeRange !== 'All') {
+      result = result.filter((s) => {
+        const fee = s.annualFee || 0
+        if (selectedFeeRange === 'under_1l') return fee > 0 && fee < 100000
+        if (selectedFeeRange === '1l_3l') return fee >= 100000 && fee <= 300000
+        if (selectedFeeRange === '3l_5l') return fee > 300000 && fee <= 500000
+        if (selectedFeeRange === '5l_plus') return fee > 500000
+        return true
+      })
+    }
+
+    if (onlyAdmissionsOpen) result = result.filter((s) => s.admissionsOpen)
+    if (onlyHostel) result = result.filter((s) => s.hostel)
+    if (onlyRecommended) result = result.filter((s) => s.recommended)
+    if (onlyPartner) result = result.filter((s) => s.partner)
+    if (onlyInternational) result = result.filter((s) => s.international)
+
     if (schoolSort === 'lowest_fee') {
       result.sort((a, b) => (a.annualFee || 99999999) - (b.annualFee || 99999999))
     } else if (schoolSort === 'highest_fee') {
       result.sort((a, b) => (b.annualFee || 0) - (a.annualFee || 0))
     } else if (schoolSort === 'rating') {
       result.sort((a, b) => (b.rating || 0) - (a.rating || 0))
+    } else if (schoolSort === 'rating_asc') {
+      result.sort((a, b) => (a.rating || 0) - (b.rating || 0))
     } else if (schoolSort === 'views') {
       result.sort((a, b) => (b.views || 0) - (a.views || 0))
+    } else if (schoolSort === 'views_asc') {
+      result.sort((a, b) => (a.views || 0) - (b.views || 0))
     } else if (schoolSort === 'reviews') {
       result.sort((a, b) => (b.reviews || 0) - (a.reviews || 0))
+    } else if (schoolSort === 'reviews_asc') {
+      result.sort((a, b) => (a.reviews || 0) - (b.reviews || 0))
+    } else if (schoolSort === 'recommended_first') {
+      result.sort((a, b) => Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)) || (b.rating || 0) - (a.rating || 0))
+    } else if (schoolSort === 'partner_first') {
+      result.sort((a, b) => Number(Boolean(b.partner)) - Number(Boolean(a.partner)) || (b.rating || 0) - (a.rating || 0))
+    } else if (schoolSort === 'admissions_open') {
+      result.sort((a, b) => Number(Boolean(b.admissionsOpen)) - Number(Boolean(a.admissionsOpen)) || (b.rating || 0) - (a.rating || 0))
     } else if (schoolSort === 'name') {
       result.sort((a, b) => a.name.localeCompare(b.name))
+    } else if (schoolSort === 'name_desc') {
+      result.sort((a, b) => b.name.localeCompare(a.name))
+    } else if (schoolSort === 'city_az') {
+      result.sort((a, b) => (a.city || '').localeCompare(b.city || '') || a.name.localeCompare(b.name))
+    } else if (schoolSort === 'state_az') {
+      result.sort((a, b) => (a.state || '').localeCompare(b.state || '') || a.name.localeCompare(b.name))
     }
 
     return result
-  }, [allSchools, schoolSearch, selectedStateFilter, selectedCityFilter, selectedTypeFilter, selectedBoardFilter, selectedGenderFilter, schoolSort])
+  }, [allSchools, schoolSearch, selectedStateFilter, selectedCityFilter, selectedTypeFilter, selectedBoardFilter, selectedGenderFilter, selectedFeeRange, onlyAdmissionsOpen, onlyHostel, onlyRecommended, onlyPartner, onlyInternational, schoolSort])
 
   const openNewModal = (presetTitle = 'Low Fees Schools in India') => {
     const isLowFee = presetTitle.toLowerCase().includes('low') || presetTitle.toLowerCase().includes('fee')
@@ -287,6 +338,12 @@ export default function SuperAdminTopSchoolsPage() {
     setSelectedTypeFilter('All')
     setSelectedBoardFilter('All')
     setSelectedGenderFilter('All')
+    setSelectedFeeRange('All')
+    setOnlyAdmissionsOpen(false)
+    setOnlyHostel(false)
+    setOnlyRecommended(false)
+    setOnlyPartner(false)
+    setOnlyInternational(false)
 
     // Preselect top 6 schools matching criteria
     const preselected = isLowFee
@@ -320,6 +377,12 @@ export default function SuperAdminTopSchoolsPage() {
     setSelectedTypeFilter('All')
     setSelectedBoardFilter('All')
     setSelectedGenderFilter('All')
+    setSelectedFeeRange('All')
+    setOnlyAdmissionsOpen(false)
+    setOnlyHostel(false)
+    setOnlyRecommended(false)
+    setOnlyPartner(false)
+    setOnlyInternational(false)
     setSchoolSort(list.sortCriteria || 'lowest_fee')
     if (list.schools && list.schools.length > 0) {
       setSelectedSchoolIds(list.schools.map((s) => s.id))
@@ -463,7 +526,8 @@ export default function SuperAdminTopSchoolsPage() {
         </div>
       </div>
 
-      {/* Curated Lists Grid */}
+      {/* Curated Lists Grid (hidden when editing/creating so editor opens as full-page sections) */}
+      {!editingList && (
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {lists.map((item, idx) => (
           <div
@@ -523,32 +587,44 @@ export default function SuperAdminTopSchoolsPage() {
           </div>
         ))}
       </div>
+      )}
 
-      {/* Editor Modal with Full Search & Selection System */}
+      {/* Full-Width Inline Sectioned Editor (Create & Edit) */}
       {editingList && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 overflow-y-auto">
-          <div className="relative w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-6 max-h-[90vh] flex flex-col">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/90 px-6 py-4 shrink-0">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {isNew ? 'Create New Curated Ranking List' : `Edit List: ${editingList.title}`}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Configure list title, session tag, search and select schools with instant filters.
-                </p>
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
+            {/* Section Header Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEditingList(null)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  ← Back to All Lists
+                </button>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {isNew ? 'Create New Curated Ranking List' : `Edit List: ${editingList.title}`}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Configure list title, session tag, search, filter, and sort schools across the full database.
+                  </p>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setEditingList(null)}
-                className="grid size-8 place-items-center rounded-xl bg-slate-200/70 text-slate-600 hover:bg-slate-300 transition text-sm cursor-pointer"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingList(null)}
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
 
-            {/* Modal Body */}
-            <form onSubmit={handleSave} className="p-6 space-y-6 overflow-y-auto grow">
+            {/* Inline Sections Form */}
+            <form onSubmit={handleSave} className="p-6 space-y-6">
               {/* SECTION A: LIST DETAILS & TITLES */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
@@ -771,75 +847,39 @@ export default function SuperAdminTopSchoolsPage() {
                     </p>
                   </div>
 
-                  {/* SORT BY BUTTONS */}
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  {/* SORT BY OPTIONS (ALL KINDS) */}
+                  <div className="flex flex-wrap items-center gap-1.5 w-full">
                     <span className="text-xs font-bold text-slate-500 mr-1">Sort By:</span>
-                    <button
-                      type="button"
-                      onClick={() => setSchoolSort('lowest_fee')}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                        schoolSort === 'lowest_fee'
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      💰 Lowest Fee (Low Fees)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSchoolSort('rating')}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                        schoolSort === 'rating'
-                          ? 'bg-[#3441d6] text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      ⭐ Highest Rating
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSchoolSort('name')}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                        schoolSort === 'name'
-                          ? 'bg-[#3441d6] text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      🔤 Name (A-Z)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSchoolSort('highest_fee')}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                        schoolSort === 'highest_fee'
-                          ? 'bg-[#3441d6] text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      💎 Highest Fee
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSchoolSort('views')}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                        schoolSort === 'views'
-                          ? 'bg-[#3441d6] text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      👁 Most Viewed
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSchoolSort('reviews')}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                        schoolSort === 'reviews'
-                          ? 'bg-[#3441d6] text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      💬 Most Reviewed
-                    </button>
+                    {[
+                      { id: 'lowest_fee', label: '💰 Lowest Fee', activeCls: 'bg-emerald-600 text-white shadow-xs' },
+                      { id: 'highest_fee', label: '💎 Highest Fee', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'rating', label: '⭐ Highest Rating', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'rating_asc', label: '☆ Lowest Rating', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'views', label: '👁 Most Viewed', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'views_asc', label: '👁 Least Viewed', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'reviews', label: '💬 Most Reviewed', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'reviews_asc', label: '💬 Least Reviewed', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'recommended_first', label: '🏅 Recommended First', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'partner_first', label: '✓ Partner / Verified First', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'admissions_open', label: '🟢 Admissions Open First', activeCls: 'bg-emerald-600 text-white shadow-xs' },
+                      { id: 'name', label: '🔤 Name (A–Z)', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'name_desc', label: '🔤 Name (Z–A)', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'city_az', label: '📍 City (A–Z)', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                      { id: 'state_az', label: '🗺 State (A–Z)', activeCls: 'bg-[#3441d6] text-white shadow-xs' },
+                    ].map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSchoolSort(s.id)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                          schoolSort === s.id
+                            ? s.activeCls
+                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -971,12 +1011,53 @@ export default function SuperAdminTopSchoolsPage() {
                           setSelectedTypeFilter('All')
                           setSelectedBoardFilter('All')
                           setSelectedGenderFilter('All')
+    setSelectedFeeRange('All')
+    setOnlyAdmissionsOpen(false)
+    setOnlyHostel(false)
+    setOnlyRecommended(false)
+    setOnlyPartner(false)
+    setOnlyInternational(false)
                         }}
                         className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                       >
                         Reset Filters
                       </button>
                     </div>
+                  </div>
+
+                  {/* FEE RANGE & STATUS TOGGLES */}
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+                    <select
+                      value={selectedFeeRange}
+                      onChange={(e) => setSelectedFeeRange(e.target.value)}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800"
+                    >
+                      <option value="All">All Fee Ranges</option>
+                      <option value="under_1l">Under ₹1 Lakh / yr</option>
+                      <option value="1l_3l">₹1 – 3 Lakh / yr</option>
+                      <option value="3l_5l">₹3 – 5 Lakh / yr</option>
+                      <option value="5l_plus">₹5 Lakh+ / yr</option>
+                    </select>
+                    {[
+                      { label: 'Admissions Open', active: onlyAdmissionsOpen, toggle: () => setOnlyAdmissionsOpen((v) => !v) },
+                      { label: 'Hostel Available', active: onlyHostel, toggle: () => setOnlyHostel((v) => !v) },
+                      { label: 'Recommended', active: onlyRecommended, toggle: () => setOnlyRecommended((v) => !v) },
+                      { label: 'Verified Partner', active: onlyPartner, toggle: () => setOnlyPartner((v) => !v) },
+                      { label: 'International', active: onlyInternational, toggle: () => setOnlyInternational((v) => !v) },
+                    ].map((f) => (
+                      <button
+                        key={f.label}
+                        type="button"
+                        onClick={f.toggle}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold border transition cursor-pointer ${
+                          f.active
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {f.active ? '✓ ' : ''}{f.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -990,7 +1071,7 @@ export default function SuperAdminTopSchoolsPage() {
                   <span>{selectedSchoolIds.length} currently selected</span>
                 </div>
 
-                <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                <div className="max-h-[420px] overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
                   {availableSchools.length === 0 ? (
                     <div className="p-6 text-center text-xs text-slate-500">
                       No schools found matching &quot;{schoolSearch}&quot;. Try clearing filters.
