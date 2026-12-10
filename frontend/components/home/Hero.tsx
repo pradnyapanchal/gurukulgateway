@@ -73,7 +73,7 @@ function MobileIllustration() {
   )
 }
 
-type HeroBrand = { heroBadge?: string; heroTitle?: string; heroSubtitle?: string; heroBannerUrl?: string }
+type HeroBrand = { heroBadge?: string; heroTitle?: string; heroTitleHighlight?: string; heroSubtitle?: string; heroBannerUrl?: string }
 
 export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}) {
   const { city } = useCity()
@@ -118,8 +118,42 @@ export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}
               <>
                 Find the right school in <span className="bg-linear-to-r from-[#f8e3a6] via-[#fffaf0] to-[#f8e3a6] bg-clip-text text-transparent">{city}</span>.
               </>
-            ) : brand.heroTitle ? (
-              <>{brand.heroTitle.slice(0, 60)}</>
+            ) : brand.heroTitle || brand.heroTitleHighlight ? (
+              (() => {
+                const main = (brand.heroTitle || 'Find the right school.').slice(0, 60)
+                const hi = (brand.heroTitleHighlight || '').trim()
+                if (hi) {
+                  return (
+                    <>
+                      {main}{' '}
+                      <span className="bg-linear-to-r from-[#f8e3a6] via-[#fffaf0] to-[#f8e3a6] bg-clip-text text-transparent">
+                        {hi}
+                      </span>
+                    </>
+                  )
+                }
+                const dotIdx = main.indexOf('.')
+                if (dotIdx > 0 && dotIdx < main.length - 1) {
+                  return (
+                    <>
+                      {main.slice(0, dotIdx + 1)}{' '}
+                      <span className="bg-linear-to-r from-[#f8e3a6] via-[#fffaf0] to-[#f8e3a6] bg-clip-text text-transparent">
+                        {main.slice(dotIdx + 1).trim()}
+                      </span>
+                    </>
+                  )
+                }
+                const words = main.trim().split(/\s+/)
+                const splitAt = Math.max(1, words.length - 2)
+                return (
+                  <>
+                    {words.slice(0, splitAt).join(' ')}{' '}
+                    <span className="bg-linear-to-r from-[#f8e3a6] via-[#fffaf0] to-[#f8e3a6] bg-clip-text text-transparent">
+                      {words.slice(splitAt).join(' ')}
+                    </span>
+                  </>
+                )
+              })()
             ) : (
               <>
                 Find the right school.{' '}

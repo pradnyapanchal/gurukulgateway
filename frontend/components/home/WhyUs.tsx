@@ -203,6 +203,17 @@ export default function WhyUs() {
     : "Campus tours & student life on YouTube";
 
   const whySec = useHomeSection("why_us");
+  const displayStats = useMemo(() => {
+    if (whySec?.whyStatsMode === "manual" && Array.isArray(whySec.whyStats) && whySec.whyStats.length > 0) {
+      return STATS.map(([defVal, defLbl], idx) => {
+        const custom = whySec.whyStats?.[idx];
+        const val = custom?.value?.trim() || defVal;
+        const lbl = custom?.label?.trim() || defLbl;
+        return [val, lbl] as [string, string];
+      });
+    }
+    return STATS;
+  }, [STATS, whySec]);
 
   return (
     <section
@@ -222,7 +233,7 @@ export default function WhyUs() {
         </p>
 
         <dl className="mt-8 grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-3 xl:grid-cols-6">
-          {STATS.map(([value, label]) => (
+          {displayStats.map(([value, label]) => (
             <div key={label}>
               <dt className="text-stat font-semibold tabular-nums tracking-tight text-gold">
                 <CountUp value={value} />

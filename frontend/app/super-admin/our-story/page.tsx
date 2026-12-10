@@ -257,18 +257,54 @@ export default function SuperAdminOurStoryPage() {
             </div>
 
             <div className="pt-2">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Or Custom Wallpaper Image URL
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Or Custom Wallpaper Image URL / Upload File
+                </label>
+                <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#3441d6] hover:bg-[#2834b8] text-white px-3 py-1.5 text-[11px] font-bold cursor-pointer transition shadow-xs">
+                  <span>Upload Image (16:9 / 1920x1080)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      const reader = new FileReader()
+                      reader.onload = () => {
+                        const img = new Image()
+                        img.onload = () => {
+                          const maxW = 1920
+                          const maxH = 1080
+                          const scale = Math.min(1, maxW / img.width, maxH / img.height)
+                          const canvas = document.createElement('canvas')
+                          canvas.width = Math.round(img.width * scale)
+                          canvas.height = Math.round(img.height * scale)
+                          const ctx = canvas.getContext('2d')
+                          if (ctx) {
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+                            setContent((prev) => ({ ...prev, wallpaperUrl: canvas.toDataURL('image/jpeg', 0.85) }))
+                          } else if (typeof reader.result === 'string') {
+                            setContent((prev) => ({ ...prev, wallpaperUrl: reader.result as string }))
+                          }
+                        }
+                        if (typeof reader.result === 'string') img.src = reader.result
+                      }
+                      reader.readAsDataURL(file)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+              </div>
               <input
                 type="url"
                 value={content.wallpaperUrl}
                 onChange={(e) => setContent({ ...content, wallpaperUrl: e.target.value })}
-                placeholder="https://example.com/campus-wallpaper.jpg"
+                placeholder="https://example.com/campus-wallpaper.jpg or upload an image above"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#3441d6] focus:outline-hidden"
               />
               <p className="mt-1 text-[11px] text-slate-400">
-                Recommended aspect ratio: 16:9 or 21:9 wide panoramic resolution (min 1920x1080px).
+                Recommended aspect ratio: 16:9 or 21:9 wide panoramic resolution (min 1920x1080px). Uploaded images are automatically optimized to fit.
               </p>
             </div>
           </div>

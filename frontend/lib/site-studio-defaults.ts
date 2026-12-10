@@ -168,6 +168,8 @@ export interface SectionConfig {
   subtitle: string
   bannerUrl?: string
   items?: { title: string; description: string; imageUrl?: string }[]
+  whyStatsMode?: 'auto' | 'manual'
+  whyStats?: { value: string; label: string }[]
 }
 
 export const SECTION_META: { id: string; label: string }[] = [

@@ -21,10 +21,10 @@ export default function SiteChrome({
 }: Readonly<{ top: ReactNode; bottom: ReactNode; children: ReactNode }>) {
   const pathname = usePathname();
 
-  // Disable browser scroll restoration on refresh so slow-hydrating pages never land on the Footer
+  // Allow browser scroll restoration on refresh so users stay on the exact same section/position
   useEffect(() => {
     if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "manual";
+      window.history.scrollRestoration = "auto";
     }
   }, []);
 
