@@ -25,13 +25,7 @@ import {
   type StoredCuratedList,
 } from '../TopSchoolsListClient'
 import { fetchAllSchools } from '@/lib/api'
-
-const FEE_RANGES = [
-  { id: 'under-1.5l', label: 'Under ₹1.5 Lakh', min: 0, max: 150000 },
-  { id: '1.5l-3l', label: '₹1.5L – ₹3 Lakh', min: 150001, max: 300000 },
-  { id: '3l-5l', label: '₹3L – ₹5 Lakh', min: 300001, max: 500000 },
-  { id: 'above-5l', label: 'Above ₹5 Lakh', min: 500001, max: Number.POSITIVE_INFINITY },
-] as const
+import { DEFAULT_FEE_RANGES, fetchFeeRanges, type FeeRange } from '@/lib/feeTiers'
 
 function parsePlaceParts(place: string): { city: string; state: string } {
   const parts = place
@@ -46,9 +40,15 @@ function parsePlaceParts(place: string): { city: string; state: string } {
 
 function parseFeeNumber(feeText?: string): number {
   if (!feeText) return 0
-  const firstPart = feeText.split(/[–-]/)[0] || feeText
-  const num = Number(firstPart.replace(/[^0-9]/g, ''))
-  return Number.isFinite(num) ? num : 0
+  const first = (feeText.split(/\s[–-]\s|[–]/)[0] || feeText).toLowerCase()
+  const m = first.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(cr|crore|l|lac|lakh|lakhs|k)?/)
+  if (!m) return 0
+  const n = Number(m[1])
+  const unit = m[2] || ''
+  if (/^(cr|crore)$/.test(unit)) return Math.round(n * 10000000)
+  if (/^(l|lac|lakh|lakhs)$/.test(unit)) return Math.round(n * 100000)
+  if (unit === 'k') return Math.round(n * 1000)
+  return Number.isFinite(n) ? Math.round(n) : 0
 }
 
 function synthesizeRankingConfig(top: TopListConfig): RankingPageConfig {
@@ -314,6 +314,11 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   const [selectedBoards, setSelectedBoards] = useState<string[]>([])
   const [selectedGenders, setSelectedGenders] = useState<string[]>([])
   const [selectedFeeRange, setSelectedFeeRange] = useState<string>('')
+  // Low / Average / Elite tiers: defaults first, replaced by admin-edited tiers when the API answers
+  const [feeRanges, setFeeRanges] = useState<FeeRange[]>(DEFAULT_FEE_RANGES)
+  useEffect(() => {
+    fetchFeeRanges().then(setFeeRanges)
+  }, [])
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [expandedCards, setExpandedCards] = useState<Record<number, boolean>>({})
   const [activeSubListId, setActiveSubListId] = useState<string>(pageConfig.subLists[0]?.id || '')
@@ -378,14 +383,14 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
 
   const feeRangeCounts = useMemo(() => {
     const map: Record<string, number> = {}
-    FEE_RANGES.forEach((r) => {
+    feeRanges.forEach((r) => {
       map[r.id] = rankedSchools.filter((s) => {
         const fee = parseFeeNumber(s.feeText)
         return fee > 0 && fee >= r.min && fee <= r.max
       }).length
     })
     return map
-  }, [rankedSchools])
+  }, [rankedSchools, feeRanges])
 
   // Live database counts for Key Highlights
   const highlightsCounts = useMemo(() => {
@@ -466,7 +471,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       list = list.filter((s) => selectedGenders.includes(s.gender || 'Co-ed'))
     }
     if (selectedFeeRange) {
-      const range = FEE_RANGES.find((r) => r.id === selectedFeeRange)
+      const range = feeRanges.find((r) => r.id === selectedFeeRange)
       if (range) {
         list = list.filter((s) => {
           const fee = parseFeeNumber(s.feeText)
@@ -482,7 +487,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       list.sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0))
     }
     return list
-  }, [rankedSchools, listedById, searchQuery, selectedState, selectedCity, selectedBoards, selectedGenders, selectedFeeRange, sortBy])
+  }, [rankedSchools, listedById, searchQuery, selectedState, selectedCity, selectedBoards, selectedGenders, selectedFeeRange, feeRanges, sortBy])
 
   // Sub-list filtered schools
   const activeSubListSchools = useMemo(() => {
@@ -578,7 +583,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
           <div className="mt-4 flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-300 border-t border-white/10 pt-4">
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              {displaySchools.length} Verified Schools
+              {displaySchools.length} Schools
             </span>
             <span>•</span>
             <span>Updated at: 15 Nov 2026</span>
@@ -636,7 +641,6 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                 <span className="text-slate-500 font-medium">Total Listed</span>
                 <p className="mt-1 text-lg font-extrabold text-[#0e1f4d]">{highlightsCounts.total}</p>
-                <span className="text-[0.68rem] text-slate-400">100% verified</span>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                 <span className="text-slate-500 font-medium">CBSE Board</span>
@@ -923,7 +927,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
               <div className="border-t border-slate-100 pt-4">
                 <h3 className="text-xs font-bold text-[#0e1f4d] mb-2.5">Annual Fee</h3>
                 <ul className="space-y-2">
-                  {FEE_RANGES.map((r) => {
+                  {feeRanges.map((r) => {
                     const checked = selectedFeeRange === r.id
                     const cnt = feeRangeCounts[r.id] ?? 0
                     return (
@@ -1080,7 +1084,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                   ))}
                   {selectedFeeRange && (
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9d0ff] bg-[#eef0ff] px-2.5 py-1 text-xs font-semibold text-[#2f3fc4]">
-                      Fee: {FEE_RANGES.find((r) => r.id === selectedFeeRange)?.label}
+                      Fee: {feeRanges.find((r) => r.id === selectedFeeRange)?.label}
                       <button
                         type="button"
                         onClick={() => setSelectedFeeRange('')}
@@ -1185,9 +1189,11 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                         Admissions Open · {pageConfig.session}
                       </span>
 
-                      <span className="absolute bottom-3 right-3 rounded-md bg-black/75 px-2 py-0.5 text-[0.68rem] font-semibold text-white">
-                        Campus photo
-                      </span>
+                      {s.image && (
+                        <span className="absolute bottom-3 right-3 rounded-md bg-black/75 px-2 py-0.5 text-[0.68rem] font-semibold text-white">
+                          Campus photo
+                        </span>
+                      )}
                     </div>
 
                     {/* Right Details Panel */}
@@ -1197,9 +1203,11 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                ✓ Verified
-                              </span>
+                              {Boolean(listed?.verified || listed?.ownerId) && (
+                                <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                  ✓ Verified
+                                </span>
+                              )}
                               <span className="rounded bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-700">
                                 {s.gender || 'Co-ed'}
                               </span>
@@ -1220,34 +1228,40 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                           </div>
 
                           {/* Rating block */}
-                          <div className="text-right">
-                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700 uppercase tracking-wide">
-                              New
-                            </span>
-                            <p className="mt-1 text-[0.68rem] text-slate-400">
-                              Parent Rating
-                            </p>
-                          </div>
+                          {(s.reviews ?? 0) > 0 && (
+                            <div className="text-right">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                                {s.rating} ★
+                              </span>
+                              <p className="mt-1 text-[0.68rem] text-slate-400">Parent Rating</p>
+                            </div>
+                          )}
                         </div>
 
                         {/* Fact Chips Bar */}
                         <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl bg-slate-50 p-3 text-xs border border-slate-100">
-                          <div>
-                            <p className="text-[0.68rem] text-slate-400 font-medium">Annual Fee</p>
-                            <p className="font-bold text-[#0e1f4d]">{s.feeText || '₹1.5L - ₹3.5L'}</p>
-                          </div>
+                          {s.feeText && s.feeText !== 'On request' && (
+                            <div>
+                              <p className="text-[0.68rem] text-slate-400 font-medium">Annual Fee</p>
+                              <p className="font-bold text-[#0e1f4d]">{s.feeText}</p>
+                            </div>
+                          )}
                           <div>
                             <p className="text-[0.68rem] text-slate-400 font-medium">Board</p>
                             <p className="font-bold text-[#0e1f4d]">{s.board}</p>
                           </div>
-                          <div>
-                            <p className="text-[0.68rem] text-slate-400 font-medium">Classes</p>
-                            <p className="font-bold text-[#0e1f4d]">{s.classes || 'Nursery - 12'}</p>
-                          </div>
-                          <div>
-                            <p className="text-[0.68rem] text-slate-400 font-medium">Established</p>
-                            <p className="font-bold text-[#0e1f4d]">Since 1984</p>
-                          </div>
+                          {s.classes && (
+                            <div>
+                              <p className="text-[0.68rem] text-slate-400 font-medium">Classes</p>
+                              <p className="font-bold text-[#0e1f4d]">{s.classes}</p>
+                            </div>
+                          )}
+                          {listed && (listed as { established?: number | string }).established ? (
+                            <div>
+                              <p className="text-[0.68rem] text-slate-400 font-medium">Established</p>
+                              <p className="font-bold text-[#0e1f4d]">Since {(listed as { established?: number | string }).established}</p>
+                            </div>
+                          ) : null}
                         </div>
 
                         {/* List Blurb if super admin provided one */}

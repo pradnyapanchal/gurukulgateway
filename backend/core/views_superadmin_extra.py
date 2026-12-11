@@ -1766,3 +1766,80 @@ def sa_top_schools_lists(request):
     raise ApiError(405, 'Method not allowed')
 
 
+DEFAULT_GG_FEE_TIERS = [
+    {'slug': 'low', 'name': 'Low', 'min_lakh': '0', 'max_lakh': '2', 'order': 1, 'is_active': True},
+    {'slug': 'average', 'name': 'Average', 'min_lakh': '2', 'max_lakh': '5', 'order': 2, 'is_active': True},
+    {'slug': 'elite', 'name': 'Elite', 'min_lakh': '5', 'max_lakh': None, 'order': 3, 'is_active': True},
+]
+
+
+def _format_fee_tier(t):
+    name = str(t.get('name') or 'Tier').strip()
+    slug = str(t.get('slug') or name.lower().replace(' ', '-')).strip()
+    lo_val = t.get('min_lakh', 0)
+    hi_val = t.get('max_lakh', None)
+    try:
+        lo_num = float(lo_val if lo_val not in (None, '') else 0)
+    except Exception:
+        lo_num = 0.0
+    hi_num = None
+    if hi_val not in (None, ''):
+        try:
+            hi_num = float(hi_val)
+        except Exception:
+            hi_num = None
+    lo_s = f'{lo_num:g}'
+    label = f'{name} (₹{lo_s}L+)' if hi_num is None else f'{name} (₹{lo_s}–{hi_num:g}L)'
+    return {
+        'slug': slug,
+        'name': name,
+        'min_lakh': lo_s,
+        'max_lakh': None if hi_num is None else f'{hi_num:g}',
+        'order': int(t.get('order') or 0),
+        'is_active': bool(t.get('is_active', True)),
+        'label': label,
+    }
+
+
+def _load_gg_fee_tiers():
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key='fee_tiers_config').first()
+    try:
+        parsed = json.loads(row.value) if row and row.value else []
+        if isinstance(parsed, list) and parsed:
+            return [_format_fee_tier(t) for t in parsed if isinstance(t, dict)]
+    except Exception:
+        pass
+    return [_format_fee_tier(t) for t in DEFAULT_GG_FEE_TIERS]
+
+
+def public_page_config(request, page='schools'):
+    """GET /api/page-config/ or /api/page-config/<page>/ — returns active editable fee tiers."""
+    tiers = [t for t in _load_gg_fee_tiers() if t.get('is_active', True)]
+    resp = JsonResponse({'fee_tiers': tiers, 'page': page})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+@sa_view
+def sa_fee_tiers(request):
+    """GET/PUT/POST /api/super-admin/fee-tiers — manage editable Low / Average / Elite fee tiers."""
+    from .models import SiteSetting
+    if request.method == 'GET':
+        return _ok({'tiers': _load_gg_fee_tiers()})
+    if request.method in ('PUT', 'POST', 'PATCH'):
+        b = json_body(request)
+        raw = b.get('tiers')
+        if not isinstance(raw, list):
+            raise ApiError(400, 'tiers array is required')
+        cleaned = [_format_fee_tier(t) for t in raw if isinstance(t, dict) and str(t.get('name') or '').strip()]
+        SiteSetting.objects.update_or_create(
+            key='fee_tiers_config',
+            defaults={'value': json.dumps(cleaned), 'note': 'Editable Low / Average / Elite fee tiers'},
+        )
+        resp = _ok({'tiers': cleaned, 'saved': True})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+    raise ApiError(405, 'Method not allowed')
+
+
