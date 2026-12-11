@@ -306,6 +306,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   }, [pageConfig.authorId])
 
   const [expandedIntro, setExpandedIntro] = useState(false)
+  const [expandedBottomSeo, setExpandedBottomSeo] = useState(false)
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
   const [sortBy, setSortBy] = useState<'rank' | 'fee-low' | 'rating' | 'popularity'>('rank')
   const [searchQuery, setSearchQuery] = useState('')
@@ -1589,6 +1590,64 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                 </Link>
               ))}
             </div>
+          </section>
+        )}
+
+        {/* Super Admin Custom Related Tables */}
+        {Array.isArray(customList?.relatedTables) && customList.relatedTables.filter((t) => t && t.title).length > 0 && (
+          <section className="space-y-5">
+            {customList.relatedTables
+              .filter((t) => t && t.title)
+              .map((tbl, idx) => (
+                <div key={idx} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-3">
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#0e1f4d]">{tbl.title}</h2>
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                        <tr>
+                          {(tbl.columns || []).map((col, ci) => (
+                            <th key={ci} className="px-4 py-2.5 whitespace-nowrap">{col}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-slate-700">
+                        {(tbl.rows || []).map((row, ri) => (
+                          <tr key={ri} className="hover:bg-slate-50">
+                            {(tbl.columns || []).map((_, ci) => (
+                              <td key={ci} className="px-4 py-2.5">{row[ci] || '—'}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+          </section>
+        )}
+
+        {/* Super Admin Bottom SEO Paragraph with Read More / Read Less */}
+        {customList?.bottomContent && customList.bottomContent.trim() && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-3">
+            <h2 className="text-base sm:text-lg font-extrabold text-[#0e1f4d]">
+              {customList.seoTitle || `About ${pageConfig.title}`}
+            </h2>
+            <div
+              className={`text-sm text-slate-600 leading-relaxed whitespace-pre-line ${
+                expandedBottomSeo ? '' : 'line-clamp-4'
+              }`}
+            >
+              {customList.bottomContent}
+            </div>
+            {customList.bottomContent.trim().length > 240 && (
+              <button
+                type="button"
+                onClick={() => setExpandedBottomSeo((v) => !v)}
+                className="text-xs font-bold text-[#3441d6] hover:underline cursor-pointer"
+              >
+                {expandedBottomSeo ? 'Read Less ↑' : 'Read More ↓'}
+              </button>
+            )}
           </section>
         )}
 

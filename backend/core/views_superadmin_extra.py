@@ -1669,27 +1669,68 @@ def sa_display_counts(request):
             featured_ids = json.loads(featured_row.value) if featured_row and featured_row.value else []
         except Exception:
             featured_ids = []
+        feat_set = set(int(x) for x in featured_ids if str(x).isdigit())
+        feat_set.update(School.objects.filter(pin_recommended=True).values_list('id', flat=True))
         schools = list(
             School.objects.filter(status='approved')
             .order_by('-pin_recommended', 'name')
-            .values('id', 'name', 'city', 'state', 'type', 'views', 'reviews', 'pin_recommended')[:500]
+            .values('id', 'name', 'city', 'state', 'type', 'views', 'reviews', 'pin_recommended', 'partner')[:500]
         )
-        return _ok({'overrides': overrides, 'featured_ids': featured_ids, 'schools': schools})
+        return _ok({'overrides': overrides, 'featured_ids': sorted(feat_set), 'schools': schools})
+
+    if request.method == 'POST':
+        b = json_body(request)
+        if b.get('action') == 'toggle_featured':
+            sid = b.get('school_id')
+            featured = bool(b.get('is_featured'))
+            if not sid or not str(sid).isdigit():
+                raise ApiError(400, 'school_id is required')
+            sid_int = int(sid)
+            School.objects.filter(id=sid_int).update(pin_recommended=featured, partner=featured)
+            featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
+            try:
+                cur = json.loads(featured_row.value) if featured_row and featured_row.value else []
+            except Exception:
+                cur = []
+            cur_set = {int(x) for x in cur if str(x).isdigit()}
+            if featured:
+                cur_set.add(sid_int)
+            else:
+                cur_set.discard(sid_int)
+            SiteSetting.objects.update_or_create(
+                key='featured_school_ids',
+                defaults={'value': json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
+            )
+            cache.delete('gg_display_count_overrides')
+            return _ok({'ok': True, 'school_id': sid_int, 'is_featured': featured, 'featured_ids': sorted(cur_set)})
 
     if request.method in ('PUT', 'POST', 'PATCH'):
         b = json_body(request)
         next_ov = b.get('overrides')
         if not isinstance(next_ov, dict):
             raise ApiError(400, 'overrides object is required')
+        featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
+        try:
+            featured_ids = json.loads(featured_row.value) if featured_row and featured_row.value else []
+        except Exception:
+            featured_ids = []
+        feat_set = {str(x) for x in featured_ids}
+        feat_set.update(str(i) for i in School.objects.filter(pin_recommended=True).values_list('id', flat=True))
+
         cleaned = {}
         for k, v in next_ov.items():
             if isinstance(v, dict):
+                is_feat = str(k) in feat_set
                 entry = {}
                 if v.get('views') is not None and str(v.get('views')).strip() != '':
                     entry['views'] = max(0, int(v['views']))
                 if v.get('reviews') is not None and str(v.get('reviews')).strip() != '':
                     entry['reviews'] = max(0, int(v['reviews']))
-                if entry:
+                vm = str(v.get('views_mode') or ('manual' if 'views' in entry else 'dynamic'))
+                rm = str(v.get('reviews_mode') or ('manual' if 'reviews' in entry else 'dynamic'))
+                entry['views_mode'] = 'manual' if (vm == 'manual' and is_feat and 'views' in entry) else 'dynamic'
+                entry['reviews_mode'] = 'manual' if (rm == 'manual' and is_feat and 'reviews' in entry) else 'dynamic'
+                if 'views' in entry or 'reviews' in entry:
                     cleaned[str(k)] = entry
         before_ov = dict(overrides)
         SiteSetting.objects.update_or_create(

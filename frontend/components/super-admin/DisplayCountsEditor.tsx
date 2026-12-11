@@ -12,17 +12,25 @@ interface SchoolCountRow {
   views: number
   reviews: number
   pin_recommended?: boolean
+  partner?: boolean
+}
+
+interface OverrideRow {
+  views?: string
+  views_mode?: 'dynamic' | 'manual'
+  reviews?: string
+  reviews_mode?: 'dynamic' | 'manual'
 }
 
 export function DisplayCountsEditor() {
   const [schools, setSchools] = useState<SchoolCountRow[]>([])
-  const [featuredIds, setFeaturedIds] = useState<number[]>([])
-  const [overrides, setOverrides] = useState<Record<string, { views?: string; reviews?: string }>>({})
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
-  const [mode, setMode] = useState<'featured' | 'selected'>('featured')
+  const [featuredIds, setFeaturedIds] = useState<Set<number>>(new Set())
+  const [overrides, setOverrides] = useState<Record<string, OverrideRow>>({})
+  const [mode, setMode] = useState<'featured' | 'all'>('featured')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [togglingId, setTogglingId] = useState<number | null>(null)
   const [msg, setMsg] = useState('')
 
   const load = async () => {
@@ -30,7 +38,7 @@ export function DisplayCountsEditor() {
     try {
       const res = await api<{
         data: {
-          overrides: Record<string, { views?: number; reviews?: number }>
+          overrides: Record<string, { views?: number; views_mode?: 'dynamic' | 'manual'; reviews?: number; reviews_mode?: 'dynamic' | 'manual' }>
           featured_ids: number[]
           schools: SchoolCountRow[]
         }
@@ -38,18 +46,19 @@ export function DisplayCountsEditor() {
       const d = res?.data
       if (d) {
         setSchools(d.schools || [])
-        setFeaturedIds(d.featured_ids || [])
-        const mapped: Record<string, { views?: string; reviews?: string }> = {}
-        const sel = new Set<number>()
+        const fset = new Set<number>(d.featured_ids || [])
+        ;(d.schools || []).forEach((s) => { if (s.pin_recommended) fset.add(s.id) })
+        setFeaturedIds(fset)
+        const mapped: Record<string, OverrideRow> = {}
         for (const [k, v] of Object.entries(d.overrides || {})) {
           mapped[k] = {
             views: v.views !== undefined ? String(v.views) : '',
+            views_mode: v.views_mode === 'dynamic' ? 'dynamic' : v.views !== undefined ? 'manual' : 'dynamic',
             reviews: v.reviews !== undefined ? String(v.reviews) : '',
+            reviews_mode: v.reviews_mode === 'dynamic' ? 'dynamic' : v.reviews !== undefined ? 'manual' : 'dynamic',
           }
-          sel.add(Number(k))
         }
         setOverrides(mapped)
-        setSelectedIds(sel)
       }
     } catch {
     } finally {
@@ -64,29 +73,53 @@ export function DisplayCountsEditor() {
   const visibleSchools = useMemo(() => {
     const q = search.trim().toLowerCase()
     return schools.filter((s) => {
-      if (mode === 'featured' && !featuredIds.includes(s.id) && !s.pin_recommended && !selectedIds.has(s.id)) {
-        return false
-      }
+      if (mode === 'featured' && !featuredIds.has(s.id)) return false
       if (q && !`${s.name} ${s.city} ${s.state}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [schools, featuredIds, mode, search, selectedIds])
+  }, [schools, featuredIds, mode, search])
+
+  const toggleFeatured = async (s: SchoolCountRow) => {
+    const nextFeat = !featuredIds.has(s.id)
+    setTogglingId(s.id)
+    setMsg('')
+    try {
+      await api('/super-admin/display-counts', 'POST', {
+        action: 'toggle_featured',
+        school_id: s.id,
+        is_featured: nextFeat,
+      })
+      setFeaturedIds((prev) => {
+        const next = new Set(prev)
+        if (nextFeat) next.add(s.id)
+        else next.delete(s.id)
+        return next
+      })
+      setMsg(`✓ ${s.name} marked as ${nextFeat ? 'Featured ★' : 'Standard (Unfeatured)'}.`)
+    } catch {
+      setMsg('Could not update featured status.')
+    } finally {
+      setTogglingId(null)
+    }
+  }
 
   const handleSave = async () => {
     setSaving(true)
     setMsg('')
     try {
-      const payload: Record<string, { views?: number; reviews?: number }> = {}
-      selectedIds.forEach((id) => {
-        const entry = overrides[String(id)]
+      const payload: Record<string, { views?: number; views_mode?: 'dynamic' | 'manual'; reviews?: number; reviews_mode?: 'dynamic' | 'manual' }> = {}
+      Object.entries(overrides).forEach(([idStr, entry]) => {
         if (!entry) return
-        const row: { views?: number; reviews?: number } = {}
+        const isFeat = featuredIds.has(Number(idStr))
+        const row: { views?: number; views_mode?: 'dynamic' | 'manual'; reviews?: number; reviews_mode?: 'dynamic' | 'manual' } = {}
         if (entry.views !== undefined && entry.views.trim() !== '') row.views = Number(entry.views)
         if (entry.reviews !== undefined && entry.reviews.trim() !== '') row.reviews = Number(entry.reviews)
-        if (Object.keys(row).length > 0) payload[String(id)] = row
+        row.views_mode = isFeat && entry.views_mode === 'manual' && row.views !== undefined ? 'manual' : 'dynamic'
+        row.reviews_mode = isFeat && entry.reviews_mode === 'manual' && row.reviews !== undefined ? 'manual' : 'dynamic'
+        if (row.views !== undefined || row.reviews !== undefined) payload[idStr] = row
       })
       await api('/super-admin/display-counts', 'PUT', { overrides: payload })
-      setMsg('✓ Display views and review counts saved! Only selected schools use manual numbers; all others use real counts.')
+      setMsg('✓ Saved! Real dynamic views keep counting in PostgreSQL; Manipulated counts apply to Featured schools only.')
     } catch {
       setMsg('Could not save display counts.')
     } finally {
@@ -94,22 +127,13 @@ export function DisplayCountsEditor() {
     }
   }
 
-  const toggleTick = (id: number) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
   return (
     <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-4 sm:p-5 space-y-4 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-(--ad-ink)">Views &amp; Review Counts (Display Numbers)</h2>
+          <h2 className="text-base font-bold text-(--ad-ink)">Views &amp; Reviews — Real Dynamic vs. Manipulated (Featured Only)</h2>
           <p className="text-xs text-(--ad-muted) mt-0.5">
-            Choose <strong>Featured Schools</strong> or <strong>Select from List</strong> (search, tick, edit, save). Unselected schools automatically show their real database counts.
+            Real views keep counting in the background even when Manipulated mode is active. Switching back to <strong>Real Dynamic</strong> immediately shows the live DB count while preserving your previous manual number.
           </p>
         </div>
         <button
@@ -134,14 +158,14 @@ export function DisplayCountsEditor() {
           onClick={() => setMode('featured')}
           className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${mode === 'featured' ? 'bg-[#0e1f4d] text-white' : 'border border-(--ad-line) bg-white text-slate-700'}`}
         >
-          Featured Schools
+          Featured Schools ({featuredIds.size})
         </button>
         <button
           type="button"
-          onClick={() => setMode('selected')}
-          className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${mode === 'selected' ? 'bg-[#0e1f4d] text-white' : 'border border-(--ad-line) bg-white text-slate-700'}`}
+          onClick={() => setMode('all')}
+          className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${mode === 'all' ? 'bg-[#0e1f4d] text-white' : 'border border-(--ad-line) bg-white text-slate-700'}`}
         >
-          All Schools (Search &amp; Tick)
+          All Schools ({schools.length})
         </button>
         <input
           type="text"
@@ -156,84 +180,148 @@ export function DisplayCountsEditor() {
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 text-slate-600 font-bold border-b border-(--ad-line)">
             <tr>
-              <th className="px-3 py-2.5 w-10">Use</th>
-              <th className="px-3 py-2.5">School</th>
-              <th className="px-3 py-2.5">Real Counts</th>
-              <th className="px-3 py-2.5">Manual Views</th>
-              <th className="px-3 py-2.5">Manual Reviews Count</th>
-              <th className="px-3 py-2.5 text-right">Reset</th>
+              <th className="px-3 py-2.5">School &amp; Featured Status</th>
+              <th className="px-3 py-2.5">Views Mode &amp; Count</th>
+              <th className="px-3 py-2.5">Reviews Mode &amp; Count</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
             {loading ? (
-              <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Loading schools...</td></tr>
+              <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Loading schools...</td></tr>
             ) : visibleSchools.length === 0 ? (
-              <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">No matching schools found. Switch to &ldquo;All Schools&rdquo; to search all schools.</td></tr>
+              <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">No schools found. Switch to &ldquo;All Schools&rdquo; to mark schools as Featured.</td></tr>
             ) : (
-              visibleSchools.slice(0, 80).map((s) => {
-                const ticked = selectedIds.has(s.id)
-                const ov = overrides[String(s.id)] || {}
+              visibleSchools.slice(0, 100).map((s) => {
+                const key = String(s.id)
+                const isFeat = featuredIds.has(s.id)
+                const ov = overrides[key] || {}
+                const viewsMode = isFeat && ov.views_mode === 'manual' ? 'manual' : 'dynamic'
+                const reviewsMode = isFeat && ov.reviews_mode === 'manual' ? 'manual' : 'dynamic'
                 return (
-                  <tr key={s.id} className={ticked ? 'bg-blue-50/40' : 'hover:bg-slate-50'}>
-                    <td className="px-3 py-2">
-                      <input type="checkbox" checked={ticked} onChange={() => toggleTick(s.id)} className="cursor-pointer" />
-                    </td>
-                    <td className="px-3 py-2">
+                  <tr key={s.id} className={isFeat ? 'bg-amber-50/25' : 'hover:bg-slate-50'}>
+                    <td className="px-3 py-2.5 align-top">
                       <div className="font-bold text-slate-900">{s.name}</div>
                       <div className="text-[11px] text-slate-500">{s.city}, {s.state} · {s.type}</div>
-                    </td>
-                    <td className="px-3 py-2 text-slate-500 whitespace-nowrap">
-                      {s.views} views · {s.reviews} reviews
-                    </td>
-                    <td className="px-3 py-2">
-                      <input
-                        type="number"
-                        min={0}
-                        value={ov.views ?? ''}
-                        onChange={(e) => {
-                          if (!selectedIds.has(s.id)) toggleTick(s.id)
-                          setOverrides((prev) => ({
-                            ...prev,
-                            [String(s.id)]: { ...prev[String(s.id)], views: e.target.value },
-                          }))
-                        }}
-                        placeholder={String(s.views)}
-                        className="w-28 rounded-lg border border-slate-300 px-2.5 py-1 text-xs"
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <input
-                        type="number"
-                        min={0}
-                        value={ov.reviews ?? ''}
-                        onChange={(e) => {
-                          if (!selectedIds.has(s.id)) toggleTick(s.id)
-                          setOverrides((prev) => ({
-                            ...prev,
-                            [String(s.id)]: { ...prev[String(s.id)], reviews: e.target.value },
-                          }))
-                        }}
-                        placeholder={String(s.reviews)}
-                        className="w-28 rounded-lg border border-slate-300 px-2.5 py-1 text-xs"
-                      />
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      {ticked && (
+                      <div className="mt-1.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            toggleTick(s.id)
-                            setOverrides((prev) => {
-                              const next = { ...prev }
-                              delete next[String(s.id)]
-                              return next
-                            })
-                          }}
-                          className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                          disabled={togglingId === s.id}
+                          onClick={() => void toggleFeatured(s)}
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold border cursor-pointer ${
+                            isFeat
+                              ? 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                          }`}
                         >
-                          Use Real
+                          {isFeat ? '★ Featured (Click to Unfeature)' : '☆ Standard (Make Featured)'}
                         </button>
-                      )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 align-top space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views_mode: 'dynamic' } }))}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
+                            viewsMode === 'dynamic'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          Real Dynamic ({Number(s.views ?? 0).toLocaleString('en-IN')})
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!isFeat}
+                          title={!isFeat ? 'Mark school as Featured first to use manipulated views' : 'Display manual views while real dynamic views keep counting'}
+                          onClick={() =>
+                            setOverrides((prev) => ({
+                              ...prev,
+                              [key]: { ...prev[key], views_mode: 'manual', views: prev[key]?.views ?? String(s.views ?? 0) },
+                            }))
+                          }
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                            !isFeat
+                              ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                              : viewsMode === 'manual'
+                                ? 'bg-blue-600 text-white border-blue-600 cursor-pointer'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer'
+                          }`}
+                        >
+                          Manipulated (Manual)
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!isFeat}
+                          value={ov.views ?? ''}
+                          onChange={(e) =>
+                            setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views: e.target.value, views_mode: 'manual' } }))
+                          }
+                          placeholder={isFeat ? 'Manual views...' : 'Featured only'}
+                          className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-xs disabled:bg-slate-100 disabled:text-slate-400"
+                        />
+                        <span className="text-[10px] text-slate-500">
+                          {viewsMode === 'dynamic' && ov.views
+                            ? `Prev manual: ${Number(ov.views).toLocaleString('en-IN')}`
+                            : `Live DB: ${Number(s.views ?? 0).toLocaleString('en-IN')}`}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 align-top space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_mode: 'dynamic' } }))}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
+                            reviewsMode === 'dynamic'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          Real Dynamic ({Number(s.reviews ?? 0).toLocaleString('en-IN')})
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!isFeat}
+                          title={!isFeat ? 'Mark school as Featured first to use manipulated reviews count' : 'Display manual reviews while real reviews keep counting'}
+                          onClick={() =>
+                            setOverrides((prev) => ({
+                              ...prev,
+                              [key]: { ...prev[key], reviews_mode: 'manual', reviews: prev[key]?.reviews ?? String(s.reviews ?? 0) },
+                            }))
+                          }
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                            !isFeat
+                              ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                              : reviewsMode === 'manual'
+                                ? 'bg-blue-600 text-white border-blue-600 cursor-pointer'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer'
+                          }`}
+                        >
+                          Manipulated (Manual)
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!isFeat}
+                          value={ov.reviews ?? ''}
+                          onChange={(e) =>
+                            setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews: e.target.value, reviews_mode: 'manual' } }))
+                          }
+                          placeholder={isFeat ? 'Manual reviews...' : 'Featured only'}
+                          className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-xs disabled:bg-slate-100 disabled:text-slate-400"
+                        />
+                        <span className="text-[10px] text-slate-500">
+                          {reviewsMode === 'dynamic' && ov.reviews
+                            ? `Prev manual: ${Number(ov.reviews).toLocaleString('en-IN')}`
+                            : `Live DB: ${Number(s.reviews ?? 0).toLocaleString('en-IN')}`}
+                        </span>
+                      </div>
                     </td>
                   </tr>
                 )

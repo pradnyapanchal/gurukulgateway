@@ -90,9 +90,11 @@ def _get_display_count_overrides():
 def _apply_display_counts(d, obj):
     ov = _get_display_count_overrides().get(str(obj.id))
     if isinstance(ov, dict):
-        if ov.get('views') is not None:
+        views_mode = ov.get('views_mode', 'manual' if ov.get('views') is not None else 'dynamic')
+        reviews_mode = ov.get('reviews_mode', 'manual' if ov.get('reviews') is not None else 'dynamic')
+        if views_mode == 'manual' and ov.get('views') is not None:
             d['views'] = int(ov['views'])
-        if ov.get('reviews') is not None:
+        if reviews_mode == 'manual' and ov.get('reviews') is not None:
             d['reviews'] = int(ov['reviews'])
     return d
 

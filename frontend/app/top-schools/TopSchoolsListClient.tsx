@@ -26,6 +26,10 @@ export interface StoredCuratedList {
     board?: string
   }>
   sortCriteria?: string
+  seoTitle?: string
+  seoDescription?: string
+  bottomContent?: string
+  relatedTables?: Array<{ title: string; columns: string[]; rows: string[][] }>
 }
 
 const TOP_API_RAW = (

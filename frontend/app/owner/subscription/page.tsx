@@ -8,6 +8,7 @@ import {
   useSchoolSubscription,
   type PlanDefinition,
 } from '@/lib/subscription'
+import { api } from '@/lib/admin-api'
 
 export default function OwnerSubscriptionPage() {
   const { owner, primarySchool } = useOwner()
@@ -20,9 +21,30 @@ export default function OwnerSubscriptionPage() {
     setPlans(getCustomizedPlans())
   }, [])
 
-  const handleInstantSwitch = (planKey: string) => {
+  const handleInstantSwitch = async (planKey: string) => {
     sub.upgradeTo(planKey, term)
-    setActivatedMsg(`Plan successfully updated to ${planKey.toUpperCase()}! Access permissions have synchronized across your workspace.`)
+    try {
+      await api('/owner/billing/activate', 'POST', {
+        schoolId: primarySchool?.id,
+        planCode: planKey,
+        term,
+      })
+    } catch {}
+    setActivatedMsg(
+      planKey !== 'free'
+        ? `Plan upgraded to ${planKey.toUpperCase()}! Your school is now automatically Featured ★.`
+        : 'Switched to Free plan.'
+    )
+    setTimeout(() => setActivatedMsg(''), 5000)
+  }
+
+  const handleDeactivatePlan = async () => {
+    if (!confirm('Deactivate your active paid subscription plan? Your school will return to the Free plan.')) return
+    sub.upgradeTo('free', 'monthly')
+    try {
+      await api('/owner/billing/deactivate', 'POST', { schoolId: primarySchool?.id })
+    } catch {}
+    setActivatedMsg('Subscription plan deactivated. Your account is now on the Free plan.')
     setTimeout(() => setActivatedMsg(''), 5000)
   }
 
@@ -48,11 +70,20 @@ export default function OwnerSubscriptionPage() {
           </p>
 
           {/* Active status announcement */}
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-900 shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Active Workspace Plan: <strong className="text-brand uppercase">{sub.plan.name}</strong> ({sub.isPaid ? 'Paid Tier' : 'Free Tier'})
+              Active Workspace Plan: <strong className="text-brand uppercase">{sub.plan.name}</strong> ({sub.isPaid ? 'Paid Tier · Auto-Featured ★' : 'Free Tier'})
             </span>
+            {sub.isPaid && (
+              <button
+                type="button"
+                onClick={() => void handleDeactivatePlan()}
+                className="rounded-full border border-rose-300 bg-rose-50 hover:bg-rose-100 px-3.5 py-1 text-xs font-bold text-rose-700 cursor-pointer transition"
+              >
+                Deactivate Plan
+              </button>
+            )}
           </div>
 
           {activatedMsg && (

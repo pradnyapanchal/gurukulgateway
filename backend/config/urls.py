@@ -38,6 +38,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/plan-settings' + OPT, vb.sa_plan_settings),
 
     # ---- owner billing & subscriptions ----
+    re_path(r'^(?:api/)?owner/billing/activate' + OPT, vb.owner_billing_activate),
+    re_path(r'^(?:api/)?owner/billing/deactivate' + OPT, vb.owner_billing_deactivate),
     re_path(r'^(?:api/)?owner/billing/invoices' + OPT, vb.owner_invoices),
     re_path(r'^(?:api/)?owner/billing/payments' + OPT, vb.owner_payments),
     re_path(r'^(?:api/)?owner/billing' + OPT, vb.owner_billing),

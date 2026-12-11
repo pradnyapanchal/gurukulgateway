@@ -1159,6 +1159,107 @@ def owner_billing(request):
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
 
+def _sync_school_featured(school, featured: bool):
+    from .models import SiteSetting
+    School.objects.filter(pk=school.pk).update(pin_recommended=featured, partner=featured)
+    row = SiteSetting.objects.filter(key='featured_school_ids').first()
+    try:
+        cur = json.loads(row.value) if row and row.value else []
+    except Exception:
+        cur = []
+    cur_set = {int(x) for x in cur if str(x).isdigit()}
+    if featured:
+        cur_set.add(school.id)
+    else:
+        cur_set.discard(school.id)
+    SiteSetting.objects.update_or_create(
+        key='featured_school_ids',
+        defaults={'value': json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
+    )
+
+
+@csrf_exempt
+def owner_billing_activate(request):
+    """POST /api/owner/billing/activate — activates a paid plan for owner's school and auto-marks school as Featured."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    err = _require_owner(request)
+    if err:
+        return err
+    init_default_plans_and_settings()
+    body = _json_body(request)
+    u = request.me
+    target_id = body.get('schoolId') or request.GET.get('schoolId')
+    if target_id and str(target_id).isdigit():
+        school = School.objects.filter(pk=int(target_id), owner=u).first() or (School.objects.filter(pk=int(target_id)).first() if u.role == 'admin' else None)
+    else:
+        school = School.objects.filter(owner=u).first() or School.objects.first()
+    if not school:
+        return JsonResponse({'error': 'No school found for owner'}, status=404)
+
+    plan_code = str(body.get('planCode') or 'pro').strip().lower()
+    term = str(body.get('term') or 'yearly').strip().lower()
+    plan = SchoolPlan.objects.filter(code__iexact=plan_code).first() or SchoolPlan.objects.filter(price_monthly__gt=0).first()
+    is_paid = bool(plan and (float(plan.price_monthly or 0) > 0 or float(plan.price_yearly or 0) > 0 or plan_code != 'free'))
+    if plan:
+        days = 365 if term == 'yearly' else 30
+        SchoolSubscription.objects.update_or_create(
+            school=school,
+            defaults={
+                'plan': plan,
+                'status': 'active',
+                'billing_cycle': 'yearly' if term == 'yearly' else 'monthly',
+                'current_period_start': timezone.now(),
+                'current_period_end': timezone.now() + timedelta(days=days),
+            },
+        )
+    if is_paid:
+        _sync_school_featured(school, True)
+    else:
+        _sync_school_featured(school, False)
+    return JsonResponse({
+        'success': True,
+        'planCode': plan.code if plan else plan_code,
+        'isFeatured': is_paid,
+        'message': f'Plan activated! {school.name} is now {"Featured" if is_paid else "on Free tier"}.',
+    })
+
+
+@csrf_exempt
+def owner_billing_deactivate(request):
+    """POST /api/owner/billing/deactivate — deactivates owner's paid subscription back to Free and removes auto-featured."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    err = _require_owner(request)
+    if err:
+        return err
+    init_default_plans_and_settings()
+    body = _json_body(request)
+    u = request.me
+    target_id = body.get('schoolId') or request.GET.get('schoolId')
+    if target_id and str(target_id).isdigit():
+        school = School.objects.filter(pk=int(target_id), owner=u).first() or (School.objects.filter(pk=int(target_id)).first() if u.role == 'admin' else None)
+    else:
+        school = School.objects.filter(owner=u).first() or School.objects.first()
+    if not school:
+        return JsonResponse({'error': 'No school found for owner'}, status=404)
+
+    free_plan = SchoolPlan.objects.filter(code__iexact='free').first()
+    sub = SchoolSubscription.objects.filter(school=school).first()
+    if sub:
+        if free_plan:
+            sub.plan = free_plan
+        sub.status = 'cancelled'
+        sub.save()
+    _sync_school_featured(school, False)
+    return JsonResponse({
+        'success': True,
+        'status': 'cancelled',
+        'isFeatured': False,
+        'message': f'Subscription deactivated for {school.name}. Your account is now on the Free plan.',
+    })
+
+
 @csrf_exempt
 def owner_invoices(request):
     err = _require_owner(request)
