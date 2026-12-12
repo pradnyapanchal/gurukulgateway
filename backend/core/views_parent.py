@@ -808,12 +808,25 @@ def parent_offer_decide(request, id: str):
 # =============================================================================
 
 def parent_enquiries(request):
-    """List parent enquiries with timeline status and school response."""
+    """List or create student/parent enquiries strictly scoped to the authenticated user."""
     user = _require_user(request)
     if request.method == 'GET':
-        enqs = Enquiry.objects.filter(Q(user=user) | Q(email__iexact=user.email)).select_related('school').order_by('-created_at')
+        if getattr(user, 'email_verified', False) and user.email:
+            enqs = Enquiry.objects.filter(
+                Q(user=user) | Q(user__isnull=True, email__iexact=user.email)
+            ).select_related('school').order_by('-created_at')
+        else:
+            enqs = Enquiry.objects.filter(user=user).select_related('school').order_by('-created_at')
         from .lead_service import get_stage_maps
         d_map, p_map = get_stage_maps()
+        status_label_map = {
+            'new': 'Submitted',
+            'submitted': 'Submitted',
+            'contacted': 'Contacted',
+            'in_progress': 'In Progress',
+            'resolved': 'Resolved',
+            'closed': 'Resolved',
+        }
         items = []
         for e in enqs:
             lead = Lead.objects.filter(linked_enquiry=e).first()
@@ -823,7 +836,7 @@ def parent_enquiries(request):
             stage_display = p_map.get(stage_key, d_map.get(stage_key, stage_key.title()))
             events = []
             if lead:
-                for ev in lead.events.all().order_by('created_at')[:8]:
+                for ev in lead.events.all().order_by('created_at')[:12]:
                     events.append({
                         'id': ev.id,
                         'type': ev.event_type,
@@ -831,16 +844,23 @@ def parent_enquiries(request):
                         'message': ev.payload.get('message') or ev.payload.get('note') or '',
                         'createdAt': ev.created_at.isoformat(),
                     })
+            boards_val = getattr(e.school, 'boards', None)
+            board_str = boards_val[0] if (isinstance(boards_val, (list, tuple)) and len(boards_val) > 0) else 'CBSE'
             items.append({
                 'id': e.id,
                 'schoolId': e.school_id,
+                'schoolSlug': e.school.slug or str(e.school_id),
                 'schoolName': e.school.name,
                 'city': e.school.city,
+                'state': e.school.state,
+                'board': board_str,
                 'parentName': e.parent_name,
+                'email': e.email,
                 'phone': e.phone,
                 'classApplying': e.class_applying,
                 'message': e.message,
-                'status': e.status, # 'new', 'contacted', 'closed'
+                'status': e.status,
+                'statusLabel': status_label_map.get(str(e.status or 'new').lower(), str(e.status or 'Submitted').title()),
                 'leadStage': stage_key,
                 'leadStageDisplay': stage_display,
                 'events': events,
@@ -848,7 +868,132 @@ def parent_enquiries(request):
                 'followUpMessage': e.follow_up_message,
                 'createdAt': e.created_at.isoformat(),
             })
-        return ok({'count': len(items), 'enquiries': items})
+        resp = ok({'count': len(items), 'enquiries': items})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    if request.method == 'POST':
+        b = json_body(request)
+        raw_school = b.get('schoolId') or b.get('school_id') or b.get('schoolSlug') or b.get('school')
+        if not raw_school:
+            raise ApiError(400, 'Please select a school to enquire about.')
+        school = None
+        if str(raw_school).isdigit():
+            school = School.objects.filter(id=int(raw_school)).first()
+        if not school:
+            school = School.objects.filter(slug=str(raw_school).strip()).first()
+        if not school:
+            raise ApiError(404, 'Selected school not found.')
+
+        full_name = f"{user.first_name} {user.last_name}".strip()
+        student_name = (b.get('studentName') or b.get('parentName') or full_name or user.email).strip()
+        phone = (b.get('phone') or user.phone or '').strip()
+        class_applying = (b.get('classApplying') or user.class_applying or 'Class 6').strip()
+        board_pref = (b.get('board') or b.get('preferredBoard') or '').strip()
+        boarding_type = (b.get('boardingType') or '').strip()
+        preferred_loc = (b.get('preferredLocation') or '').strip()
+        raw_message = (b.get('message') or b.get('requirements') or '').strip()
+        meta_parts = []
+        if board_pref:
+            meta_parts.append(f'Preferred Board: {board_pref}')
+        if boarding_type:
+            meta_parts.append(f'Preference: {boarding_type}')
+        if preferred_loc:
+            meta_parts.append(f'Location: {preferred_loc}')
+        full_msg = raw_message or f'Admission enquiry for {school.name} ({class_applying}).'
+        if meta_parts:
+            full_msg = f"{full_msg} [{' | '.join(meta_parts)}]"
+
+        enquiry = Enquiry.objects.create(
+            school=school,
+            user=user,
+            parent_name=student_name,
+            email=user.email,
+            phone=phone,
+            class_applying=class_applying,
+            message=full_msg,
+            status='new',
+        )
+        lead_id = None
+        try:
+            from .lead_service import sync_lead_for_enquiry
+            lead = sync_lead_for_enquiry(enquiry)
+            lead_id = lead.id if lead else None
+        except Exception as _sync_err:
+            print('[parent_enquiries sync_lead note]:', _sync_err)
+
+        try:
+            Notification.objects.create(
+                user=user,
+                type='enquiry_submitted',
+                title=f'Enquiry Submitted: {school.name}',
+                body=f'Your admission enquiry for {school.name} ({class_applying}) has been sent to the school admissions desk.',
+                link='/account/enquiries',
+            )
+            if school.owner_id:
+                Notification.objects.create(
+                    user=school.owner,
+                    type='lead',
+                    title=f'New Student Enquiry: {student_name}',
+                    body=f'New enquiry received for {school.name} ({class_applying}). View in Owner Leads.',
+                    link='/owner/leads',
+                )
+            for adm_u in User.objects.filter(role='admin', status='active')[:10]:
+                Notification.objects.create(
+                    user=adm_u,
+                    type='lead',
+                    title=f'New Enquiry: {school.name}',
+                    body=f'{student_name} submitted an enquiry for {school.name} ({class_applying}).',
+                    link='/super-admin/enquiries',
+                )
+        except Exception as _notif_err:
+            print('[parent_enquiries notify note]:', _notif_err)
+
+        try:
+            from .email_templates_service import send_templated_email
+            from . import conf as app_conf
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            send_templated_email(
+                key='enquiry_confirmation',
+                to_email=user.email,
+                context={
+                    'student_name': student_name,
+                    'school_name': school.name,
+                    'college_name': school.name,
+                    'class_applying': class_applying,
+                    'profile_url': f'{site_url}/account/enquiries',
+                },
+            )
+            if school.owner and school.owner.email:
+                from .billing_service import is_school_owner_free, mask_phone, mask_email
+                owner_free = is_school_owner_free(school.owner, school=school)
+                send_templated_email(
+                    key='owner_new_lead',
+                    to_email=school.owner.email,
+                    context={
+                        'owner_name': f"{school.owner.first_name} {school.owner.last_name}".strip() or school.name,
+                        'school_name': school.name,
+                        'student_name': student_name,
+                        'class_applying': class_applying,
+                        'student_phone': mask_phone(phone) if owner_free else phone,
+                        'student_email': mask_email(user.email) if owner_free else user.email,
+                        'profile_url': f'{site_url}/owner/leads',
+                    },
+                )
+        except Exception as _mail_err:
+            print('[parent_enquiries mail note]:', _mail_err)
+
+        resp = ok({
+            'success': True,
+            'enquiryId': enquiry.id,
+            'leadId': lead_id,
+            'schoolId': school.id,
+            'schoolSlug': school.slug or str(school.id),
+            'schoolName': school.name,
+            'message': f'Your enquiry for {school.name} has been submitted! Track updates in My Enquiries.',
+        }, status=201)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
@@ -1010,38 +1155,49 @@ def parent_counselling(request):
     """Request free expert counselling and view recommended shortlist."""
     user = _require_user(request)
     if request.method == 'GET':
-        req = CounsellingRequest.objects.filter(user=user).order_by('-created_at').first()
-        if not req:
-            return ok({'hasRequest': False})
+        all_reqs = list(CounsellingRequest.objects.filter(user=user).order_by('-created_at')[:30])
+        if not all_reqs:
+            resp = ok({'hasRequest': False, 'count': 0, 'requests': []})
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
 
-        # Fetch recommended schools
-        rec_schools = []
-        if req.recommended_school_ids:
-            schools = School.objects.filter(id__in=req.recommended_school_ids)
-            rec_schools = [{
-                'id': s.id,
-                'name': s.name,
-                'city': s.city,
-                'state': s.state,
-                'board': (s.boards[0] if getattr(s, 'boards', None) else 'CBSE'),
-                'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'Boarding School',
-            } for s in schools]
+        def _serialize_creq(r):
+            recs = []
+            if r.recommended_school_ids:
+                sc_list = School.objects.filter(id__in=r.recommended_school_ids)
+                recs = [{
+                    'id': s.id,
+                    'slug': s.slug or str(s.id),
+                    'name': s.name,
+                    'city': s.city,
+                    'state': s.state,
+                    'board': (s.boards[0] if getattr(s, 'boards', None) else 'CBSE'),
+                    'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'Boarding School',
+                } for s in sc_list]
+            return {
+                'id': r.id,
+                'studentName': r.student_name,
+                'phone': r.phone,
+                'classApplying': r.class_applying,
+                'preferredLocation': r.preferred_location,
+                'budget': r.budget,
+                'status': r.status,
+                'counsellorName': r.counsellor_name or 'Senior Admissions Advisor',
+                'sessionTime': r.session_time.isoformat() if r.session_time else None,
+                'notes': r.notes,
+                'recommendedSchools': recs,
+                'createdAt': r.created_at.isoformat() if r.created_at else '',
+            }
 
-        return ok({
+        serialized = [_serialize_creq(r) for r in all_reqs]
+        resp = ok({
             'hasRequest': True,
-            'request': {
-                'id': req.id,
-                'studentName': req.student_name,
-                'classApplying': req.class_applying,
-                'preferredLocation': req.preferred_location,
-                'budget': req.budget,
-                'status': req.status,
-                'counsellorName': req.counsellor_name or 'Senior Admissions Advisor',
-                'sessionTime': req.session_time.isoformat() if req.session_time else None,
-                'notes': req.notes,
-                'recommendedSchools': rec_schools,
-            },
+            'count': len(serialized),
+            'request': serialized[0],
+            'requests': serialized,
         })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     if request.method == 'POST':
         b = json_body(request)
@@ -1055,6 +1211,10 @@ def parent_counselling(request):
         preferred_loc = (b.get('preferredLocation') or '').strip()
         budget = (b.get('budget') or '').strip()
 
+        notes_str = (b.get('notes') or b.get('requirements') or '').strip()
+        board_pref = (b.get('board') or b.get('preferredBoard') or '').strip()
+        if board_pref:
+            notes_str = f"Preferred Board: {board_pref}. {notes_str}".strip()
         req = CounsellingRequest.objects.create(
             user=user,
             student_name=child_name,
@@ -1062,8 +1222,19 @@ def parent_counselling(request):
             class_applying=class_applying,
             preferred_location=preferred_loc,
             budget=budget,
+            notes=notes_str,
             status='requested',
         )
+        try:
+            Notification.objects.create(
+                user=user,
+                type='counselling_requested',
+                title='Counselling Request Confirmed',
+                body=f'Your counselling request for {child_name} ({class_applying}) has been received. An advisor will connect shortly.',
+                link='/account/counselling',
+            )
+        except Exception:
+            pass
 
         # Match relevant school or fallback
         school = None
@@ -1188,17 +1359,27 @@ def parent_saved(request):
             res.append({
                 'id': item.id,
                 'schoolId': s.id,
+                'schoolSlug': s.slug or str(s.id),
+                'slug': s.slug or str(s.id),
                 'schoolName': s.name,
                 'city': s.city,
                 'state': s.state,
                 'board': board_str,
+                'boards': list(boards_val) if isinstance(boards_val, (list, tuple)) else [board_str],
+                'classes': getattr(s, 'classes', '') or 'Nursery - 12',
+                'feeLabel': getattr(s, 'fee_label', '') or '',
+                'rating': float(getattr(s, 'rating', 0) or 0),
+                'admissionsOpen': bool(getattr(s, 'admissions_open', True)),
+                'boardingType': getattr(s, 'boarding_type', None) or getattr(s, 'type', None) or 'Boarding School',
                 'shortlistName': item.shortlist_name or 'Default',
                 'notes': item.notes or '',
                 'alertFee': bool(item.alert_fee),
                 'alertAdmission': bool(item.alert_admission),
                 'createdAt': item.created_at.isoformat() if item.created_at else '',
             })
-        return ok({'count': len(res), 'saved': res})
+        resp = ok({'count': len(res), 'saved': res})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     if request.method == 'POST':
         b = json_body(request)
@@ -1294,12 +1475,32 @@ def parent_reviews(request):
 # 11. Profile & Privacy Compliance
 # =============================================================================
 
+def _load_student_prefs(user) -> dict:
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key=f'student_profile_prefs:{user.id}').first()
+    val = row.value if (row and isinstance(row.value, dict)) else {}
+    return {
+        'currentSchool': val.get('currentSchool', ''),
+        'currentClass': val.get('currentClass', ''),
+        'currentBoard': val.get('currentBoard', ''),
+        'academicScore': val.get('academicScore', ''),
+        'preferredClass': val.get('preferredClass') or (user.class_applying or ''),
+        'preferredBoard': val.get('preferredBoard', ''),
+        'preferredLocation': val.get('preferredLocation') or (user.city or ''),
+        'admissionRequirements': val.get('admissionRequirements', ''),
+        'commEmail': val.get('commEmail', bool(user.consent_email_updates)),
+        'commSms': val.get('commSms', bool(user.consent_contact)),
+        'commWhatsapp': val.get('commWhatsapp', bool(user.consent_contact)),
+    }
+
+
 def parent_profile(request):
-    """View or update profile, language, consent log, and sessions."""
+    """View or update full student/parent profile, academic details, admission preferences & communication settings."""
     user = _require_user(request)
     if request.method == 'GET':
         sessions = RefreshSession.objects.filter(user=user, revoked_at__isnull=True).order_by('-created_at')[:5]
-        return ok({
+        prefs = _load_student_prefs(user)
+        resp = ok({
             'user': {
                 'id': user.id,
                 'firstName': user.first_name,
@@ -1309,36 +1510,79 @@ def parent_profile(request):
                 'city': user.city,
                 'state': user.state,
                 'role': user.role,
+                'classApplying': user.class_applying or prefs.get('preferredClass', ''),
                 'parentEmail': user.parent_email,
+                'emailVerified': bool(user.email_verified),
+                'phoneVerified': bool(user.phone_verified),
                 'consentTerms': user.consent_terms,
                 'consentContact': user.consent_contact,
                 'consentEmailUpdates': user.consent_email_updates,
                 'createdAt': user.created_at.isoformat(),
+                'preferences': prefs,
             },
+            'preferences': prefs,
             'sessionsCount': sessions.count(),
         })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     if request.method == 'PUT':
+        import re as _re
+        from .models import SiteSetting
+        from .auth import hash_password
         b = json_body(request)
         if 'firstName' in b:
-            user.first_name = b['firstName'].strip()
+            user.first_name = str(b['firstName'] or '').strip()
         if 'lastName' in b:
-            user.last_name = b['lastName'].strip()
+            user.last_name = str(b['lastName'] or '').strip()
         if 'phone' in b:
-            user.phone = b['phone'].strip()
+            new_phone = str(b['phone'] or '').strip()
+            new_digits = _re.sub(r'\D', '', new_phone)
+            if len(new_digits) >= 7:
+                tail10 = new_digits[-10:]
+                for other_phone in User.objects.exclude(id=user.id).exclude(phone__isnull=True).exclude(phone='').values_list('phone', flat=True):
+                    ex_digits = _re.sub(r'\D', '', str(other_phone or ''))
+                    if len(ex_digits) >= 7 and ex_digits[-10:] == tail10:
+                        raise ApiError(409, 'This mobile number is already registered with another account.')
+            if new_phone != (user.phone or ''):
+                user.phone = new_phone
+                user.phone_verified = False
         if 'city' in b:
-            user.city = b['city'].strip()
+            user.city = str(b['city'] or '').strip()
         if 'state' in b:
-            user.state = b['state'].strip()
+            user.state = str(b['state'] or '').strip()
         if 'role' in b and b['role'] in ('parent', 'student'):
             user.role = b['role']
         if 'parentEmail' in b:
-            user.parent_email = b['parentEmail'].strip().lower()
+            user.parent_email = str(b['parentEmail'] or '').strip().lower()
+        if 'preferredClass' in b:
+            user.class_applying = str(b['preferredClass'] or '').strip()[:40]
+        elif 'classApplying' in b:
+            user.class_applying = str(b['classApplying'] or '').strip()[:40]
         if 'consentEmailUpdates' in b:
             user.consent_email_updates = bool(b['consentEmailUpdates'])
-        if 'password' in b and b['password'] and len(b['password'].strip()) >= 6:
-            user.set_password(b['password'].strip())
+        if 'consentContact' in b:
+            user.consent_contact = bool(b['consentContact'])
+        if 'commEmail' in b:
+            user.consent_email_updates = bool(b['commEmail'])
+        if 'password' in b and b['password'] and len(str(b['password']).strip()) >= 6:
+            user.password_hash = hash_password(str(b['password']).strip())
         user.save()
+
+        current_prefs = _load_student_prefs(user)
+        for key in (
+            'currentSchool', 'currentClass', 'currentBoard', 'academicScore',
+            'preferredClass', 'preferredBoard', 'preferredLocation', 'admissionRequirements',
+        ):
+            if key in b:
+                current_prefs[key] = str(b[key] or '').strip()
+        for bkey in ('commEmail', 'commSms', 'commWhatsapp'):
+            if bkey in b:
+                current_prefs[bkey] = bool(b[bkey])
+        SiteSetting.objects.update_or_create(
+            key=f'student_profile_prefs:{user.id}',
+            defaults={'value': current_prefs},
+        )
 
         # Send confirmation email to user's registered email
         try:
@@ -1497,13 +1741,41 @@ def parent_overview(request):
         except Exception:
             upcoming_test_dict = None
 
-    return ok({
+    counselling_count = CounsellingRequest.objects.filter(user=user).count()
+    unread_notifs = Notification.objects.filter(user=user, read_at__isnull=True).count()
+    recent_enqs_qs = Enquiry.objects.filter(
+        Q(user=user) | (Q(user__isnull=True, email__iexact=user.email) if getattr(user, 'email_verified', False) else Q(pk__in=[]))
+    ).select_related('school').order_by('-created_at')[:5]
+    recent_enquiries = [{
+        'id': e.id,
+        'schoolId': e.school_id,
+        'schoolSlug': e.school.slug or str(e.school_id),
+        'schoolName': e.school.name,
+        'city': e.school.city,
+        'classApplying': e.class_applying,
+        'status': e.status,
+        'responseNote': e.response_note or '',
+        'createdAt': e.created_at.isoformat() if e.created_at else '',
+    } for e in recent_enqs_qs]
+    recent_notifs = [{
+        'id': n.id,
+        'type': n.type,
+        'title': n.title,
+        'body': n.body,
+        'link': n.link or '/account',
+        'read': bool(n.read_at),
+        'createdAt': n.created_at.isoformat() if n.created_at else '',
+    } for n in Notification.objects.filter(user=user).order_by('-created_at')[:6]]
+
+    resp = ok({
         'counts': {
             'applications': app_count,
             'enquiries': enq_count,
+            'counselling': counselling_count,
             'offers': offer_count,
             'saved': saved_count,
             'basket': basket_count,
+            'unreadNotifications': unread_notifs,
         },
         'activeChild': {
             'id': child.id if child else None,
@@ -1514,4 +1786,413 @@ def parent_overview(request):
         'upcomingTest': upcoming_test_dict,
         'continueAction': continue_action,
         'recommendedSchools': rec_schools,
+        'recentEnquiries': recent_enquiries,
+        'recentNotifications': recent_notifs,
     })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+# =============================================================================
+# 13. Real-Time Segregated Important Dates & Deadlines Across ALL Schools
+# =============================================================================
+def _parse_date_to_iso(raw_text: str):
+    import datetime as _dt
+    s = (raw_text or '').strip()
+    if not s:
+        return None
+    for fmt in ('%Y-%m-%d', '%d %b %Y', '%d %B %Y', '%d/%m/%Y', '%d-%m-%Y', '%b %d, %Y', '%B %d, %Y', '%B %Y', '%b %Y'):
+        try:
+            d = _dt.datetime.strptime(s, fmt).date()
+            return d.isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def important_dates_feed(request):
+    """Segregated important dates & deadlines from ALL published schools (plus personal dates if authenticated)."""
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    from .models import ClassFee, SiteSetting
+    from .auth import authenticate
+    today = timezone.localdate()
+
+    user = None
+    try:
+        user = authenticate(request)
+    except Exception:
+        user = None
+
+    saved_school_ids = set()
+    if user:
+        saved_school_ids = set(SavedSchool.objects.filter(user=user).values_list('school_id', flat=True))
+
+    try:
+        from .views import HIDDEN_SCHOOL_STATUSES
+        schools_qs = School.objects.exclude(status__in=HIDDEN_SCHOOL_STATUSES).prefetch_related('class_fees').order_by('name')
+    except Exception:
+        schools_qs = School.objects.filter(status__in=['approved', 'published']).prefetch_related('class_fees').order_by('name')
+
+    dates = []
+    seen_keys = set()
+    school_options = []
+    boards_set = set()
+    cities_set = set()
+    school_by_name = {}
+
+    def _classify_status(iso_str, fallback='upcoming'):
+        if not iso_str:
+            return fallback
+        try:
+            import datetime as _dt
+            d = _dt.date.fromisoformat(iso_str)
+            delta = (d - today).days
+            if delta < 0:
+                return 'past'
+            if delta <= 21:
+                return 'urgent'
+            return 'upcoming'
+        except Exception:
+            return fallback
+
+    def _add_event(item):
+        k = (item['schoolName'].lower(), item['category'], item['title'].lower(), item['dateLabel'].lower())
+        if k in seen_keys:
+            return
+        seen_keys.add(k)
+        dates.append(item)
+
+    for s in schools_qs[:400]:
+        boards_val = list(s.boards) if isinstance(getattr(s, 'boards', None), (list, tuple)) and s.boards else ['CBSE']
+        primary_board = boards_val[0]
+        slug = s.slug or str(s.id)
+        is_saved = s.id in saved_school_ids
+        school_by_name[s.name.strip().lower()] = s
+        school_options.append({
+            'id': s.id,
+            'name': s.name,
+            'slug': slug,
+            'city': s.city or '',
+            'state': s.state or '',
+            'board': primary_board,
+            'isSaved': is_saved,
+        })
+        if s.city:
+            cities_set.add(s.city)
+        for b in boards_val:
+            if b:
+                boards_set.add(str(b))
+
+        session_str = getattr(s, 'academic_session', None) or getattr(s, 'session', None) or '2026-27'
+        cf_rows = list(s.class_fees.all())
+        added_deadline_for_school = False
+        apply_by_groups = {}
+        age_cutoff_groups = {}
+        for cf in cf_rows:
+            ab = (cf.apply_by or '').strip()
+            if ab and ab.lower() not in ('not disclosed', 'n/a', '-', 'tba'):
+                apply_by_groups.setdefault(ab, []).append(cf.class_name)
+            ao = (cf.age_as_on or '').strip()
+            if ao and ao.lower() not in ('not disclosed', 'n/a', '-', 'tba'):
+                age_cutoff_groups.setdefault(ao, []).append(cf.class_name)
+
+        for ab_date, cls_list in apply_by_groups.items():
+            added_deadline_for_school = True
+            iso = _parse_date_to_iso(ab_date)
+            cls_summary = cls_list[0] if len(cls_list) == 1 else f"{cls_list[0]} - {cls_list[-1]} ({len(cls_list)} classes)"
+            _add_event({
+                'id': f'cf-deadline-{s.id}-{abs(hash(ab_date)) % 100000}',
+                'schoolId': s.id,
+                'schoolName': s.name,
+                'schoolSlug': slug,
+                'city': s.city or '',
+                'state': s.state or '',
+                'board': primary_board,
+                'boards': boards_val,
+                'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'School',
+                'category': 'application_deadline',
+                'categoryLabel': 'Application Deadline',
+                'title': f'Application Deadline ({cls_summary})',
+                'dateLabel': ab_date,
+                'isoDate': iso,
+                'status': _classify_status(iso, 'urgent' if 'closing' in ab_date.lower() else 'upcoming'),
+                'classRange': cls_summary,
+                'description': f'Last date to submit admission forms for {session_str} at {s.name}.',
+                'isSaved': is_saved,
+                'isPersonal': False,
+            })
+
+        for ao_date, cls_list in list(age_cutoff_groups.items())[:1]:
+            iso = _parse_date_to_iso(ao_date)
+            cls_summary = cls_list[0] if len(cls_list) == 1 else f"{cls_list[0]} - {cls_list[-1]}"
+            _add_event({
+                'id': f'cf-age-{s.id}-{abs(hash(ao_date)) % 100000}',
+                'schoolId': s.id,
+                'schoolName': s.name,
+                'schoolSlug': slug,
+                'city': s.city or '',
+                'state': s.state or '',
+                'board': primary_board,
+                'boards': boards_val,
+                'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'School',
+                'category': 'age_cutoff',
+                'categoryLabel': 'Age Criteria Cut-off',
+                'title': f'Minimum Age Eligibility Reference ({cls_summary})',
+                'dateLabel': ao_date,
+                'isoDate': iso,
+                'status': _classify_status(iso, 'upcoming'),
+                'classRange': cls_summary,
+                'description': f'Age eligibility calculated as on {ao_date} for {session_str} admissions.',
+                'isSaved': is_saved,
+                'isPersonal': False,
+            })
+
+        if getattr(s, 'admissions_open', True):
+            _add_event({
+                'id': f'school-open-{s.id}',
+                'schoolId': s.id,
+                'schoolName': s.name,
+                'schoolSlug': slug,
+                'city': s.city or '',
+                'state': s.state or '',
+                'board': primary_board,
+                'boards': boards_val,
+                'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'School',
+                'category': 'admissions_open',
+                'categoryLabel': 'Admissions Open',
+                'title': f'Admissions Open - Session {session_str}',
+                'dateLabel': f'Open ({session_str})',
+                'isoDate': None,
+                'status': 'open',
+                'classRange': s.classes or 'Nursery - 12',
+                'description': f'Accepting online enquiries and applications for {s.classes or "all classes"} ({", ".join(boards_val)}).',
+                'isSaved': is_saved,
+                'isPersonal': False,
+            })
+
+        steps = getattr(s, 'admission_steps', None) or []
+        if isinstance(steps, list) and steps:
+            exam_step = next((st for st in steps if any(kw in str(st).lower() for kw in ('test', 'exam', 'aptitude', 'interview', 'interaction', 'assessment'))), None)
+            if exam_step and not added_deadline_for_school:
+                _add_event({
+                    'id': f'school-exam-{s.id}',
+                    'schoolId': s.id,
+                    'schoolName': s.name,
+                    'schoolSlug': slug,
+                    'city': s.city or '',
+                    'state': s.state or '',
+                    'board': primary_board,
+                    'boards': boards_val,
+                    'schoolType': getattr(s, 'type', None) or getattr(s, 'boarding_type', None) or 'School',
+                    'category': 'entrance_exam',
+                    'categoryLabel': 'Entrance Exam & Interaction',
+                    'title': 'Admission Assessment / Interaction',
+                    'dateLabel': f'Rolling ({session_str})',
+                    'isoDate': None,
+                    'status': 'upcoming',
+                    'classRange': s.classes or 'All Classes',
+                    'description': str(exam_step)[:200],
+                    'isSaved': is_saved,
+                    'isPersonal': False,
+                })
+
+    ss_dates = SiteSetting.objects.filter(key__in=['admission_dates', 'school_admission_dates']).first()
+    if ss_dates and isinstance(ss_dates.value, list):
+        for idx, rec in enumerate(ss_dates.value):
+            if not isinstance(rec, dict) or not rec.get('schoolName'):
+                continue
+            sname = str(rec.get('schoolName')).strip()
+            matched_school = school_by_name.get(sname.lower())
+            s_id = matched_school.id if matched_school else None
+            s_slug = (matched_school.slug or str(matched_school.id)) if matched_school else ''
+            s_city = rec.get('city') or (matched_school.city if matched_school else '')
+            s_state = rec.get('state') or (matched_school.state if matched_school else '')
+            s_board = rec.get('board') or ((matched_school.boards[0] if matched_school and matched_school.boards else 'CBSE'))
+            is_saved = bool(s_id and s_id in saved_school_ids)
+            if s_city:
+                cities_set.add(s_city)
+            if s_board:
+                boards_set.add(str(s_board).split(',')[0].strip())
+            if rec.get('deadline'):
+                iso = _parse_date_to_iso(str(rec['deadline']))
+                _add_event({
+                    'id': f'admin-dl-{idx}',
+                    'schoolId': s_id,
+                    'schoolName': sname,
+                    'schoolSlug': s_slug,
+                    'city': s_city,
+                    'state': s_state,
+                    'board': s_board,
+                    'boards': [b.strip() for b in str(s_board).split(',') if b.strip()],
+                    'schoolType': 'School',
+                    'category': 'application_deadline',
+                    'categoryLabel': 'Application Deadline',
+                    'title': rec.get('title') or 'Application Submission Deadline',
+                    'dateLabel': str(rec['deadline']),
+                    'isoDate': iso,
+                    'status': _classify_status(iso, 'urgent' if rec.get('status') == 'closing' else 'upcoming'),
+                    'classRange': rec.get('targetClass') or 'All Classes',
+                    'description': rec.get('note') or f'Official admission deadline for {sname}.',
+                    'isSaved': is_saved,
+                    'isPersonal': False,
+                })
+            if rec.get('testDate'):
+                iso = _parse_date_to_iso(str(rec['testDate']))
+                _add_event({
+                    'id': f'admin-test-{idx}',
+                    'schoolId': s_id,
+                    'schoolName': sname,
+                    'schoolSlug': s_slug,
+                    'city': s_city,
+                    'state': s_state,
+                    'board': s_board,
+                    'boards': [b.strip() for b in str(s_board).split(',') if b.strip()],
+                    'schoolType': 'School',
+                    'category': 'entrance_exam',
+                    'categoryLabel': 'Entrance Exam & Interaction',
+                    'title': 'Entrance Assessment / Interaction Date',
+                    'dateLabel': str(rec['testDate']),
+                    'isoDate': iso,
+                    'status': _classify_status(iso, 'upcoming'),
+                    'classRange': rec.get('targetClass') or 'All Classes',
+                    'description': rec.get('note') or f'Entrance test / interaction schedule for {sname}.',
+                    'isSaved': is_saved,
+                    'isPersonal': False,
+                })
+
+    if user:
+        for v in CampusVisit.objects.filter(user=user).exclude(status='cancelled').select_related('school'):
+            s = v.school
+            iso = v.visit_date.isoformat() if v.visit_date else None
+            _add_event({
+                'id': f'visit-{v.id}',
+                'schoolId': s.id,
+                'schoolName': s.name,
+                'schoolSlug': s.slug or str(s.id),
+                'city': s.city or '',
+                'state': s.state or '',
+                'board': (s.boards[0] if getattr(s, 'boards', None) else 'CBSE'),
+                'boards': list(s.boards) if getattr(s, 'boards', None) else ['CBSE'],
+                'schoolType': getattr(s, 'type', None) or 'School',
+                'category': 'campus_visit',
+                'categoryLabel': 'My Campus Visit',
+                'title': f'Campus Visit ({v.visit_time or "10:00 AM"}) - {v.status.title()}',
+                'dateLabel': v.visit_date.strftime('%d %b %Y') if v.visit_date else 'Scheduled',
+                'isoDate': iso,
+                'status': _classify_status(iso, 'upcoming'),
+                'classRange': v.student_name or '',
+                'description': v.notes or f'Scheduled campus tour at {s.name}.',
+                'isSaved': s.id in saved_school_ids,
+                'isPersonal': True,
+            })
+        for adm in Admission.objects.filter(applicant=user).exclude(status='withdrawn').select_related('school'):
+            s = adm.school
+            if adm.test_slot:
+                iso = adm.test_slot.date().isoformat()
+                _add_event({
+                    'id': f'adm-test-{adm.id}',
+                    'schoolId': s.id,
+                    'schoolName': s.name,
+                    'schoolSlug': s.slug or str(s.id),
+                    'city': s.city or '',
+                    'state': s.state or '',
+                    'board': (s.boards[0] if getattr(s, 'boards', None) else 'CBSE'),
+                    'boards': list(s.boards) if getattr(s, 'boards', None) else ['CBSE'],
+                    'schoolType': getattr(s, 'type', None) or 'School',
+                    'category': 'entrance_exam',
+                    'categoryLabel': 'Entrance Exam & Interaction',
+                    'title': f'Your Scheduled Test / Interview ({adm.class_applying})',
+                    'dateLabel': adm.test_slot.strftime('%d %b %Y'),
+                    'isoDate': iso,
+                    'status': _classify_status(iso, 'urgent'),
+                    'classRange': adm.class_applying,
+                    'description': adm.test_instructions or f'Scheduled assessment for {adm.student_name}.',
+                    'isSaved': s.id in saved_school_ids,
+                    'isPersonal': True,
+                })
+            if adm.offer_accept_by and adm.status in ('accepted', 'shortlisted'):
+                iso = adm.offer_accept_by.date().isoformat()
+                _add_event({
+                    'id': f'adm-offer-{adm.id}',
+                    'schoolId': s.id,
+                    'schoolName': s.name,
+                    'schoolSlug': s.slug or str(s.id),
+                    'city': s.city or '',
+                    'state': s.state or '',
+                    'board': (s.boards[0] if getattr(s, 'boards', None) else 'CBSE'),
+                    'boards': list(s.boards) if getattr(s, 'boards', None) else ['CBSE'],
+                    'schoolType': getattr(s, 'type', None) or 'School',
+                    'category': 'offer_deadline',
+                    'categoryLabel': 'Offer Acceptance Deadline',
+                    'title': f'Offer Acceptance Deadline ({adm.student_name})',
+                    'dateLabel': adm.offer_accept_by.strftime('%d %b %Y'),
+                    'isoDate': iso,
+                    'status': _classify_status(iso, 'urgent'),
+                    'classRange': adm.class_applying,
+                    'description': f'Confirm or decline your admission offer for {s.name}.',
+                    'isSaved': s.id in saved_school_ids,
+                    'isPersonal': True,
+                })
+
+    q_school = (request.GET.get('school') or '').strip().lower()
+    q_cat = (request.GET.get('category') or '').strip().lower()
+    q_city = (request.GET.get('city') or '').strip().lower()
+    q_board = (request.GET.get('board') or '').strip().lower()
+    q_status = (request.GET.get('status') or '').strip().lower()
+    q_saved = (request.GET.get('savedOnly') or '').strip().lower() in ('1', 'true', 'yes')
+    q_search = (request.GET.get('q') or '').strip().lower()
+
+    priority_rank = {'urgent': 0, 'upcoming': 1, 'open': 2, 'past': 3}
+    dates.sort(key=lambda d: (
+        0 if d['isPersonal'] else 1,
+        0 if d['isSaved'] else 1,
+        priority_rank.get(d['status'], 2),
+        d['isoDate'] or '9999-12-31',
+        d['schoolName'].lower(),
+    ))
+
+    cat_counts = {}
+    for d in dates:
+        cat_counts[d['category']] = cat_counts.get(d['category'], 0) + 1
+
+    filtered = []
+    for d in dates:
+        if q_school and q_school not in (str(d['schoolId'] or '').lower(), d['schoolSlug'].lower(), d['schoolName'].lower()):
+            if q_school not in d['schoolName'].lower():
+                continue
+        if q_cat and q_cat != 'all' and d['category'] != q_cat:
+            continue
+        if q_city and q_city != 'all' and d['city'].lower() != q_city:
+            continue
+        if q_board and q_board != 'all' and not any(q_board == b.lower() for b in (d['boards'] or [])):
+            continue
+        if q_status and q_status != 'all' and d['status'] != q_status:
+            continue
+        if q_saved and not d['isSaved']:
+            continue
+        if q_search:
+            hay = f"{d['schoolName']} {d['city']} {d['state']} {d['board']} {d['title']} {d['categoryLabel']} {d['dateLabel']} {d['description']}".lower()
+            if q_search not in hay:
+                continue
+        filtered.append(d)
+
+    resp = ok({
+        'total': len(filtered),
+        'totalAll': len(dates),
+        'dates': filtered[:300],
+        'categories': [
+            {'key': 'application_deadline', 'label': 'Application Deadlines', 'count': cat_counts.get('application_deadline', 0)},
+            {'key': 'admissions_open', 'label': 'Admissions Open', 'count': cat_counts.get('admissions_open', 0)},
+            {'key': 'entrance_exam', 'label': 'Entrance Exams & Interactions', 'count': cat_counts.get('entrance_exam', 0)},
+            {'key': 'age_cutoff', 'label': 'Age Eligibility Dates', 'count': cat_counts.get('age_cutoff', 0)},
+            {'key': 'campus_visit', 'label': 'My Campus Visits', 'count': cat_counts.get('campus_visit', 0)},
+            {'key': 'offer_deadline', 'label': 'Offer Deadlines', 'count': cat_counts.get('offer_deadline', 0)},
+        ],
+        'schools': school_options[:250],
+        'boards': sorted(boards_set),
+        'cities': sorted(cities_set),
+    })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp

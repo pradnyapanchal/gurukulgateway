@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParent } from '@/components/account/ParentShell'
 import { parentApi, type ParentOverviewData } from '@/lib/parent-api'
+import ImportantDatesExplorer from '@/components/account/ImportantDatesExplorer'
 
 export default function AccountDashboard() {
   const { user, activeChild } = useParent()
@@ -222,11 +223,13 @@ export default function AccountDashboard() {
       )}
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
-          { label: 'Applications', count: counts.applications, href: '/account/applications', color: 'text-blue-600', icon: '📝' },
           { label: 'Enquiries Sent', count: counts.enquiries, href: '/account/enquiries', color: 'text-indigo-600', icon: '💬' },
+          { label: 'Counselling Requests', count: counts.counselling ?? 0, href: '/account/counselling', color: 'text-violet-600', icon: '🎓' },
           { label: 'Saved Schools', count: counts.saved, href: '/account/saved', color: 'text-amber-600', icon: '⭐' },
+          { label: 'Applications', count: counts.applications, href: '/account/applications', color: 'text-blue-600', icon: '📝' },
+          { label: 'Unread Alerts', count: counts.unreadNotifications ?? 0, href: '/account/notifications', color: 'text-rose-600', icon: '🔔' },
         ].map((card) => (
           <Link
             key={card.label}
@@ -262,6 +265,95 @@ export default function AccountDashboard() {
           </Link>
         </div>
       )}
+
+      {/* Recent Enquiry Activity & Notifications */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-black text-slate-900">Recent Enquiry Activity &amp; Updates</h2>
+              <p className="text-[11px] text-slate-500">Live status synced from schools &amp; admissions desk</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link href="/enquire" className="rounded-lg bg-blue-600 hover:bg-blue-700 px-2.5 py-1 text-[11px] font-bold text-white">
+                + New Enquiry
+              </Link>
+              <Link href="/account/enquiries" className="text-[11px] font-bold text-blue-600 hover:underline">
+                View All →
+              </Link>
+            </div>
+          </div>
+          {(data?.recentEnquiries || []).length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+              No school enquiries submitted yet.{' '}
+              <Link href="/enquire" className="font-bold text-blue-600 hover:underline">
+                Submit your first enquiry →
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(data?.recentEnquiries || []).map((enq) => (
+                <div key={enq.id} className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link href={`/schools/${encodeURIComponent(enq.schoolSlug || String(enq.schoolId))}`} className="text-xs font-bold text-slate-900 hover:text-blue-600 line-clamp-1">
+                      {enq.schoolName}
+                    </Link>
+                    <p className="text-[11px] text-slate-500">
+                      {enq.city} · {enq.classApplying || 'Admissions'} · {enq.createdAt ? new Date(enq.createdAt).toLocaleDateString() : ''}
+                    </p>
+                    {enq.responseNote && (
+                      <p className="text-[11px] text-blue-800 mt-1 line-clamp-1 font-medium">
+                        Reply: {enq.responseNote}
+                      </p>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-[10px] font-bold uppercase">
+                    {enq.status === 'new' ? 'Submitted' : enq.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-black text-slate-900">Notifications &amp; Important Updates</h2>
+              <p className="text-[11px] text-slate-500">Status updates, school replies, and admission alerts</p>
+            </div>
+            <Link href="/account/notifications" className="text-[11px] font-bold text-blue-600 hover:underline">
+              All Alerts →
+            </Link>
+          </div>
+          {(data?.recentNotifications || []).length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+              You are all caught up! Updates on your enquiries and counselling requests appear here.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(data?.recentNotifications || []).map((n) => (
+                <Link
+                  key={n.id}
+                  href={n.link || '/account/notifications'}
+                  className={`block rounded-xl border p-3 transition hover:border-blue-300 ${
+                    n.read ? 'border-slate-100 bg-slate-50/50' : 'border-blue-200 bg-blue-50/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900 line-clamp-1">{n.title}</span>
+                    {!n.read && <span className="h-2 w-2 rounded-full bg-blue-600 shrink-0" />}
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{n.body}</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Segregated Important Dates & Deadlines from ALL Schools */}
+      <ImportantDatesExplorer compact maxItems={6} title="Important Dates & Deadlines (All Schools)" />
 
       {/* Recommended Schools Section */}
       <div className="space-y-3">
@@ -307,10 +399,10 @@ export default function AccountDashboard() {
                   View Overview
                 </Link>
                 <Link
-                  href={`/schools/${s.slug}`}
+                  href={`/enquire?school=${encodeURIComponent(s.slug || String(s.id))}`}
                   className="px-3 py-1 rounded-xl text-xs font-bold transition bg-slate-900 hover:bg-blue-600 text-white"
                 >
-                  Apply / Enquire →
+                  Enquire →
                 </Link>
               </div>
             </div>

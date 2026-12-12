@@ -3107,14 +3107,45 @@ def auth_register(request):
             if not consume_captcha(cid, str(c_ans or '')):
                 raise ApiError(400, 'Security code incorrect. A fresh code has been loaded automatically.', {'captcha': ['Security code refreshed. Please type the new code.']})
         b = register_body(raw)
-        if User.objects.filter(email=b['email']).exists():
+        if User.objects.filter(email__iexact=b['email']).exists():
             raise ApiError(409, 'An account with this email already exists')
+        # Prevent duplicate accounts using verified/existing mobile number
+        raw_phone = str(b.get('phone') or '').strip()
+        phone_digits = re.sub(r'\D', '', raw_phone)
+        if len(phone_digits) >= 7:
+            tail10 = phone_digits[-10:]
+            for existing_phone in User.objects.exclude(phone__isnull=True).exclude(phone='').values_list('phone', flat=True):
+                ex_digits = re.sub(r'\D', '', str(existing_phone or ''))
+                if len(ex_digits) >= 7 and ex_digits[-10:] == tail10:
+                    raise ApiError(409, 'An account with this mobile number already exists. Please sign in or reset your password.')
         from .signup_codes import consume_proof, read_proof  # email authentication: the 6-digit code must have been verified first
         vid = read_proof(raw.get('emailProof'), 'email', b['email'])
         if not vid or not consume_proof(vid, 'email', b['email']):
             raise ApiError(400, 'Verify your email first', {'emailProof': ['Verify your email with the 6-digit code we send you']})
         user = User.objects.create(first_name=b['firstName'], last_name=b['lastName'], class_applying=b['classApplying'], email=b['email'],
-                                   phone=b['phone'], city=b.get('preferredCity') or '', role='parent', email_verified=True, password_hash=hash_password(b['password']))
+                                   phone=raw_phone, city=b.get('preferredCity') or '', role='parent', email_verified=True, password_hash=hash_password(b['password']))
+        try:
+            Notification.objects.create(
+                user=user,
+                type='welcome',
+                title='Welcome to GurukulGateway!',
+                body='Your verified student & parent account is active. Explore schools, track enquiries, and view important admission dates.',
+                link='/account',
+            )
+            from .email_templates_service import send_templated_email
+            from . import conf as app_conf
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            send_templated_email(
+                key='welcome_registration',
+                to_email=user.email,
+                context={
+                    'student_name': f"{user.first_name} {user.last_name}".strip() or user.email,
+                    'role': 'Student / Parent',
+                    'profile_url': f'{site_url}/account',
+                },
+            )
+        except Exception as _reg_err:
+            print('[auth_register welcome notify/email note]:', _reg_err)
         resp = ok(user_json(user), status=201)
         start_session(r, resp, user)
         return resp

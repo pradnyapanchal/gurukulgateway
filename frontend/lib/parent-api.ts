@@ -72,13 +72,18 @@ export interface OfferItem {
 export interface ParentEnquiry {
   id: string
   schoolId: number
+  schoolSlug?: string | undefined
   schoolName: string
   city: string
+  state?: string | undefined
+  board?: string | undefined
   parentName: string
+  email?: string | undefined
   phone: string
   classApplying?: string | undefined
   message: string
-  status: 'new' | 'contacted' | 'closed'
+  status: string
+  statusLabel?: string | undefined
   leadStage?: string | undefined
   leadStageDisplay?: string | undefined
   events?: Array<{
@@ -117,8 +122,33 @@ export interface TestItem {
   instructions: string
 }
 
+export interface CounsellingRequestItem {
+  id: string
+  studentName: string
+  phone?: string | undefined
+  classApplying: string
+  preferredLocation: string
+  budget: string
+  status: string
+  counsellorName: string
+  sessionTime?: string | null | undefined
+  notes?: string | undefined
+  createdAt?: string | undefined
+  recommendedSchools?: Array<{
+    id: number
+    slug?: string | undefined
+    name: string
+    city: string
+    state: string
+    board: string
+    schoolType: string
+  }> | undefined
+}
+
 export interface CounsellingData {
   hasRequest: boolean
+  count?: number | undefined
+  requests?: CounsellingRequestItem[] | undefined
   request?: {
     id: string
     studentName: string
@@ -156,14 +186,82 @@ export interface SavedSchoolItem {
   createdAt: string
 }
 
+export interface ImportantDateItem {
+  id: string
+  schoolId: number | null
+  schoolName: string
+  schoolSlug: string
+  city: string
+  state: string
+  board: string
+  boards: string[]
+  schoolType: string
+  category: string
+  categoryLabel: string
+  title: string
+  dateLabel: string
+  isoDate: string | null
+  status: 'urgent' | 'upcoming' | 'open' | 'past'
+  classRange: string
+  description: string
+  isSaved: boolean
+  isPersonal: boolean
+}
+
+export interface ImportantDatesResponse {
+  total: number
+  totalAll: number
+  dates: ImportantDateItem[]
+  categories: Array<{ key: string; label: string; count: number }>
+  schools: Array<{ id: number; name: string; slug: string; city: string; state: string; board: string; isSaved: boolean }>
+  boards: string[]
+  cities: string[]
+}
+
+export interface StudentProfilePreferences {
+  currentSchool: string
+  currentClass: string
+  currentBoard: string
+  academicScore: string
+  preferredClass: string
+  preferredBoard: string
+  preferredLocation: string
+  admissionRequirements: string
+  commEmail: boolean
+  commSms: boolean
+  commWhatsapp: boolean
+}
+
 export interface ParentOverviewData {
   counts: {
     applications: number
     enquiries: number
+    counselling?: number | undefined
     offers: number
     saved: number
     basket: number
+    unreadNotifications?: number | undefined
   }
+  recentEnquiries?: Array<{
+    id: string
+    schoolId: number
+    schoolSlug: string
+    schoolName: string
+    city: string
+    classApplying: string
+    status: string
+    responseNote: string
+    createdAt: string
+  }> | undefined
+  recentNotifications?: Array<{
+    id: string
+    type: string
+    title: string
+    body: string
+    link: string
+    read: boolean
+    createdAt: string
+  }> | undefined
   activeChild?: {
     id?: string | undefined
     name: string
@@ -240,7 +338,40 @@ export const parentApi = {
 
   // Enquiries
   getEnquiries: () => api<{ data: { count: number; enquiries: ParentEnquiry[] } }>('/parent/enquiries'),
+  submitEnquiry: (body: {
+    schoolId: number | string
+    studentName?: string | undefined
+    parentName?: string | undefined
+    phone?: string | undefined
+    classApplying?: string | undefined
+    board?: string | undefined
+    boardingType?: string | undefined
+    preferredLocation?: string | undefined
+    message?: string | undefined
+  }) => api<{ data: { success: boolean; enquiryId: string; leadId?: string; schoolId: number; schoolSlug: string; schoolName: string; message: string } }>('/parent/enquiries', 'POST', body),
   sendFollowUp: (id: string, message: string) => api<{ data: { success: boolean; message: string } }>(`/parent/enquiries/${id}/follow-up`, 'POST', { message }),
+
+  // Important Dates across ALL schools (segregated & filterable)
+  getImportantDates: (params?: {
+    school?: string
+    category?: string
+    city?: string
+    board?: string
+    status?: string
+    savedOnly?: boolean
+    q?: string
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.school) qs.set('school', params.school)
+    if (params?.category && params.category !== 'all') qs.set('category', params.category)
+    if (params?.city && params.city !== 'all') qs.set('city', params.city)
+    if (params?.board && params.board !== 'all') qs.set('board', params.board)
+    if (params?.status && params.status !== 'all') qs.set('status', params.status)
+    if (params?.savedOnly) qs.set('savedOnly', '1')
+    if (params?.q) qs.set('q', params.q)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return api<{ data: ImportantDatesResponse }>(`/schools/important-dates${suffix}`)
+  },
 
   // Visits
   getVisits: () => api<{ data: { count: number; visits: CampusVisitItem[] } }>('/parent/visits'),
@@ -253,7 +384,7 @@ export const parentApi = {
 
   // Counselling
   getCounselling: () => api<{ data: CounsellingData }>('/parent/counselling'),
-  requestCounselling: (body: { studentName?: string | undefined; phone: string; classApplying?: string | undefined; preferredLocation?: string | undefined; budget?: string | undefined }) => api<{ data: { success: boolean; requestId: string; leadId?: string; message?: string } }>('/parent/counselling', 'POST', body),
+  requestCounselling: (body: { studentName?: string | undefined; phone: string; classApplying?: string | undefined; preferredLocation?: string | undefined; budget?: string | undefined; board?: string | undefined; notes?: string | undefined }) => api<{ data: { success: boolean; requestId: string; leadId?: string; message?: string } }>('/parent/counselling', 'POST', body),
   applyAllRecommended: () => api<{ data: { success: boolean; added: number; message: string } }>('/parent/counselling/apply-recommended', 'POST'),
 
   // Saved & Compare
@@ -266,7 +397,7 @@ export const parentApi = {
   getReviews: () => api<{ data: { count: number; reviews: Array<{ id: string; schoolId: number; schoolName: string; rating: number; title: string; body: string; status: string; rejectReason: string; createdAt: string }> } }>('/parent/reviews'),
 
   // Profile & Privacy
-  getProfile: () => api<{ data: { user: { id: string; firstName: string; lastName: string; email: string; phone?: string | undefined; city?: string | undefined; state?: string | undefined; role: string; parentEmail?: string | undefined; consentTerms: boolean; consentContact: boolean; consentEmailUpdates: boolean; createdAt: string }; sessionsCount: number } }>('/parent/profile'),
+  getProfile: () => api<{ data: { user: { id: string; firstName: string; lastName: string; email: string; phone?: string | undefined; city?: string | undefined; state?: string | undefined; role: string; classApplying?: string | undefined; parentEmail?: string | undefined; emailVerified?: boolean; phoneVerified?: boolean; consentTerms: boolean; consentContact: boolean; consentEmailUpdates: boolean; createdAt: string; preferences?: StudentProfilePreferences }; preferences?: StudentProfilePreferences; sessionsCount: number } }>('/parent/profile'),
   updateProfile: (body: {
     firstName?: string | undefined
     lastName?: string | undefined
@@ -277,6 +408,18 @@ export const parentApi = {
     parentEmail?: string | undefined
     password?: string | undefined
     consentEmailUpdates?: boolean | undefined
+    consentContact?: boolean | undefined
+    currentSchool?: string | undefined
+    currentClass?: string | undefined
+    currentBoard?: string | undefined
+    academicScore?: string | undefined
+    preferredClass?: string | undefined
+    preferredBoard?: string | undefined
+    preferredLocation?: string | undefined
+    admissionRequirements?: string | undefined
+    commEmail?: boolean | undefined
+    commSms?: boolean | undefined
+    commWhatsapp?: boolean | undefined
   }) => api<{ data: { success: boolean } }>('/parent/profile', 'PUT', body),
 
   // Auth OTP

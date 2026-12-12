@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
 import { parentApi } from '@/lib/parent-api'
 import { triggerGlobalToast } from './GlobalToast'
 
@@ -29,39 +30,38 @@ export default function SaveShareButtons({
 }: Readonly<SaveShareButtonsProps>) {
   const [saved, setSaved] = useState(initialSaved)
   const [savedId, setSavedId] = useState<string | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false)
   const [animatingSave, setAnimatingSave] = useState(false)
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const numSchoolId = schoolId ? Number(schoolId) : null
 
-  // Check saved state from localStorage or parentApi
+  // Sync saved state strictly from authenticated backend API (never allow guest favourites)
   useEffect(() => {
     if (!numSchoolId) return
-
-    // 1. Check local storage cache
-    try {
-      const local = JSON.parse(localStorage.getItem('gurukul_saved_schools_cache') || '[]')
-      if (Array.isArray(local) && local.includes(numSchoolId)) {
-        setSaved(true)
-      }
-    } catch {}
-
-    // 2. Sync with parentApi
     parentApi
       .getSaved()
       .then((res) => {
+        setIsAuthenticated(true)
         const list = res?.data?.saved || []
         const match = list.find((s) => Number(s.schoolId) === numSchoolId)
         if (match) {
           setSaved(true)
           setSavedId(match.id)
+        } else {
+          setSaved(false)
+          setSavedId(null)
         }
       })
-      .catch(() => null)
+      .catch(() => {
+        setIsAuthenticated(false)
+        setSaved(false)
+        setSavedId(null)
+      })
   }, [numSchoolId])
 
-  // Listen for sync events across cards on the same page
   useEffect(() => {
     if (!numSchoolId) return
     const handleSync = (e: Event) => {
@@ -78,79 +78,73 @@ export default function SaveShareButtons({
     async (e: React.MouseEvent) => {
       e.preventDefault()
       e.stopPropagation()
-      if (loading) return
+      if (loading || !numSchoolId) return
 
-      // Trigger pop animation immediately
+      // Enforce login for saving favourites — show clear modal prompt for guests
+      if (!isAuthenticated) {
+        setShowAuthPrompt(true)
+        return
+      }
+
       setAnimatingSave(true)
-      setTimeout(() => setAnimatingSave(false), 600)
+      setTimeout(() => setAnimatingSave(false), 500)
 
       const nextSaved = !saved
-      setSaved(nextSaved)
-      onSavedChange?.(nextSaved)
-
-      // Update local storage cache
-      if (numSchoolId) {
-        try {
-          const local: number[] = JSON.parse(localStorage.getItem('gurukul_saved_schools_cache') || '[]')
-          const updated = nextSaved ? Array.from(new Set([...local, numSchoolId])) : local.filter((id) => id !== numSchoolId)
-          localStorage.setItem('gurukul_saved_schools_cache', JSON.stringify(updated))
+      setLoading(true)
+      try {
+        if (nextSaved) {
+          const res = await parentApi.saveSchool(numSchoolId)
+          setSaved(true)
+          if (res?.data?.savedId) setSavedId(res.data.savedId)
+          onSavedChange?.(true)
           window.dispatchEvent(
             new CustomEvent('gurukul_saved_updated', {
-              detail: { schoolId: numSchoolId, saved: nextSaved },
+              detail: { schoolId: numSchoolId, saved: true },
             })
           )
-        } catch {}
-      }
-
-      // Backend sync
-      if (numSchoolId) {
-        setLoading(true)
-        try {
-          if (nextSaved) {
-            const res = await parentApi.saveSchool(numSchoolId)
-            if (res?.data?.savedId) setSavedId(res.data.savedId)
-            triggerGlobalToast({
-              type: 'success',
-              title: 'Saved to Shortlist ❤️',
-              description: `${schoolName} has been saved to your student panel shortlist.`,
-            })
+          triggerGlobalToast({
+            type: 'success',
+            title: 'Saved to Favourites ❤️',
+            description: `${schoolName} has been added to your saved schools.`,
+          })
+        } else {
+          if (savedId) {
+            await parentApi.removeSaved(savedId)
+            setSavedId(null)
           } else {
-            if (savedId) {
-              await parentApi.removeSaved(savedId)
-              setSavedId(null)
-            } else {
-              const res = await parentApi.getSaved().catch(() => null)
-              const match = res?.data?.saved?.find((s) => Number(s.schoolId) === numSchoolId)
-              if (match) await parentApi.removeSaved(match.id)
-            }
-            triggerGlobalToast({
-              type: 'info',
-              title: 'Removed from Shortlist',
-              description: `${schoolName} has been removed from your saved schools.`,
-            })
+            const res = await parentApi.getSaved().catch(() => null)
+            const match = res?.data?.saved?.find((s) => Number(s.schoolId) === numSchoolId)
+            if (match) await parentApi.removeSaved(match.id)
           }
-        } catch {
-          // Keep local state active even if offline / not logged in
+          setSaved(false)
+          onSavedChange?.(false)
+          window.dispatchEvent(
+            new CustomEvent('gurukul_saved_updated', {
+              detail: { schoolId: numSchoolId, saved: false },
+            })
+          )
           triggerGlobalToast({
             type: 'info',
-            title: nextSaved ? 'Shortlisted locally ❤️' : 'Removed',
-            description: nextSaved
-              ? 'Log in to sync your shortlisted schools across devices.'
-              : undefined,
+            title: 'Removed from Favourites',
+            description: `${schoolName} has been removed from your saved schools.`,
           })
-        } finally {
-          setLoading(false)
         }
+      } catch {
+        // Backend rejected with 401 or session expired -> prompt login cleanly
+        setIsAuthenticated(false)
+        setSaved(false)
+        setShowAuthPrompt(true)
+      } finally {
+        setLoading(false)
       }
     },
-    [saved, savedId, numSchoolId, schoolName, loading, onSavedChange]
+    [saved, savedId, isAuthenticated, numSchoolId, schoolName, loading, onSavedChange]
   )
 
   const handleShare = useCallback(
     async (e: React.MouseEvent) => {
       e.preventDefault()
       e.stopPropagation()
-
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
 
@@ -166,11 +160,8 @@ export default function SaveShareButtons({
             url: shareUrl,
           })
           return
-        } catch {
-          // Closed share sheet, fallback to clipboard
-        }
+        } catch {}
       }
-
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         try {
           await navigator.clipboard.writeText(shareUrl)
@@ -180,7 +171,6 @@ export default function SaveShareButtons({
     [url, schoolName, schoolCity]
   )
 
-  // Sizing definitions
   const sizeClasses = {
     sm: 'h-8 w-8 min-w-8 text-xs',
     md: 'h-9 w-9 min-w-9 text-sm',
@@ -193,104 +183,133 @@ export default function SaveShareButtons({
     lg: 'h-5 w-5',
   }[size]
 
-  // Styling variants
   const baseBtnClass =
     'relative grid place-items-center rounded-full transition-all duration-300 transform active:scale-90 cursor-pointer focus:outline-hidden select-none'
 
   const variantStyles = {
-    // Semi-transparent frosted glass for cards
-    card: 'border border-white/30 bg-slate-950/65 text-white hover:bg-slate-900/90 hover:border-white/50 shadow-md backdrop-blur-md',
-    // Ultra frosted glass for hero sections
-    hero: 'border border-white/25 bg-white/10 text-white hover:bg-white/20 hover:border-white/40 shadow-xs backdrop-blur-md',
-    // Solid light background
-    glass: 'border border-slate-200/80 bg-white/90 text-slate-700 hover:bg-white hover:text-blue-600 shadow-sm backdrop-blur-xs',
-    // Minimal borderless
-    minimal: 'text-white hover:bg-white/20',
+    glass: 'bg-slate-100/90 hover:bg-slate-200/90 text-slate-600 border border-slate-200/80 shadow-2xs',
+    card: 'bg-white/95 hover:bg-white text-slate-700 border border-slate-200/70 shadow-sm backdrop-blur-sm',
+    hero: 'bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md',
+    minimal: 'bg-transparent hover:bg-slate-100 text-slate-600',
   }[variant]
 
+  const currentNext =
+    typeof window !== 'undefined'
+      ? encodeURIComponent(window.location.pathname + window.location.search)
+      : encodeURIComponent('/explore-schools')
+
   return (
-    <div
-      className={`inline-flex items-center gap-1.5 sm:gap-2 z-10 ${className}`}
-      onClick={(e) => {
-        e.preventDefault()
-        e.stopPropagation()
-      }}
-    >
-      {/* 1. ANIMATED SAVE (HEART) ICON BUTTON */}
-      <button
-        type="button"
-        onClick={handleSave}
-        disabled={loading}
-        aria-label={saved ? 'Remove school from shortlist' : 'Save school to shortlist'}
-        title={saved ? 'Saved to shortlist' : 'Save to shortlist'}
-        className={`${baseBtnClass} ${sizeClasses} ${variantStyles} ${
-          saved
-            ? 'border-rose-400/80 bg-rose-500/20 text-rose-400 hover:bg-rose-500/30'
-            : ''
-        } ${animatingSave ? 'scale-125' : 'scale-100'}`}
-      >
-        {/* Ripple ping effect when clicked */}
-        {animatingSave && (
-          <span className="absolute inset-0 rounded-full bg-rose-500/40 animate-ping pointer-events-none" />
-        )}
-
-        <svg
-          className={`${iconSizes} transition-transform duration-300 ${
-            animatingSave ? 'scale-125' : 'scale-100'
-          } ${saved ? 'fill-rose-500 text-rose-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.6)]' : 'fill-none stroke-current'}`}
-          viewBox="0 0 24 24"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+    <>
+      <div className={`inline-flex items-center gap-1.5 ${className}`}>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={loading}
+          aria-label={saved ? 'Remove from favourites' : 'Save to favourites'}
+          title={isAuthenticated ? (saved ? 'Saved in Favourites' : 'Save to Favourites') : 'Log in to save favourites'}
+          className={`${baseBtnClass} ${sizeClasses} ${variantStyles} ${
+            saved ? '!text-rose-600 !border-rose-200 !bg-rose-50' : ''
+          } ${animatingSave ? 'scale-110' : ''}`}
         >
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-        </svg>
-      </button>
-
-      {/* 2. ANIMATED SHARE ICON BUTTON */}
-      <button
-        type="button"
-        onClick={handleShare}
-        aria-label="Share school link"
-        title={copied ? 'Link Copied!' : 'Share school link'}
-        className={`${baseBtnClass} ${sizeClasses} ${variantStyles} ${
-          copied
-            ? 'border-emerald-400/80 bg-emerald-500/30 text-emerald-300 scale-110 shadow-[0_0_12px_rgba(52,211,153,0.5)]'
-            : 'hover:text-[#38bdf8]'
-        }`}
-      >
-        {copied ? (
-          /* Animated checkmark when clicked */
           <svg
-            className={`${iconSizes} text-emerald-300 animate-in zoom-in duration-200 stroke-current`}
+            className={iconSizes}
             viewBox="0 0 24 24"
-            fill="none"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        ) : (
-          /* Modern Share Network Icon */
-          <svg
-            className={`${iconSizes} stroke-current fill-none transition-transform duration-200 active:rotate-12`}
-            viewBox="0 0 24 24"
+            fill={saved ? 'currentColor' : 'none'}
+            stroke="currentColor"
             strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
           >
-            <circle cx="18" cy="5" r="3" />
-            <circle cx="6" cy="12" r="3" />
-            <circle cx="18" cy="19" r="3" />
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
           </svg>
-        )}
-      </button>
-    </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleShare}
+          aria-label="Share school"
+          title={copied ? 'Link copied!' : 'Share school'}
+          className={`${baseBtnClass} ${sizeClasses} ${variantStyles}`}
+        >
+          {copied ? (
+            <span className="text-[10px] font-black text-emerald-600">✓</span>
+          ) : (
+            <svg className={iconSizes} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+          )}
+        </button>
+      </div>
+
+      {/* Guest Favourite Auth Prompt Modal */}
+      {showAuthPrompt && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setShowAuthPrompt(false)
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-rose-50 text-rose-600 text-lg">
+                  ❤️
+                </span>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">Save to Favourites</h3>
+                  <p className="text-[11px] font-semibold text-slate-500">{schoolName}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAuthPrompt(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-700 leading-relaxed font-medium">
+              Please log in or create an account to save schools to your favourites.
+            </p>
+            <p className="text-xs text-slate-500">
+              You can compare schools anytime without an account — logging in unlocks your permanent shortlist, enquiry tracking, and admission deadline reminders.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowAuthPrompt(false)}
+                className="rounded-xl px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Continue Browsing
+              </button>
+              <Link
+                href={`/register?next=${currentNext}`}
+                onClick={() => setShowAuthPrompt(false)}
+                className="rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-4 py-2 text-xs font-bold text-blue-700 transition"
+              >
+                Register
+              </Link>
+              <Link
+                href={`/login?next=${currentNext}`}
+                onClick={() => setShowAuthPrompt(false)}
+                className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2 text-xs font-bold text-white shadow-sm transition"
+              >
+                Login
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

@@ -92,6 +92,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?auth/guest-enquiry' + OPT, vp.auth_guest_enquiry),
 
     re_path(r'^(?:api/)?parent/overview' + OPT, vp.parent_overview),
+    re_path(r'^(?:api/)?schools/important-dates' + OPT, vp.important_dates_feed),
+    re_path(r'^(?:api/)?parent/important-dates' + OPT, vp.important_dates_feed),
     re_path(r'^(?:api/)?parent/children/(?P<id>[^/]+)' + OPT, vp.parent_child_detail),
     re_path(r'^(?:api/)?parent/children' + OPT, vp.parent_children),
     re_path(r'^(?:api/)?parent/active-child' + OPT, vp.parent_active_child),

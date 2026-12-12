@@ -541,10 +541,16 @@ function CompareContent() {
                     <td key={s.id} className="p-4">
                       <div className="flex flex-col gap-1.5">
                         <Link
-                          href={`/schools/${encodeURIComponent(s.slug || s.id)}`}
+                          href={`/enquire?school=${encodeURIComponent(s.slug || String(s.id))}`}
                           className="inline-block text-center rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 transition shadow-xs"
                         >
-                          View Full Profile →
+                          Enquire Now →
+                        </Link>
+                        <Link
+                          href={`/schools/${encodeURIComponent(s.slug || String(s.id))}`}
+                          className="inline-block text-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition"
+                        >
+                          View Full Profile
                         </Link>
                       </div>
                     </td>

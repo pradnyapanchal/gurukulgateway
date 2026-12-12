@@ -81,7 +81,7 @@ export default function EnquiriesPage() {
           </p>
         </div>
         <Link
-          href="/explore-schools"
+          href="/enquire"
           className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm"
         >
           Enquire at New School
@@ -236,7 +236,7 @@ export default function EnquiriesPage() {
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
                   <div className="flex items-center gap-2">
                     <Link
-                      href={`/schools/${enq.schoolId}`}
+                      href={`/schools/${encodeURIComponent(enq.schoolSlug || String(enq.schoolId))}`}
                       className="text-xs font-semibold text-slate-500 hover:text-blue-600 transition"
                     >
                       View School Profile →

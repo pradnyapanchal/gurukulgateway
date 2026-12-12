@@ -858,17 +858,59 @@ def owner_enquiry(request, id):
     row_free = _check_is_free_owner(request, False, school=e.school)
     if request.method == 'PATCH':
         body = json_body(request)
+        prev_status = e.status
+        prev_response = e.response_note or ''
         if 'status' in body:
             e.status = body['status']
         if 'responseNote' in body:
             e.response_note = body['responseNote']
         e.save()
-        from .models import Lead
+        from .models import Lead, LeadEvent
         lead = Lead.objects.filter(linked_enquiry=e).first()
         if lead:
-            new_stage = 'contacted' if e.status == 'contacted' else ('lost' if e.status == 'closed' else 'new')
+            stage_map = {'new': 'new', 'contacted': 'contacted', 'in_progress': 'visit_planned', 'resolved': 'admitted', 'closed': 'lost'}
+            new_stage = stage_map.get(str(e.status or '').lower(), 'contacted' if e.status == 'contacted' else 'new')
             lead.stage = new_stage
             lead.save(update_fields=['stage', 'last_activity_at'])
+            if (e.response_note or '') != prev_response and e.response_note:
+                LeadEvent.objects.create(
+                    lead=lead,
+                    event_type='note',
+                    author_id=str(request.me.id),
+                    author_name=f"{request.me.first_name} {request.me.last_name}".strip() or e.school.name,
+                    payload={'message': e.response_note},
+                )
+        # Notify the student whenever status changes or school sends a response
+        if e.status != prev_status or ((e.response_note or '') != prev_response and e.response_note):
+            try:
+                student_user = e.user or (User.objects.filter(email__iexact=e.email).first() if e.email else None)
+                status_pretty = str(e.status or 'updated').replace('_', ' ').title()
+                if student_user:
+                    Notification.objects.create(
+                        user=student_user,
+                        type='enquiry_update',
+                        title=f'Enquiry Update from {e.school.name}: {status_pretty}',
+                        body=(e.response_note or f'Your admission enquiry status has been updated to {status_pretty}.')[:300],
+                        link='/account/enquiries',
+                    )
+                if e.email:
+                    from .email_templates_service import send_templated_email
+                    from . import conf as app_conf
+                    site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+                    send_templated_email(
+                        key='enquiry_status_update',
+                        to_email=e.email,
+                        context={
+                            'student_name': e.parent_name or 'Student',
+                            'school_name': e.school.name,
+                            'college_name': e.school.name,
+                            'status': status_pretty,
+                            'response_note': e.response_note or f'Status updated to {status_pretty}',
+                            'profile_url': f'{site_url}/account/enquiries',
+                        },
+                    )
+            except Exception as _enq_notify_err:
+                print('[owner_enquiry student notify/email note]:', _enq_notify_err)
     j = enquiry_json(e)
     j['isMasked'] = row_free
     j['contactLocked'] = row_free

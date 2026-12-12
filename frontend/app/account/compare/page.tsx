@@ -96,7 +96,7 @@ export default function ComparePage() {
                 {compared.map((s) => (
                   <td key={s.id} className="p-4">
                     <Link
-                      href={`/schools/${s.schoolSlug || s.slug || s.schoolId}`}
+                      href={`/enquire?school=${encodeURIComponent(s.schoolSlug || s.slug || String(s.schoolId))}`}
                       className="inline-block px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition"
                     >
                       Enquire / Apply →

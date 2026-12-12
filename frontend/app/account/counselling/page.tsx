@@ -12,6 +12,7 @@ export default function CounsellingPage() {
   const [loading, setLoading] = useState(true)
   const [requesting, setRequesting] = useState(false)
   const [confirmMsg, setConfirmMsg] = useState<string | null>(null)
+  const [showNewForm, setShowNewForm] = useState(false)
 
   // Form
   const [studentName, setStudentName] = useState(activeChild?.name || '')
@@ -52,6 +53,7 @@ export default function CounsellingPage() {
       })
       const successText = res?.data?.message || 'Counselling request submitted successfully! An expert admissions advisor has been assigned to assist you.'
       setConfirmMsg(successText)
+      setShowNewForm(false)
       loadCounselling()
     } catch (e) {
       alert('Failed to request counselling')
@@ -90,7 +92,7 @@ export default function CounsellingPage() {
         <div className="flex h-64 items-center justify-center">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
         </div>
-      ) : data?.hasRequest && data.request ? (
+      ) : data?.hasRequest && data.request && !showNewForm ? (
         <div className="space-y-6">
           {/* Active Session Status Card */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
@@ -99,11 +101,46 @@ export default function CounsellingPage() {
                 <h2 className="text-base font-bold text-slate-900">Your Counselling Status</h2>
                 <p className="text-xs text-slate-500">Student: {data.request.studentName} ({data.request.classApplying})</p>
               </div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 uppercase tracking-wider">
-                {data.request.status}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 uppercase tracking-wider">
+                  {data.request.status}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowNewForm(true)}
+                  className="px-3 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  + New Counselling Request
+                </button>
+              </div>
             </div>
 
+            {confirmMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">
+                ✓ {confirmMsg}
+              </div>
+            )}
+            {(data.requests && data.requests.length > 1) && (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  All Your Counselling Requests ({data.requests.length})
+                </p>
+                <div className="space-y-1.5">
+                  {data.requests.map((r) => (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-lg border border-slate-200 px-3 py-2 text-xs">
+                      <div>
+                        <span className="font-bold text-slate-900">{r.studentName}</span>
+                        <span className="text-slate-500"> · {r.classApplying} · {r.preferredLocation || 'Any Location'}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-slate-400">{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase">{r.status}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="grid sm:grid-cols-2 gap-4 text-xs text-slate-700">
               <div className="p-3 rounded-xl bg-slate-50">
                 <p className="text-slate-400 font-semibold mb-1">Assigned Advisor:</p>
