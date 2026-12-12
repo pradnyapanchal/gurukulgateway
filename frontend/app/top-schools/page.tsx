@@ -4,6 +4,9 @@ import { TOP_LISTS } from '@/lib/top-schools-data'
 import TopSchoolsListClient from './TopSchoolsListClient'
 import SmartBackButton from '@/components/ui/SmartBackButton'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 export const metadata: Metadata = {
   title: 'Top Schools in India 2027-28 | GurukulGateway Rankings',
   description: 'Explore curated Top 20 and Top 10 school lists across India: boarding, day, CBSE, ICSE, international, and budget-friendly schools.',

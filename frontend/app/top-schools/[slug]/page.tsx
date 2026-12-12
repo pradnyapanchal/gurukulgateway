@@ -4,6 +4,9 @@ import TopSchoolDetailClient from './TopSchoolDetailClient'
 
 type Params = Promise<{ slug: string }>
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 export async function generateMetadata({ params }: Readonly<{ params: Params }>): Promise<Metadata> {
   const { slug } = await params
   const config: TopListConfig = getTopList(slug) ?? TOP_LISTS[0]!

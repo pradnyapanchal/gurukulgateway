@@ -81,7 +81,7 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
 
   const load = useCallback(async () => {
     try {
-      const r = await api<{ data: Note[]; unread: number }>("/notifications");
+      const r = await api<{ data: Note[]; unread: number }>(`/notifications?_t=${Date.now()}`);
       const list = Array.isArray(r.data) ? r.data : [];
       setNotes((prev) => {
         const localUnread = prev.filter((x) => x._id.startsWith("local-") && !x.readAt);
@@ -122,13 +122,20 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
       setUnread((u) => u + 1);
       if (!muted) playBellChime();
     };
+    const onHistoryChange = () => {
+      void load();
+    };
     const t = setInterval(check, 3_000);
     document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
     window.addEventListener("gg:notify", onInstant);
+    window.addEventListener("gg:history-updated", onHistoryChange);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
       window.removeEventListener("gg:notify", onInstant);
+      window.removeEventListener("gg:history-updated", onHistoryChange);
     };
   }, [load, muted]);
 

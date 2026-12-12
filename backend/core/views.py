@@ -2707,21 +2707,35 @@ def school_profile(request, key):
     return route(request, {'GET': _school_profile}, key)
 
 
+def _sync_school_actual_reviews(school_id: int) -> int:
+    actual_pub = Review.objects.filter(school_id=school_id, status='published').count()
+    School.objects.filter(id=school_id).update(reviews=actual_pub)
+    return actual_pub
+
+
 def _school_profile(request, key):
     from django.db.models import F
+    from .serializers import _apply_display_counts
     # Published schools only, approved photos only, published reviews only (the Express version also returned drafts and pending photos).
     school = school_or_404(key)
+    # Always accumulate actual dynamic views in the background, even in Manual Mode
     School.objects.filter(id=school.id).update(views=F('views') + 1)
     school.views = int(school.views or 0) + 1
     reviews = Review.objects.filter(school_id=school.id, status='published').order_by('-reviewed_on')[:100]
     facilities = Facility.objects.filter(school_id=school.id).order_by('group', 'sort_order', 'name')
     photos = Photo.objects.filter(school_id=school.id).exclude(status__in=['pending', 'rejected']).order_by('-is_cover', 'sort_order', 'id')
+    summary = review_summary(school.id)
+    actual_review_count = max(int(summary.get('count') or 0), int(school.reviews or 0))
+    applied = _apply_display_counts({'views': int(school.views or 0), 'reviews': actual_review_count}, school)
+    summary['actualCount'] = actual_review_count
+    summary['count'] = int(applied.get('reviews') or 0)
+    summary['reviewsMode'] = applied.get('reviewsMode', 'dynamic')
     return ok({
         'school': school_profile_json(school),
         'reviews': [review_json(r) for r in reviews],
         'facilities': [facility_json(f) for f in facilities],
         'photos': [photo_json(p) for p in photos],
-        'reviewSummary': review_summary(school.id),
+        'reviewSummary': summary,
     })
 
 
@@ -2816,6 +2830,24 @@ def reviews_list(request):
             source=source_val,
             status=status_val,
         )
+        _sync_school_actual_reviews(sc.id)
+        try:
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                r.me,
+                'review',
+                rv.id,
+                f'Review for {sc.name} by {rv.author}',
+                'create',
+                {'school_id': sc.id},
+                {'school_id': sc.id, 'author': rv.author, 'role': rv.role, 'rating': rv.rating, 'title': rv.title, 'text': rv.text, 'status': rv.status, 'verified': rv.verified, 'source': rv.source},
+                notify_owners=True,
+                notify_admins=True,
+                owner_user_ids=[sc.owner_id] if getattr(sc, 'owner_id', None) else None,
+                admin_link='/super-admin/reviews',
+            )
+        except Exception:
+            pass
         return ok(review_json(rv), status=201)
 
     return route(request, {
@@ -2850,9 +2882,13 @@ def review_detail(request, pk):
 
     @admin_view
     def patch(r, pk):
-        o = Review.objects.filter(id=_pk(pk)).first()
+        o = Review.objects.select_related('school').filter(id=_pk(pk)).first()
         if not o:
             raise ApiError(404, 'Review not found')
+        before_rv = {
+            'school_id': o.school_id, 'author': o.author, 'role': o.role, 'rating': o.rating,
+            'title': o.title, 'text': o.text, 'status': o.status, 'verified': o.verified, 'source': o.source,
+        }
         b = json_body(r)
         if 'status' in b:
             o.status = b['status']
@@ -2878,14 +2914,62 @@ def review_detail(request, pk):
                 if d:
                     o.reviewed_on = timezone.make_aware(timezone.datetime.combine(d, timezone.datetime.min.time()))
         o.save()
+        _sync_school_actual_reviews(o.school_id)
+        try:
+            from .parity_extra_views import record_change_and_notify
+            after_rv = {
+                'school_id': o.school_id, 'author': o.author, 'role': o.role, 'rating': o.rating,
+                'title': o.title, 'text': o.text, 'status': o.status, 'verified': o.verified, 'source': o.source,
+            }
+            sc_name = o.school.name if o.school else f'School #{o.school_id}'
+            record_change_and_notify(
+                r.me,
+                'review',
+                o.id,
+                f'Review for {sc_name} ({o.status})',
+                'update',
+                before_rv,
+                after_rv,
+                notify_owners=True,
+                notify_admins=True,
+                owner_user_ids=[o.school.owner_id] if (o.school and getattr(o.school, 'owner_id', None)) else None,
+                admin_link='/super-admin/reviews',
+            )
+        except Exception:
+            pass
         return ok(review_json(o))
 
     @admin_view
     def delete(r, pk):
-        o = Review.objects.filter(id=_pk(pk)).first()
+        o = Review.objects.select_related('school').filter(id=_pk(pk)).first()
         if not o:
             raise ApiError(404, 'Review not found')
+        before_rv = {
+            'school_id': o.school_id, 'author': o.author, 'role': o.role, 'rating': o.rating,
+            'title': o.title, 'text': o.text, 'status': o.status, 'verified': o.verified, 'source': o.source,
+        }
+        sc_id = o.school_id
+        sc_name = o.school.name if o.school else f'School #{sc_id}'
+        owner_id = o.school.owner_id if (o.school and getattr(o.school, 'owner_id', None)) else None
         o.delete()
+        _sync_school_actual_reviews(sc_id)
+        try:
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                r.me,
+                'review',
+                pk,
+                f'Deleted Review for {sc_name} by {before_rv["author"]}',
+                'delete',
+                before_rv,
+                None,
+                notify_owners=True,
+                notify_admins=True,
+                owner_user_ids=[owner_id] if owner_id else None,
+                admin_link='/super-admin/reviews',
+            )
+        except Exception:
+            pass
         return ok({'deleted': True, 'id': pk})
 
     return route(request, {'GET': get, 'PATCH': patch, 'DELETE': delete}, pk)
@@ -2921,22 +3005,39 @@ def school_reviews(request, key):
         q = related_list_query(r.GET)
         return _page(_review_qs(r, q, _school_id(key)), q, review_json)
 
-    def post(r, key):  # parents may post reviews; held as "pending" until an admin publishes them
+    def post(r, key):  # Only logged-in users may post reviews; held as "pending" until admin publishes (admins auto-publish)
+        from .auth import authenticate
+        u = authenticate(r)
         raw = json_body(r)
         body = public_review_body(raw)
-        u = None
+        school = school_or_404(key)
+        body['source'] = f"{u.role}:{u.email}"[:80]
+        full_name = f"{getattr(u, 'first_name', '')} {getattr(u, 'last_name', '')}".strip()
+        if not body.get('author') or body['author'] == 'Anonymous Parent':
+            body['author'] = full_name or u.email
+        if u.role == 'admin':
+            body['status'] = 'published'
+            body['verified'] = True
+        review = Review.objects.create(school_id=school.id, **body)
+        if review.status == 'published':
+            _sync_school_actual_reviews(school.id)
         try:
-            from .auth import authenticate
-            u = authenticate(r)
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                u,
+                'review',
+                review.id,
+                f'New Review for {school.name} by {review.author}',
+                'create',
+                {'school_id': school.id},
+                {'school_id': school.id, 'author': review.author, 'rating': review.rating, 'status': review.status},
+                notify_owners=True,
+                notify_admins=True,
+                owner_user_ids=[school.owner_id] if getattr(school, 'owner_id', None) else None,
+                admin_link='/super-admin/reviews',
+            )
         except Exception:
             pass
-        if u:
-            body['source'] = f"parent:{u.email}"[:80]
-            if not body.get('author') or body['author'] == 'Anonymous Parent':
-                body['author'] = f"{u.first_name} {u.last_name}".strip() or u.email
-        elif raw.get('email'):
-            body['source'] = f"parent:{raw.get('email').strip().lower()}"[:80]
-        review = Review.objects.create(school_id=_school_id(key), **body)
         return ok(review_json(review), status=201)
     return route(request, {'GET': get, 'POST': post}, key)
 

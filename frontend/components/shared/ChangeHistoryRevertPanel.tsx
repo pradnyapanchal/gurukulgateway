@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { pushPanelNotification } from '@/components/ui/NotificationBell'
 import { api } from '@/lib/admin-api'
 import DataActionsBar from '@/components/ui/DataActionsBar'
 
@@ -26,25 +27,39 @@ export function ChangeHistoryRevertPanel({
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     try {
       const qs = new URLSearchParams()
       if (filterType) qs.set('entity_type', filterType)
       if (search.trim()) qs.set('search', search.trim())
-      const query = qs.toString() ? `?${qs.toString()}` : ''
-      const res = await api<{ data: { items: any[] } }>(`/super-admin/change-history${query}`)
+      qs.set('_t', String(Date.now()))
+      const res = await api<{ data: { items: any[] } }>(`/super-admin/change-history?${qs.toString()}`)
       setItems(res?.data?.items || [])
     } catch {
       setItems([])
     } finally {
       setLoading(false)
     }
-  }
+  }, [filterType, search])
 
   useEffect(() => {
     void load()
-  }, [filterType])
+    const onRefresh = () => void load()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    const timer = setInterval(onVisible, 15_000)
+    window.addEventListener('gg:history-updated', onRefresh)
+    window.addEventListener('focus', onRefresh)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('gg:history-updated', onRefresh)
+      window.removeEventListener('focus', onRefresh)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [load])
 
   const handleRevert = async (item: any) => {
     if (!confirm(`Revert "${item.entity_label}" (${item.entity_type}) back to its previous state?`)) return
@@ -54,6 +69,8 @@ export function ChangeHistoryRevertPanel({
     try {
       await api(`/super-admin/change-history/${item.id}/revert`, 'POST', {})
       setMsg(`Reverted "${item.entity_label}" successfully.`)
+      pushPanelNotification('Change Reverted', `Reverted "${item.entity_label}".`, '/super-admin/audit')
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('gg:history-updated'))
       await load()
       onReverted?.()
     } catch (e: any) {
@@ -105,6 +122,13 @@ export function ChangeHistoryRevertPanel({
             className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-white"
           >
             <option value="">All Modules</option>
+            <option value="featured_status">Featured Status &amp; Placements</option>
+            <option value="display_counts">Views &amp; Reviews Display Counts</option>
+            <option value="review">Reviews</option>
+            <option value="top_schools">Top Schools Lists</option>
+            <option value="ranking_system">Top 20 Ranking System</option>
+            <option value="fee_tiers">Fee Tiers</option>
+            <option value="school">Schools</option>
             <option value="redirect">URL Redirects</option>
             <option value="site_brand">Website Studio (Brand & Theme)</option>
             <option value="category_contact">Category Contacts</option>

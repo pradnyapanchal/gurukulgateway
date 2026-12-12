@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { TopListConfig } from '@/lib/top-schools-data'
-import { getStoredRankingPages, type RankingPageConfig } from '@/lib/ranking-system'
+import { getStoredRankingPages, fetchPublicRankingSystem, type RankingPageConfig } from '@/lib/ranking-system'
 
 export interface StoredCuratedList {
   id: string
@@ -164,6 +164,9 @@ export default function TopSchoolsListClient({ initialLists }: { initialLists: T
     refreshLists()
     // Always fetch live DB lists from PostgreSQL so every visitor sees Super Admin changes immediately
     let cancelled = false
+    void fetchPublicRankingSystem().then(() => {
+      if (!cancelled) refreshLists()
+    })
     fetchPublicTopSchoolLists().then((remote) => {
       if (!cancelled && remote && remote.length > 0) {
         applyCustomLists(remote)

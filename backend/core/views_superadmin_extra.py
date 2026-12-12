@@ -624,7 +624,7 @@ def sa_notifications_all(request):
         if q:
             qs = qs.filter(Q(title__icontains=q) | Q(body__icontains=q) | Q(user__email__icontains=q))
         rows = list(qs[:300])
-        return _ok([
+        resp = _ok([
             {
                 'id': n.id,
                 'userId': n.user_id,
@@ -639,6 +639,8 @@ def sa_notifications_all(request):
             }
             for n in rows
         ])
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     if request.method == 'POST':
         b = json_body(request)
@@ -1654,8 +1656,10 @@ def sa_legal_pages(request):
 @sa_view
 def sa_display_counts(request):
     from django.core.cache import cache
-    from django.db.models import Q
-    from .models import School, SiteSetting
+    from django.db.models import Count, Q
+    from .models import Review, School, SiteSetting
+    from .parity_extra_views import record_change_and_notify
+
     row = SiteSetting.objects.filter(key='school_display_counts').first()
     try:
         overrides = json.loads(row.value) if row and row.value else {}
@@ -1664,27 +1668,75 @@ def sa_display_counts(request):
     except Exception:
         overrides = {}
 
-    if request.method == 'GET':
+    def _load_featured_ids():
         featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
         try:
             featured_ids = json.loads(featured_row.value) if featured_row and featured_row.value else []
         except Exception:
             featured_ids = []
-        feat_set = set(int(x) for x in featured_ids if str(x).isdigit())
+        feat_set = {int(x) for x in featured_ids if str(x).isdigit()}
         feat_set.update(
             School.objects.filter(Q(pin_recommended=True) | Q(partner=True)).values_list('id', flat=True)
         )
-        schools = list(
+        return feat_set
+
+    if request.method == 'GET':
+        feat_set = _load_featured_ids()
+        pub_review_counts = dict(
+            Review.objects.filter(status='published')
+            .values('school_id')
+            .annotate(c=Count('id'))
+            .values_list('school_id', 'c')
+        )
+        all_review_counts = dict(
+            Review.objects.values('school_id')
+            .annotate(c=Count('id'))
+            .values_list('school_id', 'c')
+        )
+        raw_schools = list(
             School.objects.filter(status='approved')
             .order_by('-partner', '-pin_recommended', 'name')
-            .values('id', 'name', 'city', 'state', 'type', 'views', 'reviews', 'pin_recommended', 'partner')
+            .values('id', 'slug', 'name', 'city', 'state', 'type', 'views', 'reviews', 'pin_recommended', 'partner')
         )
-        return _ok({
+        schools = []
+        for s in raw_schools:
+            sid = s['id']
+            is_feat = bool(s.get('partner') or s.get('pin_recommended') or (sid in feat_set))
+            ov = overrides.get(str(sid)) if isinstance(overrides.get(str(sid)), dict) else {}
+            actual_views = int(s.get('views') or 0)
+            pub_cnt = int(pub_review_counts.get(sid, 0))
+            actual_reviews = max(int(s.get('reviews') or 0), pub_cnt)
+            manual_views = ov.get('views')
+            manual_reviews = ov.get('reviews')
+            raw_vm = str(ov.get('views_mode') or ('manual' if manual_views is not None else 'dynamic'))
+            raw_rm = str(ov.get('reviews_mode') or ('manual' if manual_reviews is not None else 'dynamic'))
+            views_mode = 'manual' if (is_feat and raw_vm == 'manual' and manual_views is not None) else 'dynamic'
+            reviews_mode = 'manual' if (is_feat and raw_rm == 'manual' and manual_reviews is not None) else 'dynamic'
+            displayed_views = int(manual_views) if views_mode == 'manual' else actual_views
+            displayed_reviews = int(manual_reviews) if reviews_mode == 'manual' else actual_reviews
+            schools.append({
+                **s,
+                'is_featured': is_feat,
+                'actual_views': actual_views,
+                'actual_reviews': actual_reviews,
+                'published_review_records': pub_cnt,
+                'total_review_records': int(all_review_counts.get(sid, 0)),
+                'views_mode': views_mode,
+                'reviews_mode': reviews_mode,
+                'manual_views': int(manual_views) if manual_views is not None else None,
+                'manual_reviews': int(manual_reviews) if manual_reviews is not None else None,
+                'displayed_views': displayed_views,
+                'displayed_reviews': displayed_reviews,
+            })
+        resp = _ok({
             'overrides': overrides,
             'featured_ids': sorted(feat_set),
             'schools': schools,
             'total_schools': len(schools),
+            'featured_count': sum(1 for x in schools if x['is_featured']),
         })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     if request.method == 'POST':
         b = json_body(request)
@@ -1694,13 +1746,25 @@ def sa_display_counts(request):
             if not sid or not str(sid).isdigit():
                 raise ApiError(400, 'school_id is required')
             sid_int = int(sid)
-            School.objects.filter(id=sid_int).update(pin_recommended=featured, partner=featured)
+            sc = School.objects.filter(id=sid_int).first()
+            if not sc:
+                raise ApiError(404, 'School not found')
+
             featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
             try:
                 cur = json.loads(featured_row.value) if featured_row and featured_row.value else []
             except Exception:
                 cur = []
             cur_set = {int(x) for x in cur if str(x).isdigit()}
+            before_snap = {
+                'school_id': sid_int,
+                'partner': bool(sc.partner),
+                'pin_recommended': bool(sc.pin_recommended),
+                'featured_ids': sorted(cur_set),
+                'override': dict(overrides[str(sid_int)]) if isinstance(overrides.get(str(sid_int)), dict) else None,
+            }
+
+            School.objects.filter(id=sid_int).update(pin_recommended=featured, partner=featured)
             if featured:
                 cur_set.add(sid_int)
             else:
@@ -1709,28 +1773,123 @@ def sa_display_counts(request):
                 key='featured_school_ids',
                 defaults={'value': json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
             )
-            merged_feat = set(cur_set)
-            merged_feat.update(
-                School.objects.filter(Q(pin_recommended=True) | Q(partner=True)).values_list('id', flat=True)
+
+            # When a school loses Featured status, restore dynamic counting immediately
+            next_overrides = dict(overrides)
+            if not featured and str(sid_int) in next_overrides and isinstance(next_overrides[str(sid_int)], dict):
+                entry = dict(next_overrides[str(sid_int)])
+                entry['views_mode'] = 'dynamic'
+                entry['reviews_mode'] = 'dynamic'
+                next_overrides[str(sid_int)] = entry
+                SiteSetting.objects.update_or_create(
+                    key='school_display_counts',
+                    defaults={'value': json.dumps(next_overrides), 'note': 'Manual display views and reviews counts per school'},
+                )
+
+            merged_feat = _load_featured_ids()
+            cache.delete('gg_display_count_overrides')
+            cache.delete('gg_featured_school_ids')
+
+            after_snap = {
+                'school_id': sid_int,
+                'partner': featured,
+                'pin_recommended': featured,
+                'featured_ids': sorted(merged_feat),
+                'override': next_overrides.get(str(sid_int)),
+            }
+            record_change_and_notify(
+                request.me,
+                'featured_status',
+                sid_int,
+                f'{sc.name} ({"Featured" if featured else "Unfeatured"})',
+                'update',
+                before_snap,
+                after_snap,
+                notify_owners=True,
+                notify_admins=True,
+                owner_user_ids=[sc.owner_id] if getattr(sc, 'owner_id', None) else None,
+                admin_link='/super-admin/display-counts',
+            )
+            resp = _ok({
+                'ok': True,
+                'school_id': sid_int,
+                'is_featured': featured,
+                'featured_ids': sorted(merged_feat),
+                'overrides': next_overrides,
+            })
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+
+        if b.get('action') == 'update_school_counts':
+            sid = b.get('school_id')
+            if not sid or not str(sid).isdigit():
+                raise ApiError(400, 'school_id is required')
+            sid_int = int(sid)
+            sc = School.objects.filter(id=sid_int).first()
+            if not sc:
+                raise ApiError(404, 'School not found')
+            feat_set = _load_featured_ids()
+            is_feat = sid_int in feat_set
+            req_vm = str(b.get('views_mode') or 'dynamic').strip().lower()
+            req_rm = str(b.get('reviews_mode') or 'dynamic').strip().lower()
+            if req_vm not in ('dynamic', 'manual'):
+                raise ApiError(400, 'views_mode must be dynamic or manual')
+            if req_rm not in ('dynamic', 'manual'):
+                raise ApiError(400, 'reviews_mode must be dynamic or manual')
+            if not is_feat and (req_vm == 'manual' or req_rm == 'manual'):
+                raise ApiError(403, 'Manual count controls are exclusively available for Featured schools.')
+
+            prev_entry = dict(overrides.get(str(sid_int))) if isinstance(overrides.get(str(sid_int)), dict) else {}
+            entry = dict(prev_entry)
+            if 'views' in b and b.get('views') is not None and str(b.get('views')).strip() != '':
+                try:
+                    entry['views'] = max(0, int(b['views']))
+                except (TypeError, ValueError):
+                    raise ApiError(400, 'Invalid manual views count')
+            if 'reviews' in b and b.get('reviews') is not None and str(b.get('reviews')).strip() != '':
+                try:
+                    entry['reviews'] = max(0, int(b['reviews']))
+                except (TypeError, ValueError):
+                    raise ApiError(400, 'Invalid manual reviews count')
+            if req_vm == 'manual' and entry.get('views') is None:
+                entry['views'] = int(sc.views or 0)
+            if req_rm == 'manual' and entry.get('reviews') is None:
+                entry['reviews'] = int(sc.reviews or 0)
+            entry['views_mode'] = req_vm if is_feat else 'dynamic'
+            entry['reviews_mode'] = req_rm if is_feat else 'dynamic'
+
+            before_ov = dict(overrides)
+            cleaned = dict(overrides)
+            cleaned[str(sid_int)] = entry
+            SiteSetting.objects.update_or_create(
+                key='school_display_counts',
+                defaults={'value': json.dumps(cleaned), 'note': 'Manual display views and reviews counts per school'},
             )
             cache.delete('gg_display_count_overrides')
-            return _ok({'ok': True, 'school_id': sid_int, 'is_featured': featured, 'featured_ids': sorted(merged_feat)})
+            record_change_and_notify(
+                request.me,
+                'display_counts',
+                str(sid_int),
+                f'Display Counts: {sc.name} (Views: {entry["views_mode"]}, Reviews: {entry["reviews_mode"]})',
+                'update',
+                before_ov,
+                cleaned,
+                notify_owners=True,
+                notify_admins=True,
+                owner_user_ids=[sc.owner_id] if getattr(sc, 'owner_id', None) else None,
+                admin_link='/super-admin/display-counts',
+            )
+            resp = _ok({'ok': True, 'school_id': sid_int, 'entry': entry, 'overrides': cleaned})
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
 
     if request.method in ('PUT', 'POST', 'PATCH'):
         b = json_body(request)
         next_ov = b.get('overrides')
         if not isinstance(next_ov, dict):
             raise ApiError(400, 'overrides object is required')
-        featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
-        try:
-            featured_ids = json.loads(featured_row.value) if featured_row and featured_row.value else []
-        except Exception:
-            featured_ids = []
-        feat_set = {str(x) for x in featured_ids}
-        feat_set.update(
-            str(i) for i in School.objects.filter(Q(pin_recommended=True) | Q(partner=True)).values_list('id', flat=True)
-        )
-
+        strict_mode = bool(b.get('strict', False))
+        feat_set = {str(x) for x in _load_featured_ids()}
         cleaned = {}
         for k, v in next_ov.items():
             if isinstance(v, dict):
@@ -1748,6 +1907,8 @@ def sa_display_counts(request):
                         raise ApiError(400, f'Invalid reviews value for school {k}')
                 vm = str(v.get('views_mode') or ('manual' if 'views' in entry else 'dynamic'))
                 rm = str(v.get('reviews_mode') or ('manual' if 'reviews' in entry else 'dynamic'))
+                if strict_mode and not is_feat and (vm == 'manual' or rm == 'manual'):
+                    raise ApiError(403, f'School {k} is not Featured; manual count mode is only allowed for Featured schools.')
                 entry['views_mode'] = 'manual' if (vm == 'manual' and is_feat and 'views' in entry) else 'dynamic'
                 entry['reviews_mode'] = 'manual' if (rm == 'manual' and is_feat and 'reviews' in entry) else 'dynamic'
                 if 'views' in entry or 'reviews' in entry:
@@ -1758,10 +1919,21 @@ def sa_display_counts(request):
             defaults={'value': json.dumps(cleaned), 'note': 'Manual display views and reviews counts per school'},
         )
         cache.delete('gg_display_count_overrides')
-        from .parity_extra_views import record_change_and_notify
-        record_change_and_notify(request.me, 'display_counts', 'school_display_counts', 'Views & Reviews Display Counts', 'update', before_ov, cleaned, notify_owners=False)
-        return _ok({'overrides': cleaned})
-
+        record_change_and_notify(
+            request.me,
+            'display_counts',
+            'school_display_counts',
+            'Views & Reviews Display Counts',
+            'update',
+            before_ov,
+            cleaned,
+            notify_owners=True,
+            notify_admins=True,
+            admin_link='/super-admin/display-counts',
+        )
+        resp = _ok({'overrides': cleaned})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
     raise ApiError(405, 'Method not allowed')
 
 
@@ -1814,9 +1986,11 @@ def sa_top_schools_lists(request):
                 'top_schools_lists',
                 f'Top Schools Curated Lists ({len(next_lists)})',
                 'update',
-                {'count': len(existing)},
-                {'count': len(next_lists)},
-                notify_owners=False,
+                {'lists': existing},
+                {'lists': next_lists},
+                notify_owners=True,
+                notify_admins=True,
+                admin_link='/super-admin/seo',
             )
         except Exception:
             pass
@@ -1929,9 +2103,11 @@ def sa_ranking_system(request):
                 'ranking_system_config',
                 'Top 20 Ranking System Configuration',
                 'update',
-                {'keys': sorted(existing.keys())},
-                {'keys': sorted(merged.keys())},
-                notify_owners=False,
+                existing,
+                merged,
+                notify_owners=True,
+                notify_admins=True,
+                admin_link='/super-admin/seo',
             )
         except Exception:
             pass
@@ -2008,11 +2184,28 @@ def sa_fee_tiers(request):
         raw = b.get('tiers')
         if not isinstance(raw, list):
             raise ApiError(400, 'tiers array is required')
+        before_tiers = _load_gg_fee_tiers()
         cleaned = [_format_fee_tier(t) for t in raw if isinstance(t, dict) and str(t.get('name') or '').strip()]
         SiteSetting.objects.update_or_create(
             key='fee_tiers_config',
             defaults={'value': json.dumps(cleaned), 'note': 'Editable Low / Average / Elite fee tiers'},
         )
+        try:
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                request.me,
+                'fee_tiers',
+                'fee_tiers_config',
+                'Fee Tier Ranges Configuration',
+                'update',
+                {'tiers': before_tiers},
+                {'tiers': cleaned},
+                notify_owners=True,
+                notify_admins=True,
+                admin_link='/super-admin/settings',
+            )
+        except Exception:
+            pass
         resp = _ok({'tiers': cleaned, 'saved': True})
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp

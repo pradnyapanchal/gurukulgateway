@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import Link from 'next/link'
 import Reveal from '@/components/home/Reveal'
-import { addReview, type ApiReview, type ReviewSummary } from '@/lib/api'
+import type { ApiReview, ReviewSummary } from '@/lib/api'
+import { api } from '@/lib/admin-api'
 import type { ListedSchool } from '@/components/schools/types'
 import { categoryScores, parameterScores, ratingWord, reviewFromDb, sentimentOf, type Review, type Sentiment } from './data'
 import { IconPlus, IconStar, IconStarOutline } from './ProfileIcons'
@@ -61,12 +63,26 @@ function MiniStars({ rating }: Readonly<{ rating: number }>) {
   )
 }
 
+interface AuthUserLite {
+  id: string
+  email: string
+  firstName?: string
+  lastName?: string
+  role?: string
+}
+
 function WriteReview({
   categories,
+  currentUser,
+  onRequireLogin,
   onSubmit,
+  submitting,
 }: Readonly<{
   categories: readonly ReviewCategoryDef[]
-  onSubmit: (rating: number, text: string, name: string, ratings: CategoryPayload) => void
+  currentUser: AuthUserLite | null
+  onRequireLogin: () => void
+  onSubmit: (rating: number, text: string, name: string, ratings: CategoryPayload) => Promise<boolean>
+  submitting: boolean
 }>) {
   const [open, setOpen] = useState(false)
   const [rating, setRating] = useState(0)
@@ -121,14 +137,22 @@ function WriteReview({
       return
     }
 
+    if (!currentUser) {
+      onRequireLogin()
+      return
+    }
     const finalRating = rating || catAvg || 4
-    onSubmit(finalRating, cleanText, name.trim(), cleanRatings)
-    setRating(0)
-    setText('')
-    setName('')
-    setError('')
-    setCatEntries({})
-    setOpen(false)
+    const defaultName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email
+    void onSubmit(finalRating, cleanText, name.trim() || defaultName, cleanRatings).then((ok) => {
+      if (ok) {
+        setRating(0)
+        setText('')
+        setName('')
+        setError('')
+        setCatEntries({})
+        setOpen(false)
+      }
+    })
   }
 
   return (
@@ -136,7 +160,13 @@ function WriteReview({
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!currentUser) {
+            onRequireLogin()
+            return
+          }
+          setOpen((o) => !o)
+        }}
         className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
       >
         <span className="flex items-center gap-3 text-sm sm:text-[0.989rem] font-bold text-[#0e1f4d]">
@@ -263,11 +293,12 @@ function WriteReview({
             )}
             <button
               type="button"
+              disabled={submitting}
               tabIndex={open ? 0 : -1}
               onClick={submit}
-              className="btn-shine rounded-lg bg-[#3441d6] px-6 py-2.5 text-xs sm:text-[0.839rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] active:scale-95 cursor-pointer"
+              className="btn-shine rounded-lg bg-[#3441d6] px-6 py-2.5 text-xs sm:text-[0.839rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] active:scale-95 cursor-pointer disabled:opacity-60"
             >
-              Submit review
+              {submitting ? 'Submitting review...' : 'Submit review'}
             </button>
           </div>
         </div>
@@ -310,8 +341,85 @@ export default function Reviews({
   const [reviews, setReviews] = useState<readonly ExtendedReview[]>(real)
   const [filter, setFilter] = useState<Filter>('all')
   const [catFilter, setCatFilter] = useState<string>('all')
+  const [currentUser, setCurrentUser] = useState<AuthUserLite | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
+  const [loginEmail, setLoginEmail] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
+  const [captchaId, setCaptchaId] = useState('')
+  const [captchaImage, setCaptchaImage] = useState('')
+  const [captchaInput, setCaptchaInput] = useState('')
+  const [loginErr, setLoginErr] = useState('')
+  const [loginBusy, setLoginBusy] = useState(false)
 
-  const hasReal = reviews.length > 0
+  const checkSession = useCallback(async () => {
+    try {
+      const res = await api<{ data: AuthUserLite | null }>('/auth/me')
+      setCurrentUser(res?.data ?? null)
+    } catch {
+      setCurrentUser(null)
+    }
+  }, [])
+
+  const loadCaptcha = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/auth/captcha?_t=${Date.now()}`, {
+        cache: 'no-store',
+        credentials: 'include',
+      })
+      if (!res.ok) return
+      const json = await res.json()
+      const d = json?.data || json
+      if (d?.id && d?.image) {
+        setCaptchaId(d.id)
+        setCaptchaImage(d.image)
+      }
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    void checkSession()
+    const onFocus = () => void checkSession()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [checkSession])
+
+  useEffect(() => {
+    if (loginOpen) {
+      setLoginErr('')
+      setCaptchaInput('')
+      void loadCaptcha()
+    }
+  }, [loginOpen, loadCaptcha])
+
+  const handlePopupLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoginErr('')
+    setLoginBusy(true)
+    try {
+      const res = await api<{ data: AuthUserLite }>('/auth/login', 'POST', {
+        email: loginEmail.trim(),
+        password: loginPassword,
+        ...(captchaId ? { captchaId, captcha: captchaInput.trim() } : {}),
+      })
+      setCurrentUser(res?.data ?? null)
+      setLoginOpen(false)
+      setLoginPassword('')
+      setCaptchaInput('')
+      say('Signed in! You can now write and submit your review.')
+    } catch (err: any) {
+      setLoginErr(err?.message || 'Sign in failed. Please check your email, password, and security code.')
+      void loadCaptcha()
+    } finally {
+      setLoginBusy(false)
+    }
+  }
+
+  const displayedReviewCount =
+    summary && typeof summary.count === 'number' && summary.count > 0
+      ? summary.count
+      : reviews.length
+  const hasReal = reviews.length > 0 || displayedReviewCount > 0
   const headline =
     hasReal && summary && summary.count > 0
       ? summary.average
@@ -331,31 +439,55 @@ export default function Reviews({
     return true
   })
 
-  const add = (rating: number, text: string, name: string, ratings: CategoryPayload) => {
-    setReviews((prev) => [
-      {
-        id: `u${prev.length}`,
-        who: name || 'You',
+  const add = async (rating: number, text: string, name: string, ratings: CategoryPayload): Promise<boolean> => {
+    if (!currentUser) {
+      setLoginOpen(true)
+      return false
+    }
+    setSubmitting(true)
+    try {
+      const target = encodeURIComponent(String(school.slug ?? school.id))
+      const res = await api<{ data: ApiReview }>(`/schools/${target}/reviews`, 'POST', {
+        author: name || `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email,
         rating,
-        when: 'Just now',
         text,
-        sample: false,
-        color: AVATAR_COLORS[prev.length % AVATAR_COLORS.length] ?? '#2f7f9a',
-        categoryRatings: ratings,
-      },
-      ...prev,
-    ])
-    setFilter('all')
-    setCatFilter('all')
-    addReview(school.slug ?? school.id, {
-      author: name || 'Anonymous Parent',
-      rating,
-      text,
-      role: 'Parent',
-      ...(Object.keys(ratings).length > 0 ? { ratings: ratings as unknown as Record<string, number> } : {}),
-    })
-      .then(() => say('Thanks! Your review has been submitted for approval.'))
-      .catch(() => say('Your review is shown on this page, but could not be saved right now.'))
+        role: currentUser.role === 'school_owner' ? 'School Partner' : 'Parent',
+        ...(Object.keys(ratings).length > 0 ? { ratings: ratings as unknown as Record<string, number> } : {}),
+      })
+      const created = res?.data
+      setReviews((prev) => [
+        {
+          id: created?.id ? String(created.id) : `u${Date.now()}`,
+          who: created?.author || name || 'You',
+          rating: created?.rating ?? rating,
+          when: 'Just now',
+          text: created?.text ?? text,
+          sample: false,
+          color: AVATAR_COLORS[prev.length % AVATAR_COLORS.length] ?? '#2f7f9a',
+          categoryRatings: ratings,
+        },
+        ...prev,
+      ])
+      setFilter('all')
+      setCatFilter('all')
+      say(
+        currentUser.role === 'admin'
+          ? 'Review published successfully!'
+          : 'Thanks! Your verified review has been submitted for approval.',
+      )
+      return true
+    } catch (err: any) {
+      if (err?.status === 401) {
+        setCurrentUser(null)
+        setLoginOpen(true)
+        say('Please sign in to submit your review.')
+      } else {
+        say(err?.message || 'Could not save your review right now. Please try again.')
+      }
+      return false
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const filters: readonly [Filter, string][] = [
@@ -390,7 +522,7 @@ export default function Reviews({
                           ))}
                         </span>
                         <p className="mt-1.5 text-[0.807rem] text-slate-500">
-                          {reviews.length} parent review{reviews.length > 1 ? 's' : ''}
+                          {displayedReviewCount.toLocaleString('en-IN')} parent review{displayedReviewCount === 1 ? '' : 's'}
                         </p>
                         <span className="mt-2 inline-block rounded-full border border-[#a5dfc6] bg-[#e1f6ec] px-3 py-0.5 text-xs font-semibold text-[#17775a]">
                           {ratingWord(headline)}
@@ -537,13 +669,131 @@ export default function Reviews({
                 </div>
               )}
 
-              <div className="mt-4">
-                <WriteReview categories={categories} onSubmit={add} />
+              <div className="mt-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+                  {currentUser ? (
+                    <span className="text-emerald-700 font-semibold">
+                      Signed in as {`${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email} — ready to submit reviews
+                    </span>
+                  ) : (
+                    <span>
+                      Only signed-in users can post reviews.{' '}
+                      <button
+                        type="button"
+                        onClick={() => setLoginOpen(true)}
+                        className="font-bold text-[#3441d6] hover:underline cursor-pointer"
+                      >
+                        Sign in to write a review
+                      </button>
+                    </span>
+                  )}
+                </div>
+                <WriteReview
+                  categories={categories}
+                  currentUser={currentUser}
+                  onRequireLogin={() => setLoginOpen(true)}
+                  onSubmit={add}
+                  submitting={submitting}
+                />
               </div>
             </Reveal>
           </div>
         </div>
       </Reveal>
+
+      {loginOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+          onClick={() => setLoginOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-[#0e1f4d]">Sign in to Write a Review</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Log in to your GurukulGateway account to submit a verified review for {school.name}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLoginOpen(false)}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            {loginErr && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                {loginErr}
+              </div>
+            )}
+
+            <form onSubmit={handlePopupLogin} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#3441d6] focus:outline-none focus:ring-2 focus:ring-[#3441d6]/20"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                <input
+                  type="password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#3441d6] focus:outline-none focus:ring-2 focus:ring-[#3441d6]/20"
+                />
+              </div>
+              {captchaImage && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <img src={captchaImage} alt="Security code" className="h-10 rounded-lg border border-slate-200" />
+                    <button
+                      type="button"
+                      onClick={() => void loadCaptcha()}
+                      className="text-xs font-semibold text-[#3441d6] hover:underline cursor-pointer"
+                    >
+                      ↻ New code
+                    </button>
+                  </div>
+                  <input
+                    required
+                    value={captchaInput}
+                    onChange={(e) => setCaptchaInput(e.target.value)}
+                    placeholder="Type the security code shown above"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-[#3441d6] focus:outline-none"
+                  />
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="w-full rounded-xl bg-[#3441d6] hover:bg-[#2a35b8] py-2.5 text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+              >
+                {loginBusy ? 'Signing in...' : 'Sign In & Continue Review'}
+              </button>
+            </form>
+
+            <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+              <span>New to GurukulGateway?</span>
+              <Link href="/register" className="font-bold text-[#3441d6] hover:underline">
+                Create Free Account →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

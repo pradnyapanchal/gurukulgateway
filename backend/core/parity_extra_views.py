@@ -48,9 +48,12 @@ def record_change_and_notify(
     after_data=None,
     notify_owners: bool = False,
     notify_parents: bool = False,
+    notify_admins: bool = True,
+    owner_user_ids=None,
     link: str = '',
+    admin_link: str = '',
 ):
-    """Record a revertible ChangeSnapshot + AuditLog and dispatch bell notifications (excluding appearance)."""
+    """Record a revertible ChangeSnapshot + AuditLog and dispatch bell notifications across all panels (excluding appearance)."""
     def _safe(v):
         if v is None:
             return None
@@ -81,19 +84,63 @@ def record_change_and_notify(
 
     title = f'{entity_type.replace("_", " ").title()} {action.title()}: {entity_label}'[:160]
     body = f'Updated by {actor_email} at {timezone.localtime().strftime("%d %b %Y %I:%M %p")}.'
+    notified_ids = set()
 
-    if notify_owners:
-        owner_ids = list(User.objects.filter(role='owner', status='active').values_list('id', flat=True)[:200])
-        Notification.objects.bulk_create([
-            Notification(user_id=uid, type=f'{entity_type}_{action}', title=title, body=body, link=link or '/owner/dashboard')
-            for uid in owner_ids
-        ])
+    if notify_admins:
+        admin_ids = list(User.objects.filter(role='admin', status='active').values_list('id', flat=True)[:200])
+        admin_notes = [
+            Notification(
+                user_id=uid,
+                type=f'{entity_type}_{action}',
+                title=title,
+                body=body,
+                link=admin_link or link or '/super-admin/audit',
+            )
+            for uid in admin_ids
+            if uid not in notified_ids
+        ]
+        if admin_notes:
+            Notification.objects.bulk_create(admin_notes)
+            notified_ids.update(admin_ids)
+
+    if owner_user_ids:
+        specific_owner_ids = [uid for uid in owner_user_ids if uid and uid not in notified_ids]
+        if specific_owner_ids:
+            Notification.objects.bulk_create([
+                Notification(
+                    user_id=uid,
+                    type=f'{entity_type}_{action}',
+                    title=title,
+                    body=body,
+                    link=link or '/owner/dashboard',
+                )
+                for uid in specific_owner_ids
+            ])
+            notified_ids.update(specific_owner_ids)
+    elif notify_owners:
+        # User.ROLES uses 'school_owner' (keep 'owner' in filter for backward compatibility)
+        owner_ids = [
+            uid for uid in User.objects.filter(role__in=['school_owner', 'owner'], status='active').values_list('id', flat=True)[:200]
+            if uid not in notified_ids
+        ]
+        if owner_ids:
+            Notification.objects.bulk_create([
+                Notification(user_id=uid, type=f'{entity_type}_{action}', title=title, body=body, link=link or '/owner/dashboard')
+                for uid in owner_ids
+            ])
+            notified_ids.update(owner_ids)
+
     if notify_parents:
-        parent_ids = list(User.objects.filter(role='parent', status='active').values_list('id', flat=True)[:200])
-        Notification.objects.bulk_create([
-            Notification(user_id=uid, type=f'{entity_type}_{action}', title=title, body=body, link=link or '/account')
-            for uid in parent_ids
-        ])
+        parent_ids = [
+            uid for uid in User.objects.filter(role__in=['parent', 'student'], status='active').values_list('id', flat=True)[:200]
+            if uid not in notified_ids
+        ]
+        if parent_ids:
+            Notification.objects.bulk_create([
+                Notification(user_id=uid, type=f'{entity_type}_{action}', title=title, body=body, link=link or '/account')
+                for uid in parent_ids
+            ])
+            notified_ids.update(parent_ids)
     return snap
 
 
@@ -124,7 +171,9 @@ def sa_change_history(request):
         }
         for s in qs[:200]
     ]
-    return _ok({'items': items})
+    resp = _ok({'items': items})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @sa_view
@@ -199,6 +248,115 @@ def sa_change_history_revert(request, id):
             key='watermark_config',
             defaults={'value': json.dumps(before), 'note': 'Reverted Watermark Config'},
         )
+    elif et == 'display_counts':
+        from django.core.cache import cache
+        SiteSetting.objects.update_or_create(
+            key='school_display_counts',
+            defaults={'value': json.dumps(before or {}), 'note': 'Reverted Display Counts'},
+        )
+        cache.delete('gg_display_count_overrides')
+    elif et == 'featured_status':
+        from django.core.cache import cache
+        sid_val = before.get('school_id') or (int(eid) if str(eid).isdigit() else None)
+        if sid_val is not None:
+            School.objects.filter(id=int(sid_val)).update(
+                partner=bool(before.get('partner', False)),
+                pin_recommended=bool(before.get('pin_recommended', False)),
+            )
+        if isinstance(before.get('featured_ids'), list):
+            SiteSetting.objects.update_or_create(
+                key='featured_school_ids',
+                defaults={'value': json.dumps(before['featured_ids']), 'note': 'Reverted Featured school IDs'},
+            )
+        if 'override' in before and sid_val is not None:
+            ov_row = SiteSetting.objects.filter(key='school_display_counts').first()
+            try:
+                cur_ov = json.loads(ov_row.value) if ov_row and ov_row.value else {}
+            except Exception:
+                cur_ov = {}
+            if not isinstance(cur_ov, dict):
+                cur_ov = {}
+            if before['override'] is None:
+                cur_ov.pop(str(sid_val), None)
+            elif isinstance(before['override'], dict):
+                cur_ov[str(sid_val)] = before['override']
+            SiteSetting.objects.update_or_create(
+                key='school_display_counts',
+                defaults={'value': json.dumps(cur_ov), 'note': 'Reverted school display count override'},
+            )
+        cache.delete('gg_display_count_overrides')
+        cache.delete('gg_featured_school_ids')
+    elif et == 'top_schools':
+        lists_val = before.get('lists') if isinstance(before, dict) and isinstance(before.get('lists'), list) else None
+        if lists_val is None:
+            raise ApiError(400, 'Legacy snapshot has no full Top Schools list data to revert')
+        SiteSetting.objects.update_or_create(
+            key='top_schools_lists',
+            defaults={'value': json.dumps(lists_val), 'note': 'Reverted Top Schools lists'},
+        )
+    elif et == 'ranking_system':
+        if not isinstance(before, dict):
+            raise ApiError(400, 'Snapshot has no Ranking System config to revert')
+        SiteSetting.objects.update_or_create(
+            key='ranking_system_config',
+            defaults={'value': json.dumps(before), 'note': 'Reverted Ranking System Config'},
+        )
+    elif et == 'fee_tiers':
+        tiers_val = before.get('tiers') if isinstance(before, dict) and isinstance(before.get('tiers'), list) else None
+        if tiers_val is None:
+            raise ApiError(400, 'Snapshot has no fee tiers data to revert')
+        SiteSetting.objects.update_or_create(
+            key='fee_tiers_config',
+            defaults={'value': json.dumps(tiers_val), 'note': 'Reverted Fee Tiers'},
+        )
+    elif et == 'school':
+        sc = School.objects.filter(id=int(eid)).first() if str(eid).isdigit() else None
+        if sc and isinstance(before, dict):
+            allowed = (
+                'name', 'city', 'state', 'area', 'type', 'gender', 'hostel',
+                'fee_min', 'fee_max', 'fee_label', 'status', 'partner',
+                'pin_recommended', 'admissions_open', 'international', 'verified',
+                'description', 'about', 'website', 'phone', 'email',
+            )
+            for f in allowed:
+                if f in before:
+                    setattr(sc, f, before[f])
+            sc.save()
+    elif et == 'review':
+        from .models import Review
+        if snap.action == 'create':
+            rv = Review.objects.filter(id=int(eid)).first() if str(eid).isdigit() else None
+            sid_sync = rv.school_id if rv else (before.get('school_id') if isinstance(before, dict) else None)
+            if rv:
+                rv.delete()
+            if sid_sync:
+                School.objects.filter(id=sid_sync).update(
+                    reviews=Review.objects.filter(school_id=sid_sync, status='published').count()
+                )
+        elif isinstance(before, dict):
+            rv = Review.objects.filter(id=int(eid)).first() if str(eid).isdigit() else None
+            sid_sync = before.get('school_id') or (rv.school_id if rv else None)
+            if rv:
+                for f in ('author', 'role', 'rating', 'title', 'text', 'status', 'verified', 'source'):
+                    if f in before:
+                        setattr(rv, f, before[f])
+                rv.save()
+            elif sid_sync:
+                Review.objects.create(
+                    school_id=int(sid_sync),
+                    author=before.get('author') or 'Parent',
+                    role=before.get('role') or 'Parent',
+                    rating=float(before.get('rating') or 5.0),
+                    title=before.get('title'),
+                    text=before.get('text') or '',
+                    status=before.get('status') or 'published',
+                    verified=bool(before.get('verified', True)),
+                    source=before.get('source'),
+                )
+            if sid_sync:
+                School.objects.filter(id=int(sid_sync)).update(
+                    reviews=Review.objects.filter(school_id=int(sid_sync), status='published').count()
+                )
     else:
         raise ApiError(400, f'Revert not supported for entity_type "{et}"')
 
@@ -211,10 +369,14 @@ def sa_change_history_revert(request, id):
         eid,
         f'Reverted: {snap.entity_label}',
         'revert',
+        before_data=snap.after_data,
         after_data=before,
         notify_owners=True,
+        notify_admins=True,
     )
-    return _ok({'reverted': True, 'id': snap.id, 'entity_type': et})
+    resp = _ok({'reverted': True, 'id': snap.id, 'entity_type': et})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 def validate_gateway_payload(provider: str, key_id: str, key_secret: str, upi_id: str) -> tuple[bool, str]:

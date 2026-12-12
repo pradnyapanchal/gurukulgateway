@@ -69,6 +69,36 @@ USER_FIELDS = ['id', 'first_name', 'last_name', 'email', 'phone', 'class_applyin
                'phone_verified', 'last_login_at', 'created_at', 'updated_at']  # password_hash is never listed
 
 
+def _get_featured_school_id_set():
+    from django.core.cache import cache
+    cached = cache.get('gg_featured_school_ids')
+    if cached is not None:
+        return set(cached)
+    ids = set()
+    try:
+        import json
+        from .models import SiteSetting
+        row = SiteSetting.objects.filter(key='featured_school_ids').first()
+        raw = json.loads(row.value) if row and row.value else []
+        if isinstance(raw, list):
+            ids = {int(x) for x in raw if str(x).isdigit()}
+    except Exception:
+        ids = set()
+    cache.set('gg_featured_school_ids', sorted(ids), 60)
+    return ids
+
+
+def _is_school_featured(obj) -> bool:
+    if obj is None:
+        return False
+    if bool(getattr(obj, 'partner', False)) or bool(getattr(obj, 'pin_recommended', False)):
+        return True
+    try:
+        return int(getattr(obj, 'id', 0)) in _get_featured_school_id_set()
+    except Exception:
+        return False
+
+
 def _get_display_count_overrides():
     from django.core.cache import cache
     cached = cache.get('gg_display_count_overrides')
@@ -88,14 +118,29 @@ def _get_display_count_overrides():
 
 
 def _apply_display_counts(d, obj):
+    actual_views = int(d.get('views') or 0)
+    actual_reviews = int(d.get('reviews') or 0)
+    is_feat = _is_school_featured(obj)
+    d['actualViews'] = actual_views
+    d['actualReviews'] = actual_reviews
+    d['isFeatured'] = is_feat
+    d['viewsMode'] = 'dynamic'
+    d['reviewsMode'] = 'dynamic'
+    if not is_feat:
+        # Non-featured schools ALWAYS display genuine dynamic counts
+        d['views'] = actual_views
+        d['reviews'] = actual_reviews
+        return d
     ov = _get_display_count_overrides().get(str(obj.id))
     if isinstance(ov, dict):
         views_mode = ov.get('views_mode', 'manual' if ov.get('views') is not None else 'dynamic')
         reviews_mode = ov.get('reviews_mode', 'manual' if ov.get('reviews') is not None else 'dynamic')
         if views_mode == 'manual' and ov.get('views') is not None:
             d['views'] = int(ov['views'])
+            d['viewsMode'] = 'manual'
         if reviews_mode == 'manual' and ov.get('reviews') is not None:
             d['reviews'] = int(ov['reviews'])
+            d['reviewsMode'] = 'manual'
     return d
 
 

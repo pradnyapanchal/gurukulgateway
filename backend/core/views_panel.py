@@ -169,8 +169,10 @@ def notifications(request):
             pass
 
     qs = Notification.objects.filter(user=request.me).order_by('-created_at')
-    return JsonResponse({'success': True, 'data': [notification_json(n) for n in qs[:30]],
+    resp = JsonResponse({'success': True, 'data': [notification_json(n) for n in qs[:40]],
                          'unread': Notification.objects.filter(user=request.me, read_at__isnull=True).count()})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @user_view
@@ -1064,31 +1066,76 @@ def admin_school_placement(request, id):
     import json as _json
     from django.core.cache import cache
     from .models import SiteSetting
+    from .parity_extra_views import record_change_and_notify
     s = get_school(id)
     d = parse(PlacementBody, json_body(request))
+    featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
+    try:
+        cur = _json.loads(featured_row.value) if featured_row and featured_row.value else []
+    except Exception:
+        cur = []
+    cur_set = {int(x) for x in cur if str(x).isdigit()}
+    ov_row = SiteSetting.objects.filter(key='school_display_counts').first()
+    try:
+        ov_map = _json.loads(ov_row.value) if ov_row and ov_row.value else {}
+        if not isinstance(ov_map, dict):
+            ov_map = {}
+    except Exception:
+        ov_map = {}
+    before_snap = {
+        'school_id': s.pk,
+        'partner': bool(s.partner),
+        'pin_recommended': bool(s.pin_recommended),
+        'featured_ids': sorted(cur_set),
+        'override': dict(ov_map[str(s.pk)]) if isinstance(ov_map.get(str(s.pk)), dict) else None,
+    }
     if d.get('featured') is not None:
         s.partner = bool(d['featured'])
     if d.get('recommended') is not None:
         s.pin_recommended = bool(d['recommended'])
     s.save()
-    if d.get('featured') is not None:
-        featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
-        try:
-            cur = _json.loads(featured_row.value) if featured_row and featured_row.value else []
-        except Exception:
-            cur = []
-        cur_set = {int(x) for x in cur if str(x).isdigit()}
-        if s.partner:
-            cur_set.add(s.pk)
-        else:
-            cur_set.discard(s.pk)
+    is_now_featured = bool(s.partner or s.pin_recommended)
+    if is_now_featured:
+        cur_set.add(s.pk)
+    else:
+        cur_set.discard(s.pk)
+    SiteSetting.objects.update_or_create(
+        key='featured_school_ids',
+        defaults={'value': _json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
+    )
+    if not is_now_featured and str(s.pk) in ov_map and isinstance(ov_map[str(s.pk)], dict):
+        entry = dict(ov_map[str(s.pk)])
+        entry['views_mode'] = 'dynamic'
+        entry['reviews_mode'] = 'dynamic'
+        ov_map[str(s.pk)] = entry
         SiteSetting.objects.update_or_create(
-            key='featured_school_ids',
-            defaults={'value': _json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
+            key='school_display_counts',
+            defaults={'value': _json.dumps(ov_map), 'note': 'Manual display views and reviews counts per school'},
         )
-        cache.delete('gg_display_count_overrides')
+    cache.delete('gg_display_count_overrides')
+    cache.delete('gg_featured_school_ids')
+    after_snap = {
+        'school_id': s.pk,
+        'partner': bool(s.partner),
+        'pin_recommended': bool(s.pin_recommended),
+        'featured_ids': sorted(cur_set),
+        'override': ov_map.get(str(s.pk)),
+    }
+    record_change_and_notify(
+        request.me,
+        'featured_status',
+        s.pk,
+        f'{s.name} Placement ({"Featured" if is_now_featured else "Dynamic"})',
+        'update',
+        before_snap,
+        after_snap,
+        notify_owners=True,
+        notify_admins=True,
+        owner_user_ids=[s.owner_id] if getattr(s, 'owner_id', None) else None,
+        admin_link='/super-admin/display-counts',
+    )
     audit(request.me, 'admin.school.placement', 'School', s.pk, d, request)
-    return done({'partner': s.partner, 'pinRecommended': s.pin_recommended})
+    return done({'partner': s.partner, 'pinRecommended': s.pin_recommended, 'isFeatured': is_now_featured})
 
 
 @admin_view
