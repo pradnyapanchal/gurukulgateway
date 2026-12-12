@@ -5,6 +5,21 @@ export interface CustomFaqItem {
   answer: string
 }
 
+export interface SharedBelowContentEntry {
+  overviewText: string
+  whyPopularText: string
+  admissionProcessText: string
+  howToChooseText: string
+  methodologyText: string
+  bottomText: string
+  authorName: string
+  authorRole: string
+  authorBio: string
+  updatedAt?: string
+}
+
+export type SharedBelowContentMap = Record<string, SharedBelowContentEntry>
+
 export interface DynamicLandingPage {
   id: string
   urlPath: string
@@ -49,22 +64,25 @@ export interface DynamicLandingPage {
   faqIds: string[]
   customFaqs: CustomFaqItem[]
   resolvedFaqs?: CustomFaqItem[]
+  belowSources?: Record<string, string>
   updatedAt: string
 }
 
-/** Server-side lookup of a published custom dynamic landing page by slug (e.g. "boarding-schools-in-india-with-low-fees"). */
+/** Server-side lookup of a published custom dynamic landing page by slug (merged with Shared Below Content). */
 export async function resolveLandingPageBySlug(
   slug: string,
+  schoolType?: string,
 ): Promise<DynamicLandingPage | null> {
   const clean = decodeURIComponent(slug || '')
     .trim()
     .toLowerCase()
     .replace(/^\/+|\/+$/g, '')
   if (!clean) return null
-
   try {
+    const qs = new URLSearchParams({ slug: clean })
+    if (schoolType) qs.set('type', schoolType)
     const res = await fetch(
-      `${SERVER_API_URL}/landing-pages/resolve?slug=${encodeURIComponent(clean)}`,
+      `${SERVER_API_URL}/landing-pages/resolve?${qs.toString()}`,
       {
         cache: 'no-store',
         signal: AbortSignal.timeout(8_000),
@@ -75,5 +93,20 @@ export async function resolveLandingPageBySlug(
     return body?.data ?? null
   } catch {
     return null
+  }
+}
+
+/** Server-side lookup of Shared Below Content scopes. */
+export async function fetchSharedBelowContent(): Promise<SharedBelowContentMap> {
+  try {
+    const res = await fetch(`${SERVER_API_URL}/landing-pages/shared-below`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8_000),
+    })
+    if (!res.ok) return {}
+    const body = (await res.json()) as { data?: SharedBelowContentMap }
+    return body?.data && typeof body.data === 'object' ? body.data : {}
+  } catch {
+    return {}
   }
 }

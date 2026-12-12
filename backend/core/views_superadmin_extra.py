@@ -843,7 +843,11 @@ def sa_audit_clear(request):
 
 
 # ---------------- Email Templates & Send Logs ----------------
-def _tpl_json(t):
+def _tpl_json(t, controls=None):
+    from .email_templates_service import get_email_controls, is_template_enabled
+    ctrls = controls if controls is not None else get_email_controls()
+    t_ctrl = (ctrls.get('templates') or {}).get(t.key) if isinstance(ctrls.get('templates'), dict) else {}
+    t_ctrl = t_ctrl if isinstance(t_ctrl, dict) else {}
     return {
         'id': t.id,
         'key': t.key,
@@ -851,6 +855,8 @@ def _tpl_json(t):
         'category': t.category,
         'send_to': t.send_to,
         'status': t.status,
+        'enabled': is_template_enabled(t, ctrls),
+        'cc_super_admin': bool(t_ctrl.get('cc_super_admin')),
         'subject': t.subject,
         'body_html': t.body_html,
         'body_text': t.body_text,
@@ -876,7 +882,9 @@ def sa_email_templates(request):
             qs = qs.filter(category__iexact=cat)
         if q:
             qs = qs.filter(Q(name__icontains=q) | Q(key__icontains=q) | Q(subject__icontains=q))
-        return _ok({'items': [_tpl_json(t) for t in qs]})
+        from .email_templates_service import get_email_controls
+        ctrls = get_email_controls()
+        return _ok({'items': [_tpl_json(t, ctrls) for t in qs]})
     if request.method == 'POST':
         b = json_body(request)
         name = str(b.get('name') or '').strip()
@@ -949,6 +957,16 @@ def sa_email_template_detail(request, id):
         t.versions = history[:30]
         t.updated_by = getattr(request, 'me', None)
         t.save()
+        from .email_templates_service import save_email_controls
+        ctrl_patch = {}
+        if 'enabled' in b:
+            ctrl_patch['enabled'] = bool(b['enabled'])
+        if 'cc_super_admin' in b:
+            ctrl_patch['cc_super_admin'] = bool(b['cc_super_admin'])
+        if 'send_to' in b:
+            ctrl_patch['send_to'] = t.send_to
+        if ctrl_patch:
+            save_email_controls({'templates': {t.key: ctrl_patch}})
         audit(request.me, 'email_template.update', 'EmailTemplate', t.id, {'key': t.key, 'version': t.version}, request)
         return _ok(_tpl_json(t))
     if request.method == 'DELETE':
@@ -999,6 +1017,20 @@ def sa_email_template_action(request, id, action):
     if action == 'restore':
         t.status = 'active'
         t.save(update_fields=['status', 'updated_at'])
+        from .email_templates_service import save_email_controls
+        save_email_controls({'templates': {t.key: {'enabled': True}}})
+        return _ok(_tpl_json(t))
+    if action == 'toggle':
+        from .email_templates_service import get_email_controls, is_template_enabled, save_email_controls
+        b = json_body(request)
+        ctrls = get_email_controls()
+        currently_enabled = is_template_enabled(t, ctrls)
+        next_enabled = bool(b.get('enabled')) if 'enabled' in b else (not currently_enabled)
+        if next_enabled and t.status != 'active':
+            t.status = 'active'
+            t.save(update_fields=['status', 'updated_at'])
+        save_email_controls({'templates': {t.key: {'enabled': next_enabled, 'send_to': t.send_to}}})
+        audit(request.me, 'email_template.toggle', 'EmailTemplate', t.id, {'key': t.key, 'enabled': next_enabled}, request)
         return _ok(_tpl_json(t))
     if action == 'test-send':
         b = json_body(request)
@@ -1183,12 +1215,52 @@ def sa_email_template_bulk_send(request, id):
             override_body_html=b.get('body_html'),
             override_width=b.get('width'),
         )
-        if res.get('sent') or res.get('mode') == 'dev_fallback':
+        if res.get('sent'):
             sent_count += 1
         else:
             failed_count += 1
-    audit(request.me, 'email_template.bulk_send', 'EmailTemplate', t.id, {'matched': len(recs), 'sent': sent_count}, request)
-    return _ok({'ok': True, 'matched': len(recs), 'sent': sent_count, 'failed': failed_count})
+            last_err = res.get('error') or res.get('mode') or 'Delivery failed'
+    audit(request.me, 'email_template.bulk_send', 'EmailTemplate', t.id, {'matched': len(recs), 'sent': sent_count, 'failed': failed_count}, request)
+    return _ok({
+        'ok': sent_count > 0 or failed_count == 0,
+        'matched': len(recs),
+        'sent': sent_count,
+        'failed': failed_count,
+        'last_error': locals().get('last_err', ''),
+    })
+
+
+@sa_view
+def sa_email_controls(request):
+    from .email_templates_service import get_email_controls, save_email_controls
+    from .mail import get_mail_provider_status
+    if request.method == 'GET':
+        return _ok({'controls': get_email_controls(), 'provider_status': get_mail_provider_status()})
+    if request.method in ('POST', 'PUT'):
+        b = json_body(request)
+        updated = save_email_controls(b if isinstance(b, dict) else {})
+        audit(request.me, 'email_controls.update', 'SiteSetting', 'email_controls_v1', {'global_enabled': updated.get('global_enabled')}, request)
+        return _ok({'ok': True, 'controls': updated, 'provider_status': get_mail_provider_status()})
+    raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_email_log_retry(request, id):
+    from .models import EmailSendLog
+    from .email_templates_service import send_templated_email
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    log_row = EmailSendLog.objects.filter(pk=id).first()
+    if not log_row:
+        raise ApiError(404, 'Email log entry not found')
+    res = send_templated_email(
+        key=log_row.template_key,
+        to_email=log_row.to_email,
+        context=log_row.context_preview if isinstance(log_row.context_preview, dict) else {},
+        sent_by=getattr(request, 'me', None),
+        is_test=bool(log_row.is_test),
+    )
+    return _ok({'ok': bool(res.get('sent')), 'result': res, 'to_email': log_row.to_email})
 
 
 @sa_view
@@ -1198,8 +1270,14 @@ def sa_email_logs(request):
         raise ApiError(405, 'Method not allowed')
     qs = EmailSendLog.objects.select_related('sent_by').all().order_by('-created_at')
     key = (request.GET.get('template_key') or '').strip()
+    st = (request.GET.get('status') or '').strip()
+    q = (request.GET.get('q') or '').strip()
     if key:
         qs = qs.filter(template_key=key)
+    if st and st.lower() != 'all':
+        qs = qs.filter(status=st)
+    if q:
+        qs = qs.filter(Q(to_email__icontains=q) | Q(subject__icontains=q) | Q(template_name__icontains=q) | Q(error__icontains=q))
     items = [
         {
             'id': l.id,
@@ -1680,6 +1758,15 @@ def sa_display_counts(request):
         )
         return feat_set
 
+    fc_row = SiteSetting.objects.filter(key='featured_schools_config_v1').first()
+    try:
+        featured_cfg = json.loads(fc_row.value) if fc_row and fc_row.value else {'items': {}}
+        if not isinstance(featured_cfg, dict):
+            featured_cfg = {'items': {}}
+    except Exception:
+        featured_cfg = {'items': {}}
+    fc_items = featured_cfg.get('items') if isinstance(featured_cfg.get('items'), dict) else {}
+
     if request.method == 'GET':
         feat_set = _load_featured_ids()
         pub_review_counts = dict(
@@ -1714,6 +1801,7 @@ def sa_display_counts(request):
             reviews_mode = 'manual' if (is_feat and raw_rm == 'manual' and manual_reviews is not None) else 'dynamic'
             displayed_views = int(manual_views) if views_mode == 'manual' else actual_views
             displayed_reviews = int(manual_reviews) if reviews_mode == 'manual' else actual_reviews
+            fcfg = fc_items.get(str(sid)) if isinstance(fc_items.get(str(sid)), dict) else {}
             schools.append({
                 **s,
                 'is_featured': is_feat,
@@ -1727,9 +1815,15 @@ def sa_display_counts(request):
                 'manual_reviews': int(manual_reviews) if manual_reviews is not None else None,
                 'displayed_views': displayed_views,
                 'displayed_reviews': displayed_reviews,
+                'featured_priority': int(fcfg.get('priority', 100)) if str(fcfg.get('priority', '')).lstrip('-').isdigit() else 100,
+                'show_on_homepage': bool(fcfg.get('show_on_homepage', True)),
+                'show_badge': bool(fcfg.get('show_badge', True)),
+                'badge_label': str(fcfg.get('badge_label') or 'Featured'),
             })
+        schools.sort(key=lambda x: (0 if x['is_featured'] else 1, x.get('featured_priority', 100), (x.get('name') or '').lower()))
         resp = _ok({
             'overrides': overrides,
+            'featured_config': {'items': fc_items},
             'featured_ids': sorted(feat_set),
             'schools': schools,
             'total_schools': len(schools),
@@ -1740,6 +1834,48 @@ def sa_display_counts(request):
 
     if request.method == 'POST':
         b = json_body(request)
+        if b.get('action') == 'save_featured_config':
+            before_cfg = {'items': dict(fc_items)}
+            cur_items = dict(fc_items)
+            incoming_items = b.get('items')
+            if isinstance(incoming_items, dict):
+                for k, v in incoming_items.items():
+                    if not isinstance(v, dict):
+                        continue
+                    try:
+                        prio = max(1, min(9999, int(v.get('priority', 100))))
+                    except Exception:
+                        prio = 100
+                    badge = str(v.get('badge_label') or v.get('badge') or 'Featured').strip()[:40] or 'Featured'
+                    cur_items[str(k)] = {
+                        'priority': prio,
+                        'show_on_homepage': bool(v.get('show_on_homepage', True)),
+                        'show_badge': bool(v.get('show_badge', True)),
+                        'badge_label': badge,
+                    }
+            after_cfg = {'items': cur_items}
+            SiteSetting.objects.update_or_create(
+                key='featured_schools_config_v1',
+                defaults={'value': json.dumps(after_cfg), 'note': 'Featured schools ordering, priority & visibility settings'},
+            )
+            cache.delete('gg_display_count_overrides')
+            cache.delete('gg_featured_school_ids')
+            record_change_and_notify(
+                request.me,
+                'featured_config',
+                'featured_schools_config_v1',
+                f'Featured Ordering & Visibility Updated ({len(cur_items)} configured)',
+                'update',
+                before_cfg,
+                after_cfg,
+                notify_owners=False,
+                notify_admins=True,
+                admin_link='/super-admin/reviews?section=featured',
+            )
+            resp = _ok({'ok': True, 'featured_config': after_cfg})
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+
         if b.get('action') == 'toggle_featured':
             sid = b.get('school_id')
             featured = bool(b.get('is_featured'))

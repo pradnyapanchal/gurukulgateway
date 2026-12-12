@@ -30,6 +30,21 @@ def _parse_body(request):
 PAGES_KEY = 'dynamic_landing_pages_v1'
 FAQS_KEY = 'dynamic_landing_faqs_v1'
 VERSIONS_KEY = 'dynamic_landing_versions_v1'
+SHARED_BELOW_KEY = 'dynamic_landing_shared_below_v1'
+
+BELOW_FIELDS = (
+    'overviewText',
+    'whyPopularText',
+    'admissionProcessText',
+    'howToChooseText',
+    'methodologyText',
+    'bottomText',
+    'authorName',
+    'authorRole',
+    'authorBio',
+)
+
+VALID_SHARED_SCOPES = ('all', 'Boarding School', 'Day School', 'Play School')
 
 
 def _now_iso():
@@ -129,27 +144,141 @@ def _normalize_page(raw: dict) -> dict:
     }
 
 
+def _normalize_shared_entry(raw: dict) -> dict:
+    out = {}
+    for fld in BELOW_FIELDS:
+        out[fld] = str(raw.get(fld) or '').strip()
+    out['updatedAt'] = _now_iso()[:10]
+    return out
+
+
+def _load_shared_below() -> dict:
+    raw = _load_json(SHARED_BELOW_KEY, {})
+    return raw if isinstance(raw, dict) else {}
+
+
+def _merge_below_content(page: dict, school_type: str = '') -> dict:
+    """Merge Single Page below content over Category Shared and Global ('all') Shared below content."""
+    shared = _load_shared_below()
+    cat_key = (page.get('type') or school_type or '').strip()
+    cat_shared = shared.get(cat_key) if cat_key and isinstance(shared.get(cat_key), dict) else {}
+    all_shared = shared.get('all') if isinstance(shared.get('all'), dict) else {}
+    merged = dict(page)
+    sources = {}
+    for fld in BELOW_FIELDS:
+        single_val = str(page.get(fld) or '').strip()
+        cat_val = str(cat_shared.get(fld) or '').strip()
+        all_val = str(all_shared.get(fld) or '').strip()
+        if single_val:
+            merged[fld] = single_val
+            sources[fld] = 'single'
+        elif cat_val:
+            merged[fld] = cat_val
+            sources[fld] = f'shared:{cat_key}'
+        elif all_val:
+            merged[fld] = all_val
+            sources[fld] = 'shared:all'
+        else:
+            merged[fld] = ''
+            sources[fld] = 'default'
+    merged['belowSources'] = sources
+    return merged
+
+
+def shared_below_public(request):
+    """Public: GET /api/landing-pages/shared-below — shared below-listing content by scope."""
+    return route(request, {'GET': _shared_below_public})
+
+
+def _shared_below_public(request):
+    resp = ok(_load_shared_below())
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+def admin_shared_below(request):
+    """Super Admin: GET/POST /api/admin/landing-pages/shared-below"""
+    return route(request, {'GET': _admin_get_shared_below, 'POST': _admin_save_shared_below})
+
+
+def _admin_get_shared_below(request):
+    require_roles(request, 'super_admin', 'admin')
+    resp = ok(_load_shared_below())
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+def _admin_save_shared_below(request):
+    user = require_roles(request, 'super_admin', 'admin')
+    body = _parse_body(request)
+    if not isinstance(body, dict):
+        raise ApiError(400, 'Invalid JSON body.')
+    current = _load_shared_below()
+    prev_snapshot = json.loads(json.dumps(current))
+    scope_label = 'all'
+    if isinstance(body.get('scopes'), dict):
+        for scope_key, entry in body['scopes'].items():
+            if scope_key in VALID_SHARED_SCOPES and isinstance(entry, dict):
+                current[scope_key] = _normalize_shared_entry(entry)
+        scope_label = ', '.join(body['scopes'].keys())
+    else:
+        scope_key = str(body.get('scope') or 'all').strip() or 'all'
+        if scope_key not in VALID_SHARED_SCOPES:
+            raise ApiError(400, f'Invalid scope "{scope_key}". Expected one of: {", ".join(VALID_SHARED_SCOPES)}')
+        current[scope_key] = _normalize_shared_entry(body)
+        scope_label = scope_key
+    _save_json(SHARED_BELOW_KEY, current, 'Shared landing page below-listing content')
+    try:
+        from .views_superadmin_extra import _record_change_history
+        _record_change_history(
+            user=user,
+            entity_type='landing_shared_below',
+            entity_id=scope_label,
+            action='update',
+            summary=f'Updated Shared Below Content ({scope_label})',
+            before=prev_snapshot,
+            after=current,
+        )
+    except Exception:
+        pass
+    resp = ok({'sharedBelow': current})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
 def resolve_landing_page(request):
-    """Public: GET /api/landing-pages/resolve?slug=<slug>"""
+    """Public: GET /api/landing-pages/resolve?slug=<slug> (or ?url=<url>)"""
     return route(request, {'GET': _resolve_landing_page})
 
 
 def _resolve_landing_page(request):
-    slug = _clean_slug(request.GET.get('slug') or '')
+    raw_slug = request.GET.get('slug') or request.GET.get('url') or ''
+    slug = _clean_slug(raw_slug)
+    school_type = str(request.GET.get('type') or '').strip()
+    include_shared = str(request.GET.get('includeShared') or '').lower() in ('1', 'true', 'yes')
     if not slug:
-        return ok(None)
-
+        resp = ok(None)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
     pages = _load_json(PAGES_KEY, [])
     found = None
     for p in pages:
-        if _clean_slug(p.get('urlPath') or '') == slug and p.get('status', 'published') == 'published':
+        p_slug = _clean_slug(p.get('urlPath') or '')
+        p_href = _clean_slug(p.get('liveHref') or '')
+        if (p_slug == slug or p_href == slug) and p.get('status', 'published') == 'published':
             found = dict(p)
             break
-
     if not found:
-        return ok(None)
-
-    # Resolve shared FAQs attached via faqIds so the public page receives full question/answer objects
+        if include_shared:
+            merged_shared = _merge_below_content({'urlPath': slug, 'type': school_type}, school_type)
+            has_any = any(bool(merged_shared.get(f)) for f in BELOW_FIELDS)
+            resp = ok(merged_shared if has_any else None)
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+        resp = ok(None)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+    found = _merge_below_content(found, school_type)
     shared_faqs = _load_json(FAQS_KEY, [])
     shared_by_id = {str(f.get('id')): f for f in shared_faqs if isinstance(f, dict)}
     resolved_faqs = []
@@ -161,9 +290,8 @@ def _resolve_landing_page(request):
         if sf and sf.get('question') and sf.get('answer'):
             resolved_faqs.append({'question': sf['question'], 'answer': sf['answer']})
     found['resolvedFaqs'] = resolved_faqs
-
     resp = ok(found)
-    resp['Cache-Control'] = 'public, max-age=15'
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return resp
 
 
@@ -176,7 +304,10 @@ def _admin_list_pages(request):
     pages = _load_json(PAGES_KEY, [])
     faqs = _load_json(FAQS_KEY, [])
     versions = _load_json(VERSIONS_KEY, [])
-    return ok({'pages': pages, 'faqs': faqs, 'versions': versions})
+    shared_below = _load_shared_below()
+    resp = ok({'pages': pages, 'faqs': faqs, 'versions': versions, 'sharedBelow': shared_below})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 def _admin_upsert_page(request):

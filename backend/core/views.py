@@ -2694,13 +2694,23 @@ def school_view(request, key):
 
 
 def _school_view(request, key):
-    from django.db.models import F
-    from .serializers import _apply_display_counts
+    from django.db.models import F, Value
+    from django.db.models.functions import Coalesce
+    from .serializers import _apply_display_counts, clear_request_display_cache
     school = school_or_404(key)
-    School.objects.filter(id=school.id).update(views=F('views') + 1)
+    # Coalesce handles NULL views in PostgreSQL so NULL + 1 becomes 1 instead of NULL
+    School.objects.filter(id=school.id).update(views=Coalesce(F('views'), Value(0)) + 1)
     school.refresh_from_db(fields=['views'])
-    payload = _apply_display_counts({'views': int(school.views or 0), 'reviews': int(school.reviews or 0)}, school)
-    return ok({'views': int(payload.get('views') or 0)})
+    clear_request_display_cache()
+    actual_views = int(school.views or 0)
+    payload = _apply_display_counts({'views': actual_views, 'reviews': int(school.reviews or 0)}, school)
+    resp = ok({
+        'views': int(payload.get('views') or 0),
+        'actualViews': actual_views,
+        'viewsMode': payload.get('viewsMode', 'dynamic'),
+    })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 def school_profile(request, key):
@@ -2723,13 +2733,10 @@ def _sync_school_actual_reviews(school_id: int) -> int:
 
 
 def _school_profile(request, key):
-    from django.db.models import F
-    from .serializers import _apply_display_counts
+    from .serializers import _apply_display_counts, clear_request_display_cache
     # Published schools only, approved photos only, published reviews only (the Express version also returned drafts and pending photos).
     school = school_or_404(key)
-    # Always accumulate actual dynamic views in the background, even in Manual Mode
-    School.objects.filter(id=school.id).update(views=F('views') + 1)
-    school.views = int(school.views or 0) + 1
+    clear_request_display_cache()
     reviews = Review.objects.filter(school_id=school.id, status='published').order_by('-reviewed_on')[:100]
     facilities = Facility.objects.filter(school_id=school.id).order_by('group', 'sort_order', 'name')
     photos = Photo.objects.filter(school_id=school.id).exclude(status__in=['pending', 'rejected']).order_by('-is_cover', 'sort_order', 'id')
@@ -2739,13 +2746,15 @@ def _school_profile(request, key):
     summary['actualCount'] = actual_review_count
     summary['count'] = int(applied.get('reviews') or 0)
     summary['reviewsMode'] = applied.get('reviewsMode', 'dynamic')
-    return ok({
+    resp = ok({
         'school': school_profile_json(school),
         'reviews': [review_json(r) for r in reviews],
         'facilities': [facility_json(f) for f in facilities],
         'photos': [photo_json(p) for p in photos],
         'reviewSummary': summary,
     })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 # ----------------------------------------------------------------------------- reviews / facilities / photos

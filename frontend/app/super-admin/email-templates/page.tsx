@@ -21,6 +21,8 @@ interface EmailTemplateItem {
   category: string
   send_to: string
   status: 'active' | 'draft' | 'archived'
+  enabled?: boolean
+  cc_super_admin?: boolean
   subject: string
   body_html: string
   body_text: string
@@ -30,6 +32,14 @@ interface EmailTemplateItem {
   locked: boolean
   allowed_roles: string[]
   updated_at: string
+}
+
+interface ProviderStatus {
+  configured: boolean
+  active_provider: string
+  sender_email: string
+  sender_name: string
+  hint: string
 }
 
 interface EmailSendLogItem {
@@ -214,6 +224,16 @@ export default function EmailTemplatesPage() {
   const [notice, setNotice] = useState<{ ok: boolean; msg: string } | null>(null)
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newForm, setNewForm] = useState({ name: '', key: '', category: 'Custom', send_to: 'Anyone', subject: '' })
+  const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null)
+  const [globalEnabled, setGlobalEnabled] = useState(true)
+  const [adminCcEmails, setAdminCcEmails] = useState('')
+  const [savingControls, setSavingControls] = useState(false)
+  const [tplEnabled, setTplEnabled] = useState(true)
+  const [ccSuperAdmin, setCcSuperAdmin] = useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [logStatusFilter, setLogStatusFilter] = useState('all')
+  const [logSearch, setLogSearch] = useState('')
+  const [retryingLogId, setRetryingLogId] = useState<string | null>(null)
 
   const editorRef = useRef<HTMLDivElement | null>(null)
   const subjectRef = useRef<HTMLInputElement | null>(null)
@@ -227,6 +247,9 @@ export default function EmailTemplatesPage() {
     setCategory(tpl.category)
     setSendTo(tpl.send_to)
     setStatusVal(tpl.status)
+    setTplEnabled(tpl.enabled !== false && tpl.status === 'active')
+    setCcSuperAdmin(Boolean(tpl.cc_super_admin))
+    setConfirmDeleteId(null)
     setSubject(tpl.subject)
     setBodyHtml(tpl.body_html)
     setWidth(tpl.width || '600px')
@@ -236,15 +259,22 @@ export default function EmailTemplatesPage() {
   const loadData = async (keepId?: string) => {
     setLoading(true)
     try {
-      const [tplRaw, logRaw] = await Promise.all([
+      const [tplRaw, logRaw, ctrlRaw] = await Promise.all([
         api<any>('/super-admin/email-templates'),
         api<any>('/super-admin/email-logs'),
+        api<any>('/super-admin/email-controls').catch(() => null),
       ])
       const tplRes = unwrapApi<{ items?: EmailTemplateItem[] }>(tplRaw)
       const logRes = unwrapApi<{ items?: EmailSendLogItem[] }>(logRaw)
+      const ctrlRes = ctrlRaw ? unwrapApi<{ controls?: { global_enabled?: boolean; super_admin_emails?: string[] }; provider_status?: ProviderStatus }>(ctrlRaw) : null
       const list = tplRes?.items || []
       setTemplates(list)
       setLogs(logRes?.items || [])
+      if (ctrlRes?.provider_status) setProviderStatus(ctrlRes.provider_status)
+      if (ctrlRes?.controls) {
+        setGlobalEnabled(ctrlRes.controls.global_enabled !== false)
+        setAdminCcEmails((ctrlRes.controls.super_admin_emails || []).join(', '))
+      }
       const targetId = keepId || selectedId || (list[0]?.id ?? null)
       if (targetId) {
         const found = list.find((t) => t.id === targetId) || list[0]
@@ -335,6 +365,8 @@ export default function EmailTemplatesPage() {
         category,
         send_to: sendTo,
         status: statusVal,
+        enabled: tplEnabled,
+        cc_super_admin: ccSuperAdmin,
         subject,
         body_html: currentHtml,
         body_text: htmlToPlain(currentHtml),
@@ -400,12 +432,79 @@ export default function EmailTemplatesPage() {
     }
   }
 
+  const handleToggleGlobal = async (nextVal: boolean) => {
+    setSavingControls(true)
+    try {
+      const raw = await api<any>('/super-admin/email-controls', 'POST', { global_enabled: nextVal })
+      const res = unwrapApi<{ provider_status?: ProviderStatus }>(raw)
+      setGlobalEnabled(nextVal)
+      if (res?.provider_status) setProviderStatus(res.provider_status)
+      setNotice({
+        ok: true,
+        msg: nextVal ? 'Global email sending ENABLED.' : 'Global email sending PAUSED. Automated emails will be skipped.',
+      })
+    } catch {
+      setNotice({ ok: false, msg: 'Failed to update global email switch.' })
+    } finally {
+      setSavingControls(false)
+    }
+  }
+
+  const handleSaveAdminCc = async () => {
+    setSavingControls(true)
+    try {
+      const raw = await api<any>('/super-admin/email-controls', 'POST', { super_admin_emails: adminCcEmails })
+      const res = unwrapApi<{ controls?: { super_admin_emails?: string[] } }>(raw)
+      if (res?.controls) setAdminCcEmails((res.controls.super_admin_emails || []).join(', '))
+      setNotice({ ok: true, msg: 'Saved Super Admin alert email(s).' })
+    } catch {
+      setNotice({ ok: false, msg: 'Failed to save Super Admin emails.' })
+    } finally {
+      setSavingControls(false)
+    }
+  }
+
+  const handleQuickToggleTemplate = async (tpl: EmailTemplateItem) => {
+    try {
+      const nextEnabled = !(tpl.enabled !== false && tpl.status === 'active')
+      await api(`/super-admin/email-templates/${tpl.id}/toggle`, 'POST', { enabled: nextEnabled })
+      setNotice({ ok: true, msg: `"${tpl.name}" ${nextEnabled ? 'ENABLED' : 'DISABLED'}.` })
+      await loadData(selectedId || tpl.id)
+    } catch {
+      setNotice({ ok: false, msg: `Could not toggle "${tpl.name}".` })
+    }
+  }
+
+  const handleRetryLog = async (logId: string) => {
+    setRetryingLogId(logId)
+    try {
+      const raw = await api<any>(`/super-admin/email-logs/${logId}/retry`, 'POST')
+      const res = unwrapApi<{ result?: { sent?: boolean; mode?: string; provider?: string; error?: string }; to_email?: string }>(raw)
+      const r = res?.result || {}
+      setNotice({
+        ok: Boolean(r.sent),
+        msg: r.sent
+          ? `Retried and delivered to ${res?.to_email} via ${String(r.provider || r.mode || 'provider').toUpperCase()}!`
+          : `Retry did not deliver (${r.mode || 'failed'}): ${r.error || 'Check email provider configuration.'}`,
+      })
+      await loadData(selectedId || undefined)
+    } catch {
+      setNotice({ ok: false, msg: 'Retry request failed.' })
+    } finally {
+      setRetryingLogId(null)
+    }
+  }
+
   const handleDelete = async () => {
     if (!selected || selected.locked) return
-    if (!window.confirm(`Permanently delete "${selected.name}"?`)) return
+    if (confirmDeleteId !== selected.id) {
+      setConfirmDeleteId(selected.id)
+      return
+    }
     try {
       await api(`/super-admin/email-templates/${selected.id}`, 'DELETE')
-      setNotice({ ok: true, msg: 'Template deleted.' })
+      setConfirmDeleteId(null)
+      setNotice({ ok: true, msg: `Template "${selected.name}" permanently deleted.` })
       setSelectedId(null)
       await loadData()
     } catch {
@@ -430,18 +529,18 @@ export default function EmailTemplatesPage() {
         body_html: currentHtml,
         width,
       })
-      const res = unwrapApi<{ result?: { mode?: string } }>(raw)
-      const mode = res?.result?.mode || 'sent'
+      const res = unwrapApi<{ result?: { sent?: boolean; mode?: string; provider?: string; error?: string } }>(raw)
+      const r = res?.result || {}
+      const sent = Boolean(r.sent)
       setNotice({
-        ok: true,
-        msg:
-          mode === 'dev_fallback'
-            ? `Test email logged in dev_fallback mode → ${target}`
-            : `Test email dispatched (${mode}) → ${target}`,
+        ok: sent,
+        msg: sent
+          ? `Test email delivered to ${target} via ${String(r.provider || r.mode || 'provider').toUpperCase()}!`
+          : `Test email NOT delivered (${r.mode || 'failed'}): ${r.error || 'Verify BREVO_API_KEY, RESEND_API_KEY, or SMTP_* env vars.'}`,
       })
       await loadData(selected.id)
-    } catch {
-      setNotice({ ok: false, msg: 'Test send failed.' })
+    } catch (e: any) {
+      setNotice({ ok: false, msg: e?.message || 'Test send request failed.' })
     } finally {
       setTesting(false)
     }
@@ -545,6 +644,42 @@ export default function EmailTemplatesPage() {
         </div>
       </div>
 
+      {/* Provider Diagnostics & Global Master Switch */}
+      <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className={`px-2.5 py-1 rounded-lg font-bold ${providerStatus?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
+            Provider: {providerStatus?.configured ? providerStatus.active_provider.toUpperCase() : 'NOT CONFIGURED'}
+          </span>
+          <span className="text-slate-600">{providerStatus?.hint || 'Checking email provider status...'}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={adminCcEmails}
+            onChange={(e) => setAdminCcEmails(e.target.value)}
+            placeholder="Super Admin alert emails (comma-separated)"
+            className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs w-64"
+          />
+          <button
+            type="button"
+            disabled={savingControls}
+            onClick={handleSaveAdminCc}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+          >
+            Save Admin Emails
+          </button>
+          <button
+            type="button"
+            disabled={savingControls}
+            onClick={() => handleToggleGlobal(!globalEnabled)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+              globalEnabled ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-600 hover:bg-rose-700 text-white'
+            }`}
+          >
+            {globalEnabled ? '● All System Emails: ON' : '○ All System Emails: PAUSED'}
+          </button>
+        </div>
+      </div>
+
       {notice && notice.ok && (() => { pushPanelNotification('Email Templates', notice.msg, '/super-admin/email-templates'); setNotice(null); return null; })()}
       {notice && !notice.ok && (
         <div className="px-4 py-2.5 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-800">
@@ -605,6 +740,26 @@ export default function EmailTemplatesPage() {
               </button>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(['all', 'sent', 'failed', 'not_configured', 'skipped_disabled', 'disabled_global'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setLogStatusFilter(st)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  logStatusFilter === st ? 'bg-[#0d2152] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {st === 'all' ? `All (${logs.length})` : st}
+              </button>
+            ))}
+            <input
+              value={logSearch}
+              onChange={(e) => setLogSearch(e.target.value)}
+              placeholder="Search recipient, template, error..."
+              className="ml-auto border border-slate-300 rounded-lg px-2.5 py-1 text-xs w-64"
+            />
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
@@ -613,25 +768,50 @@ export default function EmailTemplatesPage() {
                   <th className="py-2 px-3">Template</th>
                   <th className="py-2 px-3">Recipient</th>
                   <th className="py-2 px-3">Subject</th>
-                  <th className="py-2 px-3">Status</th>
+                  <th className="py-2 px-3">Status &amp; Provider</th>
+                  <th className="py-2 px-3">Delivery Details / Error</th>
+                  <th className="py-2 px-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {logs.map((l) => (
+                {logs
+                  .filter((l) => logStatusFilter === 'all' || l.status === logStatusFilter)
+                  .filter((l) => {
+                    const q = logSearch.trim().toLowerCase()
+                    if (!q) return true
+                    return `${l.to_email} ${l.template_name} ${l.template_key} ${l.subject} ${l.error || ''}`.toLowerCase().includes(q)
+                  })
+                  .map((l) => (
                   <tr key={l.id}>
                     <td className="py-2 px-3 text-slate-500 whitespace-nowrap">{new Date(l.created_at).toLocaleString('en-IN')}</td>
                     <td className="py-2 px-3 font-semibold">{l.template_name || l.template_key} {l.is_test && <span className="px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px]">TEST</span>}</td>
                     <td className="py-2 px-3">{l.to_email}</td>
                     <td className="py-2 px-3 max-w-xs truncate">{l.subject}</td>
-                    <td className="py-2 px-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'sent' ? 'bg-emerald-100 text-emerald-800' : l.status === 'dev_fallback' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800'}`}>
+                    <td className="py-2 px-3 whitespace-nowrap">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'sent' ? 'bg-emerald-100 text-emerald-800' : l.status.startsWith('skipped') || l.status === 'disabled_global' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>
                         {l.status}
                       </span>
+                      <span className="ml-1.5 text-[10px] text-slate-400">{l.provider}</span>
+                    </td>
+                    <td className="py-2 px-3 text-[11px] text-rose-700 max-w-xs truncate" title={l.error || ''}>
+                      {l.error || (l.status === 'sent' ? 'Delivered' : '—')}
+                    </td>
+                    <td className="py-2 px-3 text-right">
+                      {l.status !== 'sent' && (
+                        <button
+                          type="button"
+                          disabled={retryingLogId === l.id}
+                          onClick={() => handleRetryLog(l.id)}
+                          className="px-2.5 py-1 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {retryingLogId === l.id ? 'Retrying...' : '↻ Retry'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
                 {logs.length === 0 && (
-                  <tr><td colSpan={5} className="py-8 text-center text-slate-400">No send logs yet.</td></tr>
+                  <tr><td colSpan={7} className="py-8 text-center text-slate-400">No send logs yet.</td></tr>
                 )}
               </tbody>
             </table>
@@ -698,7 +878,19 @@ export default function EmailTemplatesPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-900 truncate">{t.locked ? '🔒 ' : ''}{t.name}</span>
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${t.status === 'active' ? 'bg-emerald-100 text-emerald-800' : t.status === 'draft' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>{t.status}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          void handleQuickToggleTemplate(t)
+                        }}
+                        title="Click to enable or disable this email notification"
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase cursor-pointer ${
+                          t.enabled !== false && t.status === 'active' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'
+                        }`}
+                      >
+                        {t.enabled !== false && t.status === 'active' ? 'ON' : 'OFF'}
+                      </button>
                     </div>
                     <div className="flex justify-between mt-1 text-[10px] text-slate-500">
                       <span className="font-mono truncate">{t.category} · {t.key}</span>
@@ -732,9 +924,12 @@ export default function EmailTemplatesPage() {
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Send To</label>
                     <select value={sendTo} onChange={(e) => setSendTo(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                      <option value="Parent">Parent</option>
                       <option value="Student">Student</option>
-                      <option value="College owner">College owner</option>
-                      <option value="Admin">Admin</option>
+                      <option value="Owner">Owner</option>
+                      <option value="College owner">School Owner</option>
+                      <option value="Super Admin">Super Admin</option>
+                      <option value="Lead">Lead</option>
                       <option value="Anyone">Anyone</option>
                     </select>
                   </div>
@@ -818,7 +1013,25 @@ export default function EmailTemplatesPage() {
                     )}
                     <button type="button" onClick={handleDuplicate} className="px-2.5 py-1 rounded border border-slate-300 text-xs cursor-pointer">Duplicate</button>
                     <button type="button" onClick={handleArchiveToggle} className="px-2.5 py-1 rounded border border-slate-300 text-xs cursor-pointer">{selected.status === 'archived' ? 'Restore' : 'Archive'}</button>
-                    {!selected.locked && <button type="button" onClick={handleDelete} className="px-2.5 py-1 rounded border border-rose-200 text-rose-600 text-xs cursor-pointer">Delete</button>}
+                    <label className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                      <input type="checkbox" checked={tplEnabled} onChange={(e) => setTplEnabled(e.target.checked)} />
+                      Enabled
+                    </label>
+                    <label className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                      <input type="checkbox" checked={ccSuperAdmin} onChange={(e) => setCcSuperAdmin(e.target.checked)} />
+                      CC Super Admin
+                    </label>
+                    {!selected.locked && (
+                      confirmDeleteId === selected.id ? (
+                        <span className="inline-flex items-center gap-1 bg-rose-50 border border-rose-300 rounded px-2 py-0.5 text-[11px]">
+                          <strong className="text-rose-800">Delete?</strong>
+                          <button type="button" onClick={handleDelete} className="px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold cursor-pointer">Yes</button>
+                          <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-700 cursor-pointer">No</button>
+                        </span>
+                      ) : (
+                        <button type="button" onClick={handleDelete} className="px-2.5 py-1 rounded border border-rose-200 text-rose-600 text-xs cursor-pointer">Delete</button>
+                      )
+                    )}
                     <button type="button" disabled={saving} onClick={handleSave} className="px-3 py-1 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer">
                       {saving ? 'Saving...' : 'Save'}
                     </button>

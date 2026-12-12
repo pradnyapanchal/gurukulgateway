@@ -274,6 +274,9 @@ urlpatterns = [
 
     # --- Dynamic Landing Pages CMS (DB-backed via SiteSetting) ---
     re_path(r'^(?:api/)?landing-pages/resolve' + OPT, vcms.resolve_landing_page),
+    re_path(r'^(?:api/)?landing-pages/by-url' + OPT, vcms.resolve_landing_page),
+    re_path(r'^(?:api/)?landing-pages/shared-below' + OPT, vcms.shared_below_public),
+    re_path(r'^(?:api/)?admin/landing-pages/shared-below' + OPT, vcms.admin_shared_below),
     re_path(r'^(?:api/)?admin/landing-pages/faqs' + OPT, vcms.admin_landing_faqs),
     re_path(r'^(?:api/)?admin/landing-pages/schools-picker' + OPT, vcms.admin_schools_picker),
     re_path(r'^(?:api/)?admin/landing-pages/(?P<page_id>[^/]+)' + OPT, vcms.admin_landing_page_detail),
@@ -354,9 +357,11 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/email-templates/bulk-action' + OPT, sa_ext.sa_email_template_bulk_action),
     re_path(r'^(?:api/)?super-admin/email-templates/audience-preview' + OPT, sa_ext.sa_email_audience_preview),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/bulk-send' + OPT, sa_ext.sa_email_template_bulk_send),
-    re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/(?P<action>duplicate|archive|restore|test-send)' + OPT, sa_ext.sa_email_template_action),
+    re_path(r'^(?:api/)?super-admin/email-controls' + OPT, sa_ext.sa_email_controls),
+    re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/(?P<action>duplicate|archive|restore|test-send|toggle)' + OPT, sa_ext.sa_email_template_action),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)' + OPT, sa_ext.sa_email_template_detail),
     re_path(r'^(?:api/)?super-admin/email-templates' + OPT, sa_ext.sa_email_templates),
+    re_path(r'^(?:api/)?super-admin/email-logs/(?P<id>[0-9]+)/retry' + OPT, sa_ext.sa_email_log_retry),
     re_path(r'^(?:api/)?super-admin/email-logs' + OPT, sa_ext.sa_email_logs),
     re_path(r'^(?:api/)?super-admin/site-brand' + OPT, sa_ext.sa_site_brand),
     re_path(r'^(?:api/)?site-brand' + OPT, sa_ext.public_site_brand),

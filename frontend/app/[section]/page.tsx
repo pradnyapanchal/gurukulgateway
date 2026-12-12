@@ -20,8 +20,9 @@ import { parseSeoListingSlug } from "@/lib/seo-slug-parser";
 import { SITE_URL } from "@/lib/seo";
 
 // Allow homepage section slugs, DB-created custom landing pages, AND automatic root-level SEO listing URLs
+export const dynamic = "force-dynamic";
 export const dynamicParams = true;
-export const revalidate = 2;
+export const revalidate = 0;
 
 export function generateStaticParams() {
   return SECTION_SLUGS.map((section) => ({ section }));

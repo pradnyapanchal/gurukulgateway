@@ -26,6 +26,17 @@ interface SchoolCountRow {
   manual_reviews?: number | null
   displayed_views?: number
   displayed_reviews?: number
+  featured_priority?: number
+  show_on_homepage?: boolean
+  show_badge?: boolean
+  badge_label?: string
+}
+
+interface FeaturedCfgRow {
+  priority: number
+  show_on_homepage: boolean
+  show_badge: boolean
+  badge_label: string
 }
 
 interface OverrideRow {
@@ -59,11 +70,16 @@ function emitHistoryUpdated() {
   }
 }
 
-export function DisplayCountsEditor() {
-  const [section, setSection] = useState<SectionTab>('counts')
+export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSection?: SectionTab } = {}) {
+  const [section, setSection] = useState<SectionTab>(initialSection)
+  useEffect(() => {
+    setSection(initialSection)
+  }, [initialSection])
   const [schools, setSchools] = useState<SchoolCountRow[]>([])
   const [featuredIds, setFeaturedIds] = useState<Set<number>>(new Set())
   const [overrides, setOverrides] = useState<Record<string, OverrideRow>>({})
+  const [featuredCfg, setFeaturedCfg] = useState<Record<string, FeaturedCfgRow>>({})
+  const [savingFeaturedCfg, setSavingFeaturedCfg] = useState(false)
   const [scope, setScope] = useState<'featured' | 'all' | 'non_featured'>('featured')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -101,6 +117,7 @@ export function DisplayCountsEditor() {
       const res = await api<{
         data: {
           overrides: Record<string, { views?: number; views_mode?: 'dynamic' | 'manual'; reviews?: number; reviews_mode?: 'dynamic' | 'manual' }>
+          featured_config?: { items?: Record<string, Partial<FeaturedCfgRow>> }
           featured_ids: number[]
           schools: SchoolCountRow[]
           total_schools?: number
@@ -124,6 +141,19 @@ export function DisplayCountsEditor() {
           }
         }
         setOverrides(mapped)
+        const rawFc = d.featured_config?.items || {}
+        const fcMapped: Record<string, FeaturedCfgRow> = {}
+        for (const sc of d.schools || []) {
+          const k = String(sc.id)
+          const raw = rawFc[k] || {}
+          fcMapped[k] = {
+            priority: Number(raw.priority ?? sc.featured_priority ?? 100),
+            show_on_homepage: raw.show_on_homepage !== undefined ? Boolean(raw.show_on_homepage) : (sc.show_on_homepage ?? true),
+            show_badge: raw.show_badge !== undefined ? Boolean(raw.show_badge) : (sc.show_badge ?? true),
+            badge_label: String(raw.badge_label || sc.badge_label || 'Featured'),
+          }
+        }
+        setFeaturedCfg(fcMapped)
       }
     } catch (e: any) {
       setErr(e?.message || 'Failed to load schools and display counts.')
@@ -420,6 +450,43 @@ export function DisplayCountsEditor() {
     await persistSchoolCounts(s, ov)
   }
 
+  const updateFeaturedCfg = (key: string, patch: Partial<FeaturedCfgRow>) => {
+    setFeaturedCfg((prev) => ({
+      ...prev,
+      [key]: {
+        priority: prev[key]?.priority ?? 100,
+        show_on_homepage: prev[key]?.show_on_homepage ?? true,
+        show_badge: prev[key]?.show_badge ?? true,
+        badge_label: prev[key]?.badge_label ?? 'Featured',
+        ...patch,
+      },
+    }))
+  }
+
+  const saveFeaturedConfig = async () => {
+    setSavingFeaturedCfg(true)
+    setMsg('')
+    setErr('')
+    try {
+      const payloadItems: Record<string, FeaturedCfgRow> = {}
+      for (const sc of schools) {
+        const k = String(sc.id)
+        if (isFeatured(sc) && featuredCfg[k]) {
+          payloadItems[k] = featuredCfg[k]
+        }
+      }
+      await api('/super-admin/display-counts', 'POST', { action: 'save_featured_config', items: payloadItems })
+      setMsg('✓ Saved Featured ordering, priority & visibility settings! Recorded in Featured History & Revert.')
+      pushPanelNotification('Featured Settings Updated', `Saved ordering & display settings for ${Object.keys(payloadItems).length} featured schools.`)
+      emitHistoryUpdated()
+      await load()
+    } catch (e: any) {
+      setErr(e?.message || 'Failed to save featured settings.')
+    } finally {
+      setSavingFeaturedCfg(false)
+    }
+  }
+
   const saveAll = async () => {
     setSaving(true)
     setMsg('')
@@ -677,6 +744,16 @@ export function DisplayCountsEditor() {
               >
                 ↻ Refresh Live Counts
               </button>
+              {section === 'featured' && (
+                <button
+                  type="button"
+                  onClick={() => void saveFeaturedConfig()}
+                  disabled={savingFeaturedCfg}
+                  className="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingFeaturedCfg ? 'Saving...' : 'Save Featured Order & Visibility'}
+                </button>
+              )}
               {section === 'counts' && (
                 <button
                   type="button"
@@ -720,9 +797,9 @@ export function DisplayCountsEditor() {
                     )}
                     {section === 'featured' && (
                       <>
-                        <th className="px-3 py-2.5">Live Actual Views</th>
-                        <th className="px-3 py-2.5">Live Actual Reviews</th>
-                        <th className="px-3 py-2.5">Current Modes</th>
+                        <th className="px-3 py-2.5">Order &amp; Priority</th>
+                        <th className="px-3 py-2.5">Visibility &amp; Display Settings</th>
+                        <th className="px-3 py-2.5">Live Counts &amp; Modes</th>
                       </>
                     )}
                   </tr>
@@ -764,19 +841,76 @@ export function DisplayCountsEditor() {
 
                         {section === 'featured' && (
                           <>
-                            <td className="px-3 py-2.5 font-mono font-semibold text-slate-800">
-                              {actualViews.toLocaleString('en-IN')}
+                            <td className="px-3 py-2.5">
+                              {feat ? (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={9999}
+                                    value={featuredCfg[String(s.id)]?.priority ?? 100}
+                                    onChange={(e) => updateFeaturedCfg(String(s.id), { priority: Math.max(1, Number(e.target.value) || 1) })}
+                                    className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono text-slate-900"
+                                    title="Lower number = higher priority"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => updateFeaturedCfg(String(s.id), { priority: Math.max(1, (featuredCfg[String(s.id)]?.priority ?? 100) - 1) })}
+                                    className="px-1.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold cursor-pointer"
+                                    title="Move higher priority"
+                                  >↑</button>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateFeaturedCfg(String(s.id), { priority: (featuredCfg[String(s.id)]?.priority ?? 100) + 1 })}
+                                    className="px-1.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold cursor-pointer"
+                                    title="Move lower priority"
+                                  >↓</button>
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">Featured only</span>
+                              )}
                             </td>
-                            <td className="px-3 py-2.5 font-mono font-semibold text-slate-800">
-                              {actualReviews.toLocaleString('en-IN')}
+                            <td className="px-3 py-2.5">
+                              {feat ? (
+                                <div className="space-y-1.5 min-w-[200px]">
+                                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                                    <label className="inline-flex items-center gap-1 cursor-pointer font-medium text-slate-700">
+                                      <input
+                                        type="checkbox"
+                                        checked={featuredCfg[String(s.id)]?.show_on_homepage ?? true}
+                                        onChange={(e) => updateFeaturedCfg(String(s.id), { show_on_homepage: e.target.checked })}
+                                      />
+                                      Homepage Visible
+                                    </label>
+                                    <label className="inline-flex items-center gap-1 cursor-pointer font-medium text-slate-700">
+                                      <input
+                                        type="checkbox"
+                                        checked={featuredCfg[String(s.id)]?.show_badge ?? true}
+                                        onChange={(e) => updateFeaturedCfg(String(s.id), { show_badge: e.target.checked })}
+                                      />
+                                      Show Badge
+                                    </label>
+                                  </div>
+                                  <input
+                                    type="text"
+                                    maxLength={40}
+                                    value={featuredCfg[String(s.id)]?.badge_label ?? 'Featured'}
+                                    onChange={(e) => updateFeaturedCfg(String(s.id), { badge_label: e.target.value })}
+                                    placeholder="Badge label (e.g. Featured)"
+                                    className="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] text-slate-800"
+                                  />
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">Mark Featured to manage visibility</span>
+                              )}
                             </td>
                             <td className="px-3 py-2.5">
                               <div className="flex flex-wrap gap-1">
                                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${vMode === 'manual' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                                  Views: {vMode.toUpperCase()} ({displayedViews.toLocaleString('en-IN')})
+                                  Views: {vMode.toUpperCase()} ({displayedViews.toLocaleString('en-IN')} / real {actualViews.toLocaleString('en-IN')})
                                 </span>
                                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${rMode === 'manual' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                                  Reviews: {rMode.toUpperCase()} ({displayedReviews.toLocaleString('en-IN')})
+                                  Reviews: {rMode.toUpperCase()} ({displayedReviews.toLocaleString('en-IN')} / real {actualReviews.toLocaleString('en-IN')})
                                 </span>
                               </div>
                             </td>

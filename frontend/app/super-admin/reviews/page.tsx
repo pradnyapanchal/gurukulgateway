@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { api } from '@/lib/admin-api'
 import { DisplayCountsEditor } from '@/components/super-admin/DisplayCountsEditor'
+import { ChangeHistoryRevertPanel } from '@/components/shared/ChangeHistoryRevertPanel'
 
 interface ReviewModerationItem {
   id: string
@@ -38,8 +40,22 @@ interface ReviewModerationItem {
   }
 }
 
-export default function SuperAdminReviewsPage() {
-  const [sectionMode, setSectionMode] = useState<'reviews' | 'counts'>('reviews')
+function SuperAdminReviewsInner() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const rawSec = searchParams?.get('section')
+  const urlSection: 'featured' | 'counts' | 'history' | 'reviews' =
+    rawSec === 'featured' || rawSec === 'counts' || rawSec === 'history' ? rawSec : 'reviews'
+  const [sectionMode, setSectionMode] = useState<'featured' | 'counts' | 'history' | 'reviews'>(urlSection)
+
+  useEffect(() => {
+    setSectionMode(urlSection)
+  }, [urlSection])
+
+  const switchSection = (next: 'featured' | 'counts' | 'history' | 'reviews') => {
+    setSectionMode(next)
+    router.replace(`/super-admin/reviews?section=${next}`, { scroll: false })
+  }
   const [tab, setTab] = useState<'all' | 'new' | 'reported' | 'removal_requested' | 'deleted'>('all')
   const [reviews, setReviews] = useState<ReviewModerationItem[]>([])
   const [schoolsList, setSchoolsList] = useState<Array<{ id: number; name: string; city: string }>>([])
@@ -245,17 +261,31 @@ export default function SuperAdminReviewsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSectionMode('reviews')}
-            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'reviews' ? 'bg-(--ad-primary) text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
+            onClick={() => switchSection('featured')}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'featured' ? 'bg-amber-600 text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
           >
-            Reviews Management ({reviews.length})
+            All Featured Schools
           </button>
           <button
             type="button"
-            onClick={() => setSectionMode('counts')}
+            onClick={() => switchSection('counts')}
             className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'counts' ? 'bg-(--ad-primary) text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
           >
-            Views &amp; Review Counts
+            Featured Views &amp; Counts
+          </button>
+          <button
+            type="button"
+            onClick={() => switchSection('history')}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'history' ? 'bg-slate-800 text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
+          >
+            Featured History &amp; Revert
+          </button>
+          <button
+            type="button"
+            onClick={() => switchSection('reviews')}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'reviews' ? 'bg-(--ad-primary) text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
+          >
+            Manage Reviews ({reviews.length})
           </button>
           <button
             type="button"
@@ -285,7 +315,9 @@ export default function SuperAdminReviewsPage() {
         </div>
       </div>
 
-      {sectionMode === 'counts' && <DisplayCountsEditor />}
+      {sectionMode === 'featured' && <DisplayCountsEditor initialSection="featured" />}
+      {sectionMode === 'counts' && <DisplayCountsEditor initialSection="counts" />}
+      {sectionMode === 'history' && <ChangeHistoryRevertPanel />}
 
       {sectionMode === 'reviews' && (
         <>
@@ -814,5 +846,13 @@ export default function SuperAdminReviewsPage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function SuperAdminReviewsPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-xs text-slate-500">Loading reviews &amp; counts...</div>}>
+      <SuperAdminReviewsInner />
+    </Suspense>
   )
 }

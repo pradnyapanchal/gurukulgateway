@@ -1326,7 +1326,8 @@ class CsrfHeaderMiddleware:
     def __call__(self, request):
         if request.path.startswith('/api') and request.method not in SAFE:
             clean_path = request.path.rstrip('/')
-            if not any(clean_path == p or clean_path.startswith(p) for p in self.EXEMPT_PATHS):
+            is_public_view = clean_path.startswith('/api/schools/') and clean_path.endswith('/view')
+            if not is_public_view and not any(clean_path == p or clean_path.startswith(p) for p in self.EXEMPT_PATHS):
                 if request.META.get('HTTP_X_REQUESTED_WITH') != 'gurukul':
                     return fail(403, 'Missing CSRF header')
         return self.get_response(request)

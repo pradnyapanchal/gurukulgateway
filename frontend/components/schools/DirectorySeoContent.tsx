@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ListedSchool } from './types'
-import type { DynamicLandingPage } from '@/lib/landing-cms'
+import type { DynamicLandingPage, SharedBelowContentMap } from '@/lib/landing-cms'
 import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
 
 const RAW_API_URL = (
@@ -204,6 +204,54 @@ export default function DirectorySeoContent({
   const pathname = usePathname()
   const [digest, setDigest] = useState<SeoDigestPayload | null>(null)
   const [relatedBlogs, setRelatedBlogs] = useState<BlogPost[]>([])
+  const [sharedBelow, setSharedBelow] = useState<SharedBelowContentMap>({})
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    fetch(`${API_URL}/landing-pages/shared-below?_t=${Date.now()}`, {
+      cache: 'no-store',
+      signal: ctrl.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (body?.data && typeof body.data === 'object') {
+          setSharedBelow(body.data as SharedBelowContentMap)
+        }
+      })
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [type])
+
+  const effectiveBelow = useMemo(() => {
+    const typeKey = (cmsContent?.type || type || '').trim()
+    const catShared = typeKey ? sharedBelow[typeKey] : undefined
+    const allShared = sharedBelow['all']
+    const pick = (k: keyof NonNullable<typeof allShared>) => {
+      const singleVal = String((cmsContent as unknown as Record<string, unknown> | null)?.[k] || '').trim()
+      if (singleVal) return singleVal
+      const catVal = String(catShared?.[k] || '').trim()
+      if (catVal) return catVal
+      return String(allShared?.[k] || '').trim()
+    }
+    return {
+      overviewText: pick('overviewText'),
+      whyPopularText: pick('whyPopularText'),
+      admissionProcessText: pick('admissionProcessText'),
+      howToChooseText: pick('howToChooseText'),
+      methodologyText: pick('methodologyText'),
+      bottomText: pick('bottomText'),
+      authorName: pick('authorName'),
+      authorRole: pick('authorRole'),
+      authorBio: pick('authorBio'),
+    }
+  }, [cmsContent, sharedBelow, type])
+
+  const renderRichOrPlain = (text: string, cls = 'whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed') => {
+    if (/<[a-z][\s\S]*>/i.test(text)) {
+      return <div className="prose prose-sm max-w-none text-slate-600 leading-relaxed" dangerouslySetInnerHTML={{ __html: text }} />
+    }
+    return <div className={cls}>{text}</div>
+  }
   const [reviewCategories, setReviewCategories] = useState<Array<{ key: string; label: string }>>([])
   const [activeReviewCategory, setActiveReviewCategory] = useState<string>('all')
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
@@ -551,11 +599,11 @@ export default function DirectorySeoContent({
           <span>📊 Live Verified Directory Data · 2027-28</span>
         </div>
         <div className={`relative transition-all ${seoExpanded ? '' : 'max-h-36 overflow-hidden'}`}>
-          {cmsContent?.overviewText ? (
-            /<[a-z][\s\S]*>/i.test(cmsContent.overviewText) ? (
-              <div className="prose prose-sm max-w-none text-slate-600" dangerouslySetInnerHTML={{ __html: cmsContent.overviewText }} />
+          {effectiveBelow.overviewText ? (
+            /<[a-z][\s\S]*>/i.test(effectiveBelow.overviewText) ? (
+              <div className="prose prose-sm max-w-none text-slate-600" dangerouslySetInnerHTML={{ __html: effectiveBelow.overviewText }} />
             ) : (
-              <div className="whitespace-pre-line">{cmsContent.overviewText}</div>
+              <div className="whitespace-pre-line">{effectiveBelow.overviewText}</div>
             )
           ) : (
             <>
@@ -877,10 +925,8 @@ export default function DirectorySeoContent({
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             Why Are {typePlural} in {shortPlace} Becoming Popular?
           </h2>
-          {cmsContent?.whyPopularText ? (
-            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {cmsContent.whyPopularText}
-            </div>
+          {effectiveBelow.whyPopularText ? (
+            renderRichOrPlain(effectiveBelow.whyPopularText)
           ) : (
             <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
               <li><b>Academic Performance:</b> Strong board exam pass records across CBSE, CISCE, IB, and Cambridge curricula.</li>
@@ -896,10 +942,8 @@ export default function DirectorySeoContent({
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             Admission Process &amp; Documents Required (2027-28)
           </h2>
-          {cmsContent?.admissionProcessText ? (
-            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {cmsContent.admissionProcessText}
-            </div>
+          {effectiveBelow.admissionProcessText ? (
+            renderRichOrPlain(effectiveBelow.admissionProcessText)
           ) : (
             <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600">
               <li><b>Online/Offline Registration:</b> Submit the enquiry or admission application during the registration window.</li>
@@ -914,10 +958,8 @@ export default function DirectorySeoContent({
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             How to Choose the Best {type || 'School'} in {shortPlace}
           </h2>
-          {cmsContent?.howToChooseText ? (
-            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {cmsContent.howToChooseText}
-            </div>
+          {effectiveBelow.howToChooseText ? (
+            renderRichOrPlain(effectiveBelow.howToChooseText)
           ) : (
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600">
               <li><b>Match Curriculum to Goals:</b> CBSE for national competitive exams, ICSE for strong language &amp; foundation, IB/IGCSE for global universities.</li>
@@ -932,10 +974,8 @@ export default function DirectorySeoContent({
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             Our Ranking Methodology &amp; Data Verification (2027-28)
           </h2>
-          {cmsContent?.methodologyText ? (
-            <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {cmsContent.methodologyText}
-            </div>
+          {effectiveBelow.methodologyText ? (
+            renderRichOrPlain(effectiveBelow.methodologyText)
           ) : (
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               GurukulGateway ranks schools using a transparent weighted scoring model combining <b>Verified Parent Ratings &amp; Reviews</b>, <b>Fee Transparency &amp; Value</b>, <b>Academic Record &amp; Faculty Ratio</b>, <b>Campus Infrastructure &amp; Safety</b>, and <b>Institutional Verification</b>.
@@ -953,21 +993,19 @@ export default function DirectorySeoContent({
       </div>
 
       {/* Optional Custom Bottom Guide written by Super Admin */}
-      {cmsContent?.bottomText && (
+      {effectiveBelow.bottomText && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-2">
           <h2 className="text-lg font-extrabold text-[#0e1f4d]">
             Editorial Notes &amp; Additional Guide
           </h2>
-          <div className="whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed">
-            {cmsContent.bottomText}
-          </div>
+          {renderRichOrPlain(effectiveBelow.bottomText)}
         </div>
       )}
 
       {/* 8. Expert Behind This Page */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs flex flex-col sm:flex-row items-start gap-4">
         <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#0e1f4d] text-white font-extrabold text-lg">
-          {(cmsContent?.authorName || 'GurukulGateway')
+          {(effectiveBelow.authorName || 'GurukulGateway')
             .split(/\s+/)
             .filter(Boolean)
             .slice(0, 2)
@@ -976,13 +1014,13 @@ export default function DirectorySeoContent({
         </div>
         <div className="space-y-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#3441d6]">
-            {cmsContent?.authorRole || 'Expert Editorial & Research Desk'}
+            {effectiveBelow.authorRole || 'Expert Editorial & Research Desk'}
           </div>
           <h3 className="text-base font-extrabold text-[#0e1f4d]">
-            {cmsContent?.authorName || 'GurukulGateway Admissions Research Team'}
+            {effectiveBelow.authorName || 'GurukulGateway Admissions Research Team'}
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            {cmsContent?.authorBio ||
+            {effectiveBelow.authorBio ||
               'Compiled and audited in direct collaboration with on-ground K-12 admissions counsellors, school administrators, and data verification analysts. Every directory guide is refreshed for the 2027-28 academic session to help parents make confident, transparent school choices.'}
           </p>
         </div>

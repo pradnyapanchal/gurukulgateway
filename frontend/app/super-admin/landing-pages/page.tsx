@@ -865,7 +865,55 @@ const INITIAL_LANDING_PAGES: LandingPageRecord[] = (() => {
 const inr = new Intl.NumberFormat('en-IN')
 
 export default function SuperAdminLandingPagesHub() {
-  const [activeTab, setActiveTab] = useState<'pages' | 'categories' | 'bulk' | 'faqs' | 'seo-health' | 'versions'>('pages')
+  const [activeTab, setActiveTab] = useState<'pages' | 'below-content' | 'categories' | 'bulk' | 'faqs' | 'seo-health' | 'versions'>('pages')
+  const [belowMode, setBelowMode] = useState<'shared' | 'single'>('shared')
+  const [sharedScope, setSharedScope] = useState<'all' | 'Boarding School' | 'Day School' | 'Play School'>('all')
+  const [sharedBelowMap, setSharedBelowMap] = useState<Record<string, {
+    overviewText: string
+    whyPopularText: string
+    admissionProcessText: string
+    howToChooseText: string
+    methodologyText: string
+    bottomText: string
+    authorName: string
+    authorRole: string
+    authorBio: string
+    updatedAt?: string
+  }>>({})
+  const [savingSharedBelow, setSavingSharedBelow] = useState(false)
+  const [singleTargetSlug, setSingleTargetSlug] = useState<string>('')
+  const [singleDraft, setSingleDraft] = useState<{
+    id: string
+    urlPath: string
+    type: string
+    h1: string
+    introText: string
+    overviewText: string
+    whyPopularText: string
+    admissionProcessText: string
+    howToChooseText: string
+    methodologyText: string
+    bottomText: string
+    authorName: string
+    authorRole: string
+    authorBio: string
+  }>({
+    id: '',
+    urlPath: '',
+    type: 'Boarding School',
+    h1: '',
+    introText: '',
+    overviewText: '',
+    whyPopularText: '',
+    admissionProcessText: '',
+    howToChooseText: '',
+    methodologyText: '',
+    bottomText: '',
+    authorName: '',
+    authorRole: '',
+    authorBio: '',
+  })
+  const [savingSingleBelow, setSavingSingleBelow] = useState(false)
   const [categoryTypeFilter, setCategoryTypeFilter] = useState<'all' | 'Boarding School' | 'Day School' | 'Play School'>('all')
   const [pages, setPages] = useState<LandingPageRecord[]>(INITIAL_LANDING_PAGES)
   const [faqs, setFaqs] = useState<LandingPageFaq[]>(DEFAULT_SHARED_FAQS)
@@ -951,7 +999,7 @@ export default function SuperAdminLandingPagesHub() {
   // Load persisted landing pages, shared FAQs & version snapshots from Django backend DB (fallback to defaults/localStorage)
   useEffect(() => {
     let active = true
-    api<{ data: { pages?: LandingPageRecord[]; faqs?: LandingPageFaq[]; versions?: LandingVersionSnapshot[] } }>(
+    api<{ data: { pages?: LandingPageRecord[]; faqs?: LandingPageFaq[]; versions?: LandingVersionSnapshot[]; sharedBelow?: Record<string, any> } }>(
       '/admin/landing-pages',
     )
       .then((res) => {
@@ -967,6 +1015,9 @@ export default function SuperAdminLandingPagesHub() {
         }
         if (Array.isArray(res.data.versions) && res.data.versions.length > 0) {
           setVersions(res.data.versions)
+        }
+        if (res.data.sharedBelow && typeof res.data.sharedBelow === 'object') {
+          setSharedBelowMap(res.data.sharedBelow)
         }
       })
       .catch(() => {
@@ -1251,6 +1302,182 @@ export default function SuperAdminLandingPagesHub() {
     })
   }
 
+  const emptySharedEntry = {
+    overviewText: '',
+    whyPopularText: '',
+    admissionProcessText: '',
+    howToChooseText: '',
+    methodologyText: '',
+    bottomText: '',
+    authorName: '',
+    authorRole: '',
+    authorBio: '',
+  }
+
+  const activeSharedEntry = sharedBelowMap[sharedScope] ?? emptySharedEntry
+
+  const updateSharedField = (field: keyof typeof emptySharedEntry, value: string) => {
+    setSharedBelowMap((prev) => ({
+      ...prev,
+      [sharedScope]: {
+        ...(prev[sharedScope] ?? emptySharedEntry),
+        [field]: value,
+      },
+    }))
+  }
+
+  const saveSharedBelowContent = async () => {
+    setSavingSharedBelow(true)
+    try {
+      const res = await api<{ data?: { sharedBelow?: typeof sharedBelowMap } }>(
+        '/admin/landing-pages/shared-below',
+        'POST',
+        {
+          scope: sharedScope,
+          ...activeSharedEntry,
+        },
+      )
+      if (res?.data?.sharedBelow) {
+        setSharedBelowMap(res.data.sharedBelow)
+      }
+      notify(`✓ Saved Shared Below Content for "${sharedScope === 'all' ? 'All Landing Pages (Global Default)' : sharedScope}" to PostgreSQL!`)
+    } catch {
+      notify('Could not save Shared Below Content. Please check your Super Admin session and retry.')
+    } finally {
+      setSavingSharedBelow(false)
+    }
+  }
+
+  const selectSinglePageForBelow = (slug: string) => {
+    setSingleTargetSlug(slug)
+    const found = pages.find((pg) => pg.urlPath === slug)
+    if (found) {
+      setSingleDraft({
+        id: found.id,
+        urlPath: found.urlPath,
+        type: found.type || 'Boarding School',
+        h1: found.h1 || '',
+        introText: found.introText || '',
+        overviewText: found.overviewText || '',
+        whyPopularText: found.whyPopularText || '',
+        admissionProcessText: found.admissionProcessText || '',
+        howToChooseText: found.howToChooseText || '',
+        methodologyText: found.methodologyText || '',
+        bottomText: found.bottomText || '',
+        authorName: found.authorName || '',
+        authorRole: found.authorRole || '',
+        authorBio: found.authorBio || '',
+      })
+    } else {
+      setSingleDraft({
+        id: `lp-${Date.now()}`,
+        urlPath: '',
+        type: 'Boarding School',
+        h1: '',
+        introText: '',
+        overviewText: '',
+        whyPopularText: '',
+        admissionProcessText: '',
+        howToChooseText: '',
+        methodologyText: '',
+        bottomText: '',
+        authorName: '',
+        authorRole: '',
+        authorBio: '',
+      })
+    }
+  }
+
+  const saveSingleBelowContent = async () => {
+    const cleanSlug = singleDraft.urlPath.trim().toLowerCase().replace(/^\/+|\/+$/g, '')
+    if (!cleanSlug) {
+      notify('Please select an existing landing page or enter a URL slug (e.g. boarding-schools-in-pune).')
+      return
+    }
+    const existing = pages.find((pg) => pg.urlPath.toLowerCase() === cleanSlug)
+    const payload: LandingPageRecord = existing
+      ? {
+          ...existing,
+          type: singleDraft.type || existing.type,
+          h1: singleDraft.h1,
+          introText: singleDraft.introText,
+          overviewText: singleDraft.overviewText,
+          whyPopularText: singleDraft.whyPopularText,
+          admissionProcessText: singleDraft.admissionProcessText,
+          howToChooseText: singleDraft.howToChooseText,
+          methodologyText: singleDraft.methodologyText,
+          bottomText: singleDraft.bottomText,
+          authorName: singleDraft.authorName,
+          authorRole: singleDraft.authorRole,
+          authorBio: singleDraft.authorBio,
+          status: 'published',
+          updatedAt: new Date().toISOString().slice(0, 10),
+        }
+      : {
+          id: singleDraft.id || `lp-${Date.now()}`,
+          urlPath: cleanSlug,
+          liveHref: `/${cleanSlug}`,
+          status: 'published',
+          city: '',
+          state: '',
+          type: singleDraft.type || 'Boarding School',
+          board: '',
+          schoolCount: 0,
+          feeMin: 0,
+          feeMax: 0,
+          avgFee: 0,
+          avgRating: 0,
+          reviewCount: 0,
+          rankingMode: 'weighted',
+          ratingWeight: 60,
+          feeWeight: 40,
+          metaTitle: `${singleDraft.h1 || cleanSlug} | GurukulGateway`,
+          metaDescription: singleDraft.introText.slice(0, 160),
+          canonicalUrl: `https://gurukulgateway-bay.vercel.app/${cleanSlug}`,
+          noIndex: false,
+          breadcrumbLabel: singleDraft.h1 || cleanSlug,
+          h1: singleDraft.h1,
+          introText: singleDraft.introText,
+          overviewText: singleDraft.overviewText,
+          whyPopularText: singleDraft.whyPopularText,
+          admissionProcessText: singleDraft.admissionProcessText,
+          howToChooseText: singleDraft.howToChooseText,
+          methodologyText: singleDraft.methodologyText,
+          bottomText: singleDraft.bottomText,
+          authorName: singleDraft.authorName,
+          authorRole: singleDraft.authorRole,
+          authorBio: singleDraft.authorBio,
+          faqIds: [],
+          customFaqs: [],
+          updatedAt: new Date().toISOString().slice(0, 10),
+        }
+    setSavingSingleBelow(true)
+    try {
+      const res = await api<{ data?: { page?: LandingPageRecord; pages?: LandingPageRecord[]; versions?: LandingVersionSnapshot[] } }>(
+        '/admin/landing-pages',
+        'POST',
+        {
+          ...payload,
+          versionNote: `Updated Single Landing Page Below Content (/${cleanSlug})`,
+        },
+      )
+      if (res?.data?.pages) {
+        const dbSlugs = new Set(res.data.pages.map((pg) => pg.urlPath.toLowerCase()))
+        const missingDefaults = INITIAL_LANDING_PAGES.filter((d) => !dbSlugs.has(d.urlPath.toLowerCase()))
+        persistPages([...res.data.pages, ...missingDefaults])
+      }
+      if (res?.data?.versions) {
+        persistVersions(res.data.versions)
+      }
+      setSingleTargetSlug(cleanSlug)
+      notify(`✓ Saved Single Page Below Content for "/${cleanSlug}"! Visit /${cleanSlug} to view it live.`)
+    } catch {
+      notify('Could not save Single Page Below Content. Please check your Super Admin session and retry.')
+    } finally {
+      setSavingSingleBelow(false)
+    }
+  }
+
   const saveEditorPage = async () => {
     if (!editingPage) return
     const cleanPath = editingPage.urlPath.trim().toLowerCase().replace(/^\/+|\/+$/g, '')
@@ -1461,6 +1688,7 @@ export default function SuperAdminLandingPagesHub() {
       <div className="flex flex-wrap items-center gap-2 border-b border-(--ad-line) pb-3 text-xs sm:text-sm font-semibold">
         {[
           { id: 'pages', label: `📄 Landing Pages (${pages.length})` },
+          { id: 'below-content', label: '📝 Below Content (Shared & Single)' },
           { id: 'categories', label: `🏷️ Homepage Categories (${boardingCount + dayCount + playCount})` },
           { id: 'bulk', label: '⚡ Bulk-Create Wizard (≥5 Schools)' },
           { id: 'faqs', label: `❓ Shared FAQ Library (${faqs.length})` },
@@ -1481,6 +1709,369 @@ export default function SuperAdminLandingPagesHub() {
           </button>
         ))}
       </div>
+
+      {/* TAB: LANDING PAGE BELOW CONTENT (SHARED & SINGLE) */}
+      {activeTab === 'below-content' && (
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-slate-700 space-y-1.5">
+            <div className="font-extrabold text-blue-900 text-sm">
+              Landing Page Below Content — Shared vs Single Priority
+            </div>
+            <p>
+              <strong>1. Single Page Below Content</strong> applies exclusively to one specific URL (e.g. <code>/boarding-schools-in-pune</code>) and overrides shared defaults for any filled field.
+            </p>
+            <p>
+              <strong>2. Shared Below Content</strong> applies automatically across <strong>all landing &amp; directory pages</strong> (or a specific School Type like Boarding / Day / Play Schools) whenever a single page leaves a section blank.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBelowMode('shared')}
+              className={`rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer border transition ${
+                belowMode === 'shared'
+                  ? 'bg-(--ad-primary) text-white border-(--ad-primary) shadow-xs'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              🌐 Shared Below Content (All / Category-Wide)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBelowMode('single')
+                if (!singleTargetSlug && pages.length > 0 && pages[0]) {
+                  selectSinglePageForBelow(pages[0].urlPath)
+                }
+              }}
+              className={`rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer border transition ${
+                belowMode === 'single'
+                  ? 'bg-(--ad-primary) text-white border-(--ad-primary) shadow-xs'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              📄 Single Landing Page Below Content ({pages.length} Pages)
+            </button>
+          </div>
+
+          {belowMode === 'shared' && (
+            <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-(--ad-ink)">Shared Below Content Editor</h2>
+                  <p className="text-(--ad-muted)">Changes here apply immediately to all matching landing pages that do not have a custom single-page override.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={sharedScope}
+                    onChange={(e) => setSharedScope(e.target.value as any)}
+                    className="h-9 rounded-xl border border-(--ad-line) bg-white px-3 text-xs font-bold text-(--ad-ink)"
+                  >
+                    <option value="all">🌐 All Landing Pages (Global Shared Default)</option>
+                    <option value="Boarding School">🏰 Boarding Schools (Shared Category)</option>
+                    <option value="Day School">🏫 Day Schools (Shared Category)</option>
+                    <option value="Play School">🧸 Play Schools (Shared Category)</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={saveSharedBelowContent}
+                    disabled={savingSharedBelow}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white cursor-pointer disabled:opacity-60"
+                  >
+                    {savingSharedBelow ? 'Saving…' : 'Save Shared Below Content'}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold mb-1">Shared Overview Section (Rich Text — Below Top 10 Fee Table)</label>
+                <RichTextEditor
+                  value={activeSharedEntry.overviewText}
+                  onChange={(val) => updateSharedField('overviewText', val)}
+                  placeholder="Write shared editorial overview shown below listing cards..."
+                  minHeight="120px"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Shared Why Popular Section</label>
+                  <textarea
+                    rows={3}
+                    value={activeSharedEntry.whyPopularText}
+                    onChange={(e) => updateSharedField('whyPopularText', e.target.value)}
+                    placeholder="Shared text for 'Why Popular' block..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Shared Admission Process &amp; Documents</label>
+                  <textarea
+                    rows={3}
+                    value={activeSharedEntry.admissionProcessText}
+                    onChange={(e) => updateSharedField('admissionProcessText', e.target.value)}
+                    placeholder="Shared admission steps and required documents..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Shared How to Choose Guide</label>
+                  <textarea
+                    rows={3}
+                    value={activeSharedEntry.howToChooseText}
+                    onChange={(e) => updateSharedField('howToChooseText', e.target.value)}
+                    placeholder="Shared buying guide for parents..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Shared Ranking Methodology</label>
+                  <textarea
+                    rows={3}
+                    value={activeSharedEntry.methodologyText}
+                    onChange={(e) => updateSharedField('methodologyText', e.target.value)}
+                    placeholder="Shared ranking and verification methodology..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold mb-1">Shared Additional Bottom Guide</label>
+                <textarea
+                  rows={2}
+                  value={activeSharedEntry.bottomText}
+                  onChange={(e) => updateSharedField('bottomText', e.target.value)}
+                  placeholder="Shared closing guide shown at bottom of every matching landing page..."
+                  className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-(--ad-line)">
+                <div>
+                  <label className="block font-bold mb-1">Shared Author Name</label>
+                  <input
+                    type="text"
+                    value={activeSharedEntry.authorName}
+                    onChange={(e) => updateSharedField('authorName', e.target.value)}
+                    placeholder="e.g. GurukulGateway Research Desk"
+                    className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Shared Author Role</label>
+                  <input
+                    type="text"
+                    value={activeSharedEntry.authorRole}
+                    onChange={(e) => updateSharedField('authorRole', e.target.value)}
+                    placeholder="e.g. K-12 Admissions Analysts"
+                    className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Shared Author Bio</label>
+                  <input
+                    type="text"
+                    value={activeSharedEntry.authorBio}
+                    onChange={(e) => updateSharedField('authorBio', e.target.value)}
+                    placeholder="Short author bio..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {belowMode === 'single' && (
+            <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-5 shadow-xs space-y-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ad-line) pb-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-(--ad-ink)">Single Landing Page Below Content Editor</h2>
+                  <p className="text-(--ad-muted)">Pick an existing landing page URL or type a new slug to add custom below-listing content for that single page.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {singleDraft.urlPath.trim() && (
+                    <a
+                      href={`/${singleDraft.urlPath.trim().replace(/^\/+/, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                    >
+                      Open Live Page ↗
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={saveSingleBelowContent}
+                    disabled={savingSingleBelow}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white cursor-pointer disabled:opacity-60"
+                  >
+                    {savingSingleBelow ? 'Saving…' : 'Save Single Page Below Content'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Pick Existing Single Landing Page</label>
+                  <select
+                    value={singleTargetSlug}
+                    onChange={(e) => selectSinglePageForBelow(e.target.value)}
+                    className="w-full h-9 rounded-xl border border-(--ad-line) bg-white px-3 text-xs font-semibold"
+                  >
+                    <option value="">+ Create New Single Page URL…</option>
+                    {pages.map((pg) => (
+                      <option key={pg.id} value={pg.urlPath}>
+                        /{pg.urlPath} ({pg.type || 'All'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Single Page URL Slug</label>
+                  <input
+                    type="text"
+                    value={singleDraft.urlPath}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, urlPath: e.target.value }))}
+                    placeholder="e.g. boarding-schools-in-pune"
+                    className="w-full h-9 rounded-xl border border-(--ad-line) bg-white px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">School Type (for Shared Fallback)</label>
+                  <select
+                    value={singleDraft.type}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, type: e.target.value }))}
+                    className="w-full h-9 rounded-xl border border-(--ad-line) bg-white px-3"
+                  >
+                    <option value="Boarding School">Boarding School</option>
+                    <option value="Day School">Day School</option>
+                    <option value="Play School">Play School</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Page H1 Heading (Top of Page)</label>
+                  <input
+                    type="text"
+                    value={singleDraft.h1}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, h1: e.target.value }))}
+                    placeholder="e.g. Best Boarding Schools in Pune (2027-28)"
+                    className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Intro Paragraph (Below H1)</label>
+                  <input
+                    type="text"
+                    value={singleDraft.introText}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, introText: e.target.value }))}
+                    placeholder="Short intro shown right below H1..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold">Overview Section (Rich Text — Below Listing)</label>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${singleDraft.overviewText.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                    {singleDraft.overviewText.trim() ? 'Custom (Single Page)' : 'Inheriting Shared Default'}
+                  </span>
+                </div>
+                <RichTextEditor
+                  value={singleDraft.overviewText}
+                  onChange={(val) => setSingleDraft((prev) => ({ ...prev, overviewText: val }))}
+                  placeholder="Leave blank to inherit Shared Below Content, or write custom content for this single URL..."
+                  minHeight="120px"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold">Why Popular Section</label>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${singleDraft.whyPopularText.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                      {singleDraft.whyPopularText.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={singleDraft.whyPopularText}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, whyPopularText: e.target.value }))}
+                    placeholder="Custom Why Popular content for this single page..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold">Admission Process &amp; Documents</label>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${singleDraft.admissionProcessText.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                      {singleDraft.admissionProcessText.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={singleDraft.admissionProcessText}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, admissionProcessText: e.target.value }))}
+                    placeholder="Custom Admission Process for this single page..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold">How to Choose Guide</label>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${singleDraft.howToChooseText.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                      {singleDraft.howToChooseText.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={singleDraft.howToChooseText}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, howToChooseText: e.target.value }))}
+                    placeholder="Custom How to Choose guide for this single page..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold">Ranking Methodology</label>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${singleDraft.methodologyText.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                      {singleDraft.methodologyText.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={singleDraft.methodologyText}
+                    onChange={(e) => setSingleDraft((prev) => ({ ...prev, methodologyText: e.target.value }))}
+                    placeholder="Custom Ranking Methodology for this single page..."
+                    className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold">Additional Bottom Guide</label>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${singleDraft.bottomText.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                    {singleDraft.bottomText.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                  </span>
+                </div>
+                <textarea
+                  rows={2}
+                  value={singleDraft.bottomText}
+                  onChange={(e) => setSingleDraft((prev) => ({ ...prev, bottomText: e.target.value }))}
+                  placeholder="Custom closing guide at the bottom of this single landing page..."
+                  className="w-full rounded-xl border border-(--ad-line) bg-white p-2.5"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* TAB 1: LANDING PAGES DIRECTORY */}
       {activeTab === 'pages' && (

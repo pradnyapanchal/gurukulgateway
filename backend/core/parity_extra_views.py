@@ -255,6 +255,14 @@ def sa_change_history_revert(request, id):
             defaults={'value': json.dumps(before or {}), 'note': 'Reverted Display Counts'},
         )
         cache.delete('gg_display_count_overrides')
+    elif et == 'featured_config':
+        from django.core.cache import cache
+        SiteSetting.objects.update_or_create(
+            key='featured_schools_config_v1',
+            defaults={'value': json.dumps(before if isinstance(before, dict) else {'items': {}}), 'note': 'Reverted Featured Ordering & Visibility'},
+        )
+        cache.delete('gg_display_count_overrides')
+        cache.delete('gg_featured_school_ids')
     elif et == 'featured_status':
         from django.core.cache import cache
         sid_val = before.get('school_id') or (int(eid) if str(eid).isdigit() else None)

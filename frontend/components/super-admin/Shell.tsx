@@ -57,7 +57,17 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/submissions?tab=edits', label: 'Profile changes', Icon: IconFileText, count: 'pendingEdits' },
       { href: '/super-admin/review-queue', label: 'Data Review Queue', Icon: IconInfo },
       { href: '/super-admin/photos', label: 'Photos and media', Icon: IconPhoto, count: 'pendingPhotos' },
-      { href: '/super-admin/reviews', label: 'Reviews', Icon: IconStar, count: 'pendingReviews' },
+      { href: '/super-admin/reviews?section=reviews', label: 'Manage Reviews', Icon: IconStar, count: 'pendingReviews' },
+    ],
+  },
+  {
+    id: 'featured-schools',
+    title: 'Featured Schools',
+    defaultOpen: true,
+    items: [
+      { href: '/super-admin/reviews?section=featured', label: 'All Featured Schools', Icon: IconStar },
+      { href: '/super-admin/reviews?section=counts', label: 'Featured Views & Counts', Icon: IconLayers },
+      { href: '/super-admin/reviews?section=history', label: 'Featured History & Revert', Icon: IconClipboard },
     ],
   },
   {
@@ -516,6 +526,12 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                       } else if (href === '/super-admin/submissions?tab=edits') {
                         // Profile changes: ONLY active when on /super-admin/submissions AND tab === 'edits'
                         active = path === '/super-admin/submissions' && currentTab === 'edits'
+                      } else if (href === '/super-admin/reviews?section=counts') {
+                        const currentSec = searchParams?.get('section') || ''
+                        active = path === '/super-admin/reviews' && currentSec === 'counts'
+                      } else if (href === '/super-admin/reviews?section=reviews') {
+                        const currentSec = searchParams?.get('section') || ''
+                        active = path === '/super-admin/reviews' && currentSec !== 'counts'
                       } else if (href.includes('?')) {
                         const currentSearch = searchParams?.toString()
                         const currentFull = currentSearch ? `${path}?${currentSearch}` : path

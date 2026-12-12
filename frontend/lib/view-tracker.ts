@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** Parse view string like '23.5K' or '1,440' or number to integer based on real data */
 export function parseViews(raw: unknown): number {
@@ -97,6 +97,7 @@ const VIEW_API_URL = VIEW_API_BASE.endsWith('/api') ? VIEW_API_BASE : `${VIEW_AP
 export function useDynamicSchoolViews(schoolId: number | string, fallback: unknown = 0) {
   const initialFallback = parseViews(fallback)
   const [views, setViews] = useState<number>(initialFallback)
+  const recordedIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     const baseVal = parseViews(fallback)
@@ -108,11 +109,14 @@ export function useDynamicSchoolViews(schoolId: number | string, fallback: unkno
     const key = `${STORAGE_PREFIX}${schoolId}`
 
     const recordBackendView = async () => {
+      const idStr = String(schoolId)
+      if (recordedIdRef.current === idStr) return
+      recordedIdRef.current = idStr
       try {
         const res = await fetch(`${VIEW_API_URL}/schools/${encodeURIComponent(String(schoolId))}/view?_t=${Date.now()}`, {
           method: 'POST',
           cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gurukul' },
         })
         if (res.ok) {
           const json = await res.json()

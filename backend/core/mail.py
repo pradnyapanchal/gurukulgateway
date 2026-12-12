@@ -1,232 +1,344 @@
-"""Email: webhook, EmailJS or SMTP (with Gmail support, Reply-To header, and lifecycle event templates). In development every message is also printed."""
+"""Multi-provider email delivery (Brevo, Resend, Webhook, EmailJS, SMTP) with diagnostics and templated lifecycle events."""
 import logging
-from typing import Optional
+import os
+import re
+from typing import Any, Dict, Optional
 
 import requests
-from . import conf as settings
 from django.core.mail import get_connection
 from django.core.mail.message import EmailMessage, EmailMultiAlternatives
+
+from . import conf as settings
 
 log = logging.getLogger("gurukul")
 M = settings.MAIL
 
 
+def _is_valid_email(addr: str) -> bool:
+    return bool(re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', (addr or '').strip()))
+
+
+def _resolve_mail_cfg() -> Dict[str, Any]:
+    brevo_key = (
+        os.environ.get("BREVO_API_KEY")
+        or M.get("BREVO_API_KEY")
+        or settings.env("BRAVO_API_KEY", "")
+        or settings.env("BRAVO_KEY", "")
+        or ""
+    ).strip()
+    smtp_pass_raw = (
+        os.environ.get("SMTP_PASS")
+        or os.environ.get("SMTP_PASSWORD")
+        or os.environ.get("EMAIL_HOST_PASSWORD")
+        or M.get("SMTP_PASS")
+        or ""
+    ).strip()
+    if not brevo_key and smtp_pass_raw.startswith("xkeysib-"):
+        brevo_key = smtp_pass_raw
+
+    resend_key = (os.environ.get("RESEND_API_KEY") or M.get("RESEND_API_KEY") or "").strip()
+    webhook_url = (os.environ.get("MAIL_WEBHOOK_URL") or M.get("MAIL_WEBHOOK_URL") or "").strip()
+    webhook_token = (os.environ.get("MAIL_WEBHOOK_TOKEN") or M.get("MAIL_WEBHOOK_TOKEN") or "").strip()
+    emailjs_ok = bool(
+        M.get("EMAILJS_SERVICE_ID")
+        and M.get("EMAILJS_TEMPLATE_ID")
+        and M.get("EMAILJS_PUBLIC_KEY")
+        and M.get("EMAILJS_PRIVATE_KEY")
+    )
+
+    smtp_host = (os.environ.get("SMTP_HOST") or os.environ.get("EMAIL_HOST") or M.get("SMTP_HOST") or "").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT") or os.environ.get("EMAIL_PORT") or M.get("SMTP_PORT") or 587)
+    smtp_user = (os.environ.get("SMTP_USER") or os.environ.get("EMAIL_HOST_USER") or M.get("SMTP_USER") or "").strip()
+    smtp_pass = smtp_pass_raw.replace(" ", "").strip()
+
+    raw_from = (
+        os.environ.get("BREVO_SENDER_EMAIL")
+        or os.environ.get("MAIL_FROM")
+        or M.get("MAIL_FROM")
+        or smtp_user
+        or "noreply@gurukulgateway.com"
+    ).strip()
+    sender_name = (os.environ.get("BREVO_SENDER_NAME") or "Gurukul Gateway").strip()
+    sender_email = raw_from
+    if "<" in sender_email and ">" in sender_email:
+        sender_name = sender_email.split("<")[0].strip() or sender_name
+        sender_email = sender_email.split("<")[1].split(">")[0].strip()
+
+    reply_to = (os.environ.get("MAIL_REPLY_TO") or M.get("MAIL_REPLY_TO") or smtp_user or "support@gurukulgateway.com").strip()
+
+    return {
+        "brevo_key": brevo_key,
+        "resend_key": resend_key,
+        "webhook_url": webhook_url,
+        "webhook_token": webhook_token,
+        "emailjs_ok": emailjs_ok,
+        "smtp_host": smtp_host,
+        "smtp_port": smtp_port,
+        "smtp_user": smtp_user,
+        "smtp_pass": smtp_pass,
+        "sender_name": sender_name,
+        "sender_email": sender_email,
+        "from_header": f"{sender_name} <{sender_email}>",
+        "reply_to": reply_to,
+    }
+
+
+def get_mail_provider_status() -> Dict[str, Any]:
+    """Return safe, non-secret diagnostics for Super Admin Email Dashboard."""
+    cfg = _resolve_mail_cfg()
+    has_brevo = bool(cfg["brevo_key"])
+    has_resend = bool(cfg["resend_key"])
+    has_webhook = bool(cfg["webhook_url"])
+    has_emailjs = bool(cfg["emailjs_ok"])
+    has_smtp = bool(cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_pass"])
+    active = (
+        "brevo"
+        if has_brevo
+        else "resend"
+        if has_resend
+        else "webhook"
+        if has_webhook
+        else "emailjs"
+        if has_emailjs
+        else "smtp"
+        if has_smtp
+        else "none"
+    )
+    configured = active != "none"
+    hint = (
+        f'Active provider: {active.upper()} (Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>)'
+        if configured
+        else "No email provider configured. Set BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS in server environment variables."
+    )
+    return {
+        "configured": configured,
+        "active_provider": active,
+        "sender_email": cfg["sender_email"],
+        "sender_name": cfg["sender_name"],
+        "smtp_host": cfg["smtp_host"] if has_smtp else "",
+        "providers": {
+            "brevo": has_brevo,
+            "resend": has_resend,
+            "smtp": has_smtp,
+            "webhook": has_webhook,
+            "emailjs": has_emailjs,
+        },
+        "hint": hint,
+    }
+
+
 def mail_configured() -> bool:
-    return bool(M.get("BREVO_API_KEY") or M.get("RESEND_API_KEY") or M.get("MAIL_WEBHOOK_URL") or (M.get("EMAILJS_SERVICE_ID") and M.get("EMAILJS_TEMPLATE_ID") and M.get("EMAILJS_PUBLIC_KEY") and M.get("EMAILJS_PRIVATE_KEY"))
-                or (M.get("SMTP_HOST") and M.get("SMTP_USER") and M.get("SMTP_PASS")))
+    return bool(get_mail_provider_status()["configured"])
 
 
-def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None, html: Optional[str] = None) -> None:
+def send_mail_detailed(
+    to: str,
+    subject: str,
+    text: str,
+    reply_to: Optional[str] = None,
+    html: Optional[str] = None,
+) -> Dict[str, Any]:
+    recipient = (to or "").strip()
+    if not _is_valid_email(recipient):
+        return {
+            "sent": False,
+            "mode": "invalid_recipient",
+            "provider": "none",
+            "error": f'Invalid recipient email address: "{recipient}"',
+        }
+
+    cfg = _resolve_mail_cfg()
+    rep_addr = (reply_to or cfg["reply_to"] or "").strip()
+    rep = [rep_addr] if rep_addr and _is_valid_email(rep_addr) else []
+
     if not settings.IS_PROD:
-        print(f"[mail:dev] to={to}\n  subject={subject}\n  reply_to={reply_to}\n  {text}", flush=True)
-    
-    rep = [reply_to or M.get("MAIL_REPLY_TO") or M.get("SMTP_USER") or "support@gurukulgateway.com"]
-    from_email = M.get("MAIL_FROM") or f"GurukulGateway <{M.get('SMTP_USER') or 'noreply@gurukulgateway.com'}>"
+        print(f"[mail:dev] to={recipient}\n  subject={subject}\n  reply_to={rep_addr}", flush=True)
 
-    brevo_key = (M.get("BREVO_API_KEY") or settings.env("BRAVO_API_KEY", "") or settings.env("BRAVO_KEY", "") or "").strip()
-    if not brevo_key and (M.get("SMTP_PASS") or "").strip().startswith("xkeysib-"):
-        brevo_key = (M.get("SMTP_PASS") or "").strip()
-    if brevo_key:
-        sender_email = M.get("MAIL_FROM") or M.get("SMTP_USER") or "pradnyapanchal130@gmail.com"
-        sender_name = "Gurukul Gateway"
-        if "<" in sender_email and ">" in sender_email:
-            sender_name = sender_email.split("<")[0].strip() or "Gurukul Gateway"
-            sender_email = sender_email.split("<")[1].split(">")[0].strip()
-        payload = {
-            "sender": {"name": sender_name, "email": sender_email},
-            "to": [{"email": to}],
+    # 1. Brevo API
+    if cfg["brevo_key"]:
+        payload: Dict[str, Any] = {
+            "sender": {"name": cfg["sender_name"], "email": cfg["sender_email"]},
+            "to": [{"email": recipient}],
             "subject": subject,
             "textContent": text,
         }
         if html:
             payload["htmlContent"] = html
-        if rep and rep[0]:
+        if rep:
             payload["replyTo"] = {"email": rep[0]}
-        r = requests.post("https://api.brevo.com/v3/smtp/email", timeout=15,
-                          headers={"api-key": brevo_key, "Content-Type": "application/json", "Accept": "application/json"},
-                          json=payload)
-        if not r.ok:
-            raise RuntimeError(f"Brevo answered {r.status_code}: {r.text[:200]}")
-        return
+        try:
+            r = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                timeout=15,
+                headers={"api-key": cfg["brevo_key"], "Content-Type": "application/json", "Accept": "application/json"},
+                json=payload,
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "brevo", "status": r.status_code, "error": ""}
+            detail = r.text[:300]
+            try:
+                j = r.json()
+                detail = j.get("message") or j.get("code") or detail
+            except Exception:
+                pass
+            return {"sent": False, "mode": "failed", "provider": "brevo", "status": r.status_code, "error": f"Brevo HTTP {r.status_code}: {detail}"}
+        except Exception as exc:
+            return {"sent": False, "mode": "failed", "provider": "brevo", "error": f"Brevo error: {exc}"}
 
-    resend_key = (M.get("RESEND_API_KEY") or "").strip()
-    if resend_key:
-        resend_from = M.get("MAIL_FROM") or "GurukulGateway <onboarding@resend.dev>"
-        payload = {"from": resend_from, "to": [to], "subject": subject, "text": text}
+    # 2. Resend API
+    if cfg["resend_key"]:
+        payload = {"from": cfg["from_header"], "to": [recipient], "subject": subject, "text": text}
         if html:
             payload["html"] = html
-        if rep and rep[0]:
+        if rep:
             payload["reply_to"] = rep[0]
-        r = requests.post("https://api.resend.com/emails", timeout=15,
-                          headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
-                          json=payload)
-        if not r.ok:
-            raise RuntimeError(f"Resend answered {r.status_code}: {r.text[:200]}")
-        return
+        try:
+            r = requests.post(
+                "https://api.resend.com/emails",
+                timeout=15,
+                headers={"Authorization": f'Bearer {cfg["resend_key"]}', "Content-Type": "application/json"},
+                json=payload,
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "resend", "status": r.status_code, "error": ""}
+            return {"sent": False, "mode": "failed", "provider": "resend", "status": r.status_code, "error": f"Resend HTTP {r.status_code}: {r.text[:250]}"}
+        except Exception as exc:
+            return {"sent": False, "mode": "failed", "provider": "resend", "error": f"Resend error: {exc}"}
 
-    if M.get("MAIL_WEBHOOK_URL"):
-        headers = {"Authorization": f"Bearer {M['MAIL_WEBHOOK_TOKEN']}"} if M.get("MAIL_WEBHOOK_TOKEN") else {}
-        r = requests.post(M["MAIL_WEBHOOK_URL"], json={"to": to, "subject": subject, "text": text, "reply_to": rep[0]}, headers=headers, timeout=15)
-        if not r.ok:
-            raise RuntimeError(f"Delivery webhook answered {r.status_code}")
-        return
+    # 3. Webhook
+    if cfg["webhook_url"]:
+        headers = {"Authorization": f'Bearer {cfg["webhook_token"]}'} if cfg["webhook_token"] else {}
+        try:
+            r = requests.post(
+                cfg["webhook_url"],
+                json={"to": recipient, "subject": subject, "text": text, "html": html or "", "reply_to": rep[0] if rep else ""},
+                headers=headers,
+                timeout=15,
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "webhook", "status": r.status_code, "error": ""}
+            return {"sent": False, "mode": "failed", "provider": "webhook", "status": r.status_code, "error": f"Webhook HTTP {r.status_code}: {r.text[:200]}"}
+        except Exception as exc:
+            return {"sent": False, "mode": "failed", "provider": "webhook", "error": f"Webhook error: {exc}"}
 
-    if M.get("EMAILJS_SERVICE_ID") and M.get("EMAILJS_TEMPLATE_ID") and M.get("EMAILJS_PUBLIC_KEY") and M.get("EMAILJS_PRIVATE_KEY"):
-        r = requests.post("https://api.emailjs.com/api/v1.0/email/send", timeout=15, json={
-            "service_id": M["EMAILJS_SERVICE_ID"], "template_id": M["EMAILJS_TEMPLATE_ID"], "user_id": M["EMAILJS_PUBLIC_KEY"],
-            "accessToken": M["EMAILJS_PRIVATE_KEY"], "template_params": {"to_email": to, "subject": subject, "message": text, "reply_to": rep[0]}})
-        if not r.ok:
-            raise RuntimeError(f"EmailJS answered {r.status_code}: {r.text[:200]}")
-        return
+    # 4. EmailJS
+    if cfg["emailjs_ok"]:
+        try:
+            r = requests.post(
+                "https://api.emailjs.com/api/v1.0/email/send",
+                timeout=15,
+                json={
+                    "service_id": M["EMAILJS_SERVICE_ID"],
+                    "template_id": M["EMAILJS_TEMPLATE_ID"],
+                    "user_id": M["EMAILJS_PUBLIC_KEY"],
+                    "accessToken": M["EMAILJS_PRIVATE_KEY"],
+                    "template_params": {"to_email": recipient, "subject": subject, "message": text, "reply_to": rep[0] if rep else ""},
+                },
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "emailjs", "status": r.status_code, "error": ""}
+            return {"sent": False, "mode": "failed", "provider": "emailjs", "status": r.status_code, "error": f"EmailJS HTTP {r.status_code}: {r.text[:200]}"}
+        except Exception as exc:
+            return {"sent": False, "mode": "failed", "provider": "emailjs", "error": f"EmailJS error: {exc}"}
 
-    smtp_user = (M.get("SMTP_USER") or "").strip()
-    smtp_pass = (M.get("SMTP_PASS") or "").replace(" ", "").strip()
-    if M.get("SMTP_HOST") and smtp_user and smtp_pass:
-        conn = get_connection("django.core.mail.backends.smtp.EmailBackend", host=M["SMTP_HOST"].strip(), port=int(M["SMTP_PORT"]), username=smtp_user,
-                              password=smtp_pass, use_ssl=int(M["SMTP_PORT"]) == 465, use_tls=int(M["SMTP_PORT"]) != 465, timeout=15)
-        if html:
-            msg = EmailMultiAlternatives(subject=subject, body=text, from_email=from_email, to=[to], reply_to=rep, connection=conn)
-            msg.attach_alternative(html, "text/html")
-        else:
-            msg = EmailMessage(subject=subject, body=text, from_email=from_email, to=[to], reply_to=rep, connection=conn)
-        msg.send()
-        return
+    # 5. SMTP
+    if cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_pass"]:
+        try:
+            port = int(cfg["smtp_port"])
+            conn = get_connection(
+                "django.core.mail.backends.smtp.EmailBackend",
+                host=cfg["smtp_host"],
+                port=port,
+                username=cfg["smtp_user"],
+                password=cfg["smtp_pass"],
+                use_ssl=(port == 465),
+                use_tls=(port != 465),
+                timeout=15,
+            )
+            if html:
+                msg = EmailMultiAlternatives(subject=subject, body=text, from_email=cfg["from_header"], to=[recipient], reply_to=rep or None, connection=conn)
+                msg.attach_alternative(html, "text/html")
+            else:
+                msg = EmailMessage(subject=subject, body=text, from_email=cfg["from_header"], to=[recipient], reply_to=rep or None, connection=conn)
+            msg.send(fail_silently=False)
+            return {"sent": True, "mode": "sent", "provider": "smtp", "status": 250, "error": ""}
+        except Exception as exc:
+            return {"sent": False, "mode": "failed", "provider": "smtp", "error": f'SMTP error ({cfg["smtp_host"]}:{cfg["smtp_port"]}): {exc}'}
 
+    err = "No email provider configured (set BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS)."
     if settings.IS_PROD:
-        log.warning("No email provider is set (SMTP_*, EMAILJS_* or MAIL_WEBHOOK_URL): email was NOT sent")
+        log.warning(err)
+    return {"sent": False, "mode": "not_configured", "provider": "none", "error": err}
+
+
+def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None, html: Optional[str] = None) -> None:
+    res = send_mail_detailed(to=to, subject=subject, text=text, reply_to=reply_to, html=html)
+    if not res.get("sent") and res.get("mode") == "failed":
+        raise RuntimeError(res.get("error") or "Email delivery failed")
 
 
 # -----------------------------------------------------------------------------
-# Event Email Helpers
+# Event Email Helpers — Routed through send_templated_email so Super Admin
+# templates, Enable/Disable controls, recipient routing & logs govern EVERY email!
 # -----------------------------------------------------------------------------
+def _dispatch_event_template(key: str, to: str, context: Dict[str, Any]) -> Dict[str, Any]:
+    from .email_templates_service import send_templated_email
+    return send_templated_email(key=key, to_email=to, context=context)
+
 
 def send_owner_approved_email(to: str, name: str) -> None:
-    subject = "Your GurukulGateway School Owner Account is Approved!"
-    text = f"""Hello {name},
-
-Great news! Your GurukulGateway School Owner account has been reviewed and approved by our team.
-
-You can now log in to your owner dashboard to claim or add your schools, manage admissions, upload campus photos, and respond to enquiries.
-
-Sign in here: {settings.FRONTEND_URL}/owner/login
-
-Welcome to the GurukulGateway family!
-
-Best regards,
-GurukulGateway Team
-"""
-    send_mail(to, subject, text)
+    _dispatch_event_template("owner_approved", to, {
+        "owner_name": name or to,
+        "profile_url": f"{settings.FRONTEND_URL}/owner/login",
+    })
 
 
 def send_owner_rejected_email(to: str, name: str, reason: str) -> None:
-    subject = "Update regarding your GurukulGateway Owner Registration"
-    text = f"""Hello {name},
-
-Thank you for your interest in registering as a school owner on GurukulGateway.
-
-After reviewing your application, our administration team was unable to approve your registration at this time.
-
-Reason:
-{reason or 'Verification requirements could not be confirmed.'}
-
-If you believe this was an error or would like to provide updated credentials, please feel free to reach out to us by replying to this email.
-
-Best regards,
-GurukulGateway Team
-"""
-    send_mail(to, subject, text)
+    _dispatch_event_template("owner_rejected", to, {
+        "owner_name": name or to,
+        "reason": reason or "Verification requirements could not be confirmed.",
+        "profile_url": f"{settings.FRONTEND_URL}/owner/login",
+    })
 
 
 def send_owner_info_requested_email(to: str, name: str, info_needed: str) -> None:
-    subject = "Action Required: Additional Information Needed for GurukulGateway Verification"
-    text = f"""Hello {name},
-
-Our verification team is reviewing your GurukulGateway school owner registration. We need a bit more information before we can approve your account:
-
-Details required:
-{info_needed}
-
-Please log in to your account or reply directly to this email with the requested details so we can complete your verification promptly.
-
-Dashboard: {settings.FRONTEND_URL}/owner/dashboard
-
-Best regards,
-GurukulGateway Verification Team
-"""
-    send_mail(to, subject, text)
+    _dispatch_event_template("owner_info_requested", to, {
+        "owner_name": name or to,
+        "reason": info_needed or "Please share updated verification documents.",
+        "profile_url": f"{settings.FRONTEND_URL}/owner/dashboard",
+    })
 
 
 def send_school_live_email(to: str, school_name: str, school_slug: str) -> None:
-    school_url = f"{settings.FRONTEND_URL}/schools/{school_slug}"
-    subject = f"Congratulations! {school_name} is now LIVE on GurukulGateway"
-    text = f"""Hello,
-
-We are thrilled to let you know that {school_name} has been approved and is now publicly live on GurukulGateway!
-
-Parents and students across India can now discover your school, review facilities, and submit direct enquiries.
-
-View your live profile here:
-{school_url}
-
-Manage your profile, update fees, and view parent enquiries from your owner dashboard:
-{settings.FRONTEND_URL}/owner/dashboard
-
-Best regards,
-GurukulGateway Team
-"""
-    send_mail(to, subject, text)
+    _dispatch_event_template("school_live", to, {
+        "college_name": school_name,
+        "school_name": school_name,
+        "profile_url": f"{settings.FRONTEND_URL}/schools/{school_slug}",
+        "dashboard_url": f"{settings.FRONTEND_URL}/owner/dashboard",
+    })
 
 
 def send_photo_rejected_email(to: str, school_name: str, reason: str) -> None:
-    subject = f"Campus Photo Review Update for {school_name}"
-    text = f"""Hello,
-
-A photo submitted for {school_name} on GurukulGateway could not be approved during moderation.
-
-Reason:
-{reason or 'The uploaded image did not meet quality or verification standards.'}
-
-Please visit your owner dashboard to review photo guidelines (minimum 800x600 resolution, watermark-free, genuine campus photography) and re-upload:
-{settings.FRONTEND_URL}/owner/photos
-
-Best regards,
-GurukulGateway Moderation Team
-"""
-    send_mail(to, subject, text)
+    _dispatch_event_template("photo_rejected", to, {
+        "college_name": school_name,
+        "school_name": school_name,
+        "reason": reason or "The uploaded image did not meet quality or verification standards.",
+        "profile_url": f"{settings.FRONTEND_URL}/owner/photos",
+    })
 
 
 def send_school_edits_approved_email(to: str, school_name: str, school_slug: str) -> None:
-    school_url = f"{settings.FRONTEND_URL}/schools/{school_slug}"
-    subject = f"Your Updates for {school_name} Have Been Approved & Published"
-    text = f"""Hello,
-
-Great news! The updates you submitted for {school_name} have been reviewed and approved by our administrators.
-
-Your changes are now live and visible to parents and students on GurukulGateway:
-{school_url}
-
-Thank you for keeping your school profile accurate and up-to-date!
-
-Best regards,
-GurukulGateway Administration Team
-"""
-    send_mail(to, subject, text)
+    _dispatch_event_template("school_edits_approved", to, {
+        "college_name": school_name,
+        "school_name": school_name,
+        "profile_url": f"{settings.FRONTEND_URL}/schools/{school_slug}",
+    })
 
 
 def send_school_edits_rejected_email(to: str, school_name: str, reason: str) -> None:
-    subject = f"Review Update on Proposed Changes for {school_name}"
-    text = f"""Hello,
-
-Our administration team has reviewed the recent profile edits submitted for {school_name}.
-We were unable to approve these changes at this time.
-
-Reason / Feedback from Admin:
-{reason or 'The proposed updates could not be verified against institutional guidelines.'}
-
-Your public profile continues to display your existing verified data without interruption. You can review and resubmit your changes at any time from your owner dashboard:
-{settings.FRONTEND_URL}/owner/dashboard
-
-Best regards,
-GurukulGateway Verification Team
-"""
-    send_mail(to, subject, text)
+    _dispatch_event_template("school_edits_rejected", to, {
+        "college_name": school_name,
+        "school_name": school_name,
+        "reason": reason or "The proposed updates could not be verified against institutional guidelines.",
+        "profile_url": f"{settings.FRONTEND_URL}/owner/dashboard",
+    })
