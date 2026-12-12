@@ -102,7 +102,7 @@ export default function CareersPage() {
     try {
       const res = await fetch(`${API_URL}/careers/apply`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gurukul' },
         body: JSON.stringify({
           ...form,
           role: applyRole || 'General Application',

@@ -244,6 +244,27 @@ def auth_guest_enquiry(request):
         link=f'/account/enquiries',
     )
 
+    if email:
+        try:
+            from .email_templates_service import send_templated_email
+            from django.utils import timezone as dj_tz
+            from . import conf as app_conf
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            send_templated_email(
+                key='counseling_booked',
+                to_email=email,
+                context={
+                    'student_name': name,
+                    'college_name': school.name,
+                    'counselor_name': 'Gurukul Gateway Admissions Team',
+                    'session_date': dj_tz.localdate().strftime('%d %b %Y'),
+                    'session_time': 'Within 24 hours',
+                    'meeting_link': f'{site_url}/counselling',
+                    'profile_url': f'{site_url}/schools/{school.slug}',
+                },
+            )
+        except Exception as exc:
+            print('[auth_guest_enquiry email error]:', exc)
     resp = ok({'enquiryId': enquiry.id, 'user': user_json(user)})
     start_session(request, resp, user)
     return resp
@@ -1100,6 +1121,27 @@ def parent_counselling(request):
             body='Our expert education counsellor will review your preferences and contact you within 24 hours.',
             link='/account/counselling',
         )
+        if user.email:
+            try:
+                from .email_templates_service import send_templated_email
+                from django.utils import timezone as dj_tz
+                from . import conf as app_conf
+                site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+                send_templated_email(
+                    key='homepage_counseling_success',
+                    to_email=user.email,
+                    context={
+                        'student_name': child_name or parent_name,
+                        'college_name': preferred_loc or (school.name if school else 'Gurukul Gateway School Admissions'),
+                        'counselor_name': 'Gurukul Gateway Admissions Team',
+                        'session_date': dj_tz.localdate().strftime('%d %b %Y'),
+                        'session_time': 'Within 24 hours',
+                        'meeting_link': f'{site_url}/account/counselling',
+                        'profile_url': f'{site_url}/account/counselling',
+                    },
+                )
+            except Exception as exc:
+                print('[parent_counselling email error]:', exc)
         return ok({'success': True, 'requestId': req.id, 'leadId': lead.id, 'message': 'Counselling request submitted successfully! An expert admissions advisor has been assigned to assist you.'}, status=201)
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)

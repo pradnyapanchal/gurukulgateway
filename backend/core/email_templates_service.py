@@ -325,10 +325,11 @@ def render_template_vars(raw: str, context: Optional[Dict[str, Any]] = None, is_
         ctx.update({k: ('' if v is None else str(v)) for k, v in context.items()})
 
     def _repl(match):
-        k = match.group(1).strip()
-        return str(ctx.get(k, ''))
+        raw_k = match.group(1).strip()
+        norm_k = re.sub(r'\s+', '', raw_k)
+        return str(ctx.get(raw_k, ctx.get(norm_k, '')))
 
-    return re.sub(r'\{\{\s*([a-zA-Z0-9_]+)\s*\}\}', _repl, raw or '')
+    return re.sub(r'\{\{\s*([a-zA-Z0-9_ ]+?)\s*\}\}', _repl, raw or '')
 
 
 def wrap_email_layout(inner_html: str, width: str = '600px') -> str:

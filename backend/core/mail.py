@@ -154,8 +154,12 @@ def send_mail_detailed(
     if not settings.IS_PROD:
         print(f"[mail:dev] to={recipient}\n  subject={subject}\n  reply_to={rep_addr}", flush=True)
 
+    errors = []
+    attempted_provider = "none"
+
     # 1. Brevo API
     if cfg["brevo_key"]:
+        attempted_provider = "brevo"
         payload: Dict[str, Any] = {
             "sender": {"name": cfg["sender_name"], "email": cfg["sender_email"]},
             "to": [{"email": recipient}],
@@ -181,12 +185,13 @@ def send_mail_detailed(
                 detail = j.get("message") or j.get("code") or detail
             except Exception:
                 pass
-            return {"sent": False, "mode": "failed", "provider": "brevo", "status": r.status_code, "error": f"Brevo HTTP {r.status_code}: {detail}"}
+            errors.append(f"Brevo HTTP {r.status_code}: {detail}")
         except Exception as exc:
-            return {"sent": False, "mode": "failed", "provider": "brevo", "error": f"Brevo error: {exc}"}
+            errors.append(f"Brevo error: {exc}")
 
     # 2. Resend API
     if cfg["resend_key"]:
+        attempted_provider = "resend"
         payload = {"from": cfg["from_header"], "to": [recipient], "subject": subject, "text": text}
         if html:
             payload["html"] = html
@@ -201,12 +206,13 @@ def send_mail_detailed(
             )
             if r.ok:
                 return {"sent": True, "mode": "sent", "provider": "resend", "status": r.status_code, "error": ""}
-            return {"sent": False, "mode": "failed", "provider": "resend", "status": r.status_code, "error": f"Resend HTTP {r.status_code}: {r.text[:250]}"}
+            errors.append(f"Resend HTTP {r.status_code}: {r.text[:250]}")
         except Exception as exc:
-            return {"sent": False, "mode": "failed", "provider": "resend", "error": f"Resend error: {exc}"}
+            errors.append(f"Resend error: {exc}")
 
     # 3. Webhook
     if cfg["webhook_url"]:
+        attempted_provider = "webhook"
         headers = {"Authorization": f'Bearer {cfg["webhook_token"]}'} if cfg["webhook_token"] else {}
         try:
             r = requests.post(
@@ -217,12 +223,13 @@ def send_mail_detailed(
             )
             if r.ok:
                 return {"sent": True, "mode": "sent", "provider": "webhook", "status": r.status_code, "error": ""}
-            return {"sent": False, "mode": "failed", "provider": "webhook", "status": r.status_code, "error": f"Webhook HTTP {r.status_code}: {r.text[:200]}"}
+            errors.append(f"Webhook HTTP {r.status_code}: {r.text[:200]}")
         except Exception as exc:
-            return {"sent": False, "mode": "failed", "provider": "webhook", "error": f"Webhook error: {exc}"}
+            errors.append(f"Webhook error: {exc}")
 
     # 4. EmailJS
     if cfg["emailjs_ok"]:
+        attempted_provider = "emailjs"
         try:
             r = requests.post(
                 "https://api.emailjs.com/api/v1.0/email/send",
@@ -237,33 +244,45 @@ def send_mail_detailed(
             )
             if r.ok:
                 return {"sent": True, "mode": "sent", "provider": "emailjs", "status": r.status_code, "error": ""}
-            return {"sent": False, "mode": "failed", "provider": "emailjs", "status": r.status_code, "error": f"EmailJS HTTP {r.status_code}: {r.text[:200]}"}
+            errors.append(f"EmailJS HTTP {r.status_code}: {r.text[:200]}")
         except Exception as exc:
-            return {"sent": False, "mode": "failed", "provider": "emailjs", "error": f"EmailJS error: {exc}"}
+            errors.append(f"EmailJS error: {exc}")
 
-    # 5. SMTP
+    # 5. SMTP (try configured port first, then fallback between 587 STARTTLS and 465 SSL)
     if cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_pass"]:
-        try:
-            port = int(cfg["smtp_port"])
-            conn = get_connection(
-                "django.core.mail.backends.smtp.EmailBackend",
-                host=cfg["smtp_host"],
-                port=port,
-                username=cfg["smtp_user"],
-                password=cfg["smtp_pass"],
-                use_ssl=(port == 465),
-                use_tls=(port != 465),
-                timeout=15,
-            )
-            if html:
-                msg = EmailMultiAlternatives(subject=subject, body=text, from_email=cfg["from_header"], to=[recipient], reply_to=rep or None, connection=conn)
-                msg.attach_alternative(html, "text/html")
-            else:
-                msg = EmailMessage(subject=subject, body=text, from_email=cfg["from_header"], to=[recipient], reply_to=rep or None, connection=conn)
-            msg.send(fail_silently=False)
-            return {"sent": True, "mode": "sent", "provider": "smtp", "status": 250, "error": ""}
-        except Exception as exc:
-            return {"sent": False, "mode": "failed", "provider": "smtp", "error": f'SMTP error ({cfg["smtp_host"]}:{cfg["smtp_port"]}): {exc}'}
+        attempted_provider = "smtp"
+        primary_port = int(cfg["smtp_port"])
+        ports_to_try = [primary_port]
+        if primary_port == 587:
+            ports_to_try.append(465)
+        elif primary_port == 465:
+            ports_to_try.append(587)
+        for port in ports_to_try:
+            try:
+                conn = get_connection(
+                    "django.core.mail.backends.smtp.EmailBackend",
+                    host=cfg["smtp_host"],
+                    port=port,
+                    username=cfg["smtp_user"],
+                    password=cfg["smtp_pass"],
+                    use_ssl=(port == 465),
+                    use_tls=(port != 465),
+                    timeout=15,
+                )
+                if html:
+                    msg = EmailMultiAlternatives(subject=subject, body=text, from_email=cfg["from_header"], to=[recipient], reply_to=rep or None, connection=conn)
+                    msg.attach_alternative(html, "text/html")
+                else:
+                    msg = EmailMessage(subject=subject, body=text, from_email=cfg["from_header"], to=[recipient], reply_to=rep or None, connection=conn)
+                msg.send(fail_silently=False)
+                return {"sent": True, "mode": "sent", "provider": "smtp", "status": 250, "error": ""}
+            except Exception as exc:
+                errors.append(f'SMTP error ({cfg["smtp_host"]}:{port}): {exc}')
+
+    if errors:
+        combined = " | ".join(errors)
+        log.warning("Email delivery failed to %s: %s", recipient, combined)
+        return {"sent": False, "mode": "failed", "provider": attempted_provider, "error": combined}
 
     err = "No email provider configured (set BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS)."
     if settings.IS_PROD:

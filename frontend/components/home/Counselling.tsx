@@ -81,22 +81,31 @@ export default function Counselling() {
           window.dispatchEvent(new CustomEvent('gg_new_enquiry', { detail: newEnquiry }))
         } catch {}
 
-        // Attempt server lead endpoint
+        // Submit to backend lead endpoint with required CSRF header so lead is persisted & confirmation email is sent
         try {
-          await fetch('/api/leads/submit', {
+          const res = await fetch('/api/leads/submit', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'gurukul',
+            },
             body: JSON.stringify({
               parent_name: values.name,
               phone: values.phone,
               email: values.email || undefined,
               class_seeking: values.classLevel,
               city: city || undefined,
-              source: 'Free Counselling (Homepage)',
+              source: 'counselling',
               message: `Free Admissions Counselling for ${values.classLevel || 'General Admission'}`,
             }),
-          }).catch(() => null)
-        } catch {}
+          })
+          if (!res.ok) {
+            console.warn('Counselling lead submit returned HTTP', res.status)
+          }
+        } catch (err) {
+          console.warn('Counselling lead submit failed', err)
+        }
 
         await new Promise((r) => setTimeout(r, 400))
         setSent(true)

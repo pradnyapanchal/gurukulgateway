@@ -1318,6 +1318,8 @@ class CsrfHeaderMiddleware:
     EXEMPT_PATHS = (
         '/api/auth/forgot-password',
         '/api/auth/reset-password',
+        '/api/leads/submit',
+        '/api/careers/apply',
     )
 
     def __init__(self, get_response):

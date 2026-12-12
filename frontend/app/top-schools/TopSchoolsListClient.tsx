@@ -64,7 +64,7 @@ export async function saveRemoteTopSchoolLists(lists: StoredCuratedList[]): Prom
     const res = await fetch(`${TOP_API_URL}/super-admin/top-schools`, {
       method: 'PUT',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gurukul' },
       body: JSON.stringify({ lists }),
     })
     return res.ok

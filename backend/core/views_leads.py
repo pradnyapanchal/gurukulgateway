@@ -1001,30 +1001,37 @@ def public_lead_submit(request):
             event_type='created',
             payload={'note': f'New admission enquiry submitted from school profile for {school.name if school else "school"}.'},
         )
+    email_result = None
     if email:
         try:
             from .email_templates_service import send_templated_email
             from django.utils import timezone as dj_tz
-            tpl_key = (
-                'homepage_counseling_success'
-                if (source == 'counselling' or (not data.get('school_id') and not data.get('school_slug')))
-                else 'counseling_booked'
+            from . import conf as app_conf
+            has_specific_school = bool(data.get('school_id') or data.get('schoolId') or data.get('school_slug'))
+            is_general_counselling = ('counsel' in source.lower()) or (not has_specific_school)
+            tpl_key = 'homepage_counseling_success' if is_general_counselling else 'counseling_booked'
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            school_label = (
+                school.name if (has_specific_school and school)
+                else (f'School Admissions in {city}' if city else 'Gurukul Gateway School Admissions')
             )
-            send_templated_email(
+            email_result = send_templated_email(
                 key=tpl_key,
                 to_email=email,
                 context={
                     'student_name': student_name or parent_name,
-                    'college_name': school.name if school else 'Gurukul Gateway Partner',
+                    'college_name': school_label,
                     'counselor_name': 'Gurukul Gateway Admissions Team',
                     'session_date': dj_tz.localdate().strftime('%d %b %Y'),
                     'session_time': 'Within 24 hours',
-                    'meeting_link': 'https://gurukulgateway.com',
-                    'profile_url': f'https://gurukulgateway.com/schools/{school.slug}' if school else 'https://gurukulgateway.com',
+                    'meeting_link': f'{site_url}/counselling',
+                    'profile_url': f'{site_url}/schools/{school.slug}' if (has_specific_school and school) else f'{site_url}/explore-schools',
                 },
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            import logging
+            logging.getLogger('gurukul').exception('public_lead_submit email send failed: %s', exc)
+            email_result = {'sent': False, 'mode': 'error', 'error': str(exc)}
 
     # 7. Create or link Admission Application (so it shows in Admission Applications & Student Tracker)
     from .models import Admission
@@ -1060,6 +1067,7 @@ def public_lead_submit(request):
         'success': True,
         'id': str(enquiry.pk),
         'leadId': lead.id if lead else None,
+        'emailDelivery': email_result,
         'message': f'Admission enquiry for {school_title} submitted successfully!',
         'user': {
             'id': str(user.id),

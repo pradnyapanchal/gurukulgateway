@@ -373,6 +373,26 @@ def school_enquiry_create(request, key):
         print('[sync lead error]:', ex)
     if s.owner_id:
         notify(s.owner_id, 'enquiry.new', 'New enquiry', f'{e.parent_name} asked about {s.name}', '/owner/leads')
+    if e.email:
+        try:
+            from .email_templates_service import send_templated_email
+            from django.utils import timezone as dj_tz
+            site_url = (settings.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            send_templated_email(
+                key='counseling_booked',
+                to_email=e.email,
+                context={
+                    'student_name': e.parent_name,
+                    'college_name': s.name,
+                    'counselor_name': 'Gurukul Gateway Admissions Team',
+                    'session_date': dj_tz.localdate().strftime('%d %b %Y'),
+                    'session_time': 'Within 24 hours',
+                    'meeting_link': f'{site_url}/counselling',
+                    'profile_url': f'{site_url}/schools/{s.slug}',
+                },
+            )
+        except Exception as exc:
+            print('[school_enquiry_create email error]:', exc)
     return done(enquiry_json(e), status=201)
 
 

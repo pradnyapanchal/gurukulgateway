@@ -82,7 +82,7 @@ export default function SuperAdminFeeTiersPage() {
       const res = await fetch(`${API}/super-admin/fee-tiers`, {
         method: 'PUT',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gurukul' },
         body: JSON.stringify({ tiers: payload }),
       })
       if (!res.ok) throw new Error('Save failed')
