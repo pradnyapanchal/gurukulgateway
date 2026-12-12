@@ -268,7 +268,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
         if (!seen.has(k)) {
           seen.add(k)
           const feeVal = Number(entry.fee || 0)
-          const ratingNum = Number(entry.rating || 4.5)
+          const ratingNum = Number(entry.rating || 0)
           const rawType = entry.boardingType || 'Boarding School'
           const safeType: School['type'] =
             rawType === 'Day School' || rawType === 'Play School' ? rawType : 'Boarding School'
@@ -280,11 +280,11 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
             type: safeType,
             classes: 'Class 1 – 12',
             board: entry.board || 'CBSE',
-            rating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum.toFixed(1) : '4.5',
+            rating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum.toFixed(1) : '',
             logo: (entry.name || 'S').split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || 'SC',
             gender: 'Co-ed',
             views: '0 views',
-            parentRating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum : 4.5,
+            parentRating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum : 0,
             feeLabel: safeType === 'Boarding School' ? 'Annual fee' : 'Monthly fee',
             feeText: feeVal > 0 ? `₹${(feeVal / 100000).toFixed(2)}L / yr` : 'On request',
             highlight: safeType === 'Boarding School' ? 'Residential campus with hostel' : 'Verified school profile',
@@ -1251,7 +1251,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
                           {(s.reviews ?? 0) > 0 && (
                             <div className="text-right">
                               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                                {s.rating} ★
+                                {Number(s.rating) > 0 ? `${s.rating} ★` : 'No reviews yet'}
                               </span>
                               <p className="mt-1 text-[0.68rem] text-slate-400">Parent Rating</p>
                             </div>

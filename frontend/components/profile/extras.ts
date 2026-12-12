@@ -294,10 +294,10 @@ export const boardLabel = (s: ListedSchool): string =>
 export const profileViews = (_s: ListedSchool): string => {
   return '0';
 };
-export const parentRating = (s: ListedSchool): number =>
-  Math.round(
-    clamp(s.parentRating ?? (s.rating > 0 ? s.rating - 0.1 : 0), 0, 5) * 10,
-  ) / 10;
+export const parentRating = (s: ListedSchool): number => {
+  const r = Number(s.parentRating ?? s.rating ?? 0);
+  return r > 0 ? Math.round(clamp(r, 0, 5) * 10) / 10 : 0;
+};
 
 export function addressOf(s: ListedSchool): {
   full: string;

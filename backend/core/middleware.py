@@ -1219,6 +1219,14 @@ class CorsMiddleware:
         return False
 
     def __call__(self, request):
+        from .serializers import clear_request_display_cache
+        clear_request_display_cache()
+        try:
+            return self._handle_cors(request)
+        finally:
+            clear_request_display_cache()
+
+    def _handle_cors(self, request):
         origin = request.META.get('HTTP_ORIGIN')
         allowed = self._is_allowed(origin)
         if request.method == 'OPTIONS' and request.META.get('HTTP_ACCESS_CONTROL_REQUEST_METHOD'):

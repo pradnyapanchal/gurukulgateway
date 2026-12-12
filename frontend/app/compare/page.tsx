@@ -424,7 +424,7 @@ function CompareContent() {
                     return (
                       <td key={s.id} className={`p-4 font-bold text-amber-600 ${wonRating ? 'bg-emerald-50/30' : ''}`}>
                         <div className="flex items-center gap-2">
-                          <span>★ {s.rating ? s.rating.toFixed(1) : '4.8'}</span>
+                          <span>{Number(s.rating) > 0 ? `★ ${Number(s.rating).toFixed(1)}` : 'No reviews yet'}</span>
                           {wonRating && (
                             <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                               ✓ +1 pt (Top Rating)

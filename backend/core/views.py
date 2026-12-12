@@ -2708,8 +2708,17 @@ def school_profile(request, key):
 
 
 def _sync_school_actual_reviews(school_id: int) -> int:
-    actual_pub = Review.objects.filter(school_id=school_id, status='published').count()
-    School.objects.filter(id=school_id).update(reviews=actual_pub)
+    from django.db.models import Avg, Count
+    from .serializers import clear_request_display_cache
+    agg = Review.objects.filter(school_id=school_id, status='published').aggregate(c=Count('id'), avg=Avg('rating'))
+    actual_pub = int(agg.get('c') or 0)
+    avg_rating = round(float(agg.get('avg') or 0.0), 1) if actual_pub > 0 else 0.0
+    School.objects.filter(id=school_id).update(
+        reviews=actual_pub,
+        rating=avg_rating,
+        parent_rating=avg_rating if actual_pub > 0 else None,
+    )
+    clear_request_display_cache()
     return actual_pub
 
 
@@ -2725,7 +2734,7 @@ def _school_profile(request, key):
     facilities = Facility.objects.filter(school_id=school.id).order_by('group', 'sort_order', 'name')
     photos = Photo.objects.filter(school_id=school.id).exclude(status__in=['pending', 'rejected']).order_by('-is_cover', 'sort_order', 'id')
     summary = review_summary(school.id)
-    actual_review_count = max(int(summary.get('count') or 0), int(school.reviews or 0))
+    actual_review_count = int(summary.get('count') or 0)
     applied = _apply_display_counts({'views': int(school.views or 0), 'reviews': actual_review_count}, school)
     summary['actualCount'] = actual_review_count
     summary['count'] = int(applied.get('reviews') or 0)

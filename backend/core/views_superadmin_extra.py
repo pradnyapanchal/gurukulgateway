@@ -1705,7 +1705,7 @@ def sa_display_counts(request):
             ov = overrides.get(str(sid)) if isinstance(overrides.get(str(sid)), dict) else {}
             actual_views = int(s.get('views') or 0)
             pub_cnt = int(pub_review_counts.get(sid, 0))
-            actual_reviews = max(int(s.get('reviews') or 0), pub_cnt)
+            actual_reviews = pub_cnt
             manual_views = ov.get('views')
             manual_reviews = ov.get('reviews')
             raw_vm = str(ov.get('views_mode') or ('manual' if manual_views is not None else 'dynamic'))
@@ -1786,9 +1786,11 @@ def sa_display_counts(request):
                     defaults={'value': json.dumps(next_overrides), 'note': 'Manual display views and reviews counts per school'},
                 )
 
+            from .serializers import clear_request_display_cache
             merged_feat = _load_featured_ids()
             cache.delete('gg_display_count_overrides')
             cache.delete('gg_featured_school_ids')
+            clear_request_display_cache()
 
             after_snap = {
                 'school_id': sid_int,
@@ -1810,12 +1812,28 @@ def sa_display_counts(request):
                 owner_user_ids=[sc.owner_id] if getattr(sc, 'owner_id', None) else None,
                 admin_link='/super-admin/display-counts',
             )
+            pub_cnt = Review.objects.filter(school_id=sid_int, status='published').count()
+            actual_v = int(sc.views or 0)
+            actual_r = int(pub_cnt)
+            cur_ov = next_overrides.get(str(sid_int)) if isinstance(next_overrides.get(str(sid_int)), dict) else {}
+            eff_vm = 'manual' if (featured and cur_ov.get('views_mode') == 'manual' and cur_ov.get('views') is not None) else 'dynamic'
+            eff_rm = 'manual' if (featured and cur_ov.get('reviews_mode') == 'manual' and cur_ov.get('reviews') is not None) else 'dynamic'
             resp = _ok({
                 'ok': True,
                 'school_id': sid_int,
                 'is_featured': featured,
                 'featured_ids': sorted(merged_feat),
                 'overrides': next_overrides,
+                'school': {
+                    'id': sid_int,
+                    'is_featured': featured,
+                    'actual_views': actual_v,
+                    'actual_reviews': actual_r,
+                    'views_mode': eff_vm,
+                    'reviews_mode': eff_rm,
+                    'displayed_views': int(cur_ov['views']) if eff_vm == 'manual' else actual_v,
+                    'displayed_reviews': int(cur_ov['reviews']) if eff_rm == 'manual' else actual_r,
+                },
             })
             resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp
@@ -1854,7 +1872,7 @@ def sa_display_counts(request):
             if req_vm == 'manual' and entry.get('views') is None:
                 entry['views'] = int(sc.views or 0)
             if req_rm == 'manual' and entry.get('reviews') is None:
-                entry['reviews'] = int(sc.reviews or 0)
+                entry['reviews'] = Review.objects.filter(school_id=sid_int, status='published').count()
             entry['views_mode'] = req_vm if is_feat else 'dynamic'
             entry['reviews_mode'] = req_rm if is_feat else 'dynamic'
 
@@ -1865,7 +1883,9 @@ def sa_display_counts(request):
                 key='school_display_counts',
                 defaults={'value': json.dumps(cleaned), 'note': 'Manual display views and reviews counts per school'},
             )
+            from .serializers import clear_request_display_cache
             cache.delete('gg_display_count_overrides')
+            clear_request_display_cache()
             record_change_and_notify(
                 request.me,
                 'display_counts',
@@ -1879,7 +1899,27 @@ def sa_display_counts(request):
                 owner_user_ids=[sc.owner_id] if getattr(sc, 'owner_id', None) else None,
                 admin_link='/super-admin/display-counts',
             )
-            resp = _ok({'ok': True, 'school_id': sid_int, 'entry': entry, 'overrides': cleaned})
+            pub_cnt = Review.objects.filter(school_id=sid_int, status='published').count()
+            actual_v = int(sc.views or 0)
+            actual_r = int(pub_cnt)
+            eff_vm = 'manual' if (is_feat and entry.get('views_mode') == 'manual' and entry.get('views') is not None) else 'dynamic'
+            eff_rm = 'manual' if (is_feat and entry.get('reviews_mode') == 'manual' and entry.get('reviews') is not None) else 'dynamic'
+            resp = _ok({
+                'ok': True,
+                'school_id': sid_int,
+                'entry': entry,
+                'overrides': cleaned,
+                'school': {
+                    'id': sid_int,
+                    'is_featured': is_feat,
+                    'actual_views': actual_v,
+                    'actual_reviews': actual_r,
+                    'views_mode': eff_vm,
+                    'reviews_mode': eff_rm,
+                    'displayed_views': int(entry['views']) if eff_vm == 'manual' else actual_v,
+                    'displayed_reviews': int(entry['reviews']) if eff_rm == 'manual' else actual_r,
+                },
+            })
             resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp
 
@@ -1918,7 +1958,9 @@ def sa_display_counts(request):
             key='school_display_counts',
             defaults={'value': json.dumps(cleaned), 'note': 'Manual display views and reviews counts per school'},
         )
+        from .serializers import clear_request_display_cache
         cache.delete('gg_display_count_overrides')
+        clear_request_display_cache()
         record_change_and_notify(
             request.me,
             'display_counts',

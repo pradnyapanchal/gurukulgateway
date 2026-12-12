@@ -100,7 +100,8 @@ export function useDynamicSchoolViews(schoolId: number | string, fallback: unkno
 
   useEffect(() => {
     const baseVal = parseViews(fallback)
-    setViews((prev) => (baseVal > prev ? baseVal : prev))
+    // Always trust the latest server fallback (even when switching from higher Manual count back to lower Dynamic count)
+    setViews(baseVal)
     if (!schoolId) return
 
     let cancelled = false
@@ -108,14 +109,16 @@ export function useDynamicSchoolViews(schoolId: number | string, fallback: unkno
 
     const recordBackendView = async () => {
       try {
-        const res = await fetch(`${VIEW_API_URL}/schools/${encodeURIComponent(String(schoolId))}/view`, {
+        const res = await fetch(`${VIEW_API_URL}/schools/${encodeURIComponent(String(schoolId))}/view?_t=${Date.now()}`, {
           method: 'POST',
+          cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
         })
         if (res.ok) {
           const json = await res.json()
-          const serverViews = parseViews(json?.data?.views ?? json?.views)
-          if (!cancelled && serverViews > 0) {
+          const raw = json?.data?.views ?? json?.views
+          if (!cancelled && raw !== undefined && raw !== null) {
+            const serverViews = parseViews(raw)
             setViews(serverViews)
             try {
               window.localStorage.setItem(key, String(serverViews))
@@ -127,8 +130,7 @@ export function useDynamicSchoolViews(schoolId: number | string, fallback: unkno
       } catch {}
 
       if (!cancelled) {
-        const nextViews = incrementSchoolView(schoolId, fallback)
-        setViews(Math.max(nextViews, baseVal))
+        setViews(baseVal)
       }
     }
 

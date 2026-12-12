@@ -69,11 +69,45 @@ USER_FIELDS = ['id', 'first_name', 'last_name', 'email', 'phone', 'class_applyin
                'phone_verified', 'last_login_at', 'created_at', 'updated_at']  # password_hash is never listed
 
 
-def _get_featured_school_id_set():
-    from django.core.cache import cache
-    cached = cache.get('gg_featured_school_ids')
+import threading as _threading
+_req_display_local = _threading.local()
+
+
+def clear_request_display_cache():
+    """Clear per-request display-count and genuine-review memoization so every HTTP request reads live PostgreSQL state across all workers."""
+    for attr in ('featured_ids', 'display_overrides', 'genuine_review_stats'):
+        if hasattr(_req_display_local, attr):
+            delattr(_req_display_local, attr)
+
+
+def _get_genuine_review_stats():
+    """Return {school_id: {'count': int, 'avg': float}} from genuine published Review records only (memoized per HTTP request)."""
+    cached = getattr(_req_display_local, 'genuine_review_stats', None)
     if cached is not None:
-        return set(cached)
+        return cached
+    stats = {}
+    try:
+        from django.db.models import Avg, Count
+        from .models import Review
+        rows = (
+            Review.objects.filter(status='published')
+            .values('school_id')
+            .annotate(c=Count('id'), avg=Avg('rating'))
+        )
+        for row in rows:
+            cnt = int(row['c'] or 0)
+            avg_val = round(float(row['avg'] or 0.0), 1) if cnt > 0 else 0.0
+            stats[int(row['school_id'])] = {'count': cnt, 'avg': avg_val}
+    except Exception:
+        stats = {}
+    _req_display_local.genuine_review_stats = stats
+    return stats
+
+
+def _get_featured_school_id_set():
+    cached = getattr(_req_display_local, 'featured_ids', None)
+    if cached is not None:
+        return cached
     ids = set()
     try:
         import json
@@ -84,7 +118,7 @@ def _get_featured_school_id_set():
             ids = {int(x) for x in raw if str(x).isdigit()}
     except Exception:
         ids = set()
-    cache.set('gg_featured_school_ids', sorted(ids), 60)
+    _req_display_local.featured_ids = ids
     return ids
 
 
@@ -100,8 +134,7 @@ def _is_school_featured(obj) -> bool:
 
 
 def _get_display_count_overrides():
-    from django.core.cache import cache
-    cached = cache.get('gg_display_count_overrides')
+    cached = getattr(_req_display_local, 'display_overrides', None)
     if cached is not None:
         return cached
     try:
@@ -113,23 +146,29 @@ def _get_display_count_overrides():
             data = {}
     except Exception:
         data = {}
-    cache.set('gg_display_count_overrides', data, 60)
+    _req_display_local.display_overrides = data
     return data
 
 
 def _apply_display_counts(d, obj):
     actual_views = int(d.get('views') or 0)
-    actual_reviews = int(d.get('reviews') or 0)
+    rev_stat = _get_genuine_review_stats().get(int(obj.id), {'count': 0, 'avg': 0.0})
+    actual_reviews = int(rev_stat['count'])
+    genuine_rating = float(rev_stat['avg']) if actual_reviews > 0 else 0.0
     is_feat = _is_school_featured(obj)
+    # Ratings MUST always come strictly from genuine published review records — never static/seeded defaults or manual counts
+    d['rating'] = genuine_rating
+    d['parentRating'] = genuine_rating
+    d['actualRating'] = genuine_rating
     d['actualViews'] = actual_views
     d['actualReviews'] = actual_reviews
+    d['views'] = actual_views
+    d['reviews'] = actual_reviews
     d['isFeatured'] = is_feat
     d['viewsMode'] = 'dynamic'
     d['reviewsMode'] = 'dynamic'
     if not is_feat:
         # Non-featured schools ALWAYS display genuine dynamic counts
-        d['views'] = actual_views
-        d['reviews'] = actual_reviews
         return d
     ov = _get_display_count_overrides().get(str(obj.id))
     if isinstance(ov, dict):

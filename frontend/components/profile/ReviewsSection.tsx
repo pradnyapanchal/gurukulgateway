@@ -6,7 +6,7 @@ import Reveal from '@/components/home/Reveal'
 import type { ApiReview, ReviewSummary } from '@/lib/api'
 import { api } from '@/lib/admin-api'
 import type { ListedSchool } from '@/components/schools/types'
-import { categoryScores, parameterScores, ratingWord, reviewFromDb, sentimentOf, type Review, type Sentiment } from './data'
+import { parameterScores, ratingWord, reviewFromDb, sentimentOf, type Review, type Sentiment } from './data'
 import { IconPlus, IconStar, IconStarOutline } from './ProfileIcons'
 import { useToast } from './Toast'
 import { PANEL, PanelHeading, SECTION, SUBTITLE_TOP } from './ui'
@@ -415,19 +415,20 @@ export default function Reviews({
     }
   }
 
+  const actualReviewCount = reviews.length
   const displayedReviewCount =
     summary && typeof summary.count === 'number' && summary.count > 0
       ? summary.count
-      : reviews.length
-  const hasReal = reviews.length > 0 || displayedReviewCount > 0
+      : actualReviewCount
   const headline =
-    hasReal && summary && summary.count > 0
-      ? summary.average
-      : hasReal
-        ? reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length
+    actualReviewCount > 0
+      ? Math.round((reviews.reduce((acc, r) => acc + Number(r.rating || 0), 0) / actualReviewCount) * 10) / 10
+      : summary && typeof (summary as any).actualCount === 'number' && (summary as any).actualCount > 0
+        ? Number(summary.average || 0)
         : 0
-  const fromParams = parameterScores({ ...(school.ratingParameters ?? {}), ...(summary?.parameters ?? {}) })
-  const scores = fromParams.length > 0 ? fromParams : hasReal ? categoryScores(headline) : []
+  const hasReal = actualReviewCount > 0 && headline > 0
+  const fromParams = hasReal ? parameterScores(summary?.parameters ?? {}) : []
+  const scores = fromParams
 
   const count = (f: Filter) => (f === 'all' ? reviews.length : reviews.filter((r) => sentimentOf(r.rating) === f).length)
   const shown = reviews.filter((r) => {
@@ -534,7 +535,7 @@ export default function Reviews({
                       <span className="inline-block rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-extrabold text-emerald-700 uppercase tracking-wider">
                         New Listing
                       </span>
-                      <p className="mt-2 text-sm font-semibold text-[#0e1f4d]">No parent reviews yet</p>
+                      <p className="mt-2 text-sm font-semibold text-[#0e1f4d]">No reviews yet</p>
                       <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                         Be the first verified parent to rate or review {school.name}.
                       </p>

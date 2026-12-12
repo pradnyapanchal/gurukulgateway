@@ -229,6 +229,7 @@ export function DisplayCountsEditor() {
 
   const setField = (id: number, field: 'views' | 'reviews', val: string) => {
     const k = String(id)
+    const digitsOnly = val.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '')
     const modeField = field === 'views' ? 'views_mode' : 'reviews_mode'
     setOverrides((prev) => {
       const cur = prev[k] || { views: '', views_mode: 'dynamic', reviews: '', reviews_mode: 'dynamic' }
@@ -236,11 +237,84 @@ export function DisplayCountsEditor() {
         ...prev,
         [k]: {
           ...cur,
-          [field]: val,
-          [modeField]: val.trim() !== '' ? 'manual' : 'dynamic',
+          [field]: digitsOnly,
+          // Keep Manual Mode active while typing/clearing; only clicking Dynamic switches mode back
+          [modeField]: 'manual',
         },
       }
     })
+  }
+
+  const persistSchoolCounts = async (s: SchoolCountRow, nextOv: OverrideRow, reason?: string) => {
+    setSavingRowId(s.id)
+    setMsg('')
+    setErr('')
+    try {
+      const feat = isFeatured(s)
+      const payload = {
+        action: 'update_school_counts',
+        school_id: s.id,
+        views_mode: feat ? nextOv.views_mode : 'dynamic',
+        reviews_mode: feat ? nextOv.reviews_mode : 'dynamic',
+        ...(nextOv.views.trim() !== '' ? { views: Math.max(0, Number(nextOv.views) || 0) } : {}),
+        ...(nextOv.reviews.trim() !== '' ? { reviews: Math.max(0, Number(nextOv.reviews) || 0) } : {}),
+      }
+      const res = await api<{
+        data?: {
+          entry?: { views?: number; views_mode?: 'dynamic' | 'manual'; reviews?: number; reviews_mode?: 'dynamic' | 'manual' }
+          school?: {
+            actual_views: number
+            actual_reviews: number
+            views_mode: 'dynamic' | 'manual'
+            reviews_mode: 'dynamic' | 'manual'
+            displayed_views: number
+            displayed_reviews: number
+          }
+        }
+      }>('/super-admin/display-counts', 'POST', payload)
+      const updated = res?.data?.school
+      const savedEntry = res?.data?.entry
+      if (updated) {
+        setSchools((prev) =>
+          prev.map((row) =>
+            row.id === s.id
+              ? {
+                  ...row,
+                  views: updated.actual_views,
+                  reviews: updated.actual_reviews,
+                  actual_views: updated.actual_views,
+                  actual_reviews: updated.actual_reviews,
+                  views_mode: updated.views_mode,
+                  reviews_mode: updated.reviews_mode,
+                  displayed_views: updated.displayed_views,
+                  displayed_reviews: updated.displayed_reviews,
+                }
+              : row,
+          ),
+        )
+      }
+      if (savedEntry) {
+        setOverrides((prev) => ({
+          ...prev,
+          [String(s.id)]: {
+            views: savedEntry.views !== undefined && savedEntry.views !== null ? String(savedEntry.views) : '',
+            views_mode: savedEntry.views_mode === 'manual' ? 'manual' : 'dynamic',
+            reviews: savedEntry.reviews !== undefined && savedEntry.reviews !== null ? String(savedEntry.reviews) : '',
+            reviews_mode: savedEntry.reviews_mode === 'manual' ? 'manual' : 'dynamic',
+          },
+        }))
+      }
+      const note =
+        reason ||
+        `Saved ${s.name} — Views: ${payload.views_mode.toUpperCase()}, Reviews: ${payload.reviews_mode.toUpperCase()}.`
+      setMsg(note)
+      pushPanelNotification('Display Counts Updated', note, '/super-admin/display-counts')
+      emitHistoryUpdated()
+    } catch (e: any) {
+      setErr(e?.message || 'Could not save school counts.')
+    } finally {
+      setSavingRowId(null)
+    }
   }
 
   const setCountMode = (s: SchoolCountRow, field: 'views_mode' | 'reviews_mode', nextMode: 'dynamic' | 'manual') => {
@@ -249,17 +323,22 @@ export function DisplayCountsEditor() {
       return
     }
     const k = String(s.id)
-    setOverrides((prev) => {
-      const cur = prev[k] || { views: '', views_mode: 'dynamic', reviews: '', reviews_mode: 'dynamic' }
-      const next: OverrideRow = { ...cur, [field]: nextMode }
-      if (field === 'views_mode' && nextMode === 'manual' && cur.views === '') {
-        next.views = String(s.actual_views ?? s.views ?? 0)
-      }
-      if (field === 'reviews_mode' && nextMode === 'manual' && cur.reviews === '') {
-        next.reviews = String(s.actual_reviews ?? s.reviews ?? 0)
-      }
-      return { ...prev, [k]: next }
-    })
+    const cur = overrides[k] || { views: '', views_mode: 'dynamic', reviews: '', reviews_mode: 'dynamic' }
+    const next: OverrideRow = { ...cur, [field]: nextMode }
+    if (field === 'views_mode' && nextMode === 'manual' && cur.views === '') {
+      const actual = s.actual_views ?? s.views ?? 0
+      next.views = actual > 0 ? String(actual) : ''
+    }
+    if (field === 'reviews_mode' && nextMode === 'manual' && cur.reviews === '') {
+      const actual = s.actual_reviews ?? s.reviews ?? 0
+      next.reviews = actual > 0 ? String(actual) : ''
+    }
+    setOverrides((prev) => ({ ...prev, [k]: next }))
+    // Switching back to Dynamic auto-saves immediately and pulls the latest real dynamic counts!
+    if (nextMode === 'dynamic') {
+      const label = field === 'views_mode' ? 'Views' : 'Reviews'
+      void persistSchoolCounts(s, next, `${s.name} ${label} switched back to live Dynamic count.`)
+    }
   }
 
   const toggleFeatured = async (school: SchoolCountRow, nextState: boolean) => {
@@ -267,7 +346,20 @@ export function DisplayCountsEditor() {
     setMsg('')
     setErr('')
     try {
-      const res = await api<{ data: { featured_ids: number[]; overrides?: Record<string, any> } }>(
+      const res = await api<{
+        data: {
+          featured_ids: number[]
+          overrides?: Record<string, any>
+          school?: {
+            actual_views: number
+            actual_reviews: number
+            views_mode: 'dynamic' | 'manual'
+            reviews_mode: 'dynamic' | 'manual'
+            displayed_views: number
+            displayed_reviews: number
+          }
+        }
+      }>(
         '/super-admin/display-counts',
         'POST',
         { action: 'toggle_featured', school_id: school.id, is_featured: nextState },
@@ -275,6 +367,7 @@ export function DisplayCountsEditor() {
       if (res?.data?.featured_ids) {
         setFeaturedIds(new Set(res.data.featured_ids))
       }
+      const updated = res?.data?.school
       setSchools((prev) =>
         prev.map((s) =>
           s.id === school.id
@@ -283,8 +376,18 @@ export function DisplayCountsEditor() {
                 pin_recommended: nextState,
                 partner: nextState,
                 is_featured: nextState,
-                views_mode: nextState ? (s.views_mode ?? 'dynamic') : 'dynamic',
-                reviews_mode: nextState ? (s.reviews_mode ?? 'dynamic') : 'dynamic',
+                views_mode: updated?.views_mode ?? (nextState ? (s.views_mode ?? 'dynamic') : 'dynamic'),
+                reviews_mode: updated?.reviews_mode ?? (nextState ? (s.reviews_mode ?? 'dynamic') : 'dynamic'),
+                ...(updated
+                  ? {
+                      views: updated.actual_views,
+                      reviews: updated.actual_reviews,
+                      actual_views: updated.actual_views,
+                      actual_reviews: updated.actual_reviews,
+                      displayed_views: updated.displayed_views,
+                      displayed_reviews: updated.displayed_reviews,
+                    }
+                  : {}),
               }
             : s,
         ),
@@ -313,31 +416,8 @@ export function DisplayCountsEditor() {
   }
 
   const saveSingleSchool = async (s: SchoolCountRow) => {
-    setSavingRowId(s.id)
-    setMsg('')
-    setErr('')
-    try {
-      const ov = overrides[String(s.id)] || { views: '', views_mode: 'dynamic', reviews: '', reviews_mode: 'dynamic' }
-      const feat = isFeatured(s)
-      const payload = {
-        action: 'update_school_counts',
-        school_id: s.id,
-        views_mode: feat ? ov.views_mode : 'dynamic',
-        reviews_mode: feat ? ov.reviews_mode : 'dynamic',
-        ...(ov.views.trim() !== '' ? { views: Math.max(0, Number(ov.views) || 0) } : {}),
-        ...(ov.reviews.trim() !== '' ? { reviews: Math.max(0, Number(ov.reviews) || 0) } : {}),
-      }
-      await api('/super-admin/display-counts', 'POST', payload)
-      await load()
-      const note = `Saved ${s.name} — Views: ${payload.views_mode.toUpperCase()}, Reviews: ${payload.reviews_mode.toUpperCase()}.`
-      setMsg(note)
-      pushPanelNotification('Display Counts Updated', note, '/super-admin/display-counts')
-      emitHistoryUpdated()
-    } catch (e: any) {
-      setErr(e?.message || 'Could not save school counts.')
-    } finally {
-      setSavingRowId(null)
-    }
+    const ov = overrides[String(s.id)] || { views: '', views_mode: 'dynamic', reviews: '', reviews_mode: 'dynamic' }
+    await persistSchoolCounts(s, ov)
   }
 
   const saveAll = async () => {
@@ -356,10 +436,21 @@ export function DisplayCountsEditor() {
         }
         if (v.views.trim() !== '' && !Number.isNaN(Number(v.views))) entry.views = Math.max(0, Number(v.views))
         if (v.reviews.trim() !== '' && !Number.isNaN(Number(v.reviews))) entry.reviews = Math.max(0, Number(v.reviews))
-        if (entry.views !== undefined || entry.reviews !== undefined) payload[k] = entry
+        payload[k] = entry
       }
-      await api('/super-admin/display-counts', 'PUT', { overrides: payload })
-      await load()
+      const res = await api<{ data?: { overrides?: Record<string, any> } }>('/super-admin/display-counts', 'PUT', { overrides: payload })
+      if (res?.data?.overrides) {
+        const mapped: Record<string, OverrideRow> = {}
+        for (const [k, v] of Object.entries(res.data.overrides)) {
+          mapped[k] = {
+            views: v?.views !== undefined && v?.views !== null ? String(v.views) : '',
+            views_mode: v?.views_mode === 'manual' ? 'manual' : 'dynamic',
+            reviews: v?.reviews !== undefined && v?.reviews !== null ? String(v.reviews) : '',
+            reviews_mode: v?.reviews_mode === 'manual' ? 'manual' : 'dynamic',
+          }
+        }
+        setOverrides(mapped)
+      }
       const note = 'Saved all Featured Views & Reviews display counts. Live dynamic analytics continue recording in the background.'
       setMsg(note)
       pushPanelNotification('Display Counts Saved', note, '/super-admin/display-counts')
@@ -642,10 +733,10 @@ export function DisplayCountsEditor() {
                     const ov = overrides[String(s.id)] || { views: '', views_mode: 'dynamic', reviews: '', reviews_mode: 'dynamic' }
                     const actualViews = s.actual_views ?? s.views ?? 0
                     const actualReviews = s.actual_reviews ?? s.reviews ?? 0
-                    const vMode: 'dynamic' | 'manual' = feat && ov.views_mode === 'manual' && ov.views !== '' ? 'manual' : 'dynamic'
-                    const rMode: 'dynamic' | 'manual' = feat && ov.reviews_mode === 'manual' && ov.reviews !== '' ? 'manual' : 'dynamic'
-                    const displayedViews = vMode === 'manual' ? Number(ov.views || 0) : actualViews
-                    const displayedReviews = rMode === 'manual' ? Number(ov.reviews || 0) : actualReviews
+                    const vMode: 'dynamic' | 'manual' = feat && ov.views_mode === 'manual' ? 'manual' : 'dynamic'
+                    const rMode: 'dynamic' | 'manual' = feat && ov.reviews_mode === 'manual' ? 'manual' : 'dynamic'
+                    const displayedViews = vMode === 'manual' ? (ov.views !== '' ? Number(ov.views) : actualViews) : actualViews
+                    const displayedReviews = rMode === 'manual' ? (ov.reviews !== '' ? Number(ov.reviews) : actualReviews) : actualReviews
 
                     return (
                       <tr key={s.id} className="hover:bg-slate-50/70 align-top">
@@ -728,12 +819,15 @@ export function DisplayCountsEditor() {
                                   </div>
                                   {ov.views_mode === 'manual' && (
                                     <input
-                                      type="number"
-                                      min={0}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
                                       value={ov.views}
+                                      onFocus={(e) => e.currentTarget.select()}
                                       onChange={(e) => setField(s.id, 'views', e.target.value)}
-                                      placeholder={String(actualViews)}
-                                      className="w-24 px-2 py-1 rounded-lg border border-indigo-300 bg-white text-xs font-mono"
+                                      placeholder="Enter count"
+                                      aria-label={`Manual views for ${s.name}`}
+                                      className="w-28 px-2.5 py-1 rounded-lg border border-indigo-400 bg-white text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                                     />
                                   )}
                                 </div>
@@ -778,12 +872,15 @@ export function DisplayCountsEditor() {
                                   </div>
                                   {ov.reviews_mode === 'manual' && (
                                     <input
-                                      type="number"
-                                      min={0}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
                                       value={ov.reviews}
+                                      onFocus={(e) => e.currentTarget.select()}
                                       onChange={(e) => setField(s.id, 'reviews', e.target.value)}
-                                      placeholder={String(actualReviews)}
-                                      className="w-24 px-2 py-1 rounded-lg border border-indigo-300 bg-white text-xs font-mono"
+                                      placeholder="Enter count"
+                                      aria-label={`Manual reviews for ${s.name}`}
+                                      className="w-28 px-2.5 py-1 rounded-lg border border-indigo-400 bg-white text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                                     />
                                   )}
                                 </div>

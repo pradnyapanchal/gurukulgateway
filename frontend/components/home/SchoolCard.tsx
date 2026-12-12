@@ -56,8 +56,8 @@ export default function SchoolCard({
                 {Number(school.rating) > 0 ? (
                   <span>★ {Number(school.rating).toFixed(1)}{school.reviews ? ` (${school.reviews})` : ''}</span>
                 ) : (
-                  <span className="rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-xs font-bold text-emerald-300 uppercase tracking-wide">
-                    New
+                  <span className="text-[0.74rem] font-medium text-white/75">
+                    No reviews yet
                   </span>
                 )}
               </dd>

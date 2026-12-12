@@ -1312,7 +1312,7 @@ export default function DirectorySeoContent({
                       <td className="px-4 py-3 text-[#4a5568]">{[s.city, s.state].filter(Boolean).join(', ')}</td>
                       <td className="px-4 py-3 text-[#4a5568]">{(s.boards || []).join(', ') || '—'}</td>
                       <td className="px-4 py-3 font-semibold text-[#0e1f4d]">{formatAnnualFee(s)}</td>
-                      <td className="px-4 py-3 font-bold text-[#3441d6]">★ {Number(s.rating || 4.5).toFixed(1)}</td>
+                      <td className="px-4 py-3 font-bold text-[#3441d6]">{Number(s.rating) > 0 ? `★ ${Number(s.rating).toFixed(1)}` : <span className="text-xs font-normal text-slate-400">No reviews yet</span>}</td>
                     </tr>
                   ))}
                   {filtered.length === 0 && (

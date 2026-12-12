@@ -179,7 +179,7 @@ export default function SuperAdminTopSchoolsPage() {
             city: s.city || '',
             state: s.state || '',
             annualFee: Number(s.feeMin || 0),
-            rating: Number(s.rating || 4.5),
+            rating: Number(s.rating || 0),
             boardingType: s.type || 'Boarding School',
             board: boardsArr.join(' / '),
             boards: boardsArr,
@@ -857,7 +857,7 @@ export default function SuperAdminTopSchoolsPage() {
                                 {match?.name || `School #${id}`}
                               </p>
                               <p className="text-[10px] text-slate-500">
-                                {match?.city} · ₹{match ? (match.annualFee / 100000).toFixed(2) : '2.5'}L · ★ {match?.rating || '4.8'}
+                                {match?.city} · ₹{match ? (match.annualFee / 100000).toFixed(2) : '2.5'}L · {Number(match?.rating) > 0 ? `★ ${Number(match?.rating).toFixed(1)}` : 'No reviews yet'}
                               </p>
                             </div>
                           </div>

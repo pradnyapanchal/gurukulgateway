@@ -335,12 +335,9 @@ export function parameterScores(params: Readonly<Record<string, number>> | undef
 }
 
 /** Category scores follow the overall rating; infrastructure and safety sit a little lower. */
-export function categoryScores(rating: number): readonly [label: string, score: number][] {
-  const clamp = (n: number) => Math.min(5, Math.max(1, Math.round(n * 10) / 10))
-  return [
-    ['Academics', clamp(rating)], ['Teachers', clamp(rating)], ['Infrastructure', clamp(rating - 0.3)],
-    ['Safety', clamp(rating - 0.3)], ['Sports & activities', clamp(rating)], ['Value for money', clamp(rating)],
-  ]
+export function categoryScores(_rating: number): readonly [label: string, score: number][] {
+  // Never fabricate synthetic category scores — only genuine review parameter averages are rendered
+  return []
 }
 
 /* ---------------- Resources, related schools, FAQs ---------------- */

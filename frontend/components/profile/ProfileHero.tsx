@@ -147,7 +147,13 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                   👁 {dynamicViews}
                 </li>
                 <li className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white font-medium backdrop-blur-xs shadow-xs drop-shadow-none">
-                  ★ {Number(school.rating || 4.5).toFixed(1)} · {Number(school.reviews || 0).toLocaleString('en-IN')} reviews
+                  {Number(school.rating) > 0 ? (
+                    <>★ {Number(school.rating).toFixed(1)} · {Number(school.reviews || 0).toLocaleString('en-IN')} {Number(school.reviews || 0) === 1 ? 'review' : 'reviews'}</>
+                  ) : Number(school.reviews || 0) > 0 ? (
+                    <>{Number(school.reviews).toLocaleString('en-IN')} {Number(school.reviews) === 1 ? 'review' : 'reviews'}</>
+                  ) : (
+                    <>No reviews yet</>
+                  )}
                 </li>
               </ul>
 

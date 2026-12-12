@@ -10,6 +10,9 @@ type Query = Promise<Record<string, string | string[] | undefined>>
 const first = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v)
 
 /** Clean scoped URLs:  /schools-in/maharashtra   /schools-in/pune/boarding   /schools-in/maharashtra/cbse-boarding?page=2&sort=rating */
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function generateMetadata({ params, searchParams }: Readonly<{ params: Params; searchParams: Query }>): Promise<Metadata> {
   const { parts = [] } = await params
   if (parts.length === 0) return { title: 'Explore Schools | GurukulGateway' }

@@ -36,7 +36,7 @@ export default function ScopedCard({ school }: Readonly<{ school: ListedSchool }
             <p className="text-[0.72rem] text-slate-500">{fee.label}</p>
             <p className="text-[0.95rem] font-bold text-[#0e1f4d]">{fee.value}</p>
           </div>
-          <span className="text-[0.84rem] font-bold text-[#0e1f4d]">★ {school.rating.toFixed(1)}</span>
+          {Number(school.rating) > 0 ? <span className="text-[0.84rem] font-bold text-[#0e1f4d]">★ {Number(school.rating).toFixed(1)}</span> : <span className="text-[0.76rem] font-medium text-slate-500">No reviews yet</span>}
         </div>
         <Link href={profileHref(school)} className="mt-3 rounded-lg border-2 border-[#0e1f4d] px-3 py-2 text-center text-[0.8rem] font-semibold text-[#0e1f4d] hover:bg-[#0e1f4d] hover:text-white">View profile</Link>
       </div>

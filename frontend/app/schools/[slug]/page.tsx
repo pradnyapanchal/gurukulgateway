@@ -135,6 +135,9 @@ import { loadSchoolExtras, loadSchools } from "@/lib/schools.server";
 
 type Params = Promise<{ slug: string }>;
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function generateMetadata({
   params,
 }: Readonly<{ params: Params }>): Promise<Metadata> {
