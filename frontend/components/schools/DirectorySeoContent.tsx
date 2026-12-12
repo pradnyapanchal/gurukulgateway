@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ListedSchool } from './types'
 import type { DynamicLandingPage, SharedBelowContentMap } from '@/lib/landing-cms'
+import { LandingSectionsRenderer } from '@/components/landing-editor/LandingSectionsRenderer'
 import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
 
 const RAW_API_URL = (
@@ -205,6 +206,37 @@ export default function DirectorySeoContent({
   const [digest, setDigest] = useState<SeoDigestPayload | null>(null)
   const [relatedBlogs, setRelatedBlogs] = useState<BlogPost[]>([])
   const [sharedBelow, setSharedBelow] = useState<SharedBelowContentMap>({})
+  const [liveCmsPage, setLiveCmsPage] = useState<DynamicLandingPage | null>(cmsContent)
+
+  useEffect(() => {
+    setLiveCmsPage(cmsContent)
+  }, [cmsContent])
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const qs = new URLSearchParams({ includeShared: '1', _t: String(Date.now()) })
+    const cleanPath = (pathname || '').replace(/^\/+|\/+$/g, '')
+    if (cleanPath && cleanPath !== 'explore-schools' && cleanPath !== 'schools') {
+      qs.set('slug', cleanPath)
+    }
+    if (city) qs.set('city', city)
+    if (state) qs.set('state', state)
+    if (type) qs.set('type', type)
+    if (board) qs.set('board', board)
+    if (!qs.get('slug') && !city && !state && !type && !board) return
+    fetch(`${API_URL}/landing-pages/resolve?${qs.toString()}`, {
+      cache: 'no-store',
+      signal: ctrl.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (body?.data && typeof body.data === 'object') {
+          setLiveCmsPage(body.data as DynamicLandingPage)
+        }
+      })
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [pathname, city, state, type, board])
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -248,7 +280,11 @@ export default function DirectorySeoContent({
 
   const renderRichOrPlain = (text: string, cls = 'whitespace-pre-line text-xs sm:text-sm text-slate-600 leading-relaxed') => {
     if (/<[a-z][\s\S]*>/i.test(text)) {
-      return <div className="prose prose-sm max-w-none text-slate-600 leading-relaxed" dangerouslySetInnerHTML={{ __html: text }} />
+      const safe = text
+        .replace(/<(script|style|iframe|object|embed|form|input)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/\b(href|src)\s*=\s*(['"])\s*(?:javascript|vbscript|data):[\s\S]*?\2/gi, '$1="#"')
+      return <div className="prose prose-sm max-w-none text-slate-600 leading-relaxed" dangerouslySetInnerHTML={{ __html: safe }} />
     }
     return <div className={cls}>{text}</div>
   }
@@ -532,6 +568,25 @@ export default function DirectorySeoContent({
           </table>
         </div>
       </div>
+    )
+  }
+
+  const effectiveCms = liveCmsPage ?? cmsContent
+  const cmsSections = (effectiveCms?.resolvedSections && effectiveCms.resolvedSections.length > 0)
+    ? effectiveCms.resolvedSections
+    : (effectiveCms?.sections && effectiveCms.sections.length > 0 ? effectiveCms.sections : [])
+
+  if (cmsSections.length > 0) {
+    const cmsSectionFaqs = (effectiveCms?.resolvedFaqs && effectiveCms.resolvedFaqs.length > 0)
+      ? effectiveCms.resolvedFaqs
+      : (effectiveCms?.customFaqs || [])
+    return (
+      <section
+        className="mt-14 border-t border-slate-200/90 pt-10 text-slate-800"
+        aria-label={`${effectiveCms?.pageName || pageTitle} Complete Guide, Fee Tables, FAQs & Parent Reviews`}
+      >
+        <LandingSectionsRenderer sections={cmsSections} faqs={cmsSectionFaqs} />
+      </section>
     )
   }
 
