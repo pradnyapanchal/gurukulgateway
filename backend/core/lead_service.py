@@ -570,17 +570,26 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
     is_overdue = bool(lead.follow_up_date and lead.follow_up_date < today)
     is_due_today = bool(lead.follow_up_date and lead.follow_up_date == today)
 
+    # Attach non-sensitive preferred board info for both Free & Paid views
+    school_boards = getattr(lead.school, 'boards', None) or []
+    preferred_board = ', '.join([str(b) for b in school_boards if b]) if isinstance(school_boards, list) else str(school_boards or '')
+    base['preferredBoard'] = preferred_board
+
     if is_free_owner:
         # Strict Server Masking for Free School Owners:
-        # Student Name, Parent Name, Standard / Class, City, State, Country are returned.
-        # Phone, Email, and raw Message are NEVER sent over the wire (null / omitted).
+        # All non-sensitive form details (student name, class, preferred board, school/location,
+        # counselling requirements, submission date) remain visible, while phone & email are
+        # strictly masked on the server as XXXXXX1234 and p******@gmail.com.
+        from core.billing_service import mask_phone, mask_email, scrub_pii_text
         base.update({
-            'phone': None,
-            'email': None,
-            'message': None,
+            'phone': mask_phone(lead.phone),
+            'email': mask_email(lead.email),
+            'message': scrub_pii_text(lead.message),
             'isMasked': True,
             'contactLocked': True,
-            'lockReason': 'Upgrade to Paid Plan to view parent phone and email',
+            'planTier': 'free',
+            'upgradeRequired': True,
+            'lockReason': 'Upgrade your plan to unlock student phone numbers and email addresses',
             'lostReason': '',
             'followUpDate': str(lead.follow_up_date) if lead.follow_up_date else None,
             'isOverdue': is_overdue,
@@ -603,6 +612,8 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
         'message': lead.message,
         'isMasked': False,
         'contactLocked': False,
+        'planTier': 'paid',
+        'upgradeRequired': False,
         'lostReason': lead.lost_reason,
         'followUpDate': str(lead.follow_up_date) if lead.follow_up_date else None,
         'isOverdue': is_overdue,

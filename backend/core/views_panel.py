@@ -424,9 +424,11 @@ def my_institution(request) -> Institution:
 
 @owner_view
 def owner_dashboard(request):
-    """Counts + to-do list for the owner's home screen."""
+    """Real-time database counts, analytics & to-do list for the owner's home screen."""
     from datetime import date
-    from .models import Lead
+    from django.db.models import Avg
+    from .models import Lead, Admission, Review, CampusVisit
+    from .billing_service import get_school_plan
     mine = School.objects.filter(owner=request.me)
     by_status = {r['status']: r['n'] for r in mine.values('status').annotate(n=Count('id'))}
     pending_photos = Photo.objects.filter(owner=request.me, status='pending').count()
@@ -437,21 +439,60 @@ def owner_dashboard(request):
     today = date.today()
     leads_qs = Lead.objects.filter(school__owner=request.me, is_merged=False)
     open_leads = leads_qs.filter(stage='new').count()
-    followups_today = leads_qs.filter(follow_up_date=today).count()
+    contacted_leads = leads_qs.filter(stage='contacted').count()
+    visit_planned_leads = leads_qs.filter(stage='visit_planned').count()
+    applied_leads = leads_qs.filter(stage='applied').count()
     admitted_leads = leads_qs.filter(stage='admitted').count()
+    lost_leads = leads_qs.filter(stage='lost').count()
+    followups_today = leads_qs.filter(follow_up_date=today).count()
     total_leads = leads_qs.count()
 
-    return done({
+    adm_qs = Admission.objects.filter(school__owner=request.me)
+    total_admissions = adm_qs.count()
+    confirmed_admissions = adm_qs.filter(status__in=('accepted', 'admitted', 'enrolled', 'confirmed')).count()
+    pending_admissions = adm_qs.filter(status__in=('submitted', 'pending', 'under_review', 'shortlisted')).count()
+    waitlisted_admissions = adm_qs.filter(status='waitlisted').count()
+
+    reviews_qs = Review.objects.filter(school__owner=request.me)
+    total_reviews = reviews_qs.count()
+    avg_rating = round(float(reviews_qs.aggregate(Avg('rating'))['rating__avg'] or 0.0), 1)
+    total_visits = CampusVisit.objects.filter(school__owner=request.me).count()
+
+    primary = mine.order_by('id').first()
+    plan_info = get_school_plan(primary) if primary else {'code': 'free', 'name': 'Free Starter', 'is_paid': False, 'status': 'active', 'end_date': None}
+    converted = applied_leads + admitted_leads + confirmed_admissions
+    conversion_rate = f'{min(100.0, (converted / total_leads) * 100):.1f}%' if total_leads > 0 else '0.0%'
+
+    resp = done({
         'schoolsByStatus': by_status, 'schools': sum(by_status.values()), 'pendingPhotos': pending_photos,
         'openEnquiries': Enquiry.objects.filter(school__owner=request.me, status='new').count(),
+        'totalEnquiries': Enquiry.objects.filter(school__owner=request.me).count(),
         'unreadNotifications': Notification.objects.filter(user=request.me, read_at__isnull=True).count(),
         'openLeads': open_leads,
-        'followupsToday': followups_today,
+        'contactedLeads': contacted_leads,
+        'visitPlannedLeads': visit_planned_leads,
+        'appliedLeads': applied_leads,
         'admittedLeads': admitted_leads,
+        'lostLeads': lost_leads,
+        'followupsToday': followups_today,
         'totalLeads': total_leads,
+        'totalAdmissions': total_admissions,
+        'confirmedAdmissions': confirmed_admissions,
+        'pendingAdmissions': pending_admissions,
+        'waitlistedAdmissions': waitlisted_admissions,
+        'totalVisits': total_visits,
+        'totalReviews': total_reviews,
+        'avgRating': avg_rating,
+        'conversionRate': conversion_rate,
+        'activePlan': plan_info,
+        'isPaidPlan': bool(plan_info.get('is_paid', False)),
+        'isFreePlan': not bool(plan_info.get('is_paid', False)),
+        'generatedAt': timezone.now().isoformat(),
         'todo': todo,
         'registrations': [registration_json(r) for r in SchoolRegistration.objects.filter(owner=request.me).order_by('-created_at')],
     })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @owner_view
@@ -756,11 +797,11 @@ def owner_photo(request, photo_id):
 
 
 @owner_view
-@owner_view
 def owner_enquiries(request):
     """Inbox for all of the owner's schools. ?status=new|contacted|closed  ?schoolId=  ?format=csv"""
-    from .views_leads import _check_is_free_owner
-    is_free = _check_is_free_owner(request, False)
+    from .views_leads import _get_owner_plan_info, _check_is_free_owner
+    from .billing_service import mask_phone, mask_email, scrub_pii_text
+    is_free, plan_info = _get_owner_plan_info(request, False)
     qs = Enquiry.objects.filter(school__owner=request.me).select_related('school').order_by('-created_at')
     if request.GET.get('status') in Enquiry.ENQUIRY_STATUSES:
         qs = qs.filter(status=request.GET['status'])
@@ -780,38 +821,64 @@ def owner_enquiries(request):
     total = qs.count()
     rows = []
     for e in qs[(page - 1) * limit: page * limit]:
+        row_free = _check_is_free_owner(request, False, school=e.school)
         j = enquiry_json(e)
         j['schoolName'] = e.school.name
         j['country'] = 'India'
         j['city'] = e.school.city
-        j['isMasked'] = is_free
-        j['contactLocked'] = is_free
-        if is_free:
-            j['phone'] = None
-            j['email'] = None
-            j['message'] = None
+        boards = getattr(e.school, 'boards', None) or []
+        j['preferredBoard'] = ', '.join([str(b) for b in boards if b]) if isinstance(boards, list) else str(boards or '')
+        j['isMasked'] = row_free
+        j['contactLocked'] = row_free
+        j['planTier'] = 'free' if row_free else 'paid'
+        j['upgradeRequired'] = row_free
+        if row_free:
+            j['phone'] = mask_phone(e.phone)
+            j['email'] = mask_email(e.email)
+            j['message'] = scrub_pii_text(e.message)
         rows.append(j)
-    return done(rows, meta=meta(total, page, limit))
+    resp = done(rows, meta={
+        **meta(total, page, limit),
+        'isFreePlan': is_free,
+        'upgradeRequired': is_free,
+        'planTier': 'free' if is_free else 'paid',
+        'planName': plan_info.get('name', 'Free Starter'),
+    })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @owner_view
 def owner_enquiry(request, id):
-    e = Enquiry.objects.filter(pk=oid(id), school__owner=request.me).first()
+    from .views_leads import _check_is_free_owner
+    from .billing_service import mask_phone, mask_email, scrub_pii_text
+    e = Enquiry.objects.filter(pk=oid(id), school__owner=request.me).select_related('school').first()
     if not e:
         raise ApiError(404, 'Enquiry not found')
-    body = json_body(request)
-    if 'status' in body:
-        e.status = body['status']
-    if 'responseNote' in body:
-        e.response_note = body['responseNote']
-    e.save()
-    from .models import Lead
-    lead = Lead.objects.filter(linked_enquiry=e).first()
-    if lead:
-        new_stage = 'contacted' if e.status == 'contacted' else ('lost' if e.status == 'closed' else 'new')
-        lead.stage = new_stage
-        lead.save(update_fields=['stage', 'last_activity_at'])
-    return done(enquiry_json(e))
+    row_free = _check_is_free_owner(request, False, school=e.school)
+    if request.method == 'PATCH':
+        body = json_body(request)
+        if 'status' in body:
+            e.status = body['status']
+        if 'responseNote' in body:
+            e.response_note = body['responseNote']
+        e.save()
+        from .models import Lead
+        lead = Lead.objects.filter(linked_enquiry=e).first()
+        if lead:
+            new_stage = 'contacted' if e.status == 'contacted' else ('lost' if e.status == 'closed' else 'new')
+            lead.stage = new_stage
+            lead.save(update_fields=['stage', 'last_activity_at'])
+    j = enquiry_json(e)
+    j['isMasked'] = row_free
+    j['contactLocked'] = row_free
+    if row_free:
+        j['phone'] = mask_phone(e.phone)
+        j['email'] = mask_email(e.email)
+        j['message'] = scrub_pii_text(e.message)
+    resp = done(j)
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @owner_view
@@ -837,23 +904,31 @@ def owner_visits(request):
     page, limit = paging(request)
     total = qs.count()
     rows = []
+    from .views_leads import _check_is_free_owner
+    from .billing_service import mask_phone, mask_email, scrub_pii_text
     for v in qs[(page - 1) * limit: page * limit]:
+        row_free = _check_is_free_owner(request, request.me.role in ('admin', 'super_admin'), school=v.school)
+        parent_name = f"{v.user.first_name} {v.user.last_name}".strip() or 'Parent'
         rows.append({
             'id': v.id,
             'schoolId': v.school_id,
             'schoolName': v.school.name,
             'studentName': v.student_name,
-            'parentName': f"{v.user.first_name} {v.user.last_name}".strip() or v.user.email,
-            'parentEmail': v.user.email,
-            'parentPhone': v.user.phone or '',
+            'parentName': parent_name,
+            'parentEmail': mask_email(v.user.email) if row_free else v.user.email,
+            'parentPhone': mask_phone(v.user.phone) if row_free else (v.user.phone or ''),
+            'isMasked': row_free,
+            'contactLocked': row_free,
             'visitDate': v.visit_date.isoformat(),
             'visitTime': v.visit_time,
             'status': v.status,
-            'notes': v.notes,
+            'notes': scrub_pii_text(v.notes) if row_free else v.notes,
             'rescheduleReason': v.reschedule_reason,
             'createdAt': v.created_at.isoformat(),
         })
-    return done(rows, meta=meta(total, page, limit))
+    resp = done(rows, meta=meta(total, page, limit))
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @owner_view

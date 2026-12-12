@@ -3135,7 +3135,7 @@ def auth_login(request):
             if not consume_captcha(cid, str(c_ans or '')):
                 raise ApiError(400, 'Security code incorrect. A fresh code has been loaded automatically.', {'captcha': ['Security code refreshed. Please type the new code.']})
         b = login_body(raw)
-        user = User.objects.filter(email=b['email']).first()
+        user = User.objects.filter(email__iexact=b['email']).first()
         good = bool(user and user.password_hash and verify_password(user.password_hash, b['password']))
         if not good:  # same message for unknown email and wrong password
             _login_throttled(ip, record=True)
@@ -3154,6 +3154,7 @@ def auth_login(request):
         user.last_login_at = timezone.now()
         user.save(update_fields=['last_login_at'])
         resp = ok(user_json(user))
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         start_session(r, resp, user)
         return resp
     return route(request, {'POST': post})

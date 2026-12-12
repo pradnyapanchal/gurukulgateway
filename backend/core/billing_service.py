@@ -142,6 +142,58 @@ def set_plan_setting(key: str, value):
     cfg.save()
 
 
+
+import re as _re
+
+_EMAIL_RE = _re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+_PHONE_RE = _re.compile(r'(?<!\d)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,5}\)?[\s.-]?)?\d{3,5}[\s.-]?\d{4,5}(?!\d)')
+
+
+def mask_phone(phone: str | None) -> str:
+    """Return masked placeholder like XXXXXX1234 without exposing full number."""
+    raw = str(phone or '').strip()
+    digits = _re.sub(r'\D', '', raw)
+    if not digits:
+        return 'XXXXXXXXXX'
+    if len(digits) >= 6:
+        return f'XXXXXX{digits[-4:]}'
+    return 'XXXXXXXXXX'
+
+
+def mask_email(email: str | None) -> str:
+    """Return masked placeholder like p******@gmail.com without exposing full email."""
+    raw = str(email or '').strip()
+    if not raw or '@' not in raw:
+        return 'u******@***.com'
+    local, domain = raw.split('@', 1)
+    first = local[0].lower() if local else 'u'
+    domain = domain.strip().lower() or 'email.com'
+    return f'{first}******@{domain}'
+
+
+def scrub_pii_text(text: str | None) -> str:
+    """Preserve counselling/form details while masking any embedded email or phone."""
+    raw = str(text or '')
+    if not raw:
+        return ''
+    cleaned = _EMAIL_RE.sub(lambda m: mask_email(m.group(0)), raw)
+    def _mask_match(m):
+        digits = _re.sub(r'\D', '', m.group(0))
+        if len(digits) >= 7:
+            return mask_phone(digits)
+        return m.group(0)
+    cleaned = _PHONE_RE.sub(_mask_match, cleaned)
+    return cleaned
+
+
+def school_has_full_lead_access(school) -> bool:
+    """Strict dynamic DB check: True only when school has an active, unexpired paid plan."""
+    if not school:
+        return False
+    info = get_school_plan(school)
+    return bool(info.get('is_paid', False))
+
+
 def get_school_plan(school_or_id) -> dict:
     """
     Returns the single-source-of-truth plan state for a school.
@@ -181,20 +233,18 @@ def get_school_plan(school_or_id) -> dict:
             )
 
     if sub:
-        # Check expiration
-        if sub.end_date:
-            grace_cutoff = sub.end_date + timedelta(days=grace_days)
-            if now > grace_cutoff:
-                if sub.status != 'expired':
-                    sub.status = 'expired'
-                    sub.save(update_fields=['status'])
-            elif now > sub.end_date:
-                if sub.status != 'expiring_soon':
-                    sub.status = 'expiring_soon'
-                    sub.save(update_fields=['status'])
+        # Strict real-time expiration enforcement: expired plans immediately lose paid contact access
+        if sub.end_date and now >= sub.end_date and sub.status in ('active', 'trial', 'expiring_soon'):
+            sub.status = 'expired'
+            sub.save(update_fields=['status'])
 
         plan = sub.plan
-        is_paid = (plan.code != 'free') and (sub.status in ('active', 'trial', 'expiring_soon'))
+        plan_is_paid_tier = (plan.code != 'free') and (
+            int(getattr(plan, 'price', 0) or 0) > 0
+            or bool((plan.features or {}).get('see_contacts', False))
+        )
+        not_expired = (sub.end_date is None) or (sub.end_date > now)
+        is_paid = plan_is_paid_tier and (sub.status in ('active', 'trial')) and not_expired
         days_left = (sub.end_date - now).days if sub.end_date and sub.end_date > now else (0 if sub.end_date else None)
 
         return {

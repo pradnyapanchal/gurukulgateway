@@ -269,7 +269,7 @@ def sa_login(request):
         if _captcha_on() and not consume_captcha(b.get('captchaId'), b.get('captchaAnswer')):
             _fail(r, email, 'captcha', captcha_only=True)
             raise ApiError(400, 'The image code was wrong. Please try the new one.')
-        user = User.objects.filter(email=email).first()
+        user = User.objects.filter(email__iexact=email).first()
         good = bool(user and user.password_hash and verify_password(user.password_hash, pw))
         if not user or not user.password_hash:
             _dummy_verify(pw)
@@ -611,7 +611,12 @@ def sa_overview(request):
     by_type = {r['type']: r['n'] for r in S.values('type').annotate(n=Count('id'))}
     total_cities = S.exclude(city__isnull=True).exclude(city='').values('city').distinct().count()
     total_states = S.exclude(state__isnull=True).exclude(state='').values('state').distinct().count()
-    return done({'counts': {
+    from .models import Lead, Admission, SchoolSubscription
+    now = timezone.now()
+    active_paid_subs = SchoolSubscription.objects.filter(
+        status__in=('active', 'trial'),
+    ).exclude(plan__code='free').filter(Q(end_date__isnull=True) | Q(end_date__gt=now)).count()
+    resp = done({'counts': {
         'total': total,
         'live': live,
         'waiting': waiting,
@@ -622,8 +627,14 @@ def sa_overview(request):
         'boarding': by_type.get('Boarding School', 0),
         'day': by_type.get('Day School', 0),
         'play': by_type.get('Play School', 0),
+        'totalLeads': Lead.objects.filter(is_merged=False).count(),
+        'totalAdmissions': Admission.objects.count(),
+        'activePaidSubscriptions': active_paid_subs,
     },
+    'generatedAt': now.isoformat(),
     'byStatus': by_status, 'byType': by_type, 'byState': states, 'byCity': cities})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 # ------------------------------------------------------------------ school archive / restore (nothing is ever lost)

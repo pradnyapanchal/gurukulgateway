@@ -97,13 +97,18 @@ export default function LeadsBoard({
                       </span>
                     </div>
 
+                    {lead.preferredBoard && (
+                      <div className="text-[10px] font-semibold text-indigo-700 line-clamp-1">
+                        📚 Board: {lead.preferredBoard}
+                      </div>
+                    )}
+
                     {/* Phone & Email: Masked on Free Plan vs Unmasked on Paid */}
-                    {isFreePlan ? (
-                      <div className="rounded-lg bg-amber-50/90 border border-amber-200/90 px-2 py-1 text-[10px] text-amber-900 flex items-center justify-between">
-                        <span className="font-medium">Phone &amp; Email:</span>
-                        <span className="font-bold flex items-center gap-1 text-amber-800">
-                          🔒 Upgrade to view
-                        </span>
+                    {(isFreePlan || lead.contactLocked || lead.isMasked) ? (
+                      <div className="rounded-lg bg-amber-50/90 border border-amber-200/90 px-2 py-1.5 text-[10px] text-amber-900 space-y-0.5">
+                        <div className="font-mono font-bold text-amber-950">🔒 {lead.phone || 'XXXXXXXXXX'}</div>
+                        <div className="font-mono text-amber-800 truncate">{lead.email || 'u******@***.com'}</div>
+                        <div className="text-[9px] font-bold text-blue-700 pt-0.5">Upgrade Your Plan to unlock</div>
                       </div>
                     ) : (
                       <div className="rounded-lg bg-emerald-50/90 border border-emerald-200 px-2 py-1 text-[11px] font-mono text-emerald-950 flex flex-col gap-0.5">

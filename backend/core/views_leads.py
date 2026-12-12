@@ -57,9 +57,10 @@ def _require_owner(request) -> User:
     return u
 
 
-def _check_is_free_owner(request, is_superadmin: bool) -> bool:
+def _get_owner_plan_info(request, is_superadmin: bool, school=None) -> tuple[bool, dict]:
+    """Strict dynamic server-side plan verification. NEVER trusts client query/header overrides for owners."""
     if is_superadmin:
-        return False
+        return False, {'code': 'enterprise', 'name': 'Super Admin', 'is_paid': True, 'status': 'active', 'end_date': None}
     u = getattr(request, 'me', None)
     if not u and hasattr(request, 'get_user'):
         u = request.get_user()
@@ -67,34 +68,41 @@ def _check_is_free_owner(request, is_superadmin: bool) -> bool:
         from .auth import load_user
         u = load_user(request)
     if not u:
-        return True
+        return True, {'code': 'free', 'name': 'Free Starter', 'is_paid': False, 'status': 'active', 'end_date': None}
 
-    # Allow query parameter ?plan=paid or header override for active paid plans
-    plan_override = request.GET.get('plan') or request.headers.get('X-School-Plan')
-    if plan_override == 'paid':
-        return False
-    if plan_override == 'free':
-        return True
-
-    # ONLY Super Admin can use ?plan=free or ?plan=paid to simulate/test plan views!
+    # ONLY Super Admin inspecting the owner panel may simulate free/paid views
     if u.role == 'admin':
-        return False
+        plan_override = (request.GET.get('plan') or request.headers.get('X-School-Plan') or '').strip().lower()
+        if plan_override == 'free':
+            return True, {'code': 'free', 'name': 'Free Starter (Preview)', 'is_paid': False, 'status': 'active', 'end_date': None}
+        return False, {'code': 'enterprise', 'name': 'Super Admin', 'is_paid': True, 'status': 'active', 'end_date': None}
 
-    # For school owners, NEVER trust a query parameter! Strict plan check strictly at the SCHOOL LEVEL:
-    school_id = request.GET.get('schoolId')
-    school = None
-    if school_id and str(school_id).isdigit():
-        school = School.objects.filter(id=int(school_id), owner=u).first()
-    if not school:
-        school = School.objects.filter(owner=u).first()
+    from core.billing_service import get_school_plan
+    target_school = school
+    if target_school is None:
+        school_id = request.GET.get('schoolId')
+        if school_id and str(school_id).isdigit():
+            target_school = School.objects.filter(id=int(school_id), owner=u).first()
+        if not target_school:
+            target_school = School.objects.filter(owner=u).first()
 
-    if school:
-        from core.billing_service import get_school_plan
-        p_info = get_school_plan(school)
-        can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
-        return not can_see
+    if target_school:
+        p_info = get_school_plan(target_school)
+        is_paid = bool(p_info.get('is_paid', False))
+        return (not is_paid), p_info
 
-    return True
+    return True, {'code': 'free', 'name': 'Free Starter', 'is_paid': False, 'status': 'active', 'end_date': None}
+
+
+def _check_is_free_owner(request, is_superadmin: bool, school=None) -> bool:
+    is_free, _ = _get_owner_plan_info(request, is_superadmin, school=school)
+    return is_free
+
+
+def _no_store_json(payload: dict, status: int = 200) -> JsonResponse:
+    resp = JsonResponse(payload, status=status)
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 def _get_base_queryset(request, is_superadmin: bool):
@@ -131,7 +139,7 @@ def _get_base_queryset(request, is_superadmin: bool):
 def handle_leads_list_or_create(request, is_superadmin: bool):
     if request.method == 'GET':
         qs = _get_base_queryset(request, is_superadmin)
-        is_free = _check_is_free_owner(request, is_superadmin)
+        is_free, plan_info = _get_owner_plan_info(request, is_superadmin)
 
         stage = request.GET.get('stage')
         if stage:
@@ -149,13 +157,23 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
 
         q = (request.GET.get('q') or '').strip()
         if q:
-            qs = qs.filter(
-                Q(parent_name__icontains=q)
-                | Q(child_name__icontains=q)
-                | Q(email__icontains=q)
-                | Q(phone__icontains=q)
-                | Q(school__name__icontains=q)
-            )
+            if is_free:
+                # Never allow free-plan search oracle against hidden phone/email columns
+                qs = qs.filter(
+                    Q(parent_name__icontains=q)
+                    | Q(child_name__icontains=q)
+                    | Q(class_applying__icontains=q)
+                    | Q(school__name__icontains=q)
+                    | Q(school__city__icontains=q)
+                )
+            else:
+                qs = qs.filter(
+                    Q(parent_name__icontains=q)
+                    | Q(child_name__icontains=q)
+                    | Q(email__icontains=q)
+                    | Q(phone__icontains=q)
+                    | Q(school__name__icontains=q)
+                )
 
         followup = request.GET.get('followup')
         today = date.today()
@@ -223,7 +241,8 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
             leads = list(qs.order_by('-last_activity_at')[:500])
             columns = {k: [] for k in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']}
             for l in leads:
-                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=is_free)
+                lead_is_free = is_free if is_superadmin else _check_is_free_owner(request, False, school=l.school)
+                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=lead_is_free)
                 if l.stage in columns:
                     columns[l.stage].append(d)
                 else:
@@ -237,7 +256,18 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                     'count': len(columns[stage_key]),
                     'leads': columns[stage_key],
                 })
-            return JsonResponse({'success': True, 'data': {'board': board_data}})
+            return _no_store_json({
+                'success': True,
+                'data': {
+                    'board': board_data,
+                    'isFreePlan': is_free,
+                    'upgradeRequired': is_free,
+                    'planTier': 'free' if is_free else 'paid',
+                    'planName': plan_info.get('name', 'Free Starter'),
+                    'planStatus': plan_info.get('status', 'active'),
+                    'planExpiresAt': plan_info.get('end_date'),
+                },
+            })
 
         # Paged List View
         total = qs.count()
@@ -246,8 +276,11 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
         offset = (page - 1) * limit
         leads = qs.order_by('-last_activity_at')[offset : offset + limit]
 
-        items = [lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=is_free) for l in leads]
-        return JsonResponse({
+        items = []
+        for l in leads:
+            lead_is_free = is_free if is_superadmin else _check_is_free_owner(request, False, school=l.school)
+            items.append(lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=lead_is_free))
+        return _no_store_json({
             'success': True,
             'data': {
                 'total': total,
@@ -257,6 +290,11 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                 'items': items,
                 'leads': items,
                 'isFreePlan': is_free,
+                'upgradeRequired': is_free,
+                'planTier': 'free' if is_free else 'paid',
+                'planName': plan_info.get('name', 'Free Starter'),
+                'planStatus': plan_info.get('status', 'active'),
+                'planExpiresAt': plan_info.get('end_date'),
             },
         })
 
@@ -325,7 +363,8 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
             meta={'school': school.name, 'source': lead.source, 'actor_name': author_name},
         )
 
-        return JsonResponse({'success': True, 'data': lead_to_dict(lead, is_staff=True)}, status=201)
+        is_free_created = _check_is_free_owner(request, is_superadmin, school=school)
+        return _no_store_json({'success': True, 'data': lead_to_dict(lead, is_staff=True, is_free_owner=is_free_created)}, status=201)
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
@@ -340,23 +379,8 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
     if not lead:
         raise ApiError(404, 'Lead not found')
 
-    # Strict plan check strictly for THIS specific lead's school
-    is_free = False
-    if not is_superadmin:
-        plan_override = request.GET.get('plan') or request.headers.get('X-School-Plan')
-        if plan_override == 'paid':
-            is_free = False
-        elif plan_override == 'free':
-            is_free = True
-        else:
-            u = getattr(request, 'me', None)
-            if u and u.role == 'admin':
-                is_free = False
-            else:
-                from core.billing_service import get_school_plan
-                p_info = get_school_plan(lead.school)
-                can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
-                is_free = not can_see
+    # Strict server-side plan check for THIS specific lead's school (no client override for owners)
+    is_free, plan_info = _get_owner_plan_info(request, is_superadmin, school=lead.school)
 
     author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
 
@@ -366,12 +390,13 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
         for ev in events:
             payload = ev.payload or {}
             if is_free and isinstance(payload, dict):
-                payload = {k: v for k, v in payload.items() if k not in ('phone', 'email')}
-                if 'note' in payload and isinstance(payload['note'], str):
-                    import re
-                    sanitized_note = re.sub(r'[\w\.-]+@[\w\.-]+', '[email protected]', payload['note'])
-                    sanitized_note = re.sub(r'\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b', '[phone protected]', sanitized_note)
-                    payload['note'] = sanitized_note
+                from core.billing_service import scrub_pii_text
+                sanitized_payload = {}
+                for k, v in payload.items():
+                    if k in ('phone', 'email', 'parentPhone', 'parentEmail'):
+                        continue
+                    sanitized_payload[k] = scrub_pii_text(v) if isinstance(v, str) else v
+                payload = sanitized_payload
             timeline.append({
                 'id': ev.id,
                 'eventType': ev.event_type,
@@ -402,13 +427,18 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
             for d in dupes
         ]
 
-        return JsonResponse({
+        return _no_store_json({
             'success': True,
             'data': {
                 **data,
                 'lead': data,
                 'events': timeline,
                 'possibleDuplicates': data.get('duplicates', []),
+                'isFreePlan': is_free,
+                'upgradeRequired': is_free,
+                'planTier': 'free' if is_free else 'paid',
+                'planName': plan_info.get('name', 'Free Starter'),
+                'planExpiresAt': plan_info.get('end_date'),
             }
         })
 
@@ -476,7 +506,7 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
         # Refetch
         lead.refresh_from_db()
         d = lead_to_dict(lead, is_staff=True, is_free_owner=is_free)
-        return JsonResponse({'success': True, 'data': {**d, 'lead': d}})
+        return _no_store_json({'success': True, 'data': {**d, 'lead': d, 'isFreePlan': is_free, 'upgradeRequired': is_free}})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 

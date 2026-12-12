@@ -48,9 +48,15 @@ def payment_json(p) -> dict:
 
 def admission_json(a: Admission, *, school: School | None = None, detail: bool = False, is_free_owner: bool = False) -> dict:
     s = school or a.school
-    phone = None if is_free_owner else a.phone
-    email = None if is_free_owner else a.email
-    message = None if is_free_owner else a.message
+    if is_free_owner:
+        from core.billing_service import mask_phone, mask_email, scrub_pii_text
+        phone = mask_phone(a.phone)
+        email = mask_email(a.email)
+        message = scrub_pii_text(a.message)
+    else:
+        phone = a.phone
+        email = a.email
+        message = a.message
 
     out = {
         'id': a.id,
@@ -168,7 +174,11 @@ def admission_mine_one(request, id):
         a.save(update_fields=['status'])
         if a.school.owner_id:
             notify(a.school.owner_id, 'admission.withdrawn', 'Application withdrawn', f'{a.student_name} · {_label(a.school)}', '/owner/admissions')
-        return done(admission_json(a))
+        from core.billing_service import get_school_plan
+        is_free = False if u.role == 'admin' else (not bool(get_school_plan(a.school).get('is_paid', False)))
+        resp = done(admission_json(a, is_free_owner=is_free))
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     def get(r):
         a = Admission.objects.filter(pk=oid(id), applicant=r.me).select_related('school').first()
@@ -209,18 +219,13 @@ def owner_admissions(request):
             qs = Admission.objects.filter(school__in=owned_schools).select_related('school').order_by('-created_at')
             school = owned_schools.first()
 
-    # 2. Check plan & free status
-    plan_override = request.GET.get('plan') or request.headers.get('X-School-Plan')
-    if plan_override == 'paid':
-        is_free = False
-    elif plan_override == 'free':
-        is_free = True
-    elif u.role == 'admin':
-        is_free = False
+    # 2. Strict server-side plan check (never trust query/header overrides for real school owners)
+    if u.role == 'admin':
+        plan_override = (request.GET.get('plan') or request.headers.get('X-School-Plan') or '').strip().lower()
+        is_free = (plan_override == 'free')
     else:
         p_info = get_school_plan(school) if school else {}
-        can_see = p_info.get('features', {}).get('see_contacts', False) or p_info.get('is_paid', False)
-        is_free = not can_see
+        is_free = not bool(p_info.get('is_paid', False))
 
     if request.GET.get('status') in Admission.ADMISSION_STATUSES:
         qs = qs.filter(status=request.GET['status'])
@@ -238,8 +243,13 @@ def owner_admissions(request):
 
     page, limit = paging(request, default=15, maximum=50)
     total = qs.count()
-    items = [admission_json(a, detail=True, is_free_owner=is_free) for a in qs[(page - 1) * limit: page * limit]]
-    return done(items, meta=meta(total, page, limit))
+    items = []
+    for a in qs[(page - 1) * limit: page * limit]:
+        row_free = is_free if u.role == 'admin' else (not bool(get_school_plan(a.school).get('is_paid', False)))
+        items.append(admission_json(a, detail=True, is_free_owner=row_free))
+    resp = done(items, meta={**meta(total, page, limit), 'isFreePlan': is_free, 'upgradeRequired': is_free, 'planTier': 'free' if is_free else 'paid'})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @owner_view

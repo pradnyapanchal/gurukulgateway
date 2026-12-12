@@ -27,25 +27,32 @@ interface AnalyticsData {
 export default function OwnerAnalyticsPage() {
   const router = useRouter()
   const { owner, primarySchool, schools } = useOwner()
-  const [data, setData] = useState<AnalyticsData | null>(null)
+  const [data, setData] = useState<(AnalyticsData & { generatedAt?: string }) | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshTick, setRefreshTick] = useState(0)
 
   useEffect(() => {
     if (!owner) return
-    setLoading(true)
     const schoolId = primarySchool?.id || (schools && schools.length > 0 ? schools[0]?.id : null)
     const url = schoolId ? `/owner/analytics?schoolId=${schoolId}` : '/owner/analytics'
 
-    api<{ data: AnalyticsData }>(url)
-      .then((res: any) => {
-        const payload: AnalyticsData = res?.data || res || null
-        if (payload && payload.metrics) {
-          setData(payload)
-        }
-      })
-      .catch(() => setData(null))
-      .finally(() => setLoading(false))
-  }, [owner, primarySchool?.id, schools])
+    const fetchLive = (initial: boolean) => {
+      if (initial) setLoading(true)
+      api<{ data: AnalyticsData & { generatedAt?: string } }>(url)
+        .then((res: any) => {
+          const payload = res?.data || res || null
+          if (payload && payload.metrics) {
+            setData(payload)
+          }
+        })
+        .catch(() => { if (initial) setData(null) })
+        .finally(() => { if (initial) setLoading(false) })
+    }
+
+    fetchLive(true)
+    const timer = setInterval(() => fetchLive(false), 30_000)
+    return () => clearInterval(timer)
+  }, [owner, primarySchool?.id, schools, refreshTick])
 
   if (!owner) return null
 
@@ -110,8 +117,17 @@ export default function OwnerAnalyticsPage() {
             Real-time insights into parent search impressions, profile visits, and admission lead conversions.
           </p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-900 shrink-0">
-          ● Live Database Activity
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-900">
+            ● Live Analytics{data?.generatedAt ? ` · ${new Date(data.generatedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}
+          </div>
+          <button
+            type="button"
+            onClick={() => setRefreshTick((t) => t + 1)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            ↻ Refresh
+          </button>
         </div>
       </div>
 

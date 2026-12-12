@@ -594,9 +594,18 @@ def hash_password(plain: str) -> str:
 
 
 def verify_password(hashed: str, plain: str) -> bool:
+    if not hashed or not plain:
+        return False
     try:
         return _hasher.verify(hashed, plain)
     except (VerificationError, InvalidHashError):
+        # Fallback for Django PBKDF2/bcrypt password hashes if created via Django admin/CLI
+        if '$' in str(hashed) and not str(hashed).startswith('$argon2'):
+            try:
+                from django.contrib.auth.hashers import check_password as django_check_password
+                return bool(django_check_password(plain, hashed))
+            except Exception:
+                return False
         return False
 
 

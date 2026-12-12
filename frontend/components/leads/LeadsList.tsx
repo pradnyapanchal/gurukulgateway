@@ -138,13 +138,31 @@ export default function LeadsList({
                       <div className="font-bold text-slate-900">{lead.parentName || 'Parent'}</div>
                       <div className="text-[11px] text-slate-500">
                         <span>Student: <strong className="text-slate-800">{lead.childName || lead.studentName || 'Student'}</strong></span>
-                        {isFreePlan ? (
-                          <div className="text-[10px] text-amber-700 font-semibold mt-0.5">
-                            Phone &amp; Email: <span className="inline-flex items-center gap-1 font-bold">🔒 Upgrade to view</span>
+                        {(isFreePlan || lead.contactLocked || lead.isMasked) ? (
+                          <div className="mt-1 space-y-0.5">
+                            <div className="text-[11px] font-mono text-amber-900 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 inline-flex flex-wrap items-center gap-1.5">
+                              <span>🔒 {lead.phone || 'XXXXXXXXXX'}</span>
+                              <span>•</span>
+                              <span>{lead.email || 'u******@***.com'}</span>
+                            </div>
+                            <div>
+                              <Link
+                                href="/owner/subscription"
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-[10px] font-bold text-blue-700 hover:underline"
+                              >
+                                Upgrade Your Plan to unlock →
+                              </Link>
+                            </div>
                           </div>
                         ) : (
                           <div className="text-[11px] font-mono text-slate-700 mt-0.5">
                             {lead.phone || 'No phone'} {lead.email ? `• ${lead.email}` : ''}
+                          </div>
+                        )}
+                        {lead.message && (
+                          <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1" title={lead.message}>
+                            {lead.message}
                           </div>
                         )}
                       </div>
@@ -155,7 +173,10 @@ export default function LeadsList({
                       </td>
                     )}
                     <td className="p-3 text-slate-600">
-                      <div className="font-medium text-slate-900">{lead.classApplying || 'Class 6'}</div>
+                      <div className="font-medium text-slate-900">{lead.classApplying || 'Class N/A'}</div>
+                      {lead.preferredBoard && (
+                        <div className="text-[10px] font-semibold text-indigo-700">{lead.preferredBoard}</div>
+                      )}
                       <div className="text-[10px] text-slate-500">
                         {[lead.city || lead.schoolCity, lead.state || lead.schoolState, lead.country || 'India'].filter(Boolean).join(', ')}
                       </div>

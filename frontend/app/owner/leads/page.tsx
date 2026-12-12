@@ -126,8 +126,6 @@ export default function OwnerLeadsPage() {
     if (activeSchoolId) params.set('schoolId', String(activeSchoolId))
     if (isSuperAdmin && planFilter !== 'auto') {
       params.set('plan', planFilter)
-    } else if (sub.isPaid) {
-      params.set('plan', 'paid')
     }
     if (q) params.set('q', q)
     if (stageFilter) params.set('stage', stageFilter)
@@ -253,13 +251,23 @@ export default function OwnerLeadsPage() {
           >
             + Add Lead
           </button>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
-          >
-            Export CSV
-          </button>
+          {isFreePlan ? (
+            <Link
+              href="/owner/subscription"
+              title="Upgrade to a Paid Plan to export student leads"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition shadow-2xs"
+            >
+              🔒 Export CSV (Paid Plan)
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs cursor-pointer"
+            >
+              Export CSV
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowTemplatesModal(true)}
@@ -272,24 +280,39 @@ export default function OwnerLeadsPage() {
 
       {/* Free Plan Upgrade Prompt */}
       {isFreePlan && (
-        <div className="relative overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/60 to-blue-50/40 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="relative overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/70 to-blue-50/50 p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-2.5 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 uppercase tracking-wide">
-              <span>Free Starter Plan Active</span>
+              <span>Free Plan Active · {leads.length} Student Lead{leads.length !== 1 ? 's' : ''} Waiting</span>
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-[#0e1f4d]">
-              You have {leads.length} lead{leads.length !== 1 ? 's' : ''}. Upgrade to view phone and email
+            <h3 className="text-base sm:text-lg font-extrabold text-[#0e1f4d]">
+              Unlock Full Student Lead Details!
             </h3>
-            <p className="text-xs text-slate-600 max-w-xl">
-              Student name, parent name, class, city, state and country are visible. Upgrade to a Paid Plan to unlock parent phone numbers, verified emails, direct calling, and instant admissions follow-ups.
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              You&apos;re currently using the Free Plan. You can view student enquiries, but student contact details such as phone numbers and email addresses are available with eligible paid plans.
             </p>
+            <div className="pt-1">
+              <p className="text-xs font-bold text-[#0e1f4d] mb-1.5">Upgrade your plan to:</p>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
+                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Access complete student contact information.</span></li>
+                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Connect directly with interested parents.</span></li>
+                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Follow up on admission enquiries.</span></li>
+                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Improve your chances of converting leads into admissions.</span></li>
+                <li className="flex items-start gap-1.5 sm:col-span-2"><span className="text-emerald-600 font-bold">✓</span><span>Unlock additional premium features.</span></li>
+              </ul>
+            </div>
           </div>
-          <Link
-            href="/owner/subscription"
-            className="shrink-0 rounded-xl bg-amber-600 hover:bg-amber-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition text-center"
-          >
-            Upgrade →
-          </Link>
+          <div className="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
+            <Link
+              href="/owner/subscription"
+              className="rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition text-center"
+            >
+              Upgrade Your Plan →
+            </Link>
+            <span className="text-[11px] text-slate-500 text-center sm:text-right">
+              Instant activation after plan verification
+            </span>
+          </div>
         </div>
       )}
 

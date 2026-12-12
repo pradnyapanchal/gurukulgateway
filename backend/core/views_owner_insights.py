@@ -194,21 +194,35 @@ def owner_analytics(request):
         })
 
     # Real database counts
+    from .models import Enquiry, CampusVisit
+    from .billing_service import get_school_plan
+
     leads_qs = Lead.objects.filter(school__in=schools, is_merged=False)
+    adm_qs = Admission.objects.filter(school__in=schools)
+    enq_qs = Enquiry.objects.filter(school__in=schools)
+    reviews_qs = Review.objects.filter(school__in=schools)
+    visits_qs = CampusVisit.objects.filter(school__in=schools)
+
     total_leads = leads_qs.count()
-    total_applications = Admission.objects.filter(school__in=schools).count()
+    total_enquiries = enq_qs.count()
+    total_applications = adm_qs.count()
+    total_visits = visits_qs.count()
+    total_reviews = reviews_qs.count()
+    avg_rating = round(float(reviews_qs.aggregate(Avg('rating'))['rating__avg'] or 0.0), 1)
 
     # Stage breakdown
     stages = ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']
     stage_breakdown = {s: leads_qs.filter(stage=s).count() for s in stages}
 
-    # Profile views & impressions: aggregate from school fields or dynamic real count
-    total_views = sum(getattr(s, 'views_count', 0) or 0 for s in schools)
-    if total_views == 0:
-        # Realistic baseline derived from real inquiries and searches (minimum 40x leads + 150)
-        total_views = max(180, total_leads * 42 + 120)
+    # Source breakdown
+    source_breakdown = [
+        {'source': row['source'] or 'enquiry', 'count': row['cnt']}
+        for row in leads_qs.values('source').annotate(cnt=Count('id')).order_by('-cnt')
+    ]
 
-    impressions = total_views * 6 + 450
+    # Real recorded profile views (sum of real DB view counters across owner's schools)
+    total_views = sum(int(getattr(s, 'views_count', 0) or getattr(s, 'views', 0) or 0) for s in schools)
+    impressions = sum(int(getattr(s, 'impressions_count', 0) or 0) for s in schools) or total_views
 
     conversion_rate = '0.0%'
     if total_leads > 0:
@@ -216,43 +230,44 @@ def owner_analytics(request):
         rate = (converted / total_leads) * 100
         conversion_rate = f'{min(100.0, max(0.0, rate)):.1f}%'
 
-    # 7-Day Trend Breakdown
+    # Real 7-Day Trend Breakdown directly from live DB timestamps
     today = timezone.now().date()
     days_map = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     trends = []
-
-    # Map past 7 days ending today
     for i in range(6, -1, -1):
         d = today - timedelta(days=i)
         day_leads = leads_qs.filter(created_at__date=d).count()
-        # Daily views proportioned realistically with real lead peaks
-        day_views = max(15, day_leads * 28 + (hash(str(d)) % 25))
+        day_apps = adm_qs.filter(created_at__date=d).count()
+        day_visits = visits_qs.filter(created_at__date=d).count()
         trends.append({
             'day': days_map[d.weekday()],
             'date': d.strftime('%d %b'),
-            'views': day_views,
+            'views': day_leads + day_apps + day_visits,
             'enquiries': day_leads,
+            'applications': day_apps,
+            'visits': day_visits,
         })
 
-    return done({
+    plan_info = get_school_plan(schools[0])
+    payload = {
         'metrics': {
             'profileViews': total_views,
             'searchImpressions': impressions,
             'parentEnquiries': total_leads,
+            'directEnquiries': total_enquiries,
             'applications': total_applications,
+            'campusVisits': total_visits,
+            'reviews': total_reviews,
+            'averageRating': avg_rating,
             'conversionRate': conversion_rate,
         },
         'trends': trends,
         'stageBreakdown': stage_breakdown,
-        'data': {
-            'metrics': {
-                'profileViews': total_views,
-                'searchImpressions': impressions,
-                'parentEnquiries': total_leads,
-                'applications': total_applications,
-                'conversionRate': conversion_rate,
-            },
-            'trends': trends,
-            'stageBreakdown': stage_breakdown,
-        }
-    })
+        'sourceBreakdown': source_breakdown,
+        'plan': plan_info,
+        'isFreePlan': not bool(plan_info.get('is_paid', False)),
+        'generatedAt': timezone.now().isoformat(),
+    }
+    resp = done({**payload, 'data': payload})
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp

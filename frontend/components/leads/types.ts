@@ -36,6 +36,9 @@ export interface LeadItem {
   isMasked?: boolean
   contactLocked?: boolean
   lockReason?: string
+  preferredBoard?: string
+  planTier?: 'free' | 'paid'
+  upgradeRequired?: boolean
   isClaimed?: boolean
   claimed?: boolean
   claimStatus?: string

@@ -52,7 +52,7 @@ export default function OwnerDashboard() {
   const [codeFor, setCodeFor] = useState<{ id: number; demo?: string } | null>(null); const [code, setCode] = useState('')
   const [instEdit, setInstEdit] = useState(false); const [inst, setInst] = useState({ name: '', trustName: '', website: '', description: '' })
   const schools = useLoad(() => api<{ data: OwnerSchool[] }>('/owner/schools'), [owner])
-  const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; unreadNotifications: number; todo: string[]; openLeads?: number; followupsToday?: number; admittedLeads?: number; totalLeads?: number } }>('/owner/dashboard'), [owner])
+  const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; totalEnquiries?: number; unreadNotifications: number; todo: string[]; openLeads?: number; contactedLeads?: number; visitPlannedLeads?: number; appliedLeads?: number; followupsToday?: number; admittedLeads?: number; totalLeads?: number; totalAdmissions?: number; confirmedAdmissions?: number; pendingAdmissions?: number; waitlistedAdmissions?: number; totalVisits?: number; totalReviews?: number; avgRating?: number; conversionRate?: string; isPaidPlan?: boolean; activePlan?: { name?: string; code?: string; status?: string }; generatedAt?: string } }>('/owner/dashboard'), [owner], 30_000)
   const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner])
 
   const all = schools.data?.data ?? []
@@ -207,27 +207,55 @@ export default function OwnerDashboard() {
         </div>
       )}
 
-      {/* Sanctioned Seats & Confirmed Admissions Status Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Total Sanctioned Seats</span>
-          <p className="mt-1 text-2xl font-bold text-[#0e1f4d]">120</p>
-          <span className="text-[11px] text-slate-400">Class 4 through Class 12</span>
+      {/* Real-Time Live Analytics KPI Strip */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
+            <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Real-Time Dashboard Analytics</span>
+            {dash.data?.data?.generatedAt && (
+              <span className="text-[10px] text-emerald-700 font-normal">
+                · Updated {new Date(dash.data.data.generatedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => dash.reload()}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              ↻ Refresh Live
+            </button>
+            <Link href="/owner/analytics" className="text-xs font-bold text-blue-700 hover:underline">
+              Full Analytics →
+            </Link>
+          </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Confirmed Admissions</span>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">74</p>
-          <span className="text-[11px] text-emerald-600">Seats locked with fees</span>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Pending Offers Sent</span>
-          <p className="mt-1 text-2xl font-bold text-blue-600">1</p>
-          <span className="text-[11px] text-blue-600">Awaiting parent response</span>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500">Waitlisted Candidates</span>
-          <p className="mt-1 text-2xl font-bold text-amber-600">0</p>
-          <span className="text-[11px] text-amber-600">Eligible for promotion</span>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Link href="/owner/leads" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-blue-300 transition block">
+            <span className="text-xs font-semibold text-slate-500">Total Student Leads</span>
+            <p className="mt-1 text-2xl font-bold text-[#0e1f4d]">{dash.data?.data?.totalLeads ?? 0}</p>
+            <span className="text-[11px] text-blue-600">{dash.data?.data?.openLeads ?? 0} new · {dash.data?.data?.conversionRate ?? '0.0%'} conversion</span>
+          </Link>
+          <Link href="/owner/admissions" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-emerald-300 transition block">
+            <span className="text-xs font-semibold text-slate-500">Confirmed Admissions</span>
+            <p className="mt-1 text-2xl font-bold text-emerald-600">{dash.data?.data?.confirmedAdmissions ?? dash.data?.data?.admittedLeads ?? 0}</p>
+            <span className="text-[11px] text-emerald-600">{dash.data?.data?.totalAdmissions ?? 0} total applications submitted</span>
+          </Link>
+          <Link href="/owner/admissions" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-blue-300 transition block">
+            <span className="text-xs font-semibold text-slate-500">Pending Review &amp; Visits</span>
+            <p className="mt-1 text-2xl font-bold text-blue-600">{dash.data?.data?.pendingAdmissions ?? 0}</p>
+            <span className="text-[11px] text-slate-500">{dash.data?.data?.totalVisits ?? 0} campus visits · {dash.data?.data?.waitlistedAdmissions ?? 0} waitlisted</span>
+          </Link>
+          <Link href="/owner/subscription" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-amber-300 transition block">
+            <span className="text-xs font-semibold text-slate-500">Active Plan &amp; Rating</span>
+            <p className="mt-1 text-lg font-bold text-amber-700 truncate">{dash.data?.data?.activePlan?.name || 'Free Starter'}</p>
+            <span className="text-[11px] text-slate-500">
+              {dash.data?.data?.isPaidPlan ? 'Full lead contacts unlocked' : 'Contacts masked · Upgrade'} · {dash.data?.data?.avgRating ?? 0}★ ({dash.data?.data?.totalReviews ?? 0})
+            </span>
+          </Link>
         </div>
       </div>
 

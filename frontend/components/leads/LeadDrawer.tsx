@@ -77,8 +77,7 @@ export default function LeadDrawer({
     setErrorMsg(null)
     setSuccessMsg(null)
 
-    const query = !isFreePlan ? '?plan=paid' : ''
-    api<any>(`${apiPrefix}/leads/${leadId}${query}`)
+    api<any>(`${apiPrefix}/leads/${leadId}`)
       .then((res: any) => {
         const leadData = res?.data?.lead || res?.data || res?.lead
         if (!leadData) {
@@ -384,23 +383,23 @@ export default function LeadDrawer({
               </div>
 
               {/* Action Buttons: Call, Email, Direct Action OR Free Plan Masking */}
-              {isFreePlan ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-amber-900 text-xs flex items-center gap-1.5">
-                      <span>🔒</span> Free Plan Contact Masking
+              {(isFreePlan || lead.contactLocked || lead.isMasked) ? (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-extrabold text-[#0e1f4d] text-sm flex items-center gap-1.5">
+                      <span>🔒</span> Unlock Full Student Lead Details!
                     </span>
                     <Link
                       href="/owner/subscription"
-                      className="rounded-lg bg-[#2563eb] px-3 py-1 text-xs font-bold text-white hover:bg-blue-700 shadow-2xs transition"
+                      className="rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 shadow-2xs transition"
                     >
-                      Upgrade to Paid →
+                      Upgrade Your Plan →
                     </Link>
                   </div>
-                  <p className="text-[11px] text-amber-800">
-                    Parent phone number and verified email address are hidden on the Free plan. Upgrade to unlock direct contact details for all current and future leads.
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    You&apos;re currently using the Free Plan. You can view student enquiries, but student contact details such as phone numbers and email addresses are available with eligible paid plans.
                   </p>
-                  <div className="space-y-1.5 text-xs text-slate-700 pt-2 border-t border-amber-200/60">
+                  <div className="space-y-1.5 text-xs text-slate-700 pt-2 border-t border-amber-200/70">
                     <div className="flex items-center justify-between py-0.5">
                       <span className="text-slate-500 font-medium">Student Name:</span>
                       <span className="font-bold text-slate-900">{lead.childName || lead.studentName || 'Student'}</span>
@@ -410,20 +409,36 @@ export default function LeadDrawer({
                       <span className="font-bold text-slate-900">{lead.parentName || 'Parent'}</span>
                     </div>
                     <div className="flex items-center justify-between py-0.5">
-                      <span className="text-slate-500 font-medium">Admission Class:</span>
-                      <span className="font-bold text-slate-900">{lead.classApplying || 'Class 6'}</span>
+                      <span className="text-slate-500 font-medium">Class Seeking Admission:</span>
+                      <span className="font-bold text-slate-900">{lead.classApplying || 'Not specified'}</span>
+                    </div>
+                    {lead.preferredBoard && (
+                      <div className="flex items-center justify-between py-0.5">
+                        <span className="text-slate-500 font-medium">Preferred Board:</span>
+                        <span className="font-bold text-slate-900">{lead.preferredBoard}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between py-0.5">
+                      <span className="text-slate-500 font-medium">Preferred School / Location:</span>
+                      <span className="font-bold text-slate-900">{lead.schoolName} · {[lead.city || lead.schoolCity, lead.state || lead.schoolState, lead.country || 'India'].filter(Boolean).join(', ')}</span>
                     </div>
                     <div className="flex items-center justify-between py-0.5">
-                      <span className="text-slate-500 font-medium">Location:</span>
-                      <span className="font-bold text-slate-900">{[lead.city || lead.schoolCity, lead.state || lead.schoolState, lead.country || 'India'].filter(Boolean).join(', ')}</span>
+                      <span className="text-slate-500 font-medium">Submission Date:</span>
+                      <span className="font-bold text-slate-900">{lead.createdAt ? new Date(lead.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent'}</span>
                     </div>
-                    <div className="flex items-center justify-between py-0.5 bg-amber-100/50 px-2 rounded-lg">
-                      <span className="text-slate-600 font-medium">Phone number:</span>
-                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view</span>
+                    {lead.message && (
+                      <div className="pt-1">
+                        <span className="text-slate-500 font-medium block mb-0.5">Counselling Requirements:</span>
+                        <p className="rounded-lg bg-white border border-amber-200/70 p-2 text-xs text-slate-700">{lead.message}</p>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between py-1 bg-amber-100/70 px-2.5 rounded-lg">
+                      <span className="text-slate-700 font-semibold">Phone number:</span>
+                      <span className="text-amber-900 font-mono font-bold">🔒 {lead.phone || 'XXXXXXXXXX'}</span>
                     </div>
-                    <div className="flex items-center justify-between py-0.5 bg-amber-100/50 px-2 rounded-lg">
-                      <span className="text-slate-600 font-medium">Email address:</span>
-                      <span className="text-amber-800 font-bold flex items-center gap-1">🔒 Upgrade to view</span>
+                    <div className="flex items-center justify-between py-1 bg-amber-100/70 px-2.5 rounded-lg">
+                      <span className="text-slate-700 font-semibold">Email address:</span>
+                      <span className="text-amber-900 font-mono font-bold">🔒 {lead.email || 'u******@***.com'}</span>
                     </div>
                   </div>
                 </div>

@@ -1120,7 +1120,7 @@ def owner_billing(request):
             'contactPerson': b_info.get('contactPerson') or f"{u.first_name} {u.last_name}".strip(),
         }
 
-        return JsonResponse({
+        resp = JsonResponse({
             'success': True,
             'data': {
                 'school': {
@@ -1141,6 +1141,8 @@ def owner_billing(request):
                 'billingProfile': billing_profile,
             },
         })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     elif request.method in ('PUT', 'POST'):
         body = _json_body(request)
@@ -1197,32 +1199,57 @@ def owner_billing_activate(request):
     if not school:
         return JsonResponse({'error': 'No school found for owner'}, status=404)
 
-    plan_code = str(body.get('planCode') or 'pro').strip().lower()
+    plan_code = str(body.get('planCode') or 'paid').strip().lower()
     term = str(body.get('term') or 'yearly').strip().lower()
-    plan = SchoolPlan.objects.filter(code__iexact=plan_code).first() or SchoolPlan.objects.filter(price_monthly__gt=0).first()
-    is_paid = bool(plan and (float(plan.price_monthly or 0) > 0 or float(plan.price_yearly or 0) > 0 or plan_code != 'free'))
-    if plan:
-        days = 365 if term == 'yearly' else 30
-        SchoolSubscription.objects.update_or_create(
-            school=school,
-            defaults={
-                'plan': plan,
-                'status': 'active',
-                'billing_cycle': 'yearly' if term == 'yearly' else 'monthly',
-                'current_period_start': timezone.now(),
-                'current_period_end': timezone.now() + timedelta(days=days),
-            },
-        )
-    if is_paid:
-        _sync_school_featured(school, True)
-    else:
-        _sync_school_featured(school, False)
-    return JsonResponse({
+    code_aliases = {'pro': 'paid', 'growth': 'paid', 'starter': 'paid', 'premium': 'enterprise'}
+    lookup_code = code_aliases.get(plan_code, plan_code)
+    plan = (
+        SchoolPlan.objects.filter(code__iexact=plan_code).first()
+        or SchoolPlan.objects.filter(code__iexact=lookup_code).first()
+        or SchoolPlan.objects.filter(price__gt=0, active=True).order_by('sort_order', 'price').first()
+    )
+    if not plan:
+        return JsonResponse({'error': 'Selected subscription plan was not found.'}, status=404)
+
+    is_paid = (plan.code != 'free') and (int(plan.price or 0) > 0 or bool((plan.features or {}).get('see_contacts')))
+    now = timezone.now()
+    days = 365 if term == 'yearly' else (int(plan.duration_days or 30) if term != 'monthly' else 30)
+    end_dt = (now + timedelta(days=days)) if is_paid else None
+
+    # Deactivate prior active subscriptions so the newly activated plan is the single active source of truth
+    SchoolSubscription.objects.filter(school=school, status__in=('active', 'trial', 'expiring_soon')).update(status='cancelled')
+    sub = SchoolSubscription.objects.create(
+        school=school,
+        plan=plan,
+        status='active',
+        start_date=now,
+        end_date=end_dt,
+        created_by=u,
+        notes=f'Activated via owner portal ({term})',
+    )
+    SchoolSubscriptionHistory.objects.create(
+        school=school,
+        subscription=sub,
+        new_plan_name=plan.name,
+        new_end=end_dt,
+        reason=f'Owner plan activation ({term})',
+        action='activate_plan',
+        changed_by=u,
+    )
+    _sync_school_featured(school, is_paid)
+    plan_info = get_school_plan(school)
+    resp = JsonResponse({
         'success': True,
-        'planCode': plan.code if plan else plan_code,
+        'planCode': plan.code,
+        'planName': plan.name,
+        'planTier': 'paid' if plan_info.get('is_paid') else 'free',
+        'isPaid': bool(plan_info.get('is_paid')),
+        'expiresAt': end_dt.isoformat() if end_dt else None,
         'isFeatured': is_paid,
-        'message': f'Plan activated! {school.name} is now {"Featured" if is_paid else "on Free tier"}.',
+        'message': f'Plan activated! Full student lead contact details are now unlocked for {school.name}.' if is_paid else f'{school.name} is now on the Free tier.',
     })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @csrf_exempt
@@ -1244,20 +1271,21 @@ def owner_billing_deactivate(request):
     if not school:
         return JsonResponse({'error': 'No school found for owner'}, status=404)
 
-    free_plan = SchoolPlan.objects.filter(code__iexact='free').first()
-    sub = SchoolSubscription.objects.filter(school=school).first()
-    if sub:
-        if free_plan:
-            sub.plan = free_plan
-        sub.status = 'cancelled'
-        sub.save()
+    SchoolSubscription.objects.filter(
+        school=school,
+        status__in=('active', 'trial', 'expiring_soon'),
+    ).update(status='cancelled')
     _sync_school_featured(school, False)
-    return JsonResponse({
+    resp = JsonResponse({
         'success': True,
         'status': 'cancelled',
+        'planTier': 'free',
+        'isPaid': False,
         'isFeatured': False,
-        'message': f'Subscription deactivated for {school.name}. Your account is now on the Free plan.',
+        'message': f'Subscription deactivated for {school.name}. Your account is now on the Free plan and student contacts are masked.',
     })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @csrf_exempt
