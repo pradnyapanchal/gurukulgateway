@@ -606,7 +606,68 @@ export const DEFAULT_RANKING_PAGES: RankingPageConfig[] = [
   },
 ]
 
+export interface RankingSystemConfig {
+  pages: RankingPageConfig[]
+  blocks: SharedBlock[]
+  formula: RankingFormulaConfig
+  authors: Author[]
+  session: string
+}
+
 const STORAGE_KEY = 'gg_ranking_pages_builder_v1'
+const SYSTEM_STORAGE_KEY = 'gg_ranking_system_config_v1'
+export const DEFAULT_SESSION = '2027-28'
+
+const RANKING_API_RAW = (
+  process.env.NEXT_PUBLIC_API_URL || 'https://gurukul-backend-tgj8.onrender.com/api'
+)
+  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
+  .replace(/\/+$/, '')
+
+const RANKING_API_URL = RANKING_API_RAW.endsWith('/api') ? RANKING_API_RAW : `${RANKING_API_RAW}/api`
+
+export function normalizeRankingSystemConfig(raw?: Partial<RankingSystemConfig> | null): RankingSystemConfig {
+  return {
+    pages: Array.isArray(raw?.pages) && raw.pages.length > 0 ? raw.pages : DEFAULT_RANKING_PAGES,
+    blocks: Array.isArray(raw?.blocks) && raw.blocks.length > 0 ? raw.blocks : SHARED_BLOCKS,
+    formula:
+      raw?.formula && typeof raw.formula === 'object'
+        ? { ...DEFAULT_FORMULA, ...raw.formula }
+        : DEFAULT_FORMULA,
+    authors: Array.isArray(raw?.authors) && raw.authors.length > 0 ? raw.authors : EXPERT_AUTHORS,
+    session: typeof raw?.session === 'string' && raw.session.trim() ? raw.session.trim() : DEFAULT_SESSION,
+  }
+}
+
+export function getStoredRankingSystem(): RankingSystemConfig {
+  if (typeof window === 'undefined') {
+    return normalizeRankingSystemConfig(null)
+  }
+  try {
+    const raw = window.localStorage.getItem(SYSTEM_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object') {
+        return normalizeRankingSystemConfig(parsed)
+      }
+    }
+  } catch {
+    // fallback
+  }
+  return normalizeRankingSystemConfig({ pages: getStoredRankingPages() })
+}
+
+export function saveStoredRankingSystem(config: RankingSystemConfig): void {
+  if (typeof window === 'undefined') return
+  try {
+    const normalized = normalizeRankingSystemConfig(config)
+    window.localStorage.setItem(SYSTEM_STORAGE_KEY, JSON.stringify(normalized))
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized.pages))
+    window.dispatchEvent(new Event('gg_ranking_system_updated'))
+  } catch (err) {
+    console.error('Failed to cache ranking system config in localStorage:', err)
+  }
+}
 
 export function getStoredRankingPages(): RankingPageConfig[] {
   if (typeof window === 'undefined') return DEFAULT_RANKING_PAGES
@@ -626,8 +687,28 @@ export function saveRankingPages(pages: RankingPageConfig[]): void {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(pages))
+    const current = getStoredRankingSystem()
+    window.localStorage.setItem(SYSTEM_STORAGE_KEY, JSON.stringify({ ...current, pages }))
+    window.dispatchEvent(new Event('gg_ranking_system_updated'))
   } catch (err) {
     console.error('Failed to save ranking pages to localStorage:', err)
+  }
+}
+
+export async function fetchPublicRankingSystem(): Promise<RankingSystemConfig | null> {
+  try {
+    const res = await fetch(`${RANKING_API_URL}/ranking-system?_t=${Date.now()}`, {
+      cache: 'no-store',
+    })
+    if (!res.ok) return null
+    const json = await res.json()
+    const data = json?.data ?? json
+    if (!data || typeof data !== 'object') return null
+    const normalized = normalizeRankingSystemConfig(data)
+    saveStoredRankingSystem(normalized)
+    return normalized
+  } catch {
+    return null
   }
 }
 

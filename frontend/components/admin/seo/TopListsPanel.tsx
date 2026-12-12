@@ -1,18 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { api } from '@/lib/admin-api'
 import { buildScopedUrl } from '@/lib/scope'
 import {
   DEFAULT_FORMULA,
+  DEFAULT_SESSION,
   EXPERT_AUTHORS,
-  SHARED_BLOCKS,
   generateMethodologyText,
-  getStoredRankingPages,
-  saveRankingPages,
+  getStoredRankingSystem,
+  normalizeRankingSystemConfig,
+  saveStoredRankingSystem,
   type Author,
   type RankingFormulaConfig,
   type RankingPageConfig,
+  type RankingSystemConfig,
   type SharedBlock,
 } from '@/lib/ranking-system'
 import { Card } from '@/components/admin/ui'
@@ -21,21 +24,25 @@ type TabKey = 'lists' | 'shared_blocks' | 'writing_queue' | 'formula' | 'authors
 
 export default function TopListsPanel() {
   const [activeTab, setActiveTab] = useState<TabKey>('lists')
-  const [pages, setPages] = useState<RankingPageConfig[]>(() => getStoredRankingPages())
-  const [session, setSession] = useState('2027-28')
+  const [pages, setPages] = useState<RankingPageConfig[]>(() => getStoredRankingSystem().pages)
+  const [session, setSession] = useState<string>(() => getStoredRankingSystem().session)
   const [editingPage, setEditingPage] = useState<RankingPageConfig | null>(null)
   const [isCreating, setIsCreating] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null)
+  const [loadingRemote, setLoadingRemote] = useState(true)
+  const [saving, setSaving] = useState(false)
 
   // Formula state
-  const [formula, setFormula] = useState<RankingFormulaConfig>(DEFAULT_FORMULA)
+  const [formula, setFormula] = useState<RankingFormulaConfig>(() => getStoredRankingSystem().formula)
 
   // Shared blocks state
-  const [blocks, setBlocks] = useState<SharedBlock[]>(SHARED_BLOCKS)
+  const [blocks, setBlocks] = useState<SharedBlock[]>(() => getStoredRankingSystem().blocks)
   const [editingBlock, setEditingBlock] = useState<SharedBlock | null>(null)
 
-  // Authors state
-  const [authors] = useState<Author[]>(EXPERT_AUTHORS)
+  // Authors state (editable & persisted to PostgreSQL)
+  const [authors, setAuthors] = useState<Author[]>(() => getStoredRankingSystem().authors)
+  const [editingAuthor, setEditingAuthor] = useState<Author | null>(null)
+  const [isCreatingAuthor, setIsCreatingAuthor] = useState(false)
 
   // Quick New List Draft state
   const [draftPlace, setDraftPlace] = useState('Dehradun')
@@ -43,34 +50,225 @@ export default function TopListsPanel() {
   const [draftSize, setDraftSize] = useState<5 | 10 | 20>(10)
   const [draftPattern, setDraftPattern] = useState<'top_n' | 'best_in' | 'affordable'>('top_n')
 
-  const showToast = (msg: string) => {
-    setToast(msg)
-    setTimeout(() => setToast(null), 3500)
+  const showToast = (text: string, isError = false) => {
+    setToast({ text, isError })
+    setTimeout(() => setToast(null), 4000)
   }
 
-  const handleSavePage = (e: React.FormEvent) => {
+  // Hydrate live saved configuration from PostgreSQL on mount
+  useEffect(() => {
+    let cancelled = false
+    setLoadingRemote(true)
+    api<{ data?: Partial<RankingSystemConfig> }>('/super-admin/ranking-system')
+      .then((res) => {
+        if (cancelled) return
+        const remote = res?.data
+        if (remote && Object.keys(remote).length > 0) {
+          const normalized = normalizeRankingSystemConfig(remote)
+          setPages(normalized.pages)
+          setBlocks(normalized.blocks)
+          setFormula(normalized.formula)
+          setAuthors(normalized.authors)
+          setSession(normalized.session)
+          saveStoredRankingSystem(normalized)
+        }
+      })
+      .catch(() => {
+        // Keep local/default fallback if backend is unreachable
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRemote(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const persistSystem = async (
+    nextPartial: Partial<RankingSystemConfig>,
+    successMsg: string,
+  ): Promise<boolean> => {
+    setSaving(true)
+    const nextConfig: RankingSystemConfig = normalizeRankingSystemConfig({
+      pages: nextPartial.pages ?? pages,
+      blocks: nextPartial.blocks ?? blocks,
+      formula: nextPartial.formula ?? formula,
+      authors: nextPartial.authors ?? authors,
+      session: nextPartial.session ?? session,
+    })
+    try {
+      const res = await api<{ data?: Partial<RankingSystemConfig> }>(
+        '/super-admin/ranking-system',
+        'PUT',
+        nextPartial,
+      )
+      const saved = normalizeRankingSystemConfig({
+        ...nextConfig,
+        ...(res?.data ?? {}),
+      })
+      setPages(saved.pages)
+      setBlocks(saved.blocks)
+      setFormula(saved.formula)
+      setAuthors(saved.authors)
+      setSession(saved.session)
+      saveStoredRankingSystem(saved)
+      showToast(successMsg)
+      return true
+    } catch (e) {
+      saveStoredRankingSystem(nextConfig)
+      showToast(
+        e instanceof Error
+          ? `Could not save to database: ${e.message}`
+          : 'Could not save changes to database. Please try again.',
+        true,
+      )
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleSavePage = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!editingPage) return
 
-    let next: RankingPageConfig[]
-    if (isCreating) {
-      next = [editingPage, ...pages]
-    } else {
-      next = pages.map((p) => (p.id === editingPage.id ? editingPage : p))
+    const updatedPage: RankingPageConfig = {
+      ...editingPage,
+      updatedAt: new Date().toISOString().slice(0, 10),
     }
+
+    const next = isCreating
+      ? [updatedPage, ...pages]
+      : pages.map((p) => (p.id === updatedPage.id ? updatedPage : p))
+
     setPages(next)
-    saveRankingPages(next)
-    setEditingPage(null)
-    setIsCreating(false)
-    showToast(isCreating ? 'New ranking list page created successfully.' : 'Ranking page settings saved.')
+    const ok = await persistSystem(
+      { pages: next, session },
+      isCreating
+        ? 'New ranking list page created and saved to PostgreSQL.'
+        : 'Ranking page settings saved to PostgreSQL.',
+    )
+    if (ok) {
+      setEditingPage(null)
+      setIsCreating(false)
+    }
   }
 
-  const handleDeletePage = (id: string) => {
+  const handleDeletePage = async (id: string) => {
     if (!confirm('Are you sure you want to delete this ranking page?')) return
     const next = pages.filter((p) => p.id !== id)
     setPages(next)
-    saveRankingPages(next)
-    showToast('Ranking page removed.')
+    await persistSystem({ pages: next }, 'Ranking page removed and saved to PostgreSQL.')
+  }
+
+  const handleSaveSession = async () => {
+    const clean = session.trim() || DEFAULT_SESSION
+    setSession(clean)
+    const updatedPages = pages.map((p) => ({ ...p, session: clean }))
+    setPages(updatedPages)
+    await persistSystem(
+      { session: clean, pages: updatedPages },
+      `Edition Year (${clean}) saved to PostgreSQL.`,
+    )
+  }
+
+  const handleSaveBlock = async () => {
+    if (!editingBlock) return
+    const updatedBlock: SharedBlock = {
+      ...editingBlock,
+      title: editingBlock.title.trim() || 'Shared Editorial Block',
+      badge: editingBlock.badge.trim() || 'Editorial',
+      updatedAt: new Date().toISOString().slice(0, 10),
+    }
+    const next = blocks.map((b) => (b.id === updatedBlock.id ? updatedBlock : b))
+    setBlocks(next)
+    const ok = await persistSystem(
+      { blocks: next },
+      `Shared block "${updatedBlock.title}" saved to PostgreSQL.`,
+    )
+    if (ok) setEditingBlock(null)
+  }
+
+  const handleSaveFormula = async () => {
+    if (formulaSum !== 100) {
+      showToast(`Ranking formula weights must add up to 100% (currently ${formulaSum}%).`, true)
+      return
+    }
+    const nextFormula: RankingFormulaConfig = {
+      ...formula,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    }
+    setFormula(nextFormula)
+    await persistSystem(
+      { formula: nextFormula },
+      'Ranking formula weights saved to PostgreSQL and live on public pages.',
+    )
+  }
+
+  const handleCreateAuthorDraft = () => {
+    const today = new Date().toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+    setEditingAuthor({
+      id: `author-${Date.now()}`,
+      name: '',
+      role: '',
+      credentials: '',
+      bio: '',
+      avatar: '🎓',
+      reviewedDate: today,
+    })
+    setIsCreatingAuthor(true)
+  }
+
+  const handleSaveAuthor = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingAuthor) return
+    const cleanName = editingAuthor.name.trim()
+    if (!cleanName) {
+      showToast('Author name is required.', true)
+      return
+    }
+    const slugId = isCreatingAuthor
+      ? cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || editingAuthor.id
+      : editingAuthor.id
+    const normalizedAuthor: Author = {
+      ...editingAuthor,
+      id: isCreatingAuthor && authors.some((a) => a.id === slugId) ? `${slugId}-${Date.now().toString().slice(-4)}` : slugId,
+      name: cleanName,
+      role: editingAuthor.role.trim(),
+      credentials: editingAuthor.credentials.trim(),
+      bio: editingAuthor.bio.trim(),
+      avatar: editingAuthor.avatar.trim() || '🎓',
+      reviewedDate: editingAuthor.reviewedDate.trim() || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+    }
+    const next = isCreatingAuthor
+      ? [...authors, normalizedAuthor]
+      : authors.map((a) => (a.id === normalizedAuthor.id ? normalizedAuthor : a))
+    setAuthors(next)
+    const ok = await persistSystem(
+      { authors: next },
+      isCreatingAuthor
+        ? `Expert author "${normalizedAuthor.name}" added and saved to PostgreSQL.`
+        : `Expert author "${normalizedAuthor.name}" updated and saved to PostgreSQL.`,
+    )
+    if (ok) {
+      setEditingAuthor(null)
+      setIsCreatingAuthor(false)
+    }
+  }
+
+  const handleDeleteAuthor = async (id: string) => {
+    if (authors.length <= 1) {
+      showToast('At least one expert author is required.', true)
+      return
+    }
+    if (!confirm('Remove this expert author?')) return
+    const next = authors.filter((a) => a.id !== id)
+    setAuthors(next)
+    await persistSystem({ authors: next }, 'Expert author removed and saved to PostgreSQL.')
   }
 
   const handleCreateDraft = () => {
@@ -138,7 +336,7 @@ export default function TopListsPanel() {
         showReviews: true,
         showExploreHub: true,
       },
-      authorId: 'ananya-deshmukh',
+      authorId: authors[0]?.id || EXPERT_AUTHORS[0]!.id,
       faqs: [
         {
           question: `How are ${draftType.toLowerCase()}s in ${draftPlace} ranked?`,
@@ -151,7 +349,7 @@ export default function TopListsPanel() {
         metaDescription: `Discover and compare ${draftType.toLowerCase()}s in ${draftPlace}. Verified fees, admission deadlines, hostel safety ratings, and objective rankings.`,
       },
       schoolBlurbs: {},
-      updatedAt: '2026-11-15',
+      updatedAt: new Date().toISOString().slice(0, 10),
     }
 
     setEditingPage(newPage)
@@ -202,12 +400,32 @@ export default function TopListsPanel() {
               onChange={(e) => setSession(e.target.value)}
               className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-[#0e1f4d] text-center"
             />
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveSession()}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-[#3441d6] hover:bg-blue-50 disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save'}
+            </button>
           </div>
         </div>
 
+        {loadingRemote && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            Syncing saved ranking configuration from database...
+          </div>
+        )}
+
         {toast && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-800">
-            ✓ {toast}
+          <div
+            className={`rounded-xl border p-3 text-xs font-semibold ${
+              toast.isError
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
+            {toast.isError ? '⚠️' : '✓'} {toast.text}
           </div>
         )}
 
@@ -228,17 +446,17 @@ export default function TopListsPanel() {
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <select
                   value={draftPattern}
-                  onChange={(e) => setDraftPattern(e.target.value as any)}
+                  onChange={(e) => setDraftPattern(e.target.value as 'top_n' | 'best_in' | 'affordable')}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-800 font-semibold"
                 >
-                  <option value="top_n">Pattern: Top {"{N}"} Schools</option>
-                  <option value="best_in">Pattern: Best Schools in {"{Place}"}</option>
+                  <option value="top_n">Pattern: Top {'{N}'} Schools</option>
+                  <option value="best_in">Pattern: Best Schools in {'{Place}'}</option>
                   <option value="affordable">Pattern: Affordable Under ₹3L</option>
                 </select>
 
                 <select
                   value={draftType}
-                  onChange={(e) => setDraftType(e.target.value as any)}
+                  onChange={(e) => setDraftType(e.target.value as 'Boarding School' | 'Day School' | 'Play School')}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-800 font-semibold"
                 >
                   <option value="Boarding School">Boarding School</option>
@@ -248,7 +466,7 @@ export default function TopListsPanel() {
 
                 <select
                   value={draftSize}
-                  onChange={(e) => setDraftSize(Number(e.target.value) as any)}
+                  onChange={(e) => setDraftSize(Number(e.target.value) as 5 | 10 | 20)}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-800 font-semibold"
                 >
                   <option value={5}>Top 5</option>
@@ -340,14 +558,15 @@ export default function TopListsPanel() {
                               setEditingPage(p)
                               setIsCreating(false)
                             }}
-                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                           >
                             Edit
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeletePage(p.id)}
-                            className="text-rose-600 hover:underline text-xs"
+                            disabled={saving}
+                            onClick={() => void handleDeletePage(p.id)}
+                            className="text-rose-600 hover:underline text-xs cursor-pointer disabled:opacity-50"
                           >
                             Delete
                           </button>
@@ -365,7 +584,7 @@ export default function TopListsPanel() {
         {activeTab === 'shared_blocks' && (
           <div className="space-y-4">
             <p className="text-xs text-slate-500">
-              Shared blocks are curated, hand-written editorial frameworks reused across all ranking pillar pages.
+              Shared blocks are curated, hand-written editorial frameworks reused across all ranking pillar pages. Saved changes update public Top Schools pages immediately.
             </p>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -377,8 +596,8 @@ export default function TopListsPanel() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setEditingBlock(b)}
-                      className="text-xs font-semibold text-[#3441d6] hover:underline"
+                      onClick={() => setEditingBlock({ ...b })}
+                      className="text-xs font-semibold text-[#3441d6] hover:underline cursor-pointer"
                     >
                       Edit Content
                     </button>
@@ -447,13 +666,21 @@ export default function TopListsPanel() {
                 </p>
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex items-center justify-between pt-2">
                 <button
                   type="button"
-                  onClick={() => showToast('Ranking formula configuration updated.')}
-                  className="rounded-xl bg-[#3441d6] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#2832ba]"
+                  onClick={() => setFormula({ ...DEFAULT_FORMULA })}
+                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
-                  Save Formula Weights
+                  Reset to Default
+                </button>
+                <button
+                  type="button"
+                  disabled={saving || formulaSum !== 100}
+                  onClick={() => void handleSaveFormula()}
+                  className="rounded-xl bg-[#3441d6] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#2832ba] disabled:opacity-50 cursor-pointer"
+                >
+                  {saving ? 'Saving...' : 'Save Formula Weights'}
                 </button>
               </div>
             </div>
@@ -463,25 +690,58 @@ export default function TopListsPanel() {
         {/* TAB 4: Expert Authors */}
         {activeTab === 'authors' && (
           <div className="space-y-4">
-            <p className="text-xs text-slate-500">
-              Named authors and educational analysts attached to public ranking pages to satisfy EEAT criteria.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-500">
+                Named authors and educational analysts attached to public ranking pages to satisfy EEAT criteria.
+              </p>
+              <button
+                type="button"
+                onClick={handleCreateAuthorDraft}
+                className="rounded-xl bg-[#3441d6] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#2732ba] cursor-pointer"
+              >
+                + Add Expert Author
+              </button>
+            </div>
 
             <div className="grid gap-4 md:grid-cols-3">
               {authors.map((a) => (
-                <div key={a.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-[#0e1f4d] text-white font-bold text-sm">
-                      {a.name.charAt(0)}
+                <div key={a.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0e1f4d] text-white font-bold text-sm">
+                        {a.name.charAt(0)}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-[#0e1f4d] text-xs truncate">{a.name}</h4>
+                        <p className="text-[0.68rem] text-slate-500 line-clamp-2">{a.role}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-bold text-[#0e1f4d] text-xs">{a.name}</h4>
-                      <p className="text-[0.68rem] text-slate-500">{a.role}</p>
-                    </div>
+                    <p className="text-[0.72rem] text-slate-600 line-clamp-3 leading-relaxed">{a.bio}</p>
                   </div>
-                  <p className="text-[0.72rem] text-slate-600 line-clamp-3 leading-relaxed">{a.bio}</p>
-                  <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[0.68rem] text-slate-400">
-                    <span>Credentials: {a.credentials}</span>
+                  <div className="space-y-2 border-t border-slate-100 pt-2">
+                    <div className="text-[0.68rem] text-slate-400">
+                      <span>Credentials: {a.credentials}</span>
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAuthor({ ...a })
+                          setIsCreatingAuthor(false)
+                        }}
+                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving || authors.length <= 1}
+                        onClick={() => void handleDeleteAuthor(a.id)}
+                        className="text-rose-600 hover:underline text-[0.7rem] font-semibold cursor-pointer disabled:opacity-40"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -501,13 +761,13 @@ export default function TopListsPanel() {
               <button
                 type="button"
                 onClick={() => setEditingPage(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 text-lg p-1 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleSavePage} className="space-y-4 text-xs">
+            <form onSubmit={(e) => void handleSavePage(e)} className="space-y-4 text-xs">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block font-bold text-slate-700">Full H1 Title *</label>
@@ -555,12 +815,41 @@ export default function TopListsPanel() {
                   <label className="block font-bold text-slate-700">Template</label>
                   <select
                     value={editingPage.template}
-                    onChange={(e) => setEditingPage({ ...editingPage, template: e.target.value as any })}
+                    onChange={(e) => setEditingPage({ ...editingPage, template: e.target.value as RankingPageConfig['template'] })}
                     className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800 font-semibold"
                   >
                     <option value="pillar">Pillar (All 13 Sections)</option>
                     <option value="standard">Standard (10 Sections)</option>
                     <option value="short">Short (Quick Top 5)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-bold text-slate-700">Expert Author</label>
+                  <select
+                    value={editingPage.authorId}
+                    onChange={(e) => setEditingPage({ ...editingPage, authorId: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-slate-800 font-semibold"
+                  >
+                    {authors.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} — {a.role}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700">Status</label>
+                  <select
+                    value={editingPage.status}
+                    onChange={(e) => setEditingPage({ ...editingPage, status: e.target.value as RankingPageConfig['status'] })}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-slate-800 font-semibold"
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="review">In Review</option>
                   </select>
                 </div>
               </div>
@@ -683,15 +972,16 @@ export default function TopListsPanel() {
                 <button
                   type="button"
                   onClick={() => setEditingPage(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#3441d6] px-5 py-2 font-bold text-white hover:bg-[#2b35b0]"
+                  disabled={saving}
+                  className="rounded-xl bg-[#3441d6] px-5 py-2 font-bold text-white hover:bg-[#2b35b0] disabled:opacity-50 cursor-pointer"
                 >
-                  {isCreating ? 'Create Page' : 'Save Changes'}
+                  {saving ? 'Saving...' : isCreating ? 'Create Page' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -710,10 +1000,30 @@ export default function TopListsPanel() {
               <button
                 type="button"
                 onClick={() => setEditingBlock(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 text-lg p-1 cursor-pointer"
               >
                 ✕
               </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block font-bold text-slate-700">Block Title</label>
+                <input
+                  type="text"
+                  value={editingBlock.title}
+                  onChange={(e) => setEditingBlock({ ...editingBlock, title: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700">Badge Label</label>
+                <input
+                  type="text"
+                  value={editingBlock.badge}
+                  onChange={(e) => setEditingBlock({ ...editingBlock, badge: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800"
+                />
+              </div>
             </div>
             <div>
               <label className="block font-bold text-slate-700">Block Content</label>
@@ -728,22 +1038,125 @@ export default function TopListsPanel() {
               <button
                 type="button"
                 onClick={() => setEditingBlock(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setBlocks(blocks.map((b) => (b.id === editingBlock.id ? editingBlock : b)))
-                  setEditingBlock(null)
-                  showToast('Shared block saved.')
-                }}
-                className="rounded-xl bg-[#3441d6] px-5 py-2 font-bold text-white hover:bg-[#2b35b0]"
+                disabled={saving}
+                onClick={() => void handleSaveBlock()}
+                className="rounded-xl bg-[#3441d6] px-5 py-2 font-bold text-white hover:bg-[#2b35b0] disabled:opacity-50 cursor-pointer"
               >
-                Save Block
+                {saving ? 'Saving...' : 'Save Block'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Expert Author Modal */}
+      {editingAuthor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-[#0e1f4d]">
+                {isCreatingAuthor ? 'Add Expert Author' : `Edit Author: ${editingAuthor.name}`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingAuthor(null)}
+                className="text-slate-400 hover:text-slate-600 text-lg p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={(e) => void handleSaveAuthor(e)} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-bold text-slate-700">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingAuthor.name}
+                    onChange={(e) => setEditingAuthor({ ...editingAuthor, name: e.target.value })}
+                    placeholder="e.g. Dr. Rajesh Sharma"
+                    className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700">Role / Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingAuthor.role}
+                    onChange={(e) => setEditingAuthor({ ...editingAuthor, role: e.target.value })}
+                    placeholder="e.g. Senior Educational Analyst"
+                    className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="block font-bold text-slate-700">Credentials *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingAuthor.credentials}
+                    onChange={(e) => setEditingAuthor({ ...editingAuthor, credentials: e.target.value })}
+                    placeholder="e.g. M.Ed, Ph.D in Educational Leadership"
+                    className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700">Avatar Emoji</label>
+                  <input
+                    type="text"
+                    value={editingAuthor.avatar}
+                    onChange={(e) => setEditingAuthor({ ...editingAuthor, avatar: e.target.value })}
+                    placeholder="👨‍🏫"
+                    className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700">Last Reviewed Date</label>
+                <input
+                  type="text"
+                  value={editingAuthor.reviewedDate}
+                  onChange={(e) => setEditingAuthor({ ...editingAuthor, reviewedDate: e.target.value })}
+                  placeholder="15 Nov 2026"
+                  className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700">Biography *</label>
+                <textarea
+                  rows={4}
+                  required
+                  value={editingAuthor.bio}
+                  onChange={(e) => setEditingAuthor({ ...editingAuthor, bio: e.target.value })}
+                  placeholder="Short editorial biography..."
+                  className="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-slate-800 leading-relaxed"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingAuthor(null)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-xl bg-[#3441d6] px-5 py-2 font-bold text-white hover:bg-[#2b35b0] disabled:opacity-50 cursor-pointer"
+                >
+                  {saving ? 'Saving...' : isCreatingAuthor ? 'Add Author' : 'Save Author'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

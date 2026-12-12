@@ -7,13 +7,16 @@ import { getTopList, getSchoolsForTopList, matchesGender, TOP_LISTS, type TopLis
 import { buildScopedUrl } from '@/lib/scope'
 import { browseSchools } from '@/lib/search'
 import {
-  getRankingPageBySlug,
   DEFAULT_RANKING_PAGES,
   EXPERT_AUTHORS,
   SHARED_BLOCKS,
   DEFAULT_FORMULA,
+  DEFAULT_SESSION,
   generateMethodologyText,
+  fetchPublicRankingSystem,
+  getStoredRankingSystem,
   type RankingPageConfig,
+  type RankingSystemConfig,
 } from '@/lib/ranking-system'
 import { useSchools } from '@/components/schools/SchoolsContext'
 import { toHomeSchool } from '@/components/home/live'
@@ -85,6 +88,13 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   // Initialize as null to match SSR identically (prevents hydration error), then hydrate from localStorage + PostgreSQL in useEffect
   const [customList, setCustomList] = useState<StoredCuratedList | null>(null)
   const [fullCatalogSchools, setFullCatalogSchools] = useState<readonly ListedSchool[]>([])
+  const [rankingSystem, setRankingSystem] = useState<RankingSystemConfig>({
+    pages: DEFAULT_RANKING_PAGES,
+    blocks: SHARED_BLOCKS,
+    formula: DEFAULT_FORMULA,
+    authors: EXPERT_AUTHORS,
+    session: DEFAULT_SESSION,
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -99,10 +109,19 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
       const match = remote.find((l) => l.slug === slug) ?? null
       if (match) setCustomList(match)
     })
+    const syncRankingSystem = () => {
+      if (!cancelled) setRankingSystem(getStoredRankingSystem())
+    }
+    syncRankingSystem()
+    fetchPublicRankingSystem().then((remote) => {
+      if (!cancelled && remote) setRankingSystem(remote)
+    })
     window.addEventListener('gg_top_schools_updated', syncLocal)
+    window.addEventListener('gg_ranking_system_updated', syncRankingSystem)
     return () => {
       cancelled = true
       window.removeEventListener('gg_top_schools_updated', syncLocal)
+      window.removeEventListener('gg_ranking_system_updated', syncRankingSystem)
     }
   }, [slug])
 
@@ -123,9 +142,9 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   }, [customList?.schools])
 
   const pageConfig: RankingPageConfig = useMemo(() => {
-    const storedOrDefault = getRankingPageBySlug(slug) ?? DEFAULT_RANKING_PAGES.find((p) => p.slug === slug)
+    const storedOrDefault = rankingSystem.pages.find((p) => p.slug === slug) ?? DEFAULT_RANKING_PAGES.find((p) => p.slug === slug)
     const topDef = TOP_LISTS.find((t) => t.slug === slug)
-    const base: RankingPageConfig = storedOrDefault ?? (topDef ? synthesizeRankingConfig(topDef) : DEFAULT_RANKING_PAGES[0]!)
+    const base: RankingPageConfig = storedOrDefault ?? (topDef ? synthesizeRankingConfig(topDef) : rankingSystem.pages[0] ?? DEFAULT_RANKING_PAGES[0]!)
     if (!customList) return base
     return {
       ...base,
@@ -143,7 +162,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
         metaDescription: customList.intro || base.seo.metaDescription,
       },
     }
-  }, [slug, customList])
+  }, [slug, customList, rankingSystem.pages])
 
   const fallbackTopListConfig: TopListConfig = useMemo(() => {
     return getTopList(slug) ?? {
@@ -302,8 +321,8 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
   }, [fallbackTopListConfig])
 
   const author = useMemo(() => {
-    return EXPERT_AUTHORS.find((a) => a.id === pageConfig.authorId) || EXPERT_AUTHORS[0]!
-  }, [pageConfig.authorId])
+    return rankingSystem.authors.find((a) => a.id === pageConfig.authorId) || rankingSystem.authors[0] || EXPERT_AUTHORS[0]!
+  }, [pageConfig.authorId, rankingSystem.authors])
 
   const [expandedIntro, setExpandedIntro] = useState(false)
   const [expandedBottomSeo, setExpandedBottomSeo] = useState(false)
@@ -1469,7 +1488,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
         {/* 9. Shared Reusable Blocks: Admissions Guide & How to Choose */}
         {pageConfig.blocks.showAdmissionGuide && (
           <section className="grid gap-6 md:grid-cols-2">
-            {SHARED_BLOCKS.filter((b) => b.key === 'admission_process' || b.key === 'documents').map((b) => (
+            {rankingSystem.blocks.filter((b) => b.key === 'admission_process' || b.key === 'documents').map((b) => (
               <div key={b.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
                 <span className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#3441d6]">
                   {b.badge}
@@ -1491,32 +1510,32 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
               Our Neutral Ranking Methodology
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {generateMethodologyText(DEFAULT_FORMULA)}
+              {generateMethodologyText(rankingSystem.formula)}
             </p>
 
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 text-center">
-                <p className="text-lg font-bold text-[#0e1f4d]">{DEFAULT_FORMULA.profileCompleteness}%</p>
+                <p className="text-lg font-bold text-[#0e1f4d]">{rankingSystem.formula.profileCompleteness}%</p>
                 <p className="text-[0.68rem] text-slate-500 font-medium">Profile Completeness</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 text-center">
-                <p className="text-lg font-bold text-[#0e1f4d]">{DEFAULT_FORMULA.verifiedRating}%</p>
+                <p className="text-lg font-bold text-[#0e1f4d]">{rankingSystem.formula.verifiedRating}%</p>
                 <p className="text-[0.68rem] text-slate-500 font-medium">Verified Ratings</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 text-center">
-                <p className="text-lg font-bold text-[#0e1f4d]">{DEFAULT_FORMULA.popularityViews}%</p>
+                <p className="text-lg font-bold text-[#0e1f4d]">{rankingSystem.formula.popularityViews}%</p>
                 <p className="text-[0.68rem] text-slate-500 font-medium">Views &amp; Enquiries</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 text-center">
-                <p className="text-lg font-bold text-[#0e1f4d]">{DEFAULT_FORMULA.academicPassRate}%</p>
+                <p className="text-lg font-bold text-[#0e1f4d]">{rankingSystem.formula.academicPassRate}%</p>
                 <p className="text-[0.68rem] text-slate-500 font-medium">Board Pass Rate</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 text-center">
-                <p className="text-lg font-bold text-[#0e1f4d]">{DEFAULT_FORMULA.facilitiesPastoral}%</p>
+                <p className="text-lg font-bold text-[#0e1f4d]">{rankingSystem.formula.facilitiesPastoral}%</p>
                 <p className="text-[0.68rem] text-slate-500 font-medium">Pastoral Facilities</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 text-center">
-                <p className="text-lg font-bold text-[#0e1f4d]">{DEFAULT_FORMULA.establishedHeritage}%</p>
+                <p className="text-lg font-bold text-[#0e1f4d]">{rankingSystem.formula.establishedHeritage}%</p>
                 <p className="text-[0.68rem] text-slate-500 font-medium">Heritage Years</p>
               </div>
             </div>
@@ -1579,7 +1598,7 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
               Explore Other Related School Rankings &amp; Locations
             </h2>
             <div className="mt-4 flex flex-wrap gap-2.5">
-              {DEFAULT_RANKING_PAGES.filter((p) => p.slug !== slug).map((p) => (
+              {rankingSystem.pages.filter((p) => p.slug !== slug).map((p) => (
                 <Link
                   key={p.slug}
                   href={`/top-schools/${p.slug}`}

@@ -369,6 +369,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/display-counts' + OPT, sa_ext.sa_display_counts),
     re_path(r'^(?:api/)?super-admin/top-schools' + OPT, sa_ext.sa_top_schools_lists),
     re_path(r'^(?:api/)?top-schools' + OPT, sa_ext.public_top_schools_lists),
+    re_path(r'^(?:api/)?super-admin/ranking-system' + OPT, sa_ext.sa_ranking_system),
+    re_path(r'^(?:api/)?ranking-system' + OPT, sa_ext.public_ranking_system),
     re_path(r'^(?:api/)?super-admin/fee-tiers' + OPT, sa_ext.sa_fee_tiers),
     re_path(r'^(?:api/)?page-config/(?P<page>[^/]+)' + OPT, sa_ext.public_page_config),
     re_path(r'^(?:api/)?page-config' + OPT, sa_ext.public_page_config),

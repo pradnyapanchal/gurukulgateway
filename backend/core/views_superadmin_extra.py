@@ -1654,6 +1654,7 @@ def sa_legal_pages(request):
 @sa_view
 def sa_display_counts(request):
     from django.core.cache import cache
+    from django.db.models import Q
     from .models import School, SiteSetting
     row = SiteSetting.objects.filter(key='school_display_counts').first()
     try:
@@ -1670,13 +1671,20 @@ def sa_display_counts(request):
         except Exception:
             featured_ids = []
         feat_set = set(int(x) for x in featured_ids if str(x).isdigit())
-        feat_set.update(School.objects.filter(pin_recommended=True).values_list('id', flat=True))
+        feat_set.update(
+            School.objects.filter(Q(pin_recommended=True) | Q(partner=True)).values_list('id', flat=True)
+        )
         schools = list(
             School.objects.filter(status='approved')
-            .order_by('-pin_recommended', 'name')
-            .values('id', 'name', 'city', 'state', 'type', 'views', 'reviews', 'pin_recommended', 'partner')[:500]
+            .order_by('-partner', '-pin_recommended', 'name')
+            .values('id', 'name', 'city', 'state', 'type', 'views', 'reviews', 'pin_recommended', 'partner')
         )
-        return _ok({'overrides': overrides, 'featured_ids': sorted(feat_set), 'schools': schools})
+        return _ok({
+            'overrides': overrides,
+            'featured_ids': sorted(feat_set),
+            'schools': schools,
+            'total_schools': len(schools),
+        })
 
     if request.method == 'POST':
         b = json_body(request)
@@ -1701,8 +1709,12 @@ def sa_display_counts(request):
                 key='featured_school_ids',
                 defaults={'value': json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
             )
+            merged_feat = set(cur_set)
+            merged_feat.update(
+                School.objects.filter(Q(pin_recommended=True) | Q(partner=True)).values_list('id', flat=True)
+            )
             cache.delete('gg_display_count_overrides')
-            return _ok({'ok': True, 'school_id': sid_int, 'is_featured': featured, 'featured_ids': sorted(cur_set)})
+            return _ok({'ok': True, 'school_id': sid_int, 'is_featured': featured, 'featured_ids': sorted(merged_feat)})
 
     if request.method in ('PUT', 'POST', 'PATCH'):
         b = json_body(request)
@@ -1715,7 +1727,9 @@ def sa_display_counts(request):
         except Exception:
             featured_ids = []
         feat_set = {str(x) for x in featured_ids}
-        feat_set.update(str(i) for i in School.objects.filter(pin_recommended=True).values_list('id', flat=True))
+        feat_set.update(
+            str(i) for i in School.objects.filter(Q(pin_recommended=True) | Q(partner=True)).values_list('id', flat=True)
+        )
 
         cleaned = {}
         for k, v in next_ov.items():
@@ -1723,9 +1737,15 @@ def sa_display_counts(request):
                 is_feat = str(k) in feat_set
                 entry = {}
                 if v.get('views') is not None and str(v.get('views')).strip() != '':
-                    entry['views'] = max(0, int(v['views']))
+                    try:
+                        entry['views'] = max(0, int(v['views']))
+                    except (TypeError, ValueError):
+                        raise ApiError(400, f'Invalid views value for school {k}')
                 if v.get('reviews') is not None and str(v.get('reviews')).strip() != '':
-                    entry['reviews'] = max(0, int(v['reviews']))
+                    try:
+                        entry['reviews'] = max(0, int(v['reviews']))
+                    except (TypeError, ValueError):
+                        raise ApiError(400, f'Invalid reviews value for school {k}')
                 vm = str(v.get('views_mode') or ('manual' if 'views' in entry else 'dynamic'))
                 rm = str(v.get('reviews_mode') or ('manual' if 'reviews' in entry else 'dynamic'))
                 entry['views_mode'] = 'manual' if (vm == 'manual' and is_feat and 'views' in entry) else 'dynamic'
@@ -1801,6 +1821,121 @@ def sa_top_schools_lists(request):
         except Exception:
             pass
         resp = _ok({'lists': next_lists, 'saved': True})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    raise ApiError(405, 'Method not allowed')
+
+
+def _load_ranking_system_config():
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key='ranking_system_config').first()
+    try:
+        parsed = json.loads(row.value) if row and row.value else {}
+        if isinstance(parsed, dict):
+            return parsed
+    except Exception:
+        pass
+    return {}
+
+
+def public_ranking_system(request):
+    """GET /api/ranking-system — public read-only ranking pages, shared blocks, formula weights, authors & edition year."""
+    if request.method != 'GET':
+        raise ApiError(405, 'Method not allowed')
+    cfg = _load_ranking_system_config()
+    resp = _ok(cfg)
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+@sa_view
+def sa_ranking_system(request):
+    """GET/PUT/POST/PATCH /api/super-admin/ranking-system — persist Curated Top 20 Ranking System config in PostgreSQL."""
+    from .models import SiteSetting
+    existing = _load_ranking_system_config()
+
+    if request.method == 'GET':
+        resp = _ok(existing)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    if request.method in ('PUT', 'POST', 'PATCH'):
+        b = json_body(request)
+        if not isinstance(b, dict):
+            raise ApiError(400, 'JSON object payload is required')
+        merged = dict(existing)
+
+        if 'pages' in b:
+            if not isinstance(b['pages'], list):
+                raise ApiError(400, 'pages must be a list')
+            merged['pages'] = b['pages']
+
+        if 'blocks' in b:
+            if not isinstance(b['blocks'], list):
+                raise ApiError(400, 'blocks must be a list')
+            merged['blocks'] = b['blocks']
+
+        if 'authors' in b:
+            if not isinstance(b['authors'], list):
+                raise ApiError(400, 'authors must be a list')
+            merged['authors'] = b['authors']
+
+        if 'formula' in b:
+            f = b['formula']
+            if not isinstance(f, dict):
+                raise ApiError(400, 'formula must be an object')
+            weight_keys = (
+                'profileCompleteness',
+                'verifiedRating',
+                'popularityViews',
+                'academicPassRate',
+                'facilitiesPastoral',
+                'establishedHeritage',
+            )
+            cleaned_formula = {}
+            total_weight = 0
+            for k in weight_keys:
+                if k not in f:
+                    raise ApiError(400, f'formula.{k} is required')
+                try:
+                    val = int(f[k])
+                except (TypeError, ValueError):
+                    raise ApiError(400, f'formula.{k} must be an integer')
+                if val < 0 or val > 100:
+                    raise ApiError(400, f'formula.{k} must be between 0 and 100')
+                cleaned_formula[k] = val
+                total_weight += val
+            if total_weight != 100:
+                raise ApiError(400, f'Ranking formula weights must sum to 100% (got {total_weight}%)')
+            cleaned_formula['updatedAt'] = str(f.get('updatedAt') or '')[:32]
+            merged['formula'] = cleaned_formula
+
+        if 'session' in b:
+            sess = str(b['session'] or '').strip()[:32]
+            if not sess:
+                raise ApiError(400, 'session cannot be empty')
+            merged['session'] = sess
+
+        SiteSetting.objects.update_or_create(
+            key='ranking_system_config',
+            defaults={'value': json.dumps(merged), 'note': 'Super Admin Curated Top 20 Ranking System Config'},
+        )
+        try:
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                request.me,
+                'ranking_system',
+                'ranking_system_config',
+                'Top 20 Ranking System Configuration',
+                'update',
+                {'keys': sorted(existing.keys())},
+                {'keys': sorted(merged.keys())},
+                notify_owners=False,
+            )
+        except Exception:
+            pass
+        resp = _ok({**merged, 'saved': True})
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 

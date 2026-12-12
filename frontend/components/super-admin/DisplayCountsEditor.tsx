@@ -22,12 +22,16 @@ interface OverrideRow {
   reviews_mode?: 'dynamic' | 'manual'
 }
 
+const PAGE_SIZE = 50
+
 export function DisplayCountsEditor() {
   const [schools, setSchools] = useState<SchoolCountRow[]>([])
   const [featuredIds, setFeaturedIds] = useState<Set<number>>(new Set())
   const [overrides, setOverrides] = useState<Record<string, OverrideRow>>({})
   const [mode, setMode] = useState<'featured' | 'all'>('featured')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [showAllRows, setShowAllRows] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [togglingId, setTogglingId] = useState<number | null>(null)
@@ -41,13 +45,16 @@ export function DisplayCountsEditor() {
           overrides: Record<string, { views?: number; views_mode?: 'dynamic' | 'manual'; reviews?: number; reviews_mode?: 'dynamic' | 'manual' }>
           featured_ids: number[]
           schools: SchoolCountRow[]
+          total_schools?: number
         }
       }>('/super-admin/display-counts')
       const d = res?.data
       if (d) {
         setSchools(d.schools || [])
         const fset = new Set<number>(d.featured_ids || [])
-        ;(d.schools || []).forEach((s) => { if (s.pin_recommended) fset.add(s.id) })
+        ;(d.schools || []).forEach((s) => {
+          if (s.pin_recommended || s.partner) fset.add(s.id)
+        })
         setFeaturedIds(fset)
         const mapped: Record<string, OverrideRow> = {}
         for (const [k, v] of Object.entries(d.overrides || {})) {
@@ -70,6 +77,10 @@ export function DisplayCountsEditor() {
     void load()
   }, [])
 
+  useEffect(() => {
+    setPage(1)
+  }, [mode, search])
+
   const visibleSchools = useMemo(() => {
     const q = search.trim().toLowerCase()
     return schools.filter((s) => {
@@ -79,18 +90,31 @@ export function DisplayCountsEditor() {
     })
   }, [schools, featuredIds, mode, search])
 
+  const totalPages = Math.max(1, Math.ceil(visibleSchools.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedSchools = useMemo(() => {
+    if (showAllRows) return visibleSchools
+    const start = (safePage - 1) * PAGE_SIZE
+    return visibleSchools.slice(start, start + PAGE_SIZE)
+  }, [visibleSchools, safePage, showAllRows])
+
   const toggleFeatured = async (s: SchoolCountRow) => {
     const nextFeat = !featuredIds.has(s.id)
     setTogglingId(s.id)
     setMsg('')
     try {
-      await api('/super-admin/display-counts', 'POST', {
+      const res = await api<{ data?: { featured_ids?: number[] } }>('/super-admin/display-counts', 'POST', {
         action: 'toggle_featured',
         school_id: s.id,
         is_featured: nextFeat,
       })
+      setSchools((prev) =>
+        prev.map((row) =>
+          row.id === s.id ? { ...row, pin_recommended: nextFeat, partner: nextFeat } : row
+        )
+      )
       setFeaturedIds((prev) => {
-        const next = new Set(prev)
+        const next = new Set(res?.data?.featured_ids ?? prev)
         if (nextFeat) next.add(s.id)
         else next.delete(s.id)
         return next
@@ -126,6 +150,9 @@ export function DisplayCountsEditor() {
       setSaving(false)
     }
   }
+
+  const rangeStart = visibleSchools.length === 0 ? 0 : showAllRows ? 1 : (safePage - 1) * PAGE_SIZE + 1
+  const rangeEnd = showAllRows ? visibleSchools.length : Math.min(safePage * PAGE_SIZE, visibleSchools.length)
 
   return (
     <div className="rounded-2xl border border-(--ad-line) bg-(--ad-card) p-4 sm:p-5 space-y-4 shadow-xs">
@@ -165,13 +192,13 @@ export function DisplayCountsEditor() {
           onClick={() => setMode('all')}
           className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${mode === 'all' ? 'bg-[#0e1f4d] text-white' : 'border border-(--ad-line) bg-white text-slate-700'}`}
         >
-          All Schools ({schools.length})
+          All Schools ({schools.length.toLocaleString('en-IN')})
         </button>
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search school by name or city..."
+          placeholder="Search school by name, city, or state..."
           className="flex-1 min-w-[200px] rounded-xl border border-(--ad-line) bg-white px-3 py-1.5 text-xs"
         />
       </div>
@@ -187,11 +214,11 @@ export function DisplayCountsEditor() {
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
             {loading ? (
-              <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Loading schools...</td></tr>
-            ) : visibleSchools.length === 0 ? (
+              <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Loading all database schools...</td></tr>
+            ) : pagedSchools.length === 0 ? (
               <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">No schools found. Switch to &ldquo;All Schools&rdquo; to mark schools as Featured.</td></tr>
             ) : (
-              visibleSchools.slice(0, 100).map((s) => {
+              pagedSchools.map((s) => {
                 const key = String(s.id)
                 const isFeat = featuredIds.has(s.id)
                 const ov = overrides[key] || {}
@@ -330,6 +357,49 @@ export function DisplayCountsEditor() {
           </tbody>
         </table>
       </div>
+
+      {!loading && visibleSchools.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-600">
+          <span>
+            Showing <strong>{rangeStart.toLocaleString('en-IN')}–{rangeEnd.toLocaleString('en-IN')}</strong> of{' '}
+            <strong>{visibleSchools.length.toLocaleString('en-IN')}</strong> schools
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {!showAllRows && totalPages > 1 && (
+              <>
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  ← Prev
+                </button>
+                <span className="font-semibold">
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  Next →
+                </button>
+              </>
+            )}
+            {visibleSchools.length > PAGE_SIZE && (
+              <button
+                type="button"
+                onClick={() => setShowAllRows((v) => !v)}
+                className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                {showAllRows ? `Paginate (${PAGE_SIZE}/page)` : `Show All (${visibleSchools.length.toLocaleString('en-IN')})`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

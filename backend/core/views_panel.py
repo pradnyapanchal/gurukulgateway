@@ -1061,13 +1061,32 @@ def admin_school_status(request, id):
 
 @admin_view
 def admin_school_placement(request, id):
+    import json as _json
+    from django.core.cache import cache
+    from .models import SiteSetting
     s = get_school(id)
     d = parse(PlacementBody, json_body(request))
     if d.get('featured') is not None:
-        s.partner = d['featured']
+        s.partner = bool(d['featured'])
     if d.get('recommended') is not None:
-        s.pin_recommended = d['recommended']
+        s.pin_recommended = bool(d['recommended'])
     s.save()
+    if d.get('featured') is not None:
+        featured_row = SiteSetting.objects.filter(key='featured_school_ids').first()
+        try:
+            cur = _json.loads(featured_row.value) if featured_row and featured_row.value else []
+        except Exception:
+            cur = []
+        cur_set = {int(x) for x in cur if str(x).isdigit()}
+        if s.partner:
+            cur_set.add(s.pk)
+        else:
+            cur_set.discard(s.pk)
+        SiteSetting.objects.update_or_create(
+            key='featured_school_ids',
+            defaults={'value': _json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
+        )
+        cache.delete('gg_display_count_overrides')
     audit(request.me, 'admin.school.placement', 'School', s.pk, d, request)
     return done({'partner': s.partner, 'pinRecommended': s.pin_recommended})
 
