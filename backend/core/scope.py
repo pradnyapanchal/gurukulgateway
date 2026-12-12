@@ -647,7 +647,7 @@ def scope_view(request):
         resp = ok({'valid': True, 'label': scope_label(clean), 'total': total, 'scope': clean,
                    'stats': stats,
                    'nearest_scopes': nearest_scopes(clean) if total == 0 else [], 'seo': scope_seo(clean, total)})
-        resp['Cache-Control'] = 'public, max-age=60'
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
     return route(request, {'GET': get})
 
@@ -676,6 +676,6 @@ def seo_scopes_view(request):
                 c[(('state', st), ('board', b), ('type', typ))] += 1
         items = [{'scope': dict(k), 'total': n} for k, n in c.items() if all(v for _, v in k)]
         resp = ok({'scopes': items})
-        resp['Cache-Control'] = 'public, max-age=300'
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
     return route(request, {'GET': get})

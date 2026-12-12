@@ -153,6 +153,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
 
   // Add child modal state
   const [newChildName, setNewChildName] = useState('')
+  const [childModalError, setChildModalError] = useState<string | null>(null)
   const [newChildClass, setNewChildClass] = useState('Class 6')
   const [newChildGender, setNewChildGender] = useState('Co-ed')
   const [newChildBoard, setNewChildBoard] = useState('CBSE')
@@ -219,6 +220,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
   const handleAddChild = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newChildName.trim()) return
+    setChildModalError(null)
     setSavingChild(true)
     try {
       const res = await parentApi.createChild({
@@ -234,7 +236,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
       setNewChildName('')
       setShowAddChildModal(false)
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to add child')
+      setChildModalError(err instanceof Error ? err.message : 'Failed to add student profile. Please try again.')
     } finally {
       setSavingChild(false)
     }
@@ -282,40 +284,42 @@ export default function ParentShell({ children }: { children: ReactNode }) {
       icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
       items: [
         { href: '/account', label: 'Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+        { href: '/account/notifications', label: 'Notifications', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' },
       ],
     },
     {
-      title: 'Admissions & Applications',
-      icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-      items: [
-        { href: '/account/applications', label: 'Applications Tracker', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
-      ],
-    },
-    {
-      title: 'Communication & Advice',
+      title: 'Enquiries & Counselling',
       icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
       items: [
-        { href: '/account/enquiries', label: 'Enquiries & Replies', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
+        { href: '/account/enquiries', label: 'My Enquiries', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
         { href: '/account/counselling', label: 'Admissions Counselling', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+        { href: '/account/applications', label: 'Applications & Offers', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
+        { href: '/account/basket', label: 'Application Basket', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z', badge: basketCount > 0 ? basketCount : undefined },
       ],
     },
     {
-      title: 'Shortlists & Calendar',
+      title: 'Shortlists & Dates',
       icon: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
       items: [
         { href: '/account/saved', label: 'Saved Schools', icon: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' },
         { href: '/account/compare', label: 'Compare Schools', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-        { href: '/account/calendar', label: 'Admission Calendar', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+        { href: '/account/calendar', label: 'Admission Calendar & Dates', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
       ],
     },
     {
-      title: 'Family & Settings',
+      title: 'Reviews & Feedback',
+      icon: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
+      items: [
+        { href: '/account/reviews', label: 'My Reviews', icon: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' },
+      ],
+    },
+    {
+      title: 'Profile & Settings',
       icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z',
       items: [
-        { href: '/account/children', label: 'My Children', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
-        { href: '/account/reviews', label: 'My Reviews', icon: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' },
-        { href: '/account/appearance', label: 'Appearance & Themes', icon: 'M7 21a4 4 0 01-4-4 5 5 0 015-5c.34 0 .67.04 1 .1A8.99 8.99 0 0119 7a9 9 0 013 7 5 5 0 01-5 5h-1a3 3 0 00-3 3 1 1 0 01-1 1H7z' },
+        { href: '/account/children', label: 'My Children / Students', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
         { href: '/account/profile', label: 'Profile & Privacy', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+        { href: '/account/appearance', label: 'Appearance & Themes', icon: 'M7 21a4 4 0 01-4-4 5 5 0 015-5c.34 0 .67.04 1 .1A8.99 8.99 0 0119 7a9 9 0 013 7 5 5 0 01-5 5h-1a3 3 0 00-3 3 1 1 0 01-1 1H7z' },
         { href: '/account/support', label: 'Help & Support', icon: 'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z' },
       ],
     },
@@ -887,6 +891,11 @@ export default function ParentShell({ children }: { children: ReactNode }) {
             <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200">
               <h2 className="text-lg font-bold text-slate-900 mb-1">Add Child Profile</h2>
               <p className="text-xs text-slate-500 mb-4">Child profiles automatically pre-fill your common application forms.</p>
+              {childModalError && (
+                <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                  {childModalError}
+                </div>
+              )}
               <form onSubmit={handleAddChild} className="space-y-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Child Full Name *</label>

@@ -3040,6 +3040,17 @@ def school_reviews(request, key):
         if review.status == 'published':
             _sync_school_actual_reviews(school.id)
         try:
+            if u.role in ('parent', 'student'):
+                Notification.objects.create(
+                    user=u,
+                    type='review_submitted',
+                    title=f'Review Submitted for {school.name}',
+                    body=f'Your {review.rating}/5 review for {school.name} has been received and queued for moderation.',
+                    link='/account/reviews',
+                )
+        except Exception:
+            pass
+        try:
             from .parity_extra_views import record_change_and_notify
             record_change_and_notify(
                 u,
@@ -3107,14 +3118,24 @@ def auth_register(request):
             if not consume_captcha(cid, str(c_ans or '')):
                 raise ApiError(400, 'Security code incorrect. A fresh code has been loaded automatically.', {'captcha': ['Security code refreshed. Please type the new code.']})
         b = register_body(raw)
-        if User.objects.filter(email__iexact=b['email']).exists():
+        # Automatically release email/phone held by previously soft-deleted accounts
+        for stale in User.objects.filter(email__iexact=b['email'], status='deleted'):
+            stale.email = f'deleted_{stale.pk}@deleted.local'
+            stale.phone = None
+            stale.save(update_fields=['email', 'phone'])
+        if User.objects.filter(email__iexact=b['email']).exclude(status='deleted').exists():
             raise ApiError(409, 'An account with this email already exists')
-        # Prevent duplicate accounts using verified/existing mobile number
+        # Prevent duplicate accounts using verified/existing mobile number (excluding deleted accounts)
         raw_phone = str(b.get('phone') or '').strip()
         phone_digits = re.sub(r'\D', '', raw_phone)
         if len(phone_digits) >= 7:
             tail10 = phone_digits[-10:]
-            for existing_phone in User.objects.exclude(phone__isnull=True).exclude(phone='').values_list('phone', flat=True):
+            for stale_u in User.objects.filter(status='deleted').exclude(phone__isnull=True).exclude(phone=''):
+                sd = re.sub(r'\D', '', str(stale_u.phone or ''))
+                if len(sd) >= 7 and sd[-10:] == tail10:
+                    stale_u.phone = None
+                    stale_u.save(update_fields=['phone'])
+            for existing_phone in User.objects.exclude(status='deleted').exclude(phone__isnull=True).exclude(phone='').values_list('phone', flat=True):
                 ex_digits = re.sub(r'\D', '', str(existing_phone or ''))
                 if len(ex_digits) >= 7 and ex_digits[-10:] == tail10:
                     raise ApiError(409, 'An account with this mobile number already exists. Please sign in or reset your password.')
@@ -3209,9 +3230,25 @@ def auth_refresh(request):
 def auth_me(request):
     def get(r):
         try:
-            return ok(user_json(authenticate(r)))
+            resp = ok(user_json(authenticate(r)))
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
         except ApiError:
-            return ok(None)
+            # If access cookie expired but refresh cookie is valid, silently restore session
+            portal_hdr = (r.META.get('HTTP_X_PORTAL') or '').strip().lower()
+            if portal_hdr != 'super-admin':
+                rt = r.COOKIES.get(REFRESH_COOKIE)
+                if rt:
+                    old = rotate_session(rt)
+                    user = User.objects.filter(pk=old.user_id, status='active').first() if old else None
+                    if old and user and user.role != 'admin' and not (user.role == 'school_owner' and owner_access_block(user.id)):
+                        resp = ok(user_json(user))
+                        start_session(r, resp, user, old.family_id)
+                        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+                        return resp
+            resp = ok(None)
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
     return route(request, {'GET': get})
 
 

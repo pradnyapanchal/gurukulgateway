@@ -504,12 +504,13 @@ def sha256(s: str) -> str:
 
 
 SA_COOKIE = 'gg_sa'          # super-admin session cookie (HttpOnly, sliding idle timeout)
-SA_MAX_HOURS = 12            # a super-admin session never lives longer than this
+SA_MAX_HOURS = 168           # 7-day max super-admin session lifetime
 _sa_key = hashlib.sha256(b'gg-super-admin-session:' + settings.JWT_ACCESS_SECRET.encode()).digest()
 
 
 def sa_idle_minutes() -> int:
-    return int(getattr(settings, 'ADMIN_IDLE_MINUTES', 20))
+    val = int(getattr(settings, 'ADMIN_IDLE_MINUTES', 480) or 480)
+    return max(val, 240)
 
 
 def sa_token(user_id: str, sid: str) -> str:
@@ -548,18 +549,45 @@ def _load_sa(request, token: str) -> User | None:
     return user
 
 
-def load_user(request) -> User | None:
-    """Checks the database each time, so suspending an account works immediately.
-    Administrators are recognised ONLY through the super-admin cookie (gg_sa); an admin account on the normal gg_at cookie is treated as signed out."""
-    sa = request.COOKIES.get(SA_COOKIE)
-    if sa:
-        return _load_sa(request, sa)
+def _load_normal_user(request) -> User | None:
     token = request.COOKIES.get(ACCESS_COOKIE)
     payload = verify_access_token(token) if token else None
     if not payload:
         return None
     user = User.objects.filter(pk=payload['sub'], status='active').first()
     return None if user and user.role == 'admin' else user
+
+
+def load_user(request) -> User | None:
+    """Checks the database each time, so suspending an account works immediately.
+    Respects portal context so a Super Admin cookie (or expired SA cookie) never hijacks
+    or blocks a logged-in Student/Parent/Owner session in the same browser."""
+    path = (getattr(request, 'path', '') or '').lower()
+    portal_hdr = (request.META.get('HTTP_X_PORTAL') or '').strip().lower()
+    sa = request.COOKIES.get(SA_COOKIE)
+
+    is_admin_route = (
+        portal_hdr == 'super-admin'
+        or path.startswith('/api/super-admin')
+        or path.startswith('/super-admin')
+        or path.startswith('/api/admin')
+        or path.startswith('/admin')
+    )
+    if is_admin_route:
+        if sa:
+            sa_user = _load_sa(request, sa)
+            if sa_user:
+                return sa_user
+        return _load_normal_user(request)
+
+    # For Student/Parent, Owner, Reviews, and Public APIs: check normal user cookie FIRST
+    normal_user = _load_normal_user(request)
+    if normal_user:
+        return normal_user
+    # Fallback to Super Admin cookie ONLY if no student/owner session is active
+    if sa:
+        return _load_sa(request, sa)
+    return None
 
 
 def clear_session_cookies(response) -> None:

@@ -400,7 +400,9 @@ def _owner_action(request, owner):
         elif act == 'delete':  # soft delete: needs the owner's e-mail typed as confirmation + a reason
             if request.POST.get('confirm', '').strip().lower() != owner.email.lower() or not reason:
                 raise ApiError(400, 'Type the owner e-mail to confirm and give a reason.')
-            owner.status = 'deleted'; owner.save(); revoke_all_sessions(owner.pk)
+            from .views_panel import _free_deleted_user_identity
+            _free_deleted_user_identity(owner)
+            revoke_all_sessions(owner.pk)
             _audit(request, 'owner.soft_delete', 'User', owner.pk, reason=reason); messages.success(request, 'Owner soft-deleted (record kept).')
         elif act == 'transfer':
             school = get_object_or_404(m.School, pk=request.POST.get('school_id'), owner=owner)

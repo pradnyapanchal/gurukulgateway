@@ -15,35 +15,48 @@ export default function ChildrenPage() {
   const [gender, setGender] = useState('Boys')
   const [board, setBoard] = useState('CBSE')
   const [saving, setSaving] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return
+    if (!name.trim()) {
+      setErrorMsg('Please enter the student full name.')
+      return
+    }
     setSaving(true)
+    setErrorMsg(null)
+    setSuccessMsg(null)
     try {
       if (editingChild) {
-        await parentApi.updateChild(editingChild.id, { name, classApplying, gender, board })
+        await parentApi.updateChild(editingChild.id, { name: name.trim(), classApplying, gender, board })
+        setSuccessMsg(`Updated profile for ${name.trim()}.`)
       } else {
-        await parentApi.createChild({ name, classApplying, gender, board, typePreference: 'boarding' })
+        await parentApi.createChild({ name: name.trim(), classApplying, gender, board, typePreference: 'boarding' })
+        setSuccessMsg(`Added student profile for ${name.trim()}.`)
       }
       await refreshData()
       setShowAddModal(false)
       setEditingChild(null)
       setName('')
-    } catch (err) {
-      alert('Failed to save child profile')
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not save student profile. Please try again.')
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async (id: string, childName: string) => {
-    if (!confirm(`Delete profile for ${childName}?`)) return
+    setErrorMsg(null)
+    setSuccessMsg(null)
     try {
       await parentApi.deleteChild(id)
+      setConfirmDeleteId(null)
+      setSuccessMsg(`Deleted profile for ${childName}.`)
       await refreshData()
-    } catch {
-      alert('Failed to delete child profile')
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to delete student profile.')
     }
   }
 
@@ -77,6 +90,16 @@ export default function ChildrenPage() {
         </button>
       </div>
 
+      {successMsg && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+          {successMsg}
+        </div>
+      )}
+      {errorMsg && !showAddModal && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+          {errorMsg}
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {children.map((ch) => {
           const isActive = activeChild?.id === ch.id
@@ -121,12 +144,29 @@ export default function ChildrenPage() {
                 >
                   Edit Profile
                 </button>
-                <button
-                  onClick={() => handleDelete(ch.id, ch.name)}
-                  className="text-slate-400 hover:text-rose-600 font-medium"
-                >
-                  Delete
-                </button>
+                {confirmDeleteId === ch.id ? (
+                  <span className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleDelete(ch.id, ch.name)}
+                      className="text-rose-600 font-bold hover:underline"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="text-slate-400 hover:text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => setConfirmDeleteId(ch.id)}
+                    className="text-slate-400 hover:text-rose-600 font-medium"
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           )
@@ -137,6 +177,11 @@ export default function ChildrenPage() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200">
+            {errorMsg && (
+              <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                {errorMsg}
+              </div>
+            )}
             <h2 className="text-lg font-bold text-slate-900 mb-1">
               {editingChild ? 'Edit Child Profile' : 'Add Child Profile'}
             </h2>

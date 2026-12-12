@@ -297,36 +297,49 @@ def parent_children(request):
 
     if request.method == 'POST':
         b = json_body(request)
-        name = (b.get('name') or '').strip()
-        class_applying = (b.get('classApplying') or '').strip()
+        name = str(b.get('name') or b.get('fullName') or '').strip()[:100]
+        class_applying = str(b.get('classApplying') or b.get('class_applying') or 'Class 6').strip()[:40]
         if not name or not class_applying:
-            raise ApiError(400, 'Child name and class applying for are required')
+            raise ApiError(400, 'Student name and class applying for are required')
+
+        raw_dob = str(b.get('dob') or '').strip() or None
+        raw_gender = str(b.get('gender') or 'any').strip()[:20]
+        raw_board = str(b.get('board') or '').strip()[:40]
+        raw_type = str(b.get('typePreference') or b.get('type_preference') or 'boarding').strip()[:40]
+        raw_budget = str(b.get('budget') or '').strip()[:60]
 
         child = ChildProfile.objects.create(
             parent=user,
             name=name,
             class_applying=class_applying,
-            dob=b.get('dob') or None,
-            gender=b.get('gender') or 'any',
-            board=b.get('board') or '',
-            type_preference=b.get('typePreference') or 'boarding',
-            budget=b.get('budget') or '',
+            dob=raw_dob,
+            gender=raw_gender,
+            board=raw_board,
+            type_preference=raw_type,
+            budget=raw_budget,
         )
-        if not user.active_child_id:
-            user.active_child_id = child.id
-            user.save(update_fields=['active_child_id'])
+        try:
+            if not user.active_child_id:
+                user.active_child_id = child.id
+                user.save(update_fields=['active_child_id'])
+        except Exception:
+            pass
 
-        return ok({
+        resp = ok({
             'child': {
                 'id': child.id,
                 'name': child.name,
+                'dob': child.dob.isoformat() if child.dob else None,
                 'classApplying': child.class_applying,
                 'gender': child.gender,
                 'board': child.board,
                 'typePreference': child.type_preference,
                 'budget': child.budget,
+                'createdAt': child.created_at.isoformat(),
             },
         }, status=201)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
@@ -1445,28 +1458,102 @@ def parent_saved_item(request, id: str):
 # =============================================================================
 
 def parent_reviews(request):
-    """List reviews written by the parent/student with status."""
+    """List or submit reviews written by the logged-in parent/student."""
     user = _require_user(request)
     if request.method == 'GET':
         full_name = f"{user.first_name} {user.last_name}".strip()
-        reviews = Review.objects.filter(
+        filt = (
+            Q(source=f"{user.role}:{user.email}"[:80]) |
             Q(source=f"parent:{user.email}"[:80]) |
+            Q(source=f"student:{user.email}"[:80]) |
             Q(source=f"user:{user.id}"[:80]) |
-            Q(author__iexact=full_name) |
             Q(author__iexact=user.email)
-        ).select_related('school').order_by('-reviewed_on', '-created_at')
+        )
+        if full_name:
+            filt |= Q(author__iexact=full_name)
+        reviews = Review.objects.filter(filt).select_related('school').order_by('-reviewed_on', '-created_at')
         res = [{
             'id': r.id,
             'schoolId': r.school_id,
+            'schoolSlug': r.school.slug,
             'schoolName': r.school.name,
             'rating': r.rating,
             'title': r.title or 'School Review',
             'body': r.text,
-            'status': r.status, # 'published', 'pending', 'hidden'
+            'status': r.status,
             'rejectReason': getattr(r, 'reject_reason_code', None) or '',
             'createdAt': (r.reviewed_on or r.created_at).isoformat(),
         } for r in reviews]
-        return ok({'count': len(res), 'reviews': res})
+        resp = ok({'count': len(res), 'reviews': res})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    if request.method == 'POST':
+        b = json_body(request)
+        school_key = b.get('schoolId') or b.get('schoolSlug') or b.get('school')
+        if not school_key:
+            raise ApiError(400, 'Please select a school to review')
+        school = (
+            School.objects.filter(pk=int(school_key)).first()
+            if str(school_key).isdigit()
+            else School.objects.filter(slug=str(school_key).strip()).first()
+        )
+        if not school:
+            raise ApiError(404, 'Selected school not found')
+        try:
+            rating = float(b.get('rating') or 5)
+        except (TypeError, ValueError):
+            rating = 5.0
+        rating = max(1.0, min(5.0, rating))
+        title = str(b.get('title') or '').strip()[:200] or None
+        text = str(b.get('text') or b.get('body') or b.get('comment') or '').strip()[:3000]
+        if not text:
+            raise ApiError(400, 'Please write your review before submitting')
+        full_name = f"{user.first_name} {user.last_name}".strip() or user.email
+        review = Review.objects.create(
+            school=school,
+            author=str(b.get('author') or full_name).strip()[:120],
+            role='Student' if user.role == 'student' else 'Parent',
+            rating=rating,
+            title=title,
+            text=text,
+            source=f"{user.role}:{user.email}"[:80],
+            status='published' if user.role == 'admin' else 'pending',
+            verified=user.role == 'admin',
+        )
+        try:
+            Notification.objects.create(
+                user=user,
+                type='review_submitted',
+                title=f'Review Submitted for {school.name}',
+                body=f'Your {rating}/5 review for {school.name} has been received and queued for approval.',
+                link='/account/reviews',
+            )
+            if school.owner_id:
+                Notification.objects.create(
+                    user_id=school.owner_id,
+                    type='review',
+                    title=f'New Review on {school.name} ({rating}/5)',
+                    body=f'{review.author} submitted a review for {school.name}.',
+                    link='/owner/reviews',
+                )
+        except Exception:
+            pass
+        resp = ok({
+            'review': {
+                'id': review.id,
+                'schoolId': school.id,
+                'schoolSlug': school.slug,
+                'schoolName': school.name,
+                'rating': review.rating,
+                'title': review.title or 'School Review',
+                'body': review.text,
+                'status': review.status,
+                'createdAt': review.created_at.isoformat(),
+            }
+        }, status=201)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
@@ -1540,7 +1627,7 @@ def parent_profile(request):
             new_digits = _re.sub(r'\D', '', new_phone)
             if len(new_digits) >= 7:
                 tail10 = new_digits[-10:]
-                for other_phone in User.objects.exclude(id=user.id).exclude(phone__isnull=True).exclude(phone='').values_list('phone', flat=True):
+                for other_phone in User.objects.exclude(id=user.id).exclude(status='deleted').exclude(phone__isnull=True).exclude(phone='').values_list('phone', flat=True):
                     ex_digits = _re.sub(r'\D', '', str(other_phone or ''))
                     if len(ex_digits) >= 7 and ex_digits[-10:] == tail10:
                         raise ApiError(409, 'This mobile number is already registered with another account.')

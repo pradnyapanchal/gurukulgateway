@@ -395,6 +395,7 @@ export const parentApi = {
 
   // Reviews
   getReviews: () => api<{ data: { count: number; reviews: Array<{ id: string; schoolId: number; schoolName: string; rating: number; title: string; body: string; status: string; rejectReason: string; createdAt: string }> } }>('/parent/reviews'),
+  submitReview: (body: { schoolId: number; rating: number; title?: string; text: string }) => api<{ data: any }>('/parent/reviews', 'POST', body),
 
   // Profile & Privacy
   getProfile: () => api<{ data: { user: { id: string; firstName: string; lastName: string; email: string; phone?: string | undefined; city?: string | undefined; state?: string | undefined; role: string; classApplying?: string | undefined; parentEmail?: string | undefined; emailVerified?: boolean; phoneVerified?: boolean; consentTerms: boolean; consentContact: boolean; consentEmailUpdates: boolean; createdAt: string; preferences?: StudentProfilePreferences }; preferences?: StudentProfilePreferences; sessionsCount: number } }>('/parent/profile'),

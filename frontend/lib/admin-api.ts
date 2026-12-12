@@ -3481,13 +3481,26 @@ async function raw(
     : cleanPath.includes("captcha") ? 35_000
     : 25_000;
 
+  const portalScope =
+    typeof window !== "undefined"
+      ? window.location.pathname.startsWith("/super-admin")
+        ? "super-admin"
+        : window.location.pathname.startsWith("/owner")
+        ? "owner"
+        : window.location.pathname.startsWith("/account")
+        ? "parent"
+        : "public"
+      : "public";
+
   const doRequest = (base: string) =>
     fetch(`${base.replace(/\/+$/, '')}${cleanPath}`, {
       method,
       credentials: "include",
+      cache: "no-store",
       signal: AbortSignal.timeout(ms),
       headers: {
         "X-Requested-With": "gurukul",
+        "X-Portal": portalScope,
         ...(body !== undefined && !(body instanceof FormData) ?
           { "Content-Type": "application/json" }
         : {}),
@@ -3527,7 +3540,6 @@ export async function api<T = unknown>(
       "/auth/register",
       "/auth/refresh",
       "/auth/logout",
-      "/auth/me",
     ].includes(path)
   ) {
     const refreshRes = await raw("/auth/refresh", "POST").catch(() => null);

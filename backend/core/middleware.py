@@ -1201,7 +1201,7 @@ def client_ip(request) -> str:
 class CorsMiddleware:
     """cors({ origin: CORS_ORIGINS, credentials: true, methods, allowedHeaders })."""
     METHODS = 'GET, POST, PUT, PATCH, DELETE'
-    HEADERS = 'Content-Type, X-Requested-With'
+    HEADERS = 'Content-Type, X-Requested-With, X-Portal'
 
     def __init__(self, get_response):
         self.get_response = get_response

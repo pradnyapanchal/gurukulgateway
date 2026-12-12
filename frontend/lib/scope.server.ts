@@ -27,7 +27,7 @@ async function get<T>(
 ): Promise<{ data: T; meta?: { total: number; pages: number; page: number } } | null> {
   try {
     const res = await fetch(`${SERVER_API_URL}${path}`, {
-      next: { revalidate: 60, tags: ["scope"] },
+      ...(process.env.NEXT_PHASE === "phase-production-build" ? { next: { revalidate: 0, tags: ["scope"] } } : { cache: "no-store" as const }),
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) {

@@ -42,7 +42,7 @@ async function loadSchoolsUnsafe(): Promise<ApiSchool[]> {
       light ?
         `/schools?light=1&limit=300&sort=name&page=${page}`
       : `/schools?limit=100&sort=name&page=${page}`,
-      15, // short revalidate so image/logo deletions reflect quickly
+      0, // instant updates on school edits
       ["schools"],
     );
 
@@ -107,7 +107,7 @@ let buildBackendDown = false; // once one build request fails, skip the rest
 
 async function get<T>(
   path: string,
-  revalidate = 60,
+  revalidate = 0,
   tags: string[] = ["scope"],
   attempts = IS_BUILD ? 1 : 2,
 ): Promise<{ data: T; meta?: { total: number; pages: number; page: number } }> {

@@ -165,6 +165,60 @@ def notifications(request):
                             body=f"New admission application submitted for Class {adm.class_applying or 'N/A'} (Ref: {adm.reference}).",
                             link='/owner/admissions'
                         )
+                from core.models import Review
+                recent_reviews = Review.objects.filter(school=s).order_by('-created_at')[:10]
+                for rv in recent_reviews:
+                    rv_title = f"New Review on {s.name} ({rv.rating}/5)"
+                    if not Notification.objects.filter(user=request.me, title=rv_title).exists():
+                        Notification.objects.create(
+                            user=request.me,
+                            type='review',
+                            title=rv_title,
+                            body=f"{rv.author} rated {s.name} {rv.rating}/5.",
+                            link='/owner/reviews'
+                        )
+        except Exception:
+            pass
+    elif request.me.role in ('parent', 'student'):
+        try:
+            from core.models import Enquiry, CounsellingRequest, Review
+            for enq in Enquiry.objects.filter(Q(user=request.me) | Q(email__iexact=request.me.email)).select_related('school').order_by('-created_at')[:10]:
+                sname = enq.school.name if enq.school else 'School'
+                if enq.response_note or enq.status not in ('new', 'submitted'):
+                    etitle = f"Enquiry Update: {sname}"
+                    if not Notification.objects.filter(user=request.me, title=etitle).exists():
+                        Notification.objects.create(
+                            user=request.me,
+                            type='enquiry_status',
+                            title=etitle,
+                            body=enq.response_note or f"Your enquiry for {sname} is now {enq.status}.",
+                            link='/account/enquiries'
+                        )
+            for cr in CounsellingRequest.objects.filter(user=request.me).order_by('-created_at')[:8]:
+                ctitle = f"Counselling Request ({cr.status.replace('_', ' ').title()})"
+                if not Notification.objects.filter(user=request.me, title=ctitle).exists():
+                    Notification.objects.create(
+                        user=request.me,
+                        type='counselling',
+                        title=ctitle,
+                        body=cr.notes or f"Your counselling request for {cr.student_name} is {cr.status}.",
+                        link='/account/counselling'
+                    )
+            for rv in Review.objects.filter(
+                Q(source=f"{request.me.role}:{request.me.email}"[:80])
+                | Q(source=f"parent:{request.me.email}"[:80])
+                | Q(source=f"student:{request.me.email}"[:80])
+            ).select_related('school').order_by('-created_at')[:8]:
+                if rv.status == 'published':
+                    rtitle = f"Review Published: {rv.school.name}"
+                    if not Notification.objects.filter(user=request.me, title=rtitle).exists():
+                        Notification.objects.create(
+                            user=request.me,
+                            type='review_published',
+                            title=rtitle,
+                            body=f"Your review for {rv.school.name} is now live!",
+                            link='/account/reviews'
+                        )
         except Exception:
             pass
 
@@ -200,8 +254,38 @@ def logout_all(request):
 LIMIT_MSG = 'Too many attempts. Please wait a few minutes and try again.'
 
 
+def _free_deleted_user_identity(u: User) -> None:
+    """Release email, phone, and owned school links when an owner/user/student is deleted
+    so they can cleanly re-register and sign in again."""
+    if u.role == 'school_owner':
+        School.objects.filter(owner=u).update(owner=None)
+        SchoolRegistration.objects.filter(owner=u).delete()
+    u.status = 'deleted'
+    if not (u.email or '').startswith('deleted_'):
+        u.email = f'deleted_{u.pk}@deleted.local'
+    u.phone = None
+    u.save(update_fields=['status', 'email', 'phone'])
+    revoke_all_sessions(u.pk)
+
+
+def _purge_soft_deleted_conflicts(email: str | None = None, phone: str | None = None) -> None:
+    """Clean up any legacy soft-deleted users that still hold an email or phone number."""
+    if email:
+        for stale in User.objects.filter(email__iexact=email.strip(), status='deleted'):
+            _free_deleted_user_identity(stale)
+    if phone:
+        digits = re.sub(r'\D', '', str(phone or ''))
+        if len(digits) >= 7:
+            tail10 = digits[-10:]
+            for stale in User.objects.filter(status='deleted').exclude(phone__isnull=True).exclude(phone=''):
+                sd = re.sub(r'\D', '', str(stale.phone or ''))
+                if len(sd) >= 7 and sd[-10:] == tail10:
+                    _free_deleted_user_identity(stale)
+
+
 def _email_usable(email: str) -> None:
-    if User.objects.filter(email=email).exists():
+    _purge_soft_deleted_conflicts(email=email)
+    if User.objects.filter(email__iexact=email).exclude(status='deleted').exists():
         raise ApiError(409, 'An account with this email already exists. Please sign in instead.')
     good, reason = check_email_domain(email)
     if not good:
@@ -264,9 +348,10 @@ def school_registration_create(request):
     email_id = read_proof(b['emailProof'], 'email', b['ownerEmail'])
     if not email_id:
         raise _fail('Please verify this email address with the code we send you.', 'ownerEmail')
-    if User.objects.filter(email=b['ownerEmail']).exists():
+    _purge_soft_deleted_conflicts(email=b['ownerEmail'], phone=b['ownerPhone'])
+    if User.objects.filter(email__iexact=b['ownerEmail']).exclude(status='deleted').exists():
         raise ApiError(409, 'An account with this email already exists. Please sign in instead.', {'ownerEmail': ['An account with this email already exists']})
-    if User.objects.filter(phone=b['ownerPhone'], role='school_owner').exists():
+    if User.objects.filter(phone=b['ownerPhone'], role='school_owner').exclude(status='deleted').exists():
         raise ApiError(409, 'This mobile number is already registered with a school owner account.', {'ownerPhone': ['Already registered']})
     if not consume_proof(email_id, 'email', b['ownerEmail']):
         raise ApiError(400, 'Your verification expired or was already used. Please verify your email again.')
@@ -1097,13 +1182,11 @@ def admin_user(request, id):
         audit(r.me, 'user.update', 'User', u.pk, {'fields': list(d)}, r)
         return done(user_full_json(u))
 
-    def delete(r):  # soft delete: the record stays for audit; the account can no longer sign in
+    def delete(r):  # delete user & release email/phone/school ownership so re-registration works immediately
         if u.pk == r.me.pk:
             raise ApiError(409, 'You cannot delete your own account')
         _guard_last_admin(u)
-        u.status = 'deleted'
-        u.save()
-        revoke_all_sessions(u.pk)
+        _free_deleted_user_identity(u)
         audit(r.me, 'user.delete', 'User', u.pk, None, r)
         return done(user_full_json(u))
     return by_method(request, GET=lambda r: done(user_full_json(u)), PATCH=patch, DELETE=delete)
@@ -1512,9 +1595,7 @@ def admin_owner(request, id):
     if request.method == 'DELETE':
         if u.pk == request.me.pk:
             raise ApiError(409, 'You cannot delete your own account')
-        u.status = 'deleted'
-        u.save()
-        revoke_all_sessions(u.pk)
+        _free_deleted_user_identity(u)
         audit(request.me, 'owner.delete', 'User', u.pk, None, request)
         return done(user_full_json(u))
     inst = Institution.objects.filter(owner=u).first()

@@ -354,7 +354,14 @@ export default function Reviews({
 
   const checkSession = useCallback(async () => {
     try {
-      const res = await api<{ data: AuthUserLite | null }>('/auth/me')
+      let res = await api<{ data: AuthUserLite | null }>('/auth/me')
+      if (!res?.data) {
+        // Attempt one silent cookie refresh so logged-in students/parents are recognized immediately
+        const r = await api('/auth/refresh', 'POST').catch(() => null)
+        if (r) {
+          res = await api<{ data: AuthUserLite | null }>('/auth/me').catch(() => ({ data: null }))
+        }
+      }
       setCurrentUser(res?.data ?? null)
     } catch {
       setCurrentUser(null)
@@ -452,7 +459,7 @@ export default function Reviews({
         author: name || `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.email,
         rating,
         text,
-        role: currentUser.role === 'school_owner' ? 'School Partner' : 'Parent',
+        role: currentUser.role === 'school_owner' ? 'School Partner' : currentUser.role === 'student' ? 'Student' : 'Parent',
         ...(Object.keys(ratings).length > 0 ? { ratings: ratings as unknown as Record<string, number> } : {}),
       })
       const created = res?.data
@@ -471,6 +478,10 @@ export default function Reviews({
       ])
       setFilter('all')
       setCatFilter('all')
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('gg:notify', { detail: { title: 'Review Submitted', body: `Your review for ${school.name} was recorded.`, link: '/account/reviews' } }))
+        window.dispatchEvent(new Event('gg:history-updated'))
+      }
       say(
         currentUser.role === 'admin'
           ? 'Review published successfully!'

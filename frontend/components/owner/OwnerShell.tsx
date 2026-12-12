@@ -10,6 +10,7 @@ import { OwnerProvider, useOwner } from './OwnerContext'
 import { api } from '@/lib/admin-api'
 import { useSchoolSubscription } from '@/lib/subscription'
 import {
+  IconBell,
   IconClipboard,
   IconDashboard,
   IconFileText,
@@ -44,52 +45,70 @@ export type NavGroup = {
 
 const NAV_GROUPS: ReadonlyArray<NavGroup> = [
   {
+    id: 'overview',
+    title: 'Overview',
+    allowedRoles: ['owner', 'manager', 'staff', 'viewer'],
+    items: [
+      { href: '/owner/dashboard', label: 'Dashboard', Icon: IconDashboard },
+      { href: '/owner/analytics', label: 'Analytics & Insights', Icon: IconActivity },
+      { href: '/owner/notifications', label: 'Notifications', Icon: IconBell, badge: 'Live' },
+    ],
+  },
+  {
+    id: 'institution',
+    title: 'Institution & Profile',
+    allowedRoles: ['owner', 'manager', 'staff', 'viewer'],
+    items: [
+      { href: '/owner/profile', label: 'School Profile', Icon: IconSchool, tag: 'approval' },
+      { href: '/owner/media', label: 'Media & Gallery', Icon: IconPhoto, tag: 'approval' },
+      { href: '/owner/results', label: 'Results & Achievements', Icon: IconStar },
+      { href: '/owner/announcements', label: 'Announcements', Icon: IconBell },
+      { href: '/owner/approvals', label: 'Approval Status', Icon: IconClipboard, badge: 'Track' },
+    ],
+  },
+  {
     id: 'leads',
-    title: 'Leads & admissions',
+    title: 'Leads & Admissions',
     allowedRoles: ['owner', 'manager', 'staff'],
     items: [
-      { href: '/owner/leads', label: 'Leads & enquiries', Icon: IconUsers, badge: 'Live' },
-      { href: '/owner/admissions', label: 'Applications', Icon: IconClipboard },
-    ],
-  },
-  {
-    id: 'insights',
-    title: 'Insights',
-    allowedRoles: ['owner', 'manager', 'viewer'],
-    items: [
-      { href: '/owner/reviews', label: 'Reviews', Icon: IconStar },
-      { href: '/owner/analytics', label: 'Analytics', Icon: IconActivity },
-    ],
-  },
-  {
-    id: 'approvals',
-    title: 'Approvals & history',
-    allowedRoles: ['owner', 'manager', 'viewer'],
-    items: [
-      { href: '/owner/approvals', label: 'Approval status', Icon: IconClipboard, badge: 'Track' },
+      { href: '/owner/leads', label: 'Leads & Enquiries CRM', Icon: IconUsers, badge: 'Live' },
+      { href: '/owner/admissions', label: 'Applications & Admissions', Icon: IconClipboard },
+      { href: '/owner/visits', label: 'Campus Visits', Icon: IconActivity },
+      { href: '/owner/reviews', label: 'Reviews & Replies', Icon: IconStar },
     ],
   },
   {
     id: 'billing',
-    title: 'Plan & billing',
-    allowedRoles: ['owner'], // Manager has no Plan & billing per policy
+    title: 'Plans & Billing',
+    allowedRoles: ['owner'],
     items: [
-      { href: '/owner/subscription', label: 'Plan & lead quota', Icon: IconStar },
-      { href: '/owner/billing', label: 'Invoices & billing details', Icon: IconFileText },
+      { href: '/owner/subscription', label: 'Plans & Subscription', Icon: IconStar },
+      { href: '/owner/billing', label: 'Invoices & Billing', Icon: IconFileText },
+    ],
+  },
+  {
+    id: 'team-support',
+    title: 'Team & Support',
+    allowedRoles: ['owner', 'manager'],
+    items: [
+      { href: '/owner/team', label: 'Staff & Team', Icon: IconUsers },
+      { href: '/owner/support', label: 'Support Tickets', Icon: IconClipboard },
+    ],
+  },
+  {
+    id: 'account-settings',
+    title: 'Account & Settings',
+    allowedRoles: ['owner', 'manager', 'staff', 'viewer'],
+    items: [
+      { href: '/owner/appearance', label: 'Appearance & Theme', Icon: IconPalette, tag: 'instant' },
     ],
   },
 ]
 
-// Pinned bottom block "Settings" (separated by a divider, always visible)
-const PINNED_SETTINGS_ITEMS: ReadonlyArray<NavItem> = [
-  { href: '/owner/appearance', label: 'Appearance & theme', Icon: IconPalette, tag: 'instant' },
-]
+const PINNED_SETTINGS_ITEMS: ReadonlyArray<NavItem> = []
 
 const ALL_NAV_ITEMS = [
-  { href: '/owner/dashboard', label: 'Dashboard', Icon: IconDashboard },
-  { href: '/owner/profile', label: 'School profile', Icon: IconSchool, tag: 'approval' as const },
   ...NAV_GROUPS.flatMap((g) => g.items),
-  ...PINNED_SETTINGS_ITEMS,
 ]
 
 const TITLES = new Map(ALL_NAV_ITEMS.map((i) => [i.href.split(/[?#]/)[0] ?? i.href, i.label] as const))
@@ -262,14 +281,14 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
 
   // Track open/closed states for collapsible groups
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    if (typeof window === 'undefined') return { leads: true }
+    const defaults: Record<string, boolean> = { overview: true, institution: true, leads: true }
+    if (typeof window === 'undefined') return defaults
     try {
-      const saved = localStorage.getItem('gurukul_owner_open_groups')
-      const parsed = saved ? JSON.parse(saved) : {}
-      parsed.settings = false
-      return parsed
+      const saved = localStorage.getItem('gurukul_owner_open_groups_v2')
+      const parsed = saved ? JSON.parse(saved) : defaults
+      return { ...defaults, ...parsed }
     } catch {
-      return { leads: true }
+      return defaults
     }
   })
 
@@ -390,7 +409,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           if (prev[grp.id]) return prev
           const next = { ...prev, [grp.id]: true }
           try {
-            localStorage.setItem('gurukul_owner_open_groups', JSON.stringify(next))
+            localStorage.setItem('gurukul_owner_open_groups_v2', JSON.stringify(next))
           } catch {}
           return next
         })
@@ -403,7 +422,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
     setOpenGroups((prev) => {
       const next = { ...prev, [groupId]: !prev[groupId] }
       try {
-        localStorage.setItem('gurukul_owner_open_groups', JSON.stringify(next))
+        localStorage.setItem('gurukul_owner_open_groups_v2', JSON.stringify(next))
       } catch {}
       return next
     })
@@ -622,69 +641,6 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
             />
           </div>
         )}
-
-        {/* Top Pinned Block 3: Dashboard & School Profile links */}
-        <div className="shrink-0 mb-2 space-y-1">
-          {(() => {
-            const active = isNavItemActive('/owner/dashboard')
-            return (
-              <Link
-                href="/owner/dashboard"
-                onClick={() => handleNavClick('/owner/dashboard')}
-                style={{
-                  backgroundColor: active ? themeConfig.accentColor : undefined,
-                  boxShadow: active ? sidebarTheme.activeItemGlow : undefined,
-                }}
-                className={`flex items-center rounded-xl font-medium transition ${
-                  collapsed ? 'h-10 w-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 w-full text-xs'
-                } ${
-                  active
-                    ? 'font-bold text-white shadow-xs'
-                    : 'text-white/90 hover:bg-white/12 hover:text-white'
-                }`}
-              >
-                <IconDashboard className={`${collapsed ? 'h-5 w-5' : 'h-4 w-4'} shrink-0`} />
-                {!collapsed && <span className="font-bold">Dashboard</span>}
-              </Link>
-            )
-          })()}
-
-          {(() => {
-            const active = isNavItemActive('/owner/profile')
-            return (
-              <Link
-                href="/owner/profile"
-                onClick={() => handleNavClick('/owner/profile')}
-                style={{
-                  backgroundColor: active ? themeConfig.accentColor : undefined,
-                  boxShadow: active ? sidebarTheme.activeItemGlow : undefined,
-                }}
-                className={`flex items-center rounded-xl font-medium transition ${
-                  collapsed ? 'h-10 w-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 w-full text-xs'
-                } ${
-                  active
-                    ? 'font-bold text-white shadow-xs'
-                    : 'text-white/90 hover:bg-white/12 hover:text-white'
-                }`}
-              >
-                <div className="relative flex items-center justify-center">
-                  <IconSchool className={`${collapsed ? 'h-5 w-5' : 'h-4 w-4'} shrink-0`} />
-                  {collapsed && (
-                    <span className="absolute -bottom-0.5 -right-1 size-1.5 rounded-full bg-amber-400 ring-1 ring-slate-900" />
-                  )}
-                </div>
-                {!collapsed && (
-                  <div className="flex items-center justify-between flex-1 min-w-0">
-                    <span className="font-bold truncate">School profile</span>
-                    <span className="rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 text-[8.5px] font-bold uppercase tracking-wide">
-                      approval
-                    </span>
-                  </div>
-                )}
-              </Link>
-            )
-          })()}
-        </div>
 
         {/* Middle Navigation: Scrolls independently (overflow-y-auto, min-h-0) */}
         <nav className={`ad-scroll flex-1 min-h-0 overflow-y-auto space-y-3.5 ${collapsed ? 'px-0.5' : 'pr-1'} text-xs`}>
@@ -958,7 +914,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
               </Link>
             )}
 
-            <NotificationBell />
+            <NotificationBell historyHref="/owner/notifications" />
 
             {/* User pill linking to profile */}
             <Link

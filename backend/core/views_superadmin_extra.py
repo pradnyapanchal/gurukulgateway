@@ -89,7 +89,9 @@ def sa_staff_list(request):
             raise ApiError(400, 'First name is required')
         if len(password) < 8:
             raise ApiError(400, 'Password must be at least 8 characters')
-        if User.objects.filter(email__iexact=email).exists():
+        from .views_panel import _purge_soft_deleted_conflicts
+        _purge_soft_deleted_conflicts(email=email)
+        if User.objects.filter(email__iexact=email).exclude(status='deleted').exists():
             raise ApiError(400, 'A user with this email already exists')
 
         perms = b.get('permissions') or []

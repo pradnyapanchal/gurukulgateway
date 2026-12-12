@@ -180,7 +180,7 @@ export const loadSchoolSeo = cache(
       const res = await fetch(
         `${SERVER_API_URL}/schools/${encodeURIComponent(slugOrId)}/seo`,
         {
-          next: { revalidate: 60, tags: ["seo", `seo:${slugOrId}`] },
+          ...(process.env.NEXT_PHASE === "phase-production-build" ? { next: { revalidate: 0, tags: ["seo", `seo:${slugOrId}`] } } : { cache: "no-store" as const }),
           signal: AbortSignal.timeout(8_000),
         },
       );

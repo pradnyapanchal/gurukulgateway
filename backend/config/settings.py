@@ -40,8 +40,9 @@ DEFAULT_CORS_ORIGINS = {
     'https://gurukulgateway-git-main-pradnya18.vercel.app',
 }
 CORS_ORIGINS = list({o.strip() for o in env('CORS_ORIGINS', '').split(',') if o.strip()} | DEFAULT_CORS_ORIGINS)
-ACCESS_TOKEN_MINUTES = int(env('ACCESS_TOKEN_MINUTES', '15'))
+ACCESS_TOKEN_MINUTES = int(env('ACCESS_TOKEN_MINUTES', '1440'))
 REFRESH_TOKEN_DAYS = int(env('REFRESH_TOKEN_DAYS', '30'))
+ADMIN_IDLE_MINUTES = int(env('ADMIN_IDLE_MINUTES', '480'))
 
 # Login cookies. Frontend (vercel.app) and API (onrender.com) are different sites, so production needs 'None' (requires HTTPS).
 # If both run under ONE domain (www.x.com + api.x.com) set COOKIE_SAMESITE=Lax on Render instead.

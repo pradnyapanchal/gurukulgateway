@@ -326,7 +326,13 @@ class Review(TimestampedModel):
 
     def save(self, *args, **kwargs):
         if self._state.adding and self.id is None:
-            self.id = Counter.next('review')
+            nxt = Counter.next('review')
+            if Review.objects.filter(pk=nxt).exists():
+                from django.db.models import Max
+                mx = Review.objects.aggregate(m=Max('id')).get('m') or 0
+                nxt = max(nxt, int(mx)) + 1
+                Counter.objects.update_or_create(name='review', defaults={'seq': nxt})
+            self.id = nxt
         super().save(*args, **kwargs)
 
 
