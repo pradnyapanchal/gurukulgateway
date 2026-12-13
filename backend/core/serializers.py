@@ -58,7 +58,7 @@ SCHOOL_FIELDS = [
     'parent_rating', 'address', 'lat', 'lng', 'founded', 'highlights', 'gallery', 'videos', 'alumni', 'results',
     'student_teacher_ratio', 'campus_size', 'boarding_type', 'medium', 'academic_session', 'languages', 'application_fee',
     'email', 'website', 'phone', 'awards', 'rating_parameters', 'created_at', 'updated_at',
-    'locality', 'pincode', 'social', 'affiliation_no', 'school_timing', 'student_count', 'teacher_count', 'about',
+    'locality', 'district', 'pincode', 'social', 'affiliation_no', 'school_timing', 'student_count', 'teacher_count', 'about',
     'has_pending_changes', 'pending_changes', 'pending_submitted_at', 'pending_review_note',
 ]
 REVIEW_FIELDS = ['id', 'school_id', 'author', 'role', 'rating', 'title', 'text', 'ratings', 'verified', 'helpful',
@@ -211,11 +211,11 @@ def _plus_id(d, obj):
     return d
 
 
-REGISTRATION_FIELDS = ['id', 'school_name', 'school_type', 'school_type_other', 'school_email', 'school_phone', 'website', 'owner_name', 'owner_email', 'owner_phone', 'designation', 'designation_other', 'institution_name', 'affiliation_ref', 'is_claim', 'claimed_school_id',
-                       'email_verified', 'phone_verified', 'consent_at', 'signup_ip', 'owner_id', 'state', 'city', 'locality', 'address', 'status',
+REGISTRATION_FIELDS = ['id', 'school_name', 'school_type', 'school_type_other', 'school_email', 'school_phone', 'website', 'owner_name', 'owner_email', 'owner_phone', 'designation', 'designation_other', 'institution_name', 'affiliation_ref', 'verification_documents', 'verification_notes', 'is_claim', 'claimed_school_id',
+                       'email_verified', 'phone_verified', 'consent_at', 'signup_ip', 'owner_id', 'state', 'district', 'city', 'locality', 'address', 'pincode', 'status',
                        'verified', 'review_note', 'reviewed_by_id', 'reviewed_at', 'school_id', 'created_at', 'updated_at']
 INSTITUTION_FIELDS = ['id', 'owner_id', 'name', 'trust_name', 'website', 'description', 'founded_year', 'created_at', 'updated_at']
-NOTIFICATION_FIELDS = ['id', 'user_id', 'type', 'title', 'body', 'link', 'read_at', 'created_at']
+NOTIFICATION_FIELDS = ['id', 'user_id', 'type', 'title', 'body', 'link', 'dedup_key', 'meta', 'read_at', 'created_at']
 AUDIT_FIELDS = ['id', 'actor_id', 'action', 'target_type', 'target_id', 'meta', 'ip', 'created_at']
 ENQUIRY_FIELDS = ['id', 'school_id', 'parent_name', 'email', 'phone', 'class_applying', 'message', 'status', 'created_at', 'updated_at']
 

@@ -11,7 +11,7 @@ export default function ProfileActions({ name: _name, school }: Readonly<{ name?
   const { openApply } = useAdmissionsModal()
 
   const claimHref = school
-    ? `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}&name=${encodeURIComponent(school.name)}&city=${encodeURIComponent(school.city)}&board=${encodeURIComponent(school.boards?.[0] || '')}&phone=${encodeURIComponent(school.phone || '')}&type=${encodeURIComponent(school.type || '')}`
+    ? `/school/register?claim=1&schoolId=${encodeURIComponent(school.id)}`
     : '/school/register'
 
   return (

@@ -10,6 +10,7 @@ interface Note {
   title: string;
   body: string;
   link?: string;
+  meta?: Record<string, unknown>;
   readAt?: string;
   createdAt: string;
 }
@@ -125,7 +126,7 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
     const onHistoryChange = () => {
       void load();
     };
-    const t = setInterval(check, 3_000);
+    const t = setInterval(check, 15_000);
     document.addEventListener("visibilitychange", check);
     window.addEventListener("focus", check);
     window.addEventListener("gg:notify", onInstant);
@@ -140,11 +141,14 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
   }, [load, muted]);
 
   const go = async (n: Note) => {
+    const wasUnread = !n.readAt;
+    if (wasUnread) {
+      const now = new Date().toISOString();
+      setNotes((prev) => prev.map((x) => (x._id === n._id ? { ...x, readAt: now } : x)));
+      setUnread((u) => Math.max(0, u - 1));
+    }
     if (!n._id.startsWith("local-")) {
       await api(`/notifications/${n._id}/read`, "POST").catch(() => null);
-    } else {
-      setNotes((prev) => prev.map((x) => (x._id === n._id ? { ...x, readAt: new Date().toISOString() } : x)));
-      setUnread((u) => Math.max(0, u - 1));
     }
     setOpen(false);
     void load();
@@ -248,11 +252,30 @@ export default function NotificationBell({ historyHref }: { historyHref?: string
                   onClick={() => go(n)}
                   className={`block w-full px-4 py-2.5 text-left transition hover:bg-slate-50 cursor-pointer ${n.readAt ? "" : "bg-(--ad-primary-soft)/50"}`}
                 >
-                  <p className="text-sm font-semibold text-(--ad-ink)">
-                    {n.title}
-                  </p>
-                  <p className="text-xs text-(--ad-muted)">{n.body}</p>
-                  <p className="mt-0.5 text-[0.7rem] text-(--ad-muted)">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-semibold text-(--ad-ink)">
+                      {n.title}
+                    </p>
+                    {!n.readAt && (
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-600" aria-label="Unread" />
+                    )}
+                  </div>
+                  <p className="text-xs text-(--ad-muted) mt-0.5">{n.body}</p>
+                  {n.meta && (Boolean(n.meta["schoolName"]) || Boolean(n.meta["status"])) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.68rem]">
+                      {typeof n.meta["schoolName"] === "string" && n.meta["schoolName"] && (
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">
+                          {n.meta["schoolName"]}
+                        </span>
+                      )}
+                      {typeof n.meta["status"] === "string" && n.meta["status"] && (
+                        <span className="rounded bg-blue-50 px-1.5 py-0.5 font-semibold uppercase text-blue-700">
+                          {n.meta["status"].replace(/_/g, " ")}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <p className="mt-1 text-[0.7rem] text-(--ad-muted)">
                     {new Date(n.createdAt).toLocaleString("en-IN")}
                   </p>
                 </button>

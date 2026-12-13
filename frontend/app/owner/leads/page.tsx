@@ -21,12 +21,26 @@ export default function OwnerLeadsPage() {
   const isSuperAdmin = owner?.role === 'admin' || (typeof window !== 'undefined' && Boolean(sessionStorage.getItem('gg_impersonation')))
   const sub = useSchoolSubscription(primarySchool?.id)
   const [serverIsFree, setServerIsFree] = useState<boolean | null>(null)
+  const [entitlement, setEntitlement] = useState<{
+    planName: string
+    planCode: string
+    isPaid: boolean
+    leadLimit: number | null
+    isUnlimited: boolean
+    leadsUsed: number
+    leadsRemaining: number | null
+    leadsReceived: number
+    limitReached: boolean
+    canUnlockMore: boolean
+    startDate: string | null
+    expiryDate: string | null
+  } | null>(null)
   const [planFilter, setPlanFilter] = useState<'auto' | 'free' | 'paid'>('auto')
   const isFreePlan = (isSuperAdmin && planFilter === 'free')
     ? true
     : (isSuperAdmin && planFilter === 'paid')
     ? false
-    : (sub.isPaid ? false : (serverIsFree ?? sub.plan.contactsMasked))
+    : (entitlement ? !entitlement.isPaid : (sub.isPaid ? false : (serverIsFree ?? sub.plan.contactsMasked)))
 
   const [view, setView] = useState<'board' | 'list' | 'settings'>('board')
   const [leads, setLeads] = useState<LeadItem[]>([])
@@ -132,10 +146,13 @@ export default function OwnerLeadsPage() {
     if (sourceFilter) params.set('source', sourceFilter)
     if (noReplyOnly) params.set('noreply', '1')
 
-    api<{ data?: { leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean }; leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean }>(`/owner/leads?${params.toString()}`)
+    api<{ data?: { leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean; entitlement?: any }; leads?: LeadItem[]; items?: LeadItem[]; isFreePlan?: boolean }>(`/owner/leads?${params.toString()}`)
       .then((res: any) => {
         const list = res?.data?.leads || res?.data?.items || res?.leads || res?.items || []
         setLeads(Array.isArray(list) ? list : [])
+        if (res?.data?.entitlement) {
+          setEntitlement(res.data.entitlement)
+        }
         if (res?.data?.isFreePlan !== undefined) {
           setServerIsFree(res.data.isFreePlan)
         } else if (res?.isFreePlan !== undefined) {
@@ -278,6 +295,119 @@ export default function OwnerLeadsPage() {
         </div>
       </div>
 
+      {/* Owner Lead Usage Dashboard */}
+      {entitlement && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-extrabold text-[#0e1f4d]">
+                  Subscription &amp; Lead Allowance
+                </h2>
+                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${entitlement.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                  {entitlement.planName}
+                </span>
+                {entitlement.limitReached && (
+                  <span className="rounded-full bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-0.5 text-[10px] font-bold uppercase">
+                    Lead Limit Reached
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {entitlement.startDate ? `Start: ${new Date(entitlement.startDate).toLocaleDateString('en-IN')}` : 'Active Plan'}
+                {entitlement.expiryDate ? ` · Expires: ${new Date(entitlement.expiryDate).toLocaleDateString('en-IN')}` : ' · No expiry'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {(entitlement.limitReached || !entitlement.isPaid) && (
+                <Link
+                  href="/owner/subscription"
+                  className="rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition"
+                >
+                  Upgrade Your Plan →
+                </Link>
+              )}
+              {entitlement.isPaid && (
+                <Link
+                  href="/owner/subscription"
+                  className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition"
+                >
+                  Manage Plan
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <span className="text-[11px] font-semibold text-slate-500">Plan Lead Allowance</span>
+              <p className="mt-0.5 text-lg font-black text-[#0e1f4d]">
+                {entitlement.isUnlimited ? 'Unlimited' : `${entitlement.leadLimit ?? 0} Leads`}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <span className="text-[11px] font-semibold text-slate-500">Leads Received</span>
+              <p className="mt-0.5 text-lg font-black text-[#0e1f4d]">{entitlement.leadsReceived}</p>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <span className="text-[11px] font-semibold text-slate-500">Leads Unlocked / Used</span>
+              <p className="mt-0.5 text-lg font-black text-blue-700">{entitlement.leadsUsed}</p>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <span className="text-[11px] font-semibold text-slate-500">Remaining Allowance</span>
+              <p className={`mt-0.5 text-lg font-black ${entitlement.limitReached ? 'text-rose-600' : 'text-emerald-700'}`}>
+                {entitlement.isUnlimited ? 'Unlimited' : `${entitlement.leadsRemaining ?? 0}`}
+              </p>
+            </div>
+          </div>
+
+          {!entitlement.isUnlimited && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span className="text-slate-700">
+                  {entitlement.leadsUsed} / {entitlement.leadLimit ?? 0} Leads Used
+                </span>
+                <span className={entitlement.limitReached ? 'text-rose-600' : 'text-slate-500'}>
+                  {entitlement.limitReached
+                    ? 'Limit reached — upgrade to unlock more leads'
+                    : `${entitlement.leadsRemaining ?? 0} remaining`}
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    entitlement.limitReached ? 'bg-rose-500' : 'bg-blue-600'
+                  }`}
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      entitlement.leadLimit && entitlement.leadLimit > 0
+                        ? Math.round((entitlement.leadsUsed / entitlement.leadLimit) * 100)
+                        : 100
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {entitlement.limitReached && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-3">
+              <span>
+                <strong>Plan Lead Limit Reached:</strong> You have used all {entitlement.leadLimit ?? 0} leads in your <strong>{entitlement.planName}</strong> plan. New student contact details remain masked until you upgrade.
+              </span>
+              <Link
+                href="/owner/subscription"
+                className="rounded-lg bg-amber-600 hover:bg-amber-700 px-3.5 py-1.5 font-bold text-white shrink-0"
+              >
+                Upgrade Your Plan →
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Free Plan Upgrade Prompt */}
       {isFreePlan && (
         <div className="relative overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/70 to-blue-50/50 p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -289,18 +419,8 @@ export default function OwnerLeadsPage() {
               Unlock Full Student Lead Details!
             </h3>
             <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              You&apos;re currently using the Free Plan. You can view student enquiries, but student contact details such as phone numbers and email addresses are available with eligible paid plans.
+              You&apos;re currently using the Free Plan. Student contact details are protected according to your plan&apos;s lead limit. Upgrade your plan to unlock more student phone numbers and email addresses.
             </p>
-            <div className="pt-1">
-              <p className="text-xs font-bold text-[#0e1f4d] mb-1.5">Upgrade your plan to:</p>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
-                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Access complete student contact information.</span></li>
-                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Connect directly with interested parents.</span></li>
-                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Follow up on admission enquiries.</span></li>
-                <li className="flex items-start gap-1.5"><span className="text-emerald-600 font-bold">✓</span><span>Improve your chances of converting leads into admissions.</span></li>
-                <li className="flex items-start gap-1.5 sm:col-span-2"><span className="text-emerald-600 font-bold">✓</span><span>Unlock additional premium features.</span></li>
-              </ul>
-            </div>
           </div>
           <div className="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
             <Link
@@ -308,35 +428,6 @@ export default function OwnerLeadsPage() {
               className="rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition text-center"
             >
               Upgrade Your Plan →
-            </Link>
-            <span className="text-[11px] text-slate-500 text-center sm:text-right">
-              Instant activation after plan verification
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Paid Active Plan Unmasked Banner */}
-      {!isFreePlan && sub.isPaid && (
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-300 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-blue-50/40 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900 uppercase tracking-wide">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{sub.plan.name} Plan Active • Direct Phone &amp; Email Unmasked</span>
-            </div>
-            <h3 className="text-sm sm:text-base font-bold text-[#0e1f4d]">
-              Direct Contact Details Unlocked ({leads.length} Active Leads)
-            </h3>
-            <p className="text-xs text-slate-600 max-w-xl">
-              Parent mobile numbers, email addresses, WhatsApp shortcuts, and calling links are completely unmasked for your school. Monthly lead quota: <strong>{sub.plan.enquiriesMonthly === -1 ? 'Unlimited' : `${sub.plan.enquiriesMonthly} leads/month`}</strong>.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/owner/billing?tab=invoices"
-              className="shrink-0 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition text-center"
-            >
-              Tax Invoice &amp; Receipt 📄
             </Link>
           </div>
         </div>

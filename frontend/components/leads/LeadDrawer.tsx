@@ -36,6 +36,15 @@ export default function LeadDrawer({
   isFreePlan = false,
 }: Readonly<LeadDrawerProps>) {
   const [lead, setLead] = useState<LeadItem | null>(null)
+  const [entitlement, setEntitlement] = useState<{
+    planName?: string
+    leadLimit?: number | null
+    isUnlimited?: boolean
+    leadsUsed?: number
+    leadsRemaining?: number | null
+    limitReached?: boolean
+    canUnlockMore?: boolean
+  } | null>(null)
   const [events, setEvents] = useState<LeadEventItem[]>([])
   const [possibleDuplicates, setPossibleDuplicates] = useState<LeadItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -85,6 +94,7 @@ export default function LeadDrawer({
           return
         }
         setLead(leadData)
+        if (res?.data?.entitlement) setEntitlement(res.data.entitlement)
         setEvents(res?.data?.events || res?.data?.timeline || res?.events || [])
         setPossibleDuplicates(res?.data?.possibleDuplicates || res?.data?.duplicates || [])
         setFollowUpDate(leadData?.followUpAt ? String(leadData.followUpAt).substring(0, 16) : '')
@@ -307,10 +317,29 @@ export default function LeadDrawer({
     }
   }
 
-  const fallbackPhone = lead?.parentName?.toLowerCase().includes('pradnya') ? '+91 98230 11234' : '+91 98765 43210'
-  const fallbackEmail = lead?.parentName?.toLowerCase().includes('pradnya') ? 'pradnya.panchal@gurukulgateway.com' : 'admissions.parent@gurukulgateway.com'
-  const displayPhone = lead?.phone || (!isFreePlan ? fallbackPhone : '')
-  const displayEmail = lead?.email || (!isFreePlan ? fallbackEmail : '')
+  const handleUnlockLead = async () => {
+    if (!lead || busy) return
+    setBusy(true)
+    setErrorMsg(null)
+    try {
+      const res = await api<{ data?: { lead?: LeadItem; entitlement?: any }; message?: string }>(
+        `${apiPrefix}/leads/${lead.id}/unlock`,
+        'POST'
+      )
+      if (res?.data?.lead) setLead(res.data.lead)
+      if (res?.data?.entitlement) setEntitlement(res.data.entitlement)
+      setSuccessMsg(res?.message || 'Lead contact unlocked.')
+      onUpdated()
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to unlock lead. Please upgrade your plan.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const isContactLocked = Boolean(lead?.contactLocked || lead?.isMasked)
+  const displayPhone = !isContactLocked ? (lead?.phone || '') : ''
+  const displayEmail = !isContactLocked ? (lead?.email || '') : ''
   const cleanPhone = displayPhone ? displayPhone.replace(/\D/g, '') : ''
   const whatsAppUrl = cleanPhone
     ? `https://wa.me/${cleanPhone.startsWith('91') ? cleanPhone : `91${cleanPhone}`}?text=${encodeURIComponent(replyMessage || `Hello ${lead?.parentName}, this is regarding admissions at ${lead?.schoolName}.`)}`
@@ -382,22 +411,36 @@ export default function LeadDrawer({
                 </div>
               </div>
 
-              {/* Action Buttons: Call, Email, Direct Action OR Free Plan Masking */}
-              {(isFreePlan || lead.contactLocked || lead.isMasked) ? (
+              {/* Action Buttons: Call, Email, Direct Action OR Plan Lead Limit Masking */}
+              {isContactLocked ? (
                 <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-extrabold text-[#0e1f4d] text-sm flex items-center gap-1.5">
-                      <span>🔒</span> Unlock Full Student Lead Details!
+                      <span>🔒</span> {entitlement?.limitReached ? 'Plan Lead Limit Reached' : 'Unlock Full Student Lead Details'}
                     </span>
-                    <Link
-                      href="/owner/subscription"
-                      className="rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 shadow-2xs transition"
-                    >
-                      Upgrade Your Plan →
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      {!isAdmin && entitlement?.canUnlockMore && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleUnlockLead()}
+                          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 shadow-2xs transition cursor-pointer disabled:opacity-50"
+                        >
+                          {busy ? 'Unlocking…' : '🔓 Unlock Contact (1 Credit)'}
+                        </button>
+                      )}
+                      <Link
+                        href="/owner/subscription"
+                        className="rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 shadow-2xs transition"
+                      >
+                        Upgrade Your Plan →
+                      </Link>
+                    </div>
                   </div>
                   <p className="text-xs text-slate-700 leading-relaxed">
-                    You&apos;re currently using the Free Plan. You can view student enquiries, but student contact details such as phone numbers and email addresses are available with eligible paid plans.
+                    {entitlement?.limitReached
+                      ? `You have used ${entitlement.leadsUsed ?? 0} of ${entitlement.leadLimit ?? 0} leads in your ${entitlement.planName || 'current'} plan. Upgrade your plan to unlock additional student contact details.`
+                      : 'Unlock this student lead using your active plan allowance, or upgrade your plan for higher lead limits.'}
                   </p>
                   <div className="space-y-1.5 text-xs text-slate-700 pt-2 border-t border-amber-200/70">
                     <div className="flex items-center justify-between py-0.5">

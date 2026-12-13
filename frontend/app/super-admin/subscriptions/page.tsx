@@ -21,6 +21,11 @@ export interface SchoolSubscriptionRow {
   daysLeft: number | null
   autoRenew: boolean
   leadsUsed: number
+  leadLimit?: number | null
+  isUnlimited?: boolean
+  leadsRemaining?: number | null
+  leadsReceived?: number
+  overLimit?: boolean
   maskedLeads: number
   lastPayment: {
     amount: number
@@ -525,7 +530,21 @@ export default function SuperAdminSubscriptionsPage() {
                       {s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('en-IN') : 'Ongoing'}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-bold text-slate-800">{s.leadsUsed} total</span>
+                      <span className="font-bold text-slate-800">
+                        {s.isUnlimited
+                          ? `${s.leadsUsed} / Unlimited`
+                          : `${s.leadsUsed} / ${s.leadLimit ?? 0} used`}
+                      </span>
+                      {!s.isUnlimited && s.leadsRemaining !== undefined && s.leadsRemaining !== null && (
+                        <span className="block text-[10px] text-slate-500">
+                          Remaining: {s.leadsRemaining} · Received: {s.leadsReceived ?? s.leadsUsed}
+                        </span>
+                      )}
+                      {s.overLimit && (
+                        <span className="inline-block mt-0.5 rounded bg-rose-100 border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 uppercase">
+                          Over Limit
+                        </span>
+                      )}
                       {s.maskedLeads > 0 && (
                         <span className="block text-[11px] font-bold text-amber-700">
                           🔒 {s.maskedLeads} masked

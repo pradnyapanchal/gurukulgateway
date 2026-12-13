@@ -206,7 +206,7 @@ export function AuthForm({
   children,
 }: Readonly<{
   path: string
-  onDone: () => void
+  onDone: (res?: unknown) => void
   submitLabel: string
   comfortable?: boolean
   children: (errors?: Record<string, string[]>) => ReactNode
@@ -226,8 +226,8 @@ export function AuthForm({
     setErrors(undefined)
 
     try {
-      await api(path, 'POST', body)
-      onDone()
+      const res = await api(path, 'POST', body)
+      onDone(res)
     } catch (err) {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('gurukul_auth_error', { detail: err }))

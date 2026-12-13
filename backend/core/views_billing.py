@@ -300,21 +300,29 @@ def sa_subscriptions(request):
     for p in month_payments:
         total_rev_month += p.amount
 
+    from core.billing_service import get_school_lead_entitlement
+    over_limit_count = 0
     for s in all_schools:
-        plan_info = get_school_plan(s)
-        is_paid = plan_info['is_paid']
+        ent = get_school_lead_entitlement(s)
+        is_paid = ent['is_paid']
         if is_paid:
             paid_count += 1
         else:
             free_count += 1
 
-        days_left = plan_info.get('days_left')
+        days_left = ent.get('days_left')
         if days_left is not None and 0 <= days_left <= 30:
             expiring_30_count += 1
 
-        # Count leads this month and masked leads
-        total_leads = Lead.objects.filter(school=s).count()
-        masked_leads = total_leads if not is_paid else 0
+        total_leads = ent['leadsReceived']
+        leads_unlocked = ent['leadsUnlocked']
+        lead_limit = ent['leadLimit']
+        leads_remaining = ent['leadsRemaining']
+        over_limit = bool(ent['overLimit'])
+        limit_reached = bool(ent['limitReached'])
+        if over_limit:
+            over_limit_count += 1
+        masked_leads = max(0, total_leads - leads_unlocked) if not ent['isUnlimited'] else (0 if is_paid else total_leads)
 
         # Last payment
         last_pay = SchoolPaymentRecord.objects.filter(school=s, status='success').order_by('-paid_at').first()
@@ -325,15 +333,22 @@ def sa_subscriptions(request):
             'location': f"{s.city}, {s.state}",
             'ownerEmail': s.email or (s.owner.email if s.owner else 'Not registered'),
             'ownerPhone': s.phone or '',
-            'plan': plan_info['name'],
-            'planCode': plan_info['code'],
+            'plan': ent['name'],
+            'planCode': ent['code'],
             'isPaid': is_paid,
-            'status': plan_info['status'],
-            'startedAt': plan_info.get('start_date'),
-            'expiresAt': plan_info.get('end_date'),
+            'status': ent['status'],
+            'startedAt': ent.get('start_date'),
+            'expiresAt': ent.get('end_date'),
             'daysLeft': days_left,
-            'autoRenew': plan_info.get('auto_renew', False),
-            'leadsUsed': total_leads,
+            'autoRenew': ent.get('auto_renew', False),
+            'leadsReceived': total_leads,
+            'leadsUsed': leads_unlocked,
+            'leadsUnlocked': leads_unlocked,
+            'leadLimit': lead_limit,
+            'leadsRemaining': leads_remaining,
+            'isUnlimited': bool(ent['isUnlimited']),
+            'limitReached': limit_reached,
+            'overLimit': over_limit,
             'maskedLeads': masked_leads,
             'lastPayment': {
                 'amount': last_pay.amount,
@@ -343,9 +358,9 @@ def sa_subscriptions(request):
         }
 
         # Apply in-memory filters
-        if plan_filter and plan_info['code'] != plan_filter:
+        if plan_filter and ent['code'] != plan_filter:
             continue
-        if status_filter and plan_info['status'] != status_filter:
+        if status_filter and ent['status'] != status_filter:
             continue
         if expiring_filter == '7' and (days_left is None or days_left > 7 or days_left < 0):
             continue
@@ -370,6 +385,7 @@ def sa_subscriptions(request):
             'revenueThisMonth': total_rev_month,
             'expiringIn30Days': expiring_30_count,
             'failedPaymentsCount': failed_payments_count,
+            'overLimitCount': over_limit_count,
             'salesList': sales_list,
         },
         'data': items,
@@ -1094,24 +1110,23 @@ def owner_billing(request):
             school = School.objects.filter(pk=int(target_id)).first()
     else:
         school = School.objects.filter(owner=u).first()
-    if not school:
-        # Fallback to any school or demo
+    if not school and u.role == 'admin':
         school = School.objects.first()
 
     if not school:
         return JsonResponse({'error': 'No school found for owner'}, status=404)
 
     if request.method == 'GET':
-        plan_info = get_school_plan(school)
-        total_leads = Lead.objects.filter(school=school).count()
-        leads_month = Lead.objects.filter(school=school, created_at__gte=timezone.now() - timedelta(days=30)).count()
+        from core.billing_service import get_school_lead_entitlement
+        ent = get_school_lead_entitlement(school)
+        ent_public = {k: v for k, v in ent.items() if k != 'unlockedKeys'}
+        leads_month = Lead.objects.filter(school=school, is_merged=False, created_at__gte=timezone.now() - timedelta(days=30)).count()
 
-        limits = plan_info.get('limits', {})
+        limits = ent.get('limits', {})
         team_seats = limits.get('team_seats', 1)
-        lead_cap = limits.get('leads_per_month', 10)
 
         # Retrieve billing profile from school verification / mongo_extra or defaults
-        b_info = school.mongo_extra.get('billing_profile', {})
+        b_info = (school.mongo_extra or {}).get('billing_profile', {})
         billing_profile = {
             'legalName': b_info.get('legalName') or school.name,
             'billingAddress': b_info.get('billingAddress') or school.address or f"{school.city}, {school.state}",
@@ -1128,13 +1143,20 @@ def owner_billing(request):
                     'name': school.name,
                     'city': school.city,
                 },
-                'plan': plan_info,
+                'plan': ent_public,
+                'entitlement': ent_public,
                 'usage': {
                     'leadsThisMonth': leads_month,
-                    'leadsTotal': total_leads,
-                    'leadsUnlocked': total_leads if plan_info['is_paid'] else 0,
-                    'leadsMasked': 0 if plan_info['is_paid'] else total_leads,
-                    'leadLimit': lead_cap,
+                    'leadsTotal': ent['leadsReceived'],
+                    'leadsReceived': ent['leadsReceived'],
+                    'leadsUnlocked': ent['leadsUnlocked'],
+                    'leadsUsed': ent['leadsUnlocked'],
+                    'leadsRemaining': ent['leadsRemaining'],
+                    'leadsMasked': max(0, ent['leadsReceived'] - ent['leadsUnlocked']) if not ent['isUnlimited'] else (0 if ent['isPaid'] else ent['leadsReceived']),
+                    'leadLimit': ent['leadLimit'],
+                    'isUnlimited': ent['isUnlimited'],
+                    'limitReached': ent['limitReached'],
+                    'overLimit': ent['overLimit'],
                     'teamSeatsUsed': 1,
                     'teamSeatsLimit': team_seats,
                 },
@@ -1182,7 +1204,7 @@ def _sync_school_featured(school, featured: bool):
 
 @csrf_exempt
 def owner_billing_activate(request):
-    """POST /api/owner/billing/activate — activates a paid plan for owner's school and auto-marks school as Featured."""
+    """POST /api/owner/billing/activate — activates a plan only after verified payment (or Super Admin override)."""
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
     err = _require_owner(request)
@@ -1195,7 +1217,7 @@ def owner_billing_activate(request):
     if target_id and str(target_id).isdigit():
         school = School.objects.filter(pk=int(target_id), owner=u).first() or (School.objects.filter(pk=int(target_id)).first() if u.role == 'admin' else None)
     else:
-        school = School.objects.filter(owner=u).first() or School.objects.first()
+        school = School.objects.filter(owner=u).first() or (School.objects.first() if u.role == 'admin' else None)
     if not school:
         return JsonResponse({'error': 'No school found for owner'}, status=404)
 
@@ -1206,12 +1228,30 @@ def owner_billing_activate(request):
     plan = (
         SchoolPlan.objects.filter(code__iexact=plan_code).first()
         or SchoolPlan.objects.filter(code__iexact=lookup_code).first()
-        or SchoolPlan.objects.filter(price__gt=0, active=True).order_by('sort_order', 'price').first()
     )
     if not plan:
         return JsonResponse({'error': 'Selected subscription plan was not found.'}, status=404)
 
     is_paid = (plan.code != 'free') and (int(plan.price or 0) > 0 or bool((plan.features or {}).get('see_contacts')))
+
+    # Security fix: paid plans CANNOT be activated directly via unverified frontend POST.
+    # Require a verified SchoolPaymentRecord (status='success') OR Super Admin privileges.
+    payment_ref = str(body.get('paymentReference') or body.get('transactionId') or body.get('razorpay_payment_id') or '').strip()
+    if is_paid and u.role != 'admin':
+        if not payment_ref:
+            return JsonResponse({
+                'error': 'Payment verification is required before activating a paid subscription plan. Complete checkout or contact Super Admin to verify your payment.',
+                'paymentRequired': True,
+            }, status=402)
+        verified_pay = SchoolPaymentRecord.objects.filter(
+            school=school, reference=payment_ref, status='success'
+        ).first()
+        if not verified_pay:
+            return JsonResponse({
+                'error': 'No verified successful payment found for the provided payment reference.',
+                'paymentRequired': True,
+            }, status=402)
+
     now = timezone.now()
     days = 365 if term == 'yearly' else (int(plan.duration_days or 30) if term != 'monthly' else 30)
     end_dt = (now + timedelta(days=days)) if is_paid else None
@@ -1225,28 +1265,31 @@ def owner_billing_activate(request):
         start_date=now,
         end_date=end_dt,
         created_by=u,
-        notes=f'Activated via owner portal ({term})',
+        notes=f'Activated via {"admin" if u.role == "admin" else "verified payment " + payment_ref} ({term})',
     )
     SchoolSubscriptionHistory.objects.create(
         school=school,
         subscription=sub,
         new_plan_name=plan.name,
         new_end=end_dt,
-        reason=f'Owner plan activation ({term})',
+        reason=f'Plan activation ({term})' + (f' ref:{payment_ref}' if payment_ref else ''),
         action='activate_plan',
         changed_by=u,
     )
     _sync_school_featured(school, is_paid)
-    plan_info = get_school_plan(school)
+    from core.billing_service import get_school_lead_entitlement
+    ent = get_school_lead_entitlement(school)
+    ent_public = {k: v for k, v in ent.items() if k != 'unlockedKeys'}
     resp = JsonResponse({
         'success': True,
         'planCode': plan.code,
         'planName': plan.name,
-        'planTier': 'paid' if plan_info.get('is_paid') else 'free',
-        'isPaid': bool(plan_info.get('is_paid')),
+        'planTier': 'paid' if ent_public.get('is_paid') else 'free',
+        'isPaid': bool(ent_public.get('is_paid')),
         'expiresAt': end_dt.isoformat() if end_dt else None,
         'isFeatured': is_paid,
-        'message': f'Plan activated! Full student lead contact details are now unlocked for {school.name}.' if is_paid else f'{school.name} is now on the Free tier.',
+        'entitlement': ent_public,
+        'message': f'Plan activated! {school.name} is now on {plan.name}.' if is_paid else f'{school.name} is now on the Free tier.',
     })
     resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return resp
@@ -1267,7 +1310,7 @@ def owner_billing_deactivate(request):
     if target_id and str(target_id).isdigit():
         school = School.objects.filter(pk=int(target_id), owner=u).first() or (School.objects.filter(pk=int(target_id)).first() if u.role == 'admin' else None)
     else:
-        school = School.objects.filter(owner=u).first() or School.objects.first()
+        school = School.objects.filter(owner=u).first() or (School.objects.first() if u.role == 'admin' else None)
     if not school:
         return JsonResponse({'error': 'No school found for owner'}, status=404)
 
@@ -1302,7 +1345,7 @@ def owner_invoices(request):
             school = School.objects.filter(pk=int(target_id)).first()
     else:
         school = School.objects.filter(owner=u).first()
-    if not school:
+    if not school and u.role == 'admin':
         school = School.objects.first()
     if not school:
         return JsonResponse({'success': True, 'data': []})
@@ -1338,7 +1381,7 @@ def owner_payments(request):
             school = School.objects.filter(pk=int(target_id)).first()
     else:
         school = School.objects.filter(owner=u).first()
-    if not school:
+    if not school and u.role == 'admin':
         school = School.objects.first()
     if not school:
         return JsonResponse({'success': True, 'data': []})

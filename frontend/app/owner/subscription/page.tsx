@@ -14,38 +14,84 @@ export default function OwnerSubscriptionPage() {
   const { owner, primarySchool } = useOwner()
   const [term, setTerm] = useState<'monthly' | 'yearly'>('yearly')
   const [plans, setPlans] = useState<PlanDefinition[]>([])
+  const [serverSub, setServerSub] = useState<{
+    planCode: string
+    planName: string
+    isPaid: boolean
+    leadEntitlement?: {
+      leadLimit: number | null
+      isUnlimited: boolean
+      leadsUsed: number
+      leadsRemaining: number | null
+      expiryDate: string | null
+    }
+  } | null>(null)
   const sub = useSchoolSubscription(primarySchool?.id)
   const [activatedMsg, setActivatedMsg] = useState('')
 
   useEffect(() => {
     setPlans(getCustomizedPlans())
+    api<{ data?: Array<any> }>('/plans')
+      .then((res) => {
+        if (Array.isArray(res?.data) && res.data.length > 0) {
+          const mapped: PlanDefinition[] = res.data.map((p: any) => ({
+            key: p.code || p.key,
+            name: p.name,
+            monthlyPrice: p.priceMonthly ?? p.price_monthly ?? 0,
+            yearlyPrice: p.priceYearly ?? p.price_yearly ?? 0,
+            desc: p.description || '',
+            photosLimit: p.limits?.photos ?? 10,
+            videosLimit: p.limits?.videos ?? 0,
+            branchesLimit: p.limits?.branches ?? 1,
+            enquiriesMonthly: p.limits?.leads_per_month ?? p.limits?.enquiriesMonthly ?? 10,
+            admissionsAccess: (p.code || p.key) === 'free' ? 'view_only' : 'full',
+            featuredPlacement: Boolean(p.features?.featured || p.featured),
+            contactsMasked: (p.code || p.key) === 'free',
+            badge: p.badge || '',
+            support: 'Standard support',
+            btnClass: (p.code || p.key) === 'free'
+              ? 'border border-slate-200 text-slate-700 bg-slate-50'
+              : 'bg-brand text-white hover:bg-brand/90',
+          }))
+          setPlans(mapped)
+        }
+      })
+      .catch(() => null)
   }, [])
 
-  const handleInstantSwitch = async (planKey: string) => {
-    sub.upgradeTo(planKey, term)
-    try {
-      await api('/owner/billing/activate', 'POST', {
-        schoolId: primarySchool?.id,
-        planCode: planKey,
-        term,
+  useEffect(() => {
+    if (!owner) return
+    const qs = primarySchool?.id ? `?schoolId=${primarySchool.id}` : ''
+    api<{ data?: any }>(`/owner/billing${qs}`)
+      .then((res) => {
+        const d = res?.data
+        if (d?.plan) {
+          setServerSub({
+            planCode: d.plan.code || 'free',
+            planName: d.plan.name || 'Free Starter',
+            isPaid: Boolean(d.plan.is_paid),
+            leadEntitlement: d.leadEntitlement,
+          })
+        }
       })
-    } catch {}
-    setActivatedMsg(
-      planKey !== 'free'
-        ? `Plan upgraded to ${planKey.toUpperCase()}! Your school is now automatically Featured ★.`
-        : 'Switched to Free plan.'
-    )
-    setTimeout(() => setActivatedMsg(''), 5000)
-  }
+      .catch(() => null)
+  }, [owner, primarySchool?.id])
+
+  const activePlanKey = serverSub?.planCode || sub.planKey
+  const activePlanName = serverSub?.planName || sub.plan.name
+  const activeIsPaid = serverSub ? serverSub.isPaid : sub.isPaid
 
   const handleDeactivatePlan = async () => {
     if (!confirm('Deactivate your active paid subscription plan? Your school will return to the Free plan.')) return
-    sub.upgradeTo('free', 'monthly')
     try {
       await api('/owner/billing/deactivate', 'POST', { schoolId: primarySchool?.id })
-    } catch {}
-    setActivatedMsg('Subscription plan deactivated. Your account is now on the Free plan.')
-    setTimeout(() => setActivatedMsg(''), 5000)
+      sub.upgradeTo('free', 'monthly')
+      setServerSub((prev) => (prev ? { ...prev, planCode: 'free', planName: 'Free Starter', isPaid: false } : prev))
+      setActivatedMsg('Subscription plan deactivated. Your account is now on the Free plan.')
+      setTimeout(() => setActivatedMsg(''), 5000)
+    } catch (err) {
+      setActivatedMsg(err instanceof Error ? err.message : 'Unable to deactivate plan.')
+    }
   }
 
   if (!owner) return null
@@ -73,9 +119,16 @@ export default function OwnerSubscriptionPage() {
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-900 shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Active Workspace Plan: <strong className="text-brand uppercase">{sub.plan.name}</strong> ({sub.isPaid ? 'Paid Tier · Auto-Featured ★' : 'Free Tier'})
+              Active Workspace Plan: <strong className="text-brand uppercase">{activePlanName}</strong>
+              {serverSub?.leadEntitlement && (
+                <span>
+                  · {serverSub.leadEntitlement.isUnlimited
+                    ? `${serverSub.leadEntitlement.leadsUsed} leads used (Unlimited)`
+                    : `${serverSub.leadEntitlement.leadsUsed} / ${serverSub.leadEntitlement.leadLimit ?? 0} leads used`}
+                </span>
+              )}
             </span>
-            {sub.isPaid && (
+            {activeIsPaid && (
               <button
                 type="button"
                 onClick={() => void handleDeactivatePlan()}
@@ -122,7 +175,7 @@ export default function OwnerSubscriptionPage() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => {
             const price = term === 'yearly' ? p.yearlyPrice : p.monthlyPrice
-            const isCurrent = p.key === sub.planKey
+            const isCurrent = p.key === activePlanKey
 
             return (
               <div
@@ -227,19 +280,8 @@ export default function OwnerSubscriptionPage() {
                       href={`/owner/checkout?plan=${p.key}&term=${term}`}
                       className={`block w-full rounded-xl py-2.5 text-center text-xs font-semibold shadow-xs transition ${p.btnClass}`}
                     >
-                      Upgrade to {p.name}
+                      {p.key === 'free' ? 'Switch to Free' : `Upgrade to ${p.name}`}
                     </Link>
-                  )}
-
-                  {/* Dev / Admin Fast-Switch Access */}
-                  {!isCurrent && (
-                    <button
-                      type="button"
-                      onClick={() => handleInstantSwitch(p.key)}
-                      className="w-full text-center text-[11px] text-slate-400 hover:text-brand transition py-1 underline font-medium cursor-pointer"
-                    >
-                      ⚡ Instant Activate ({p.name})
-                    </button>
                   )}
                 </div>
               </div>

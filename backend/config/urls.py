@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
+from core import field_approvals as fa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -169,6 +169,7 @@ urlpatterns = [
 
     # --- public helpers for the wizard / profile ---
     re_path(r'^(?:api/)?facility-catalog' + OPT, p.facility_catalog),
+    re_path(r'^(?:api/)?schools/(?P<key>[^/]+)/claim-info' + OPT, p.school_claim_info),
     re_path(r'^(?:api/)?schools/(?P<key>[^/]+)/enquir(y|ies)' + OPT, p.school_enquiry_create),
 
     # --- support tickets ---
@@ -183,9 +184,15 @@ urlpatterns = [
     re_path(r'^(?:api/)?owner/leads/templates/(?P<id>[a-f0-9]{24})' + OPT, vl.owner_leads_template_delete),
     re_path(r'^(?:api/)?owner/leads/templates' + OPT, vl.owner_leads_templates),
     re_path(r'^(?:api/)?owner/leads/bulk' + OPT, vl.owner_leads_bulk),
+    re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})/unlock' + OPT, vl.owner_lead_unlock),
     re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})/merge' + OPT, vl.owner_lead_merge),
     re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})' + OPT, vl.owner_lead_detail),
     re_path(r'^(?:api/)?owner/leads' + OPT, vl.owner_leads),
+
+    # --- owner field-level approvals ---
+    re_path(r'^(?:api/)?owner/field-approvals/(?P<id>[a-f0-9]{24})/resubmit' + OPT, fa.owner_field_approval_resubmit),
+    re_path(r'^(?:api/)?owner/field-approvals' + OPT, fa.owner_field_approvals),
+    re_path(r'^(?:api/)?owner/approvals' + OPT, fa.owner_field_approvals),
 
     # --- owner panel ---
     re_path(r'^(?:api/)?owner/dashboard' + OPT, p.owner_dashboard),
@@ -227,6 +234,10 @@ urlpatterns = [
     re_path(r'^(?:api/)?admin/users/(?P<id>[^/]+)' + OPT, p.admin_user),
     re_path(r'^(?:api/)?admin/users' + OPT, p.admin_users),
     re_path(r'^(?:api/)?admin/submissions' + OPT, p.admin_submissions),
+    re_path(r'^(?:api/)?super-admin/field-approvals/decide' + OPT, fa.sa_field_approvals_decide),
+    re_path(r'^(?:api/)?super-admin/field-approvals' + OPT, fa.sa_field_approvals),
+    re_path(r'^(?:api/)?admin/field-approvals/decide' + OPT, fa.sa_field_approvals_decide),
+    re_path(r'^(?:api/)?admin/field-approvals' + OPT, fa.sa_field_approvals),
     re_path(r'^(?:api/)?admin/pending-edits/(?P<id>[^/]+)/decide' + OPT, p.admin_decide_school_edits),
     re_path(r'^(?:api/)?admin/pending-edits' + OPT, p.admin_pending_edits),
     

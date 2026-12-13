@@ -226,6 +226,7 @@ class School(TimestampedModel):
     admission_steps = ArrayField(models.TextField(), default=list, blank=True)
     # --- imported / scraped profile fields ---
     locality = models.CharField(max_length=200, default='', blank=True)
+    district = models.CharField(max_length=150, default='', blank=True)
     pincode = models.CharField(max_length=12, default='', blank=True)
     social = models.JSONField(default=dict, blank=True, help_text='{facebook, instagram, youtube, x, linkedin}')
     affiliation_no = models.CharField(max_length=60, default='', blank=True)
@@ -249,6 +250,7 @@ class School(TimestampedModel):
         indexes = [
             models.Index(fields=['fee_min', 'fee_max'], name='school_fee_idx'),
             models.Index(fields=['-rating', '-reviews', 'id'], name='school_rating_sort_idx'),
+            models.Index(fields=['owner', 'status'], name='school_owner_status_idx'),
         ]
 
     def __str__(self) -> str:
@@ -425,9 +427,11 @@ class SchoolRegistration(TimestampedModel):
     signup_ip = models.CharField(max_length=64, null=True, blank=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+', db_column='owner_id')
     state = models.CharField(max_length=100)
+    district = models.CharField(max_length=120, default='', blank=True)
     city = models.CharField(max_length=100)
     locality = models.CharField(max_length=150, default='', blank=True)
     address = models.TextField()
+    pincode = models.CharField(max_length=16, default='', blank=True)
     status = models.CharField(max_length=20, choices=choices(REGISTRATION_STATUSES), default='pending', db_index=True)
     verified = models.BooleanField(default=False)
     review_note = models.TextField(null=True, blank=True)
@@ -437,9 +441,10 @@ class SchoolRegistration(TimestampedModel):
     school_type_other = models.CharField(max_length=100, blank=True, default='')
     institution_name = models.CharField(max_length=200, blank=True, default='')
     affiliation_ref = models.CharField(max_length=100, blank=True, default='')
+    verification_documents = models.JSONField(default=list, blank=True)
+    verification_notes = models.TextField(blank=True, default='')
     is_claim = models.BooleanField(default=False)
     claimed_school = models.ForeignKey(School, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='claimed_school_id')
-    reviewed_at = models.DateTimeField(null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     school = models.ForeignKey(School, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='school_id')  # set when approved
 
@@ -458,12 +463,17 @@ class Notification(models.Model):
     title = models.TextField()
     body = models.TextField(default='', blank=True)
     link = models.TextField(null=True, blank=True)
+    dedup_key = models.CharField(max_length=160, default='', blank=True, db_index=True)
+    meta = models.JSONField(default=dict, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         db_table = 'notifications'
-        indexes = [models.Index(fields=['user', 'read_at', '-created_at'], name='notif_user_read_idx')]
+        indexes = [
+            models.Index(fields=['user', 'read_at', '-created_at'], name='notif_user_read_idx'),
+            models.Index(fields=['user', 'dedup_key'], name='notif_user_dedup_idx'),
+        ]
 
 
 class Captcha(TimestampedModel):
@@ -1349,4 +1359,54 @@ class PaymentGatewayConfig(TimestampedModel):
         ordering = ['-is_active', '-updated_at']
 
 
+FIELD_APPROVAL_STATUSES = ['pending', 'approved', 'rejected', 'revision_requested']
 
+
+class SchoolFieldApproval(TimestampedModel):
+    """Individual field-level change approval record with permanent audit history."""
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='field_approvals', db_column='school_id')
+    owner = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='submitted_field_approvals', db_column='owner_id')
+    batch_id = models.CharField(max_length=32, default='', blank=True, db_index=True)
+    field_name = models.CharField(max_length=80, db_index=True)
+    field_label = models.CharField(max_length=120)
+    previous_value = models.JSONField(null=True, blank=True)
+    submitted_value = models.JSONField(null=True, blank=True)
+    revision_number = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=24, choices=choices(FIELD_APPROVAL_STATUSES), default='pending', db_index=True)
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_field_approvals', db_column='reviewed_by_id')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    admin_remarks = models.TextField(default='', blank=True)
+    submitted_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        db_table = 'school_field_approvals'
+        ordering = ['-submitted_at', '-created_at']
+        indexes = [
+            models.Index(fields=['school', 'status', '-submitted_at'], name='sfa_school_status_idx'),
+            models.Index(fields=['owner', 'status', '-submitted_at'], name='sfa_owner_status_idx'),
+            models.Index(fields=['school', 'field_name', 'status'], name='sfa_school_field_idx'),
+        ]
+
+    def __str__(self) -> str:
+        return f'{self.school_id}:{self.field_name} v{self.revision_number} ({self.status})'
+
+
+class SchoolLeadAccess(TimestampedModel):
+    """Tracks unique student leads unlocked/accessed against a school subscription allowance."""
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='lead_accesses', db_column='school_id')
+    subscription = models.ForeignKey('SchoolSubscription', on_delete=models.CASCADE, related_name='lead_accesses', db_column='subscription_id')
+    lead = models.ForeignKey('Lead', null=True, blank=True, on_delete=models.SET_NULL, related_name='access_records', db_column='lead_id')
+    unique_lead_key = models.CharField(max_length=160, db_index=True)
+    accessed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='accessed_by_id')
+
+    class Meta:
+        db_table = 'school_lead_accesses'
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(fields=['subscription', 'unique_lead_key'], name='uniq_school_sub_lead_key'),
+        ]
+        indexes = [
+            models.Index(fields=['school', 'subscription'], name='sla_school_sub_idx'),
+        ]

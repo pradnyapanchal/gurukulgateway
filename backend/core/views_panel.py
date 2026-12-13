@@ -127,104 +127,12 @@ def get_school(id) -> School:
 # ================================================================== notifications
 @user_view
 def notifications(request):
-    if request.me.role == 'school_owner':
-        try:
-            schools = School.objects.filter(owner=request.me)
-            for s in schools:
-                if s.status in ('approved', 'live', 'active', 'published') or s.verified:
-                    approval_title = f'{s.name} Profile Approved'
-                    if not Notification.objects.filter(user=request.me, title=approval_title).exists():
-                        Notification.objects.create(
-                            user=request.me,
-                            type='approval',
-                            title=approval_title,
-                            body='Your institution profile has been verified and approved by administration.',
-                            link='/owner/profile'
-                        )
-                from core.models import Lead, Admission
-                recent_leads = Lead.objects.filter(school=s).order_by('-created_at')[:10]
-                for ld in recent_leads:
-                    student_display = ld.child_name or getattr(ld, 'student_name', '') or 'Prospective Student'
-                    lead_title = f"New Enquiry: {student_display}"
-                    if not Notification.objects.filter(user=request.me, title=lead_title).exists():
-                        Notification.objects.create(
-                            user=request.me,
-                            type='lead',
-                            title=lead_title,
-                            body=f"New admissions enquiry received for Class {ld.class_applying or 'N/A'}.",
-                            link='/owner/leads'
-                        )
-                recent_admissions = Admission.objects.filter(school=s).order_by('-created_at')[:10]
-                for adm in recent_admissions:
-                    adm_title = f"New Application: {adm.student_name}"
-                    if not Notification.objects.filter(user=request.me, title=adm_title).exists():
-                        Notification.objects.create(
-                            user=request.me,
-                            type='admission',
-                            title=adm_title,
-                            body=f"New admission application submitted for Class {adm.class_applying or 'N/A'} (Ref: {adm.reference}).",
-                            link='/owner/admissions'
-                        )
-                from core.models import Review
-                recent_reviews = Review.objects.filter(school=s).order_by('-created_at')[:10]
-                for rv in recent_reviews:
-                    rv_title = f"New Review on {s.name} ({rv.rating}/5)"
-                    if not Notification.objects.filter(user=request.me, title=rv_title).exists():
-                        Notification.objects.create(
-                            user=request.me,
-                            type='review',
-                            title=rv_title,
-                            body=f"{rv.author} rated {s.name} {rv.rating}/5.",
-                            link='/owner/reviews'
-                        )
-        except Exception:
-            pass
-    elif request.me.role in ('parent', 'student'):
-        try:
-            from core.models import Enquiry, CounsellingRequest, Review
-            for enq in Enquiry.objects.filter(Q(user=request.me) | Q(email__iexact=request.me.email)).select_related('school').order_by('-created_at')[:10]:
-                sname = enq.school.name if enq.school else 'School'
-                if enq.response_note or enq.status not in ('new', 'submitted'):
-                    etitle = f"Enquiry Update: {sname}"
-                    if not Notification.objects.filter(user=request.me, title=etitle).exists():
-                        Notification.objects.create(
-                            user=request.me,
-                            type='enquiry_status',
-                            title=etitle,
-                            body=enq.response_note or f"Your enquiry for {sname} is now {enq.status}.",
-                            link='/account/enquiries'
-                        )
-            for cr in CounsellingRequest.objects.filter(user=request.me).order_by('-created_at')[:8]:
-                ctitle = f"Counselling Request ({cr.status.replace('_', ' ').title()})"
-                if not Notification.objects.filter(user=request.me, title=ctitle).exists():
-                    Notification.objects.create(
-                        user=request.me,
-                        type='counselling',
-                        title=ctitle,
-                        body=cr.notes or f"Your counselling request for {cr.student_name} is {cr.status}.",
-                        link='/account/counselling'
-                    )
-            for rv in Review.objects.filter(
-                Q(source=f"{request.me.role}:{request.me.email}"[:80])
-                | Q(source=f"parent:{request.me.email}"[:80])
-                | Q(source=f"student:{request.me.email}"[:80])
-            ).select_related('school').order_by('-created_at')[:8]:
-                if rv.status == 'published':
-                    rtitle = f"Review Published: {rv.school.name}"
-                    if not Notification.objects.filter(user=request.me, title=rtitle).exists():
-                        Notification.objects.create(
-                            user=request.me,
-                            type='review_published',
-                            title=rtitle,
-                            body=f"Your review for {rv.school.name} is now live!",
-                            link='/account/reviews'
-                        )
-        except Exception:
-            pass
-
+    """Fast read-only notification feed. Avoids heavy N+1 DB write backfills on every poll."""
+    limit = min(100, max(10, int(request.GET.get('limit') or 40)))
     qs = Notification.objects.filter(user=request.me).order_by('-created_at')
-    resp = JsonResponse({'success': True, 'data': [notification_json(n) for n in qs[:40]],
-                         'unread': Notification.objects.filter(user=request.me, read_at__isnull=True).count()})
+    items = [notification_json(n) for n in qs[:limit]]
+    unread = Notification.objects.filter(user=request.me, read_at__isnull=True).count()
+    resp = JsonResponse({'success': True, 'data': items, 'unread': unread})
     resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return resp
 
@@ -339,9 +247,45 @@ def _fail(message, field):
     return ApiError(400, message, {field: [message]})
 
 
+def _norm_claim_text(val) -> str:
+    return re.sub(r'\s+', ' ', str(val or '').strip()).lower()
+
+
+def school_claim_info(request, key):
+    """GET /api/schools/<key>/claim-info — returns official locked school identity & claim eligibility."""
+    s = School.objects.filter(pk=int(key)).first() if str(key).isdigit() else School.objects.filter(slug=key).first()
+    if not s:
+        raise ApiError(404, 'School not found')
+    already_claimed = bool(s.owner_id)
+    has_pending = SchoolRegistration.objects.filter(
+        claimed_school=s, status__in=('pending', 'info_requested')
+    ).exists()
+    district = getattr(s, 'district', '') or s.city or ''
+    locality = s.locality or s.area or ''
+    address = s.address or ', '.join(p for p in [locality, s.city, s.state] if p)
+    return done({
+        'id': s.pk,
+        'slug': s.slug,
+        'name': s.name,
+        'type': s.type,
+        'state': s.state or '',
+        'district': district,
+        'city': s.city or '',
+        'locality': locality,
+        'area': s.area or '',
+        'address': address,
+        'pincode': s.pincode or '',
+        'image': s.image or s.logo or None,
+        'logo': s.logo or None,
+        'alreadyClaimed': already_claimed,
+        'hasPendingClaim': has_pending,
+        'claimEligible': not already_claimed,
+    })
+
+
 @rate_limit(60, 10, 'Too many registrations from this network. Please try again later.', scope='owner-register')
 def school_registration_create(request):
-    """Dormant owner account + PENDING registration with owner_status='pending_verification'."""
+    """Dormant owner account + PENDING registration/claim with strict backend school-claim locking."""
     b = parse(OwnerSignupBody, json_body(request))
     if not consume_captcha(b['captchaId'], b['captchaText']):
         raise _fail('The captcha is wrong or expired. Please try the new image.', 'captchaText')
@@ -353,6 +297,58 @@ def school_registration_create(request):
         raise ApiError(409, 'An account with this email already exists. Please sign in instead.', {'ownerEmail': ['An account with this email already exists']})
     if User.objects.filter(phone=b['ownerPhone'], role='school_owner').exclude(status='deleted').exists():
         raise ApiError(409, 'This mobile number is already registered with a school owner account.', {'ownerPhone': ['Already registered']})
+
+    is_claim = bool(b.get('isClaim') or b.get('claimedSchoolId'))
+    claimed_school_id = b.get('claimedSchoolId')
+    claimed_school = None
+
+    if is_claim:
+        if not claimed_school_id:
+            raise ApiError(400, 'A valid school ID is required to submit a Claim School request.', {'claimedSchoolId': ['School ID is required']})
+        claimed_school = School.objects.filter(pk=claimed_school_id).first()
+        if not claimed_school:
+            raise ApiError(404, 'The selected school does not exist.', {'claimedSchoolId': ['School not found']})
+        if claimed_school.owner_id:
+            raise ApiError(409, 'This school has already been claimed by a verified owner.')
+        if SchoolRegistration.objects.filter(
+            claimed_school=claimed_school,
+            owner_email__iexact=b['ownerEmail'],
+            status__in=('pending', 'info_requested'),
+        ).exists():
+            raise ApiError(409, 'You already have an active claim request pending for this school.')
+        if SchoolRegistration.objects.filter(
+            claimed_school=claimed_school,
+            status__in=('pending', 'info_requested'),
+        ).exists():
+            raise ApiError(409, 'A claim request for this school is already under review by our team.')
+
+        # Backend tamper validation: reject modified locked school identity/location fields
+        official_district = getattr(claimed_school, 'district', '') or claimed_school.city or ''
+        official_locality = claimed_school.locality or claimed_school.area or ''
+        official_address = claimed_school.address or ', '.join(p for p in [official_locality, claimed_school.city, claimed_school.state] if p)
+        official_pincode = claimed_school.pincode or ''
+
+        tamper_checks = [
+            ('schoolName', b.get('schoolName'), claimed_school.name),
+            ('state', b.get('state'), claimed_school.state),
+            ('city', b.get('city'), claimed_school.city),
+        ]
+        if official_district and b.get('district'):
+            tamper_checks.append(('district', b.get('district'), official_district))
+        if official_locality and b.get('locality'):
+            tamper_checks.append(('locality', b.get('locality'), official_locality))
+        if official_address and b.get('address'):
+            tamper_checks.append(('address', b.get('address'), official_address))
+        if official_pincode and b.get('pincode'):
+            tamper_checks.append(('pincode', b.get('pincode'), official_pincode))
+
+        tampered = {}
+        for field_key, submitted_v, official_v in tamper_checks:
+            if official_v and submitted_v and _norm_claim_text(submitted_v) != _norm_claim_text(official_v):
+                tampered[field_key] = ['Existing school information cannot be modified in the Claim School form.']
+        if tampered:
+            raise ApiError(400, 'Locked school information cannot be changed through the claim form.', tampered)
+
     if not consume_proof(email_id, 'email', b['ownerEmail']):
         raise ApiError(400, 'Your verification expired or was already used. Please verify your email again.')
 
@@ -367,38 +363,55 @@ def school_registration_create(request):
     designation_other = (b.get('designationOther') or '').strip()
     institution_name = (b.get('institutionName') or '').strip()
     affiliation_ref = (b.get('affiliationRef') or '').strip()
-    school_type = b.get('schoolType') or 'Day School'
     school_type_other = (b.get('schoolTypeOther') or '').strip()
+    verification_docs = b.get('verificationDocuments') or []
+    verification_notes = (b.get('verificationNotes') or '').strip()
 
-    is_claim = bool(b.get('isClaim'))
-    claimed_school_id = b.get('claimedSchoolId')
-    claimed_school = School.objects.filter(pk=claimed_school_id).first() if claimed_school_id else None
+    # For claim requests, ALWAYS store official DB school identity & location fields
+    if is_claim and claimed_school:
+        final_school_name = claimed_school.name
+        final_school_type = claimed_school.type or 'Day School'
+        final_state = claimed_school.state or b['state']
+        final_district = getattr(claimed_school, 'district', '') or claimed_school.city or ''
+        final_city = claimed_school.city or b['city']
+        final_locality = claimed_school.locality or claimed_school.area or ''
+        final_address = claimed_school.address or ', '.join(p for p in [final_locality, final_city, final_state] if p)
+        final_pincode = claimed_school.pincode or ''
+    else:
+        final_school_name = b['schoolName']
+        final_school_type = b.get('schoolType') or 'Day School'
+        final_state = b['state']
+        final_district = (b.get('district') or '').strip()
+        final_city = b['city']
+        final_locality = (b.get('locality') or '').strip()
+        final_address = b.get('address') or f"{b['city']}, {b['state']}"
+        final_pincode = (b.get('pincode') or '').strip()
 
     # Check for free email domain to flag for extra scrutiny
     free_domains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'rediffmail.com', 'icloud.com']
     email_domain = b['ownerEmail'].split('@')[-1].lower() if '@' in b['ownerEmail'] else ''
     is_free = email_domain in free_domains
-
     review_note = 'Registered with free email domain. Additional verification recommended.' if is_free else ''
 
     owner = User.objects.create(
         first_name=first_name, last_name=last_name, email=b['ownerEmail'], phone=b['ownerPhone'],
         role='school_owner', owner_status='pending_verification', email_verified=True,
         designation=designation, designation_other=designation_other,
-        institution_name=institution_name, affiliation_ref=affiliation_ref,
+        institution_name=institution_name or final_school_name, affiliation_ref=affiliation_ref,
         password_hash=hash_password(b['password'])
     )
     try:
         reg = SchoolRegistration.objects.create(
-            school_name=b['schoolName'], school_type=school_type, school_type_other=school_type_other,
+            school_name=final_school_name, school_type=final_school_type, school_type_other=school_type_other,
             school_email=b['ownerEmail'], school_phone=b['ownerPhone'],
             owner_name=full_name, owner_email=b['ownerEmail'], owner_phone=b['ownerPhone'], email_verified=True,
             designation=designation, designation_other=designation_other,
             institution_name=institution_name, affiliation_ref=affiliation_ref,
+            verification_documents=verification_docs, verification_notes=verification_notes,
             is_claim=is_claim, claimed_school=claimed_school,
             consent_at=timezone.now(), signup_ip=client_ip(request), owner=owner,
-            state=b['state'], city=b['city'], locality='',
-            address=b.get('address') or f"{b['city']}, {b['state']}",
+            state=final_state, district=final_district, city=final_city, locality=final_locality,
+            address=final_address, pincode=final_pincode,
             review_note=review_note
         )
     except Exception:
@@ -407,8 +420,12 @@ def school_registration_create(request):
     notify_registration_received(reg, b['ownerEmail'])
     return JsonResponse({
         'success': True,
-        'message': 'Your registration request is pending. Our admin team will review it and notify you via email.',
-        'data': {'id': reg.pk, 'status': reg.status, 'ownerStatus': owner.owner_status}
+        'message': (
+            f'Your claim request for {final_school_name} has been submitted and is pending Super Admin review.'
+            if is_claim else
+            'Your registration request is pending. Our admin team will review it and notify you via email.'
+        ),
+        'data': {'id': reg.pk, 'status': reg.status, 'ownerStatus': owner.owner_status, 'isClaim': is_claim, 'claimedSchoolId': claimed_school.pk if claimed_school else None}
     }, status=201)
 
 
@@ -496,7 +513,8 @@ def owned(request, id) -> School:
 
 def slug_of(name, branch, area, city, id_) -> str:
     from .helpers import slug_for
-    return f"{slug_for(f'{name} {branch or ''}'.strip(), area or '', city)}-{id_}"
+    full_name = f"{name} {branch or ''}".strip()
+    return f"{slug_for(full_name, area or '', city)}-{id_}"
 
 
 def my_institution(request) -> Institution:
@@ -509,80 +527,126 @@ def my_institution(request) -> Institution:
 
 @owner_view
 def owner_dashboard(request):
-    """Real-time database counts, analytics & to-do list for the owner's home screen."""
+    """Optimized single-pass aggregated dashboard metrics for fast first-login rendering."""
     from datetime import date
     from django.db.models import Avg
-    from .models import Lead, Admission, Review, CampusVisit
-    from .billing_service import get_school_plan
-    mine = School.objects.filter(owner=request.me)
-    by_status = {r['status']: r['n'] for r in mine.values('status').annotate(n=Count('id'))}
-    pending_photos = Photo.objects.filter(owner=request.me, status='pending').count()
+    from .models import Lead, Admission, Review, CampusVisit, SchoolFieldApproval
+    from .billing_service import get_school_lead_entitlement
+
+    cache_key = f'owner_dash:{request.me.pk}'
+    if request.GET.get('refresh') != '1':
+        cached_payload = cache.get(cache_key)
+        if cached_payload is not None:
+            resp = done(cached_payload)
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+
+    schools_list = list(
+        School.objects.filter(owner=request.me)
+        .only('id', 'name', 'city', 'status', 'review_note', 'verification', 'website', 'image', 'gallery', 'description')
+        .order_by('id')[:20]
+    )
+    school_ids = [s.id for s in schools_list]
+    by_status: dict[str, int] = {}
+    for s in schools_list:
+        by_status[s.status] = by_status.get(s.status, 0) + 1
+
+    pending_photos = Photo.objects.filter(owner=request.me, status='pending').count() if school_ids else 0
     todo: list[str] = []
-    for s in mine.order_by('id')[:20]:
+    for s in schools_list:
         todo += todo_for(s, pending_photos)
 
     today = date.today()
-    leads_qs = Lead.objects.filter(school__owner=request.me, is_merged=False)
-    open_leads = leads_qs.filter(stage='new').count()
-    contacted_leads = leads_qs.filter(stage='contacted').count()
-    visit_planned_leads = leads_qs.filter(stage='visit_planned').count()
-    applied_leads = leads_qs.filter(stage='applied').count()
-    admitted_leads = leads_qs.filter(stage='admitted').count()
-    lost_leads = leads_qs.filter(stage='lost').count()
-    followups_today = leads_qs.filter(follow_up_date=today).count()
-    total_leads = leads_qs.count()
+    if school_ids:
+        lead_agg = Lead.objects.filter(school_id__in=school_ids, is_merged=False).aggregate(
+            total=Count('id'),
+            open_leads=Count('id', filter=Q(stage='new')),
+            contacted=Count('id', filter=Q(stage='contacted')),
+            visit_planned=Count('id', filter=Q(stage='visit_planned')),
+            applied=Count('id', filter=Q(stage='applied')),
+            admitted=Count('id', filter=Q(stage='admitted')),
+            lost=Count('id', filter=Q(stage='lost')),
+            followups_today=Count('id', filter=Q(follow_up_date=today)),
+        )
+        adm_agg = Admission.objects.filter(school_id__in=school_ids).aggregate(
+            total=Count('id'),
+            confirmed=Count('id', filter=Q(status__in=('accepted', 'admitted', 'enrolled', 'confirmed'))),
+            pending=Count('id', filter=Q(status__in=('submitted', 'pending', 'under_review', 'shortlisted'))),
+            waitlisted=Count('id', filter=Q(status='waitlisted')),
+        )
+        rev_agg = Review.objects.filter(school_id__in=school_ids).aggregate(total=Count('id'), avg=Avg('rating'))
+        enq_agg = Enquiry.objects.filter(school_id__in=school_ids).aggregate(
+            total=Count('id'),
+            open_enq=Count('id', filter=Q(status='new')),
+        )
+        total_visits = CampusVisit.objects.filter(school_id__in=school_ids).count()
+        pending_approvals = SchoolFieldApproval.objects.filter(school_id__in=school_ids, status='pending').count()
+    else:
+        lead_agg = {'total': 0, 'open_leads': 0, 'contacted': 0, 'visit_planned': 0, 'applied': 0, 'admitted': 0, 'lost': 0, 'followups_today': 0}
+        adm_agg = {'total': 0, 'confirmed': 0, 'pending': 0, 'waitlisted': 0}
+        rev_agg = {'total': 0, 'avg': 0.0}
+        enq_agg = {'total': 0, 'open_enq': 0}
+        total_visits = 0
+        pending_approvals = 0
 
-    adm_qs = Admission.objects.filter(school__owner=request.me)
-    total_admissions = adm_qs.count()
-    confirmed_admissions = adm_qs.filter(status__in=('accepted', 'admitted', 'enrolled', 'confirmed')).count()
-    pending_admissions = adm_qs.filter(status__in=('submitted', 'pending', 'under_review', 'shortlisted')).count()
-    waitlisted_admissions = adm_qs.filter(status='waitlisted').count()
+    total_leads = int(lead_agg.get('total') or 0)
+    applied_leads = int(lead_agg.get('applied') or 0)
+    admitted_leads = int(lead_agg.get('admitted') or 0)
+    confirmed_admissions = int(adm_agg.get('confirmed') or 0)
 
-    reviews_qs = Review.objects.filter(school__owner=request.me)
-    total_reviews = reviews_qs.count()
-    avg_rating = round(float(reviews_qs.aggregate(Avg('rating'))['rating__avg'] or 0.0), 1)
-    total_visits = CampusVisit.objects.filter(school__owner=request.me).count()
+    primary = schools_list[0] if schools_list else None
+    ent = get_school_lead_entitlement(primary) if primary else {
+        'code': 'free', 'name': 'Free Starter', 'is_paid': False, 'status': 'active', 'end_date': None,
+        'leadLimit': 10, 'leadsReceived': 0, 'leadsUnlocked': 0, 'leadsUsed': 0, 'leadsRemaining': 10, 'limitReached': False,
+    }
+    ent_public = {k: v for k, v in ent.items() if k != 'unlockedKeys'}
 
-    primary = mine.order_by('id').first()
-    plan_info = get_school_plan(primary) if primary else {'code': 'free', 'name': 'Free Starter', 'is_paid': False, 'status': 'active', 'end_date': None}
     converted = applied_leads + admitted_leads + confirmed_admissions
     conversion_rate = f'{min(100.0, (converted / total_leads) * 100):.1f}%' if total_leads > 0 else '0.0%'
 
-    resp = done({
-        'schoolsByStatus': by_status, 'schools': sum(by_status.values()), 'pendingPhotos': pending_photos,
-        'openEnquiries': Enquiry.objects.filter(school__owner=request.me, status='new').count(),
-        'totalEnquiries': Enquiry.objects.filter(school__owner=request.me).count(),
+    payload = {
+        'schoolsByStatus': by_status,
+        'schools': len(schools_list),
+        'pendingPhotos': pending_photos,
+        'pendingFieldApprovals': pending_approvals,
+        'openEnquiries': int(enq_agg.get('open_enq') or 0),
+        'totalEnquiries': int(enq_agg.get('total') or 0),
         'unreadNotifications': Notification.objects.filter(user=request.me, read_at__isnull=True).count(),
-        'openLeads': open_leads,
-        'contactedLeads': contacted_leads,
-        'visitPlannedLeads': visit_planned_leads,
+        'openLeads': int(lead_agg.get('open_leads') or 0),
+        'contactedLeads': int(lead_agg.get('contacted') or 0),
+        'visitPlannedLeads': int(lead_agg.get('visit_planned') or 0),
         'appliedLeads': applied_leads,
         'admittedLeads': admitted_leads,
-        'lostLeads': lost_leads,
-        'followupsToday': followups_today,
+        'lostLeads': int(lead_agg.get('lost') or 0),
+        'followupsToday': int(lead_agg.get('followups_today') or 0),
         'totalLeads': total_leads,
-        'totalAdmissions': total_admissions,
+        'totalAdmissions': int(adm_agg.get('total') or 0),
         'confirmedAdmissions': confirmed_admissions,
-        'pendingAdmissions': pending_admissions,
-        'waitlistedAdmissions': waitlisted_admissions,
+        'pendingAdmissions': int(adm_agg.get('pending') or 0),
+        'waitlistedAdmissions': int(adm_agg.get('waitlisted') or 0),
         'totalVisits': total_visits,
-        'totalReviews': total_reviews,
-        'avgRating': avg_rating,
+        'totalReviews': int(rev_agg.get('total') or 0),
+        'avgRating': round(float(rev_agg.get('avg') or 0.0), 1),
         'conversionRate': conversion_rate,
-        'activePlan': plan_info,
-        'isPaidPlan': bool(plan_info.get('is_paid', False)),
-        'isFreePlan': not bool(plan_info.get('is_paid', False)),
+        'activePlan': ent_public,
+        'leadEntitlement': ent_public,
+        'isPaidPlan': bool(ent_public.get('is_paid', False)),
+        'isFreePlan': not bool(ent_public.get('is_paid', False)),
         'generatedAt': timezone.now().isoformat(),
         'todo': todo,
-        'registrations': [registration_json(r) for r in SchoolRegistration.objects.filter(owner=request.me).order_by('-created_at')],
-    })
+        'registrations': [registration_json(r) for r in SchoolRegistration.objects.filter(owner=request.me).order_by('-created_at')[:10]],
+    }
+    cache.set(cache_key, payload, 20)
+    resp = done(payload)
     resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return resp
 
 
 @owner_view
 def owner_school(request):
-    """Legacy single-school endpoint kept for the existing dashboard page."""
+    """Legacy single-school endpoint kept for the existing dashboard page — uses field-level diff approvals."""
+    from .field_approvals import submit_school_field_changes
+
     def get(r):
         regs = SchoolRegistration.objects.filter(owner=r.me).order_by('-created_at')
         s = School.objects.filter(owner=r.me).order_by('id').first()
@@ -597,17 +661,14 @@ def owner_school(request):
             raise ApiError(400, 'Validation failed', {'feeMax': ['Maximum fee cannot be lower than the minimum fee']})
         live = s.status not in EDITABLE_STATES
         if live:
-            pending = dict(s.pending_changes or {})
-            pending.update(data)
-            s.pending_changes = pending
-            s.has_pending_changes = True
-            s.pending_submitted_at = timezone.now()
-            s.pending_review_note = None
-            s.save(update_fields=['pending_changes', 'has_pending_changes', 'pending_submitted_at', 'pending_review_note', 'updated_at'])
-            audit(r.me, 'owner.school.pending_changes', 'School', s.pk, {'fields': list(data)}, r)
-            return done(school_json(s))
+            created, summary = submit_school_field_changes(s, r.me, data, request=r)
+            s.refresh_from_db()
+            cache.delete(f'owner_dash:{r.me.pk}')
+            return done(school_json(s), fieldApprovals=summary, changedCount=len(created),
+                        message=(f'{len(created)} changed field(s) submitted for Super Admin approval.' if created else 'No changes detected compared to the approved profile.'))
         apply_school(s, data)
         s.save()
+        cache.delete(f'owner_dash:{r.me.pk}')
         audit(r.me, 'owner.school.update', 'School', s.pk, {'fields': list(data)}, r)
         return done(school_json(s))
     return by_method(request, GET=get, PATCH=patch)
@@ -685,29 +746,37 @@ def owner_school_detail(request, id):
         return done(j)
 
     def patch(r):
+        from .field_approvals import submit_school_field_changes
         s = owned(r, id)
         data = parse_partial(OwnerUpdateSchool, json_body(r))  # autosave: any subset of fields
         live = s.status not in EDITABLE_STATES
-        if live and any(k in data for k in IDENTITY):
-            raise ApiError(403, 'Name, type, city, state and UDISE code are locked on a live school. Ask the admin to change them.')
         if live:
-            pending = dict(s.pending_changes or {})
-            pending.update(data)
-            s.pending_changes = pending
-            s.has_pending_changes = True
-            s.pending_submitted_at = timezone.now()
-            s.pending_review_note = None
-            s.save(update_fields=['pending_changes', 'has_pending_changes', 'pending_submitted_at', 'pending_review_note', 'updated_at'])
-            audit(r.me, 'owner.school.pending_changes', 'School', s.pk, {'fields': list(data)}, r)
+            # Strip unchanged identity fields silently if the frontend sends full form state;
+            # reject ONLY if the owner actually attempted to modify a locked identity field.
+            for k in list(IDENTITY):
+                if k in data:
+                    if k == 'udiseCode':
+                        cur_v = vget(s, 'udiseCode')
+                    else:
+                        cur_v = getattr(s, snake(k), None)
+                    if str(cur_v or '').strip() == str(data[k] or '').strip():
+                        data.pop(k, None)
+                    else:
+                        raise ApiError(403, 'Name, type, city, state and UDISE code are locked on a live school. Ask the admin to change them.')
+            created, summary = submit_school_field_changes(s, r.me, data, request=r)
+            s.refresh_from_db()
+            cache.delete(f'owner_dash:{r.me.pk}')
             j = school_json(s)
             j['contentScore'] = content_score(s)
-            return done(j)
+            return done(j, fieldApprovals=summary, changedCount=len(created),
+                        message=(f'{len(created)} changed field(s) submitted for Super Admin approval.' if created else 'No changes detected compared to the approved profile.'))
         if isinstance(data.get('email'), str) and data['email'] != s.email:
             vset(s, emailVerifiedAt=None)
         if isinstance(data.get('website'), str) and data['website'] != s.website:
             vset(s, websiteVerifiedAt=None)
         apply_school(s, data)
         s.save()
+        cache.delete(f'owner_dash:{r.me.pk}')
         audit(r.me, 'owner.school.update', 'School', s.pk, {'fields': list(data)}, r)
         return done(school_json(s))
 
@@ -1375,21 +1444,39 @@ def admin_school_review(request, id):
 
 @admin_view
 def admin_pending_edits(request):
-    """Lists approved schools that have pending unreviewed profile changes submitted by owners."""
-    qs = School.objects.filter(has_pending_changes=True).order_by('-pending_submitted_at')
+    """Lists approved schools that have pending field-level profile changes submitted by owners."""
+    from .models import SchoolFieldApproval
+    from .field_approvals import label_for_field, serialize_field_approval, values_equal
+
+    # Ensure any legacy pending_changes on School without SchoolFieldApproval rows are visible too
+    pending_rows = list(
+        SchoolFieldApproval.objects.filter(status='pending')
+        .select_related('school', 'school__owner', 'owner', 'reviewed_by')
+        .order_by('-submitted_at')
+    )
+    by_school: dict[int, list[SchoolFieldApproval]] = {}
+    for rec in pending_rows:
+        by_school.setdefault(rec.school_id, []).append(rec)
+
     items = []
-    for s in qs:
-        diff = []
-        pending = s.pending_changes or {}
-        for k, new_v in pending.items():
-            field_name = snake(k)
-            cur_v = getattr(s, field_name, None)
-            diff.append({
-                'key': k,
-                'field': field_name,
-                'currentValue': cur_v,
-                'proposedValue': new_v,
-            })
+    seen_schools: set[int] = set()
+    for sid, recs in by_school.items():
+        s = recs[0].school
+        seen_schools.add(sid)
+        diff = [
+            {
+                'id': str(r.pk),
+                'key': r.field_name,
+                'field': r.field_name,
+                'label': r.field_label,
+                'currentValue': r.previous_value,
+                'proposedValue': r.submitted_value,
+                'status': r.status,
+                'revisionNumber': r.revision_number,
+                'submittedAt': r.submitted_at.isoformat() if r.submitted_at else None,
+            }
+            for r in recs
+        ]
         items.append({
             'id': s.pk,
             'slug': s.slug,
@@ -1398,7 +1485,41 @@ def admin_pending_edits(request):
             'state': s.state,
             'ownerId': s.owner_id,
             'ownerEmail': s.owner.email if s.owner else None,
-            'ownerName': f"{s.owner.first_name} {s.owner.last_name}" if s.owner else None,
+            'ownerName': f"{s.owner.first_name} {s.owner.last_name}".strip() if s.owner else None,
+            'pendingSubmittedAt': recs[0].submitted_at.isoformat() if recs[0].submitted_at else None,
+            'pendingChanges': {r.field_name: r.submitted_value for r in recs},
+            'diff': diff,
+            'records': [serialize_field_approval(r) for r in recs],
+        })
+
+    # Fallback for any pre-migration legacy pending_changes (diffed to ONLY changed fields)
+    for s in School.objects.filter(has_pending_changes=True).exclude(pk__in=seen_schools).select_related('owner').order_by('-pending_submitted_at'):
+        diff = []
+        pending = s.pending_changes or {}
+        for k, new_v in pending.items():
+            field_name = snake(k)
+            cur_v = getattr(s, field_name, None)
+            if values_equal(cur_v, new_v):
+                continue
+            diff.append({
+                'key': k,
+                'field': field_name,
+                'label': label_for_field(field_name),
+                'currentValue': cur_v,
+                'proposedValue': new_v,
+                'status': 'pending',
+            })
+        if not diff:
+            continue
+        items.append({
+            'id': s.pk,
+            'slug': s.slug,
+            'name': s.name,
+            'city': s.city,
+            'state': s.state,
+            'ownerId': s.owner_id,
+            'ownerEmail': s.owner.email if s.owner else None,
+            'ownerName': f"{s.owner.first_name} {s.owner.last_name}".strip() if s.owner else None,
             'pendingSubmittedAt': s.pending_submitted_at.isoformat() if s.pending_submitted_at else None,
             'pendingChanges': pending,
             'diff': diff,
@@ -1408,84 +1529,66 @@ def admin_pending_edits(request):
 
 @admin_view
 def admin_decide_school_edits(request, id):
-    s = School.objects.filter(pk=num(id), has_pending_changes=True).first()
+    """Decide pending field-level edits for a school atomically via SchoolFieldApproval."""
+    from .models import SchoolFieldApproval
+    from .field_approvals import decide_field_approvals, submit_school_field_changes
+
+    s = School.objects.filter(pk=num(id)).first()
     if not s:
+        raise ApiError(404, 'School not found')
+
+    # Materialize legacy pending_changes into SchoolFieldApproval records if none exist yet
+    pending_qs = SchoolFieldApproval.objects.filter(school=s, status='pending')
+    if not pending_qs.exists() and s.has_pending_changes and s.pending_changes:
+        submit_school_field_changes(s, s.owner, s.pending_changes, request=request)
+        pending_qs = SchoolFieldApproval.objects.filter(school=s, status='pending')
+
+    pending_records = list(pending_qs)
+    if not pending_records:
         raise ApiError(404, 'No pending edits found for this school')
+
     raw = json_body(request)
-    decision = raw.get('decision')  # 'approve' | 'reject' | 'info_requested'
+    decision = str(raw.get('decision') or '').strip().lower()
     reason = (raw.get('reason') or '').strip()
-    custom_note = (raw.get('note') or '').strip()
-    note = f"{reason}: {custom_note}".strip(": ") if reason else (custom_note or "Wrong or inaccurate information")
+    custom_note = (raw.get('note') or raw.get('remarks') or '').strip()
+    note = f"{reason}: {custom_note}".strip(": ") if reason else custom_note
 
     accepted_fields = raw.get('acceptedFields') or []
     rejected_fields = raw.get('rejectedFields') or []
 
     if accepted_fields or rejected_fields:
-        pending = dict(s.pending_changes or {})
-        to_apply = {k: pending[k] for k in accepted_fields if k in pending}
-        if to_apply:
-            extra = dict(s.mongo_extra or {})
-            extra['previous_approved_snapshot'] = {k: getattr(s, k) for k in to_apply if hasattr(s, k)}
-            s.mongo_extra = extra
-            apply_school(s, to_apply)
-        for k in list(accepted_fields) + list(rejected_fields):
-            pending.pop(k, None)
-        s.pending_changes = pending
-        if not pending:
-            s.has_pending_changes = False
-            s.pending_review_note = None
-        s.save()
-        audit(request.me, 'admin.school.partial_decide_edits', 'School', s.pk, {'accepted': accepted_fields, 'rejected': rejected_fields, 'note': note}, request)
-        if s.owner_id:
-            notify(s.owner_id, 'approval', f'{s.name} Edits Reviewed', f'Approved: {len(accepted_fields)} · Rejected: {len(rejected_fields)} field(s).', '/owner/profile')
+        acc_set = {snake(k) for k in accepted_fields}
+        rej_set = {snake(k) for k in rejected_fields}
+        acc_ids = [str(r.pk) for r in pending_records if r.field_name in acc_set]
+        rej_ids = [str(r.pk) for r in pending_records if r.field_name in rej_set]
+        if acc_ids:
+            decide_field_approvals(acc_ids, 'approved', request.me, remarks=note, request=request)
+        if rej_ids:
+            decide_field_approvals(rej_ids, 'rejected', request.me, remarks=note or 'Rejected during review', request=request)
+        s.refresh_from_db()
         return done(school_json(s))
 
-    if decision not in ('approve', 'reject', 'info_requested'):
-        raise ApiError(400, 'Decision must be "approve", "reject", or "info_requested"')
+    decision_map = {
+        'approve': 'approved',
+        'approved': 'approved',
+        'reject': 'rejected',
+        'rejected': 'rejected',
+        'info_requested': 'revision_requested',
+        'revision_requested': 'revision_requested',
+    }
+    mapped = decision_map.get(decision)
+    if not mapped:
+        raise ApiError(400, 'Decision must be "approve", "reject", or "revision_requested"')
 
-    if decision == 'approve':
-        pending = dict(s.pending_changes or {})
-        extra = dict(s.mongo_extra or {})
-        extra['previous_approved_snapshot'] = {k: getattr(s, k) for k in pending if hasattr(s, k)}
-        s.mongo_extra = extra
-        apply_school(s, pending)
-        s.has_pending_changes = False
-        s.pending_changes = {}
-        s.pending_review_note = None
-        s.save()
-        audit(request.me, 'admin.school.approve_edits', 'School', s.pk, {'fields': list(pending), 'note': note}, request)
-        if s.owner_id:
-            notify(s.owner_id, 'approval', f'{s.name} Profile Changes Approved', 'Your submitted school profile updates are now live.', '/owner/profile')
-        if s.owner and s.owner.email:
-            try:
-                send_school_edits_approved_email(s.owner.email, s.name, s.slug)
-            except Exception:
-                pass
-    elif decision == 'info_requested':
-        s.pending_review_note = note
-        s.save()
-        audit(request.me, 'admin.school.info_requested', 'School', s.pk, {'note': note}, request)
-        if s.owner_id:
-            notify(s.owner_id, 'approval', f'More Info Needed: {s.name}', note, '/owner/profile')
-        if s.owner and s.owner.email:
-            try:
-                send_school_edits_rejected_email(s.owner.email, s.name, f"More information requested: {note}")
-            except Exception:
-                pass
-    else:
-        s.has_pending_changes = False
-        s.pending_changes = {}
-        s.pending_review_note = note
-        s.save()
-        audit(request.me, 'admin.school.reject_edits', 'School', s.pk, {'reason': reason, 'note': note}, request)
-        if s.owner_id:
-            notify(s.owner_id, 'approval', f'{s.name} Profile Changes Rejected', note, '/owner/profile')
-        if s.owner and s.owner.email:
-            try:
-                send_school_edits_rejected_email(s.owner.email, s.name, note)
-            except Exception:
-                pass
-
+    all_ids = [str(r.pk) for r in pending_records]
+    decide_field_approvals(
+        all_ids,
+        mapped,
+        request.me,
+        remarks=note or ('Revision requested by Super Admin' if mapped == 'revision_requested' else ('Rejected by Super Admin' if mapped == 'rejected' else '')),
+        request=request,
+    )
+    s.refresh_from_db()
     return done(school_json(s))
 
 

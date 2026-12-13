@@ -109,12 +109,17 @@ class OwnerSignupBody(_PwMatch):
     ownerEmail: EmailField
     ownerPhone: IndianMobile
     state: Str(2, 60)
+    district: Str(0, 120) | None = None
     city: Str(2, 80)
+    locality: Str(0, 150) | None = None
+    pincode: Str(0, 16) | None = None
     password: StrongPassword
     schoolName: Str(2, 200)
     schoolType: str = 'Day School'
     schoolTypeOther: Str(0, 100) | None = None
-    address: Str(0, 300) | None = None
+    address: Str(0, 400) | None = None
+    verificationDocuments: list[dict | str] | None = None
+    verificationNotes: Str(0, 2000) | None = None
     captchaId: Str(10, 64)
     captchaText: Str(3, 12)
     emailProof: Str(20, 2000)
@@ -263,10 +268,23 @@ _ADMIN_EXTRAS = dict(
 AdminCreateSchool = create_model("AdminCreateSchool", __base__=CreateSchool, **_ADMIN_EXTRAS)
 AdminPatchSchool = create_model("AdminPatchSchool", __base__=UpdateSchool, **_ADMIN_EXTRAS)
 
-_OWNER_PICK_PATCH = ["description", "area", "address", "boards", "classes", "gender", "medium", "hostel", "feeMin", "feeMax", "facilities", "highlights", "languages", "email", "website", "phone", "admissionsOpen"]
+_OWNER_PICK_PATCH = [
+    "description", "about", "area", "locality", "pincode", "address", "boards", "classes", "gender",
+    "medium", "hostel", "feeMin", "feeMax", "applicationFee", "feesNote", "facilities", "highlights",
+    "languages", "email", "website", "phone", "admissionsOpen", "founded", "studentTeacherRatio",
+    "campusSize", "boardingType", "academicSession", "schoolTiming", "affiliationNo", "awards",
+    "studentCount", "teacherCount", "documentsRequired", "documentsOptional", "admissionSteps", "faqs",
+]
 OwnerPatchSchool = create_model("OwnerPatchSchool", __base__=Base, **{k: (CreateSchool.model_fields[k].annotation, FieldInfo.merge_field_infos(CreateSchool.model_fields[k], default=None)) for k in _OWNER_PICK_PATCH})
 
-_OWNER_PICK_CREATE = ["name", "city", "state", "type", "classes", "area", "address", "boards", "gender", "medium", "hostel", "feeMin", "feeMax", "applicationFee", "facilities", "highlights", "languages", "email", "website", "phone", "description", "admissionsOpen", "founded", "studentTeacherRatio", "campusSize", "boardingType", "academicSession", "schoolTiming", "affiliationNo", "awards", "gallery"]
+_OWNER_PICK_CREATE = [
+    "name", "city", "state", "type", "classes", "area", "locality", "pincode", "address", "boards",
+    "gender", "medium", "hostel", "feeMin", "feeMax", "applicationFee", "feesNote", "facilities",
+    "highlights", "languages", "email", "website", "phone", "description", "about", "admissionsOpen",
+    "founded", "studentTeacherRatio", "campusSize", "boardingType", "academicSession", "schoolTiming",
+    "affiliationNo", "awards", "gallery", "studentCount", "teacherCount", "documentsRequired",
+    "documentsOptional", "admissionSteps", "faqs",
+]
 _UDISE = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{11}$")]
 OwnerCreateSchool = create_model("OwnerCreateSchool", __base__=Base,
                                  **{k: (CreateSchool.model_fields[k].annotation, CreateSchool.model_fields[k]) for k in _OWNER_PICK_CREATE},

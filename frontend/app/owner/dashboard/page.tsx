@@ -5,7 +5,6 @@ import { Badge, btn, btnPrimary, Card, input, State, useLoad } from '@/component
 import PhotoManager from '@/components/admin/PhotoManager'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api, type Institution, type OwnerSchool } from '@/lib/admin-api'
-import { submitOwnerEdit } from '@/lib/approvals'
 
 const FACILITIES = ['Hostel', 'Transport', 'Sports ground', 'Swimming pool', 'Science labs', 'Computer lab', 'Library', 'Smart classes', 'Medical room', 'CCTV', 'Canteen', 'Music and arts']
 const EMPTY = {
@@ -42,7 +41,7 @@ const LOCKED: ReadonlyArray<keyof Form> = ['name', 'branchName', 'city', 'state'
 
 /** School owner panel (under the school login). Institution, many schools and branches, verification, submit for review. */
 export default function OwnerDashboard() {
-  const { owner } = useOwner()
+  const { owner, schools: ctxSchools, loading: ctxLoading, reload: reloadOwner } = useOwner()
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [form, setForm] = useState<Form>(EMPTY); const [msg, setMsg] = useState<string | null>(null)
@@ -51,22 +50,22 @@ export default function OwnerDashboard() {
   const [photosFor, setPhotosFor] = useState<number | null>(null)
   const [codeFor, setCodeFor] = useState<{ id: number; demo?: string } | null>(null); const [code, setCode] = useState('')
   const [instEdit, setInstEdit] = useState(false); const [inst, setInst] = useState({ name: '', trustName: '', website: '', description: '' })
-  const schools = useLoad(() => api<{ data: OwnerSchool[] }>('/owner/schools'), [owner])
-  const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; totalEnquiries?: number; unreadNotifications: number; todo: string[]; openLeads?: number; contactedLeads?: number; visitPlannedLeads?: number; appliedLeads?: number; followupsToday?: number; admittedLeads?: number; totalLeads?: number; totalAdmissions?: number; confirmedAdmissions?: number; pendingAdmissions?: number; waitlistedAdmissions?: number; totalVisits?: number; totalReviews?: number; avgRating?: number; conversionRate?: string; isPaidPlan?: boolean; activePlan?: { name?: string; code?: string; status?: string }; generatedAt?: string } }>('/owner/dashboard'), [owner], 30_000)
-  const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner])
+  const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; totalEnquiries?: number; unreadNotifications: number; todo: string[]; openLeads?: number; contactedLeads?: number; visitPlannedLeads?: number; appliedLeads?: number; followupsToday?: number; admittedLeads?: number; totalLeads?: number; totalAdmissions?: number; confirmedAdmissions?: number; pendingAdmissions?: number; waitlistedAdmissions?: number; totalVisits?: number; totalReviews?: number; avgRating?: number; conversionRate?: string; isPaidPlan?: boolean; activePlan?: { name?: string; code?: string; status?: string }; leadEntitlement?: { planName?: string; leadLimit?: number | null; isUnlimited?: boolean; leadsUsed?: number; leadsRemaining?: number | null; leadsReceived?: number; limitReached?: boolean }; generatedAt?: string } }>('/owner/dashboard'), [owner?.id], 30_000)
+  const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner?.id])
 
-  const all = schools.data?.data ?? []
+  const all = ctxSchools
   const shown = all.filter((s) => (!fs || s.status === fs) && (!q || `${s.name} ${s.branchName ?? ''} ${s.city}`.toLowerCase().includes(q.toLowerCase())))
   const count = (st: string) => all.filter((s) => s.status === st).length
 
-  async function run(fn: () => Promise<unknown>, ok: string) {
+  async function run(fn: () => Promise<string | void | unknown>, ok: string) {
     if (busy) return
     setBusy(true)
     setMsg(null)
     try {
-      await fn()
-      setMsg(ok)
-      await schools.reload()
+      const result = await fn()
+      setMsg(typeof result === 'string' && result ? result : ok)
+      await reloadOwner()
+      void dash.reload()
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Failed')
     } finally {
@@ -77,7 +76,7 @@ export default function OwnerDashboard() {
     setMsg(null); setEditing(s ? s.id : 'new')
     setForm(s ? { ...EMPTY, name: s.name, branchName: s.branchName ?? '', type: s.type, gender: s.gender ?? 'Co-ed', city: s.city, state: s.state, area: s.area ?? '', classes: s.classes, boards: s.boards?.join(', ') ?? '', address: s.address ?? '', phone: s.phone ?? '', email: s.email ?? '', website: s.website ?? '', description: s.description ?? '', feeMin: String(s.feeMin ?? ''), feeMax: String(s.feeMax ?? ''), applicationFee: String(s.applicationFee ?? ''), founded: String(s.founded ?? ''), udiseCode: s.verification?.udiseCode ?? '', hostel: Boolean(s.hostel), admissionsOpen: s.admissionsOpen !== false, facilities: s.facilities ?? [], isMainCampus: Boolean(s.isMainCampus) } : EMPTY)
   }
-  const cur = schools.data?.data.find((s) => s.id === editing); const locked = Boolean(cur) && !['draft', 'rejected', 'info_requested'].includes(cur!.status)
+  const cur = all.find((s) => s.id === editing); const locked = Boolean(cur) && !['draft', 'rejected', 'info_requested'].includes(cur!.status)
   const payload = () => {
     const b: Record<string, unknown> = {
       classes: form.classes, area: form.area, address: form.address, phone: form.phone, email: form.email,
@@ -96,26 +95,26 @@ export default function OwnerDashboard() {
   }
   const save = () => run(async () => {
     const p = payload()
-    submitOwnerEdit(
-      editing === 'new' ? 'new' : String(editing),
-      form.name || primarySchool?.name || 'Your School',
-      'Profile Details',
-      `Campus & Profile Details Update`,
-      `Updated facilities, fees (₹${form.feeMin || 0} - ₹${form.feeMax || 0}), affiliation (${form.affiliationNo || 'N/A'}), ratio (${form.studentTeacherRatio || 'N/A'}).`,
-      p
-    )
-    if (editing === 'new') await api('/owner/schools', 'POST', p);
-    else await api(`/owner/schools/${editing}`, 'PATCH', p);
+    if (editing === 'new') {
+      await api('/owner/schools', 'POST', p)
+      setEditing(null)
+      return 'School created as a draft. You and the admin were notified.'
+    }
+    const res = await api<{ changedCount?: number; message?: string; pendingApproval?: boolean }>(`/owner/schools/${editing}`, 'PATCH', p)
     setEditing(null)
-  }, editing === 'new' ? 'School created as a draft. You and the admin were emailed.' : locked ? 'Changes submitted for admin approval. Live profile continues displaying current data.' : 'Changes submitted for admin approval and saved.')
+    if (res?.message) return res.message
+    if (res?.pendingApproval) {
+      return `${res.changedCount ?? 1} changed field(s) submitted for Super Admin approval. Unchanged fields were not resent.`
+    }
+    return 'Changes saved.'
+  }, 'Changes saved.')
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value })
 
   const requestCode = (s: OwnerSchool) => run(async () => { const r = await api<{ demoCode?: string }>(`/owner/schools/${s.id}/verify/request`, 'POST'); setCodeFor({ id: s.id, ...(r.demoCode ? { demo: r.demoCode } : {}) }); setCode('') }, `Code emailed to ${owner?.email}.`)
   const confirmCode = () => codeFor && run(async () => { await api(`/owner/schools/${codeFor.id}/verify/confirm`, 'POST', { code }); setCodeFor(null) }, 'Verified.')
   const saveInst = () => run(async () => { await api('/owner/institution', 'PUT', Object.fromEntries(Object.entries(inst).filter(([, v]) => v))); setInstEdit(false); instQ.reload() }, 'Institution saved.')
 
-  const allSchools = schools.data?.data ?? []
-  const primarySchool = allSchools[0]
+  const primarySchool = all[0]
   const primaryCompleteness = primarySchool ? (() => {
     const missing: string[] = []
     let score = 0
@@ -250,10 +249,14 @@ export default function OwnerDashboard() {
             <span className="text-[11px] text-slate-500">{dash.data?.data?.totalVisits ?? 0} campus visits · {dash.data?.data?.waitlistedAdmissions ?? 0} waitlisted</span>
           </Link>
           <Link href="/owner/subscription" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-amber-300 transition block">
-            <span className="text-xs font-semibold text-slate-500">Active Plan &amp; Rating</span>
-            <p className="mt-1 text-lg font-bold text-amber-700 truncate">{dash.data?.data?.activePlan?.name || 'Free Starter'}</p>
+            <span className="text-xs font-semibold text-slate-500">Active Plan &amp; Lead Quota</span>
+            <p className="mt-1 text-lg font-bold text-amber-700 truncate">{dash.data?.data?.leadEntitlement?.planName || dash.data?.data?.activePlan?.name || 'Free Starter'}</p>
             <span className="text-[11px] text-slate-500">
-              {dash.data?.data?.isPaidPlan ? 'Full lead contacts unlocked' : 'Contacts masked · Upgrade'} · {dash.data?.data?.avgRating ?? 0}★ ({dash.data?.data?.totalReviews ?? 0})
+              {dash.data?.data?.leadEntitlement
+                ? (dash.data.data.leadEntitlement.isUnlimited
+                    ? `${dash.data.data.leadEntitlement.leadsUsed ?? 0} leads unlocked · Unlimited`
+                    : `${dash.data.data.leadEntitlement.leadsUsed ?? 0} / ${dash.data.data.leadEntitlement.leadLimit ?? 0} leads used`)
+                : (dash.data?.data?.isPaidPlan ? 'Full lead contacts unlocked' : 'Free plan · Upgrade')}
             </span>
           </Link>
         </div>
@@ -376,7 +379,7 @@ export default function OwnerDashboard() {
           <select className={`${input} w-auto`} value={fs} onChange={(e) => setFs(e.target.value)}><option value="">All statuses</option>{['draft', 'pending', 'approved', 'rejected', 'archived', 'suspended'].map((x) => <option key={x}>{x}</option>)}</select>
         </div>
       </div>
-      <State loading={schools.loading && !schools.data} error={schools.error} empty={shown.length === 0}>
+      <State loading={ctxLoading && all.length === 0} error={null} empty={shown.length === 0}>
         {shown.map((s) => {
           const v = s.verification; const editable = ['draft', 'rejected', 'info_requested'].includes(s.status)
           return (

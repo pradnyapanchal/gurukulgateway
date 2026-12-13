@@ -122,46 +122,94 @@ def todo_for(s: School, pending_photos: int) -> list[str]:
 # ------------------------------------------------------------------ admin decisions (API + Django admin actions use the same code)
 def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: str | None = None, request=None) -> bool:
     """decision: approved | rejected | suspended | info_requested | pending. Returns whether the owner email was handed to the mail provider."""
-    if decision == 'approved':
-        if reg.status == 'approved':
-            raise ApiError(409, 'Already approved')
-        from .models import User
-        owner = User.objects.filter(pk=reg.owner_id).first() if reg.owner_id else None
-        # School is only verified if owner is verified (email or phone verified); otherwise published as Live (Not Verified)
-        is_owner_verified = bool(owner and (owner.email_verified or owner.phone_verified))
-        school = School.objects.filter(pk=reg.school_id).first() if reg.school_id else None
-        if school:
-            school.status = 'approved'
-            school.owner_id = reg.owner_id
-            school.verified = is_owner_verified
-            school.save()
+    from django.db import transaction as db_tx
+    from .models import User
+
+    with db_tx.atomic():
+        reg = SchoolRegistration.objects.select_for_update().get(pk=reg.pk)
+        if decision == 'approved':
+            if reg.status == 'approved':
+                raise ApiError(409, 'Already approved')
+            owner = User.objects.filter(pk=reg.owner_id).first() if reg.owner_id else None
+            is_owner_verified = bool(owner and (owner.email_verified or owner.phone_verified))
+
+            # Critical fix: for Claim School requests, link the exact existing claimed_school
+            # without creating a duplicate School or overwriting official school identity/address.
+            target_school_id = reg.claimed_school_id or reg.school_id
+            school = School.objects.select_for_update().filter(pk=target_school_id).first() if target_school_id else None
+
+            if reg.is_claim and not school:
+                raise ApiError(404, 'The claimed school record no longer exists.')
+
+            if school:
+                if reg.is_claim and school.owner_id and str(school.owner_id) != str(reg.owner_id):
+                    raise ApiError(409, 'This school is already claimed by another verified owner.')
+                school.owner_id = reg.owner_id
+                if school.status not in ('approved', 'published'):
+                    school.status = 'approved'
+                school.verified = True if reg.is_claim else is_owner_verified
+                school.save(update_fields=['owner', 'status', 'verified', 'updated_at'])
+                reg.school = school
+                # Reject any other competing pending claim requests on the same school
+                if reg.is_claim:
+                    SchoolRegistration.objects.filter(
+                        claimed_school_id=school.pk,
+                        status__in=('pending', 'info_requested'),
+                    ).exclude(pk=reg.pk).update(
+                        status='rejected',
+                        review_note='Another claim request for this school was approved.',
+                        reviewed_by=actor,
+                        reviewed_at=timezone.now(),
+                    )
+            else:
+                school = School(
+                    name=reg.school_name,
+                    city=reg.city,
+                    state=reg.state,
+                    district=getattr(reg, 'district', '') or '',
+                    area=reg.locality,
+                    locality=reg.locality,
+                    pincode=getattr(reg, 'pincode', '') or '',
+                    type=reg.school_type,
+                    classes='Nursery - 12',
+                    address=reg.address,
+                    email=reg.school_email,
+                    phone=reg.school_phone,
+                    website=reg.website,
+                    owner_id=reg.owner_id,
+                    status='approved',
+                    verified=is_owner_verified,
+                    slug=unique_slug(reg.school_name, reg.locality or '', reg.city),
+                )
+                school.save()
+                reg.school = school
+
+            reg.status = 'approved'
+            reg.verified = True
+            reg.review_note = reason if reason is not None else reg.review_note
+            if reg.owner_id:
+                User.objects.filter(pk=reg.owner_id).update(owner_status='approved')
+            action = 'claim.approve' if reg.is_claim else 'registration.approve'
         else:
-            school = School(name=reg.school_name, city=reg.city, state=reg.state, area=reg.locality, type=reg.school_type, classes='Nursery - 12',
-                            address=reg.address, email=reg.school_email, phone=reg.school_phone, website=reg.website, owner_id=reg.owner_id,
-                            status='approved', verified=is_owner_verified, slug=unique_slug(reg.school_name, reg.locality or '', reg.city))
-            school.save()
-            reg.school = school
-        reg.status = 'approved'
-        reg.review_note = reason if reason is not None else reg.review_note
-        if reg.owner_id:
-            from .models import User
-            User.objects.filter(pk=reg.owner_id).update(owner_status='approved')
-        action = 'registration.approve'
-    else:
-        if decision == 'pending' and reg.status == 'approved':
-            raise ApiError(409, 'An approved registration cannot go back to pending. Use Suspend instead.')
-        reg.status, reg.review_note = decision, reason or ''
-        action = {'rejected': 'registration.reject', 'suspended': 'registration.suspend', 'info_requested': 'registration.request_info', 'pending': 'registration.pending'}[decision]
-        if reg.owner_id:
-            from .models import User
-            User.objects.filter(pk=reg.owner_id).update(owner_status=decision)
-        if decision in ('suspended', 'rejected') and reg.school_id:
-            School.objects.filter(pk=reg.school_id).update(verified=False, **({'status': 'suspended'} if decision == 'suspended' else {}))
-        if decision in ('rejected', 'suspended'):
-            revoke_all_sessions(reg.owner_id)  # signed out everywhere at once
-    reg.reviewed_by, reg.reviewed_at = actor, timezone.now()
-    reg.save()
-    audit(actor, action, 'SchoolRegistration', reg.pk, {'reason': reason} if reason else None, request)
+            if decision == 'pending' and reg.status == 'approved':
+                raise ApiError(409, 'An approved registration cannot go back to pending. Use Suspend instead.')
+            reg.status, reg.review_note = decision, reason or ''
+            action = {
+                'rejected': 'claim.reject' if reg.is_claim else 'registration.reject',
+                'suspended': 'registration.suspend',
+                'info_requested': 'claim.request_info' if reg.is_claim else 'registration.request_info',
+                'pending': 'registration.pending',
+            }[decision]
+            if reg.owner_id:
+                User.objects.filter(pk=reg.owner_id).update(owner_status=decision)
+            if decision in ('suspended', 'rejected') and reg.school_id and not reg.is_claim:
+                School.objects.filter(pk=reg.school_id).update(verified=False, **({'status': 'suspended'} if decision == 'suspended' else {}))
+            if decision in ('rejected', 'suspended'):
+                revoke_all_sessions(reg.owner_id)  # signed out everywhere at once
+        reg.reviewed_by, reg.reviewed_at = actor, timezone.now()
+        reg.save()
+
+    audit(actor, action, 'SchoolRegistration', reg.pk, {'reason': reason, 'isClaim': reg.is_claim, 'schoolId': reg.school_id or reg.claimed_school_id}, request)
     return notify_owner_decision(reg, decision)
 
 

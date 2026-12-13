@@ -21,12 +21,34 @@ export default function SuperAdminPlansPage() {
 
   const loadPlans = () => {
     setLoading(true)
-    try {
-      const stored = getCustomizedPlans()
-      setPlans(stored)
-    } finally {
-      setLoading(false)
-    }
+    api<{ data?: Array<any> }>('/super-admin/plans')
+      .then((res) => {
+        if (Array.isArray(res?.data) && res.data.length > 0) {
+          const mapped: PlanDefinition[] = res.data.map((p: any) => ({
+            key: p.code || p.key,
+            name: p.name,
+            monthlyPrice: p.priceMonthly ?? p.price_monthly ?? 0,
+            yearlyPrice: p.priceYearly ?? p.price_yearly ?? 0,
+            desc: p.description || '',
+            photosLimit: p.limits?.photos ?? 10,
+            videosLimit: p.limits?.videos ?? 0,
+            branchesLimit: p.limits?.branches ?? 1,
+            enquiriesMonthly: p.limits?.leads_per_month ?? p.limits?.enquiriesMonthly ?? 10,
+            admissionsAccess: (p.code || p.key) === 'free' ? 'view_only' : 'full',
+            featuredPlacement: Boolean(p.features?.featured || p.featured),
+            contactsMasked: (p.code || p.key) === 'free',
+            badge: p.badge || '',
+            support: 'Standard support',
+            btnClass: 'bg-brand text-white hover:bg-brand/90',
+          }))
+          setPlans(mapped)
+          saveCustomizedPlans(mapped)
+        } else {
+          setPlans(getCustomizedPlans())
+        }
+      })
+      .catch(() => setPlans(getCustomizedPlans()))
+      .finally(() => setLoading(false))
   }
 
   useEffect(() => {
@@ -80,22 +102,35 @@ export default function SuperAdminPlansPage() {
         updated = plans.map((p) => (p.key === editingPlan.key ? editingPlan : p))
       }
 
+      // Persist plan & lead limits to backend DB
+      await api('/super-admin/plans', 'POST', {
+        code: editingPlan.key,
+        name: editingPlan.name,
+        description: editingPlan.desc,
+        priceMonthly: editingPlan.monthlyPrice ?? 0,
+        priceYearly: editingPlan.yearlyPrice ?? 0,
+        limits: {
+          leads_per_month: editingPlan.enquiriesMonthly,
+          photos: editingPlan.photosLimit,
+          videos: editingPlan.videosLimit,
+          branches: editingPlan.branchesLimit,
+        },
+        features: {
+          featured: editingPlan.featuredPlacement,
+          unmask_contacts: !editingPlan.contactsMasked,
+          full_admissions: editingPlan.admissionsAccess === 'full',
+        },
+      })
+
       saveCustomizedPlans(updated)
       setPlans(updated)
-
-      // Also sync with server if online
-      await api('/super-admin/plans', 'POST', {
-        ...editingPlan,
-        code: editingPlan.key,
-        key: editingPlan.key,
-      }).catch(() => null)
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('gurukul_plans_updated'))
         window.dispatchEvent(new Event('storage'))
       }
 
-      notify(`Plan "${editingPlan.name}" saved! Visible to all school owners and applied to subscription access limits.`)
+      notify(`Plan "${editingPlan.name}" saved to database! Lead limits and pricing are now active across the platform.`)
       setEditingPlan(null)
     } catch {
       alert('Failed to save plan customization.')

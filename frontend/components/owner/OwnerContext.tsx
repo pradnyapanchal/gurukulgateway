@@ -68,41 +68,41 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
   async function loadData() {
     if (isLoginPage) return
     try {
-      const meRes = await api<{ data: AppUser | null }>('/auth/me')
+      const [meRes, schoolsRes] = await Promise.all([
+        api<{ data: AppUser | null }>('/auth/me'),
+        api<{ data: OwnerSchool[] }>('/owner/schools').catch(() => ({ data: [] as OwnerSchool[] })),
+      ])
       if (meRes.data && meRes.data.role === 'school_owner') {
         setOwner(meRes.data)
         try {
           localStorage.setItem('gurukul_cached_owner', JSON.stringify(meRes.data))
         } catch {}
-        // Load owner's schools in background
-        api<{ data: OwnerSchool[] }>('/owner/schools')
-          .then((sRes) => {
-            if (Array.isArray(sRes.data)) {
-              setSchools(sRes.data)
-              const ids = sRes.data.map((s) => s.id)
-              if (sRes.data.length > 0 && (activeSchoolId === null || !ids.includes(activeSchoolId))) {
-                const validId = sRes.data[0]?.id ?? null
-                setActiveSchoolIdState(validId)
-                if (validId) {
-                  try {
-                    localStorage.setItem('gurukul_owner_active_school_id', String(validId))
-                    const targetSchool = sRes.data[0]
-                    localStorage.setItem(
-                      'gurukul_owner_active_school',
-                      JSON.stringify({
-                        id: targetSchool?.id,
-                        name: targetSchool?.name,
-                        city: targetSchool?.city,
-                        slug: targetSchool?.slug,
-                      })
-                    )
-                  } catch {}
-                }
-              }
+        if (Array.isArray(schoolsRes.data)) {
+          setSchools(schoolsRes.data)
+          const ids = schoolsRes.data.map((s) => s.id)
+          if (schoolsRes.data.length > 0 && (activeSchoolId === null || !ids.includes(activeSchoolId))) {
+            const validId = schoolsRes.data[0]?.id ?? null
+            setActiveSchoolIdState(validId)
+            if (validId) {
+              try {
+                localStorage.setItem('gurukul_owner_active_school_id', String(validId))
+                const targetSchool = schoolsRes.data[0]
+                localStorage.setItem(
+                  'gurukul_owner_active_school',
+                  JSON.stringify({
+                    id: targetSchool?.id,
+                    name: targetSchool?.name,
+                    city: targetSchool?.city,
+                    slug: targetSchool?.slug,
+                  })
+                )
+              } catch {}
             }
-          })
-          .catch(() => null)
+          }
+        }
       } else {
+        setOwner(null)
+        setSchools([])
         try {
           localStorage.removeItem('gurukul_cached_owner')
         } catch {}
@@ -119,8 +119,19 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    loadData()
-  }, [])
+    if (isLoginPage) {
+      setLoading(false)
+      return
+    }
+    try {
+      const cached = localStorage.getItem('gurukul_cached_owner')
+      if (cached) {
+        const parsed = JSON.parse(cached) as AppUser
+        if (parsed && parsed.role === 'school_owner') setOwner(parsed)
+      }
+    } catch {}
+    void loadData()
+  }, [isLoginPage])
 
   const primarySchool = schools.find((s) => s.id === activeSchoolId) ?? schools[0] ?? null
 

@@ -77,7 +77,7 @@ def _get_owner_plan_info(request, is_superadmin: bool, school=None) -> tuple[boo
             return True, {'code': 'free', 'name': 'Free Starter (Preview)', 'is_paid': False, 'status': 'active', 'end_date': None}
         return False, {'code': 'enterprise', 'name': 'Super Admin', 'is_paid': True, 'status': 'active', 'end_date': None}
 
-    from core.billing_service import get_school_plan
+    from core.billing_service import get_school_lead_entitlement
     target_school = school
     if target_school is None:
         school_id = request.GET.get('schoolId')
@@ -87,11 +87,38 @@ def _get_owner_plan_info(request, is_superadmin: bool, school=None) -> tuple[boo
             target_school = School.objects.filter(owner=u).first()
 
     if target_school:
-        p_info = get_school_plan(target_school)
+        p_info = get_school_lead_entitlement(target_school)
         is_paid = bool(p_info.get('is_paid', False))
         return (not is_paid), p_info
 
-    return True, {'code': 'free', 'name': 'Free Starter', 'is_paid': False, 'status': 'active', 'end_date': None}
+    return True, {
+        'code': 'free', 'name': 'Free Starter', 'is_paid': False, 'status': 'active', 'end_date': None,
+        'leadLimit': 10, 'leadsReceived': 0, 'leadsUnlocked': 0, 'leadsUsed': 0, 'leadsRemaining': 10,
+        'limitReached': False, 'overLimit': False, 'isUnlimited': False, 'unlockedKeys': set(),
+    }
+
+
+def _public_entitlement(ent: dict) -> dict:
+    return {k: v for k, v in (ent or {}).items() if k != 'unlockedKeys'}
+
+
+def _lead_is_locked_for_owner(lead, ent: dict, is_superadmin: bool) -> tuple[bool, str]:
+    """Server-side truth: whether contact info on this specific lead must be masked."""
+    if is_superadmin:
+        return False, ''
+    if not ent or not ent.get('is_paid', False):
+        return True, 'Upgrade your plan to unlock student phone numbers and email addresses.'
+    if ent.get('isUnlimited', False):
+        return False, ''
+    from core.billing_service import normalize_lead_key
+    lead_key = normalize_lead_key(lead.email, lead.phone, lead.id)
+    unlocked_keys = ent.get('unlockedKeys') or set()
+    if lead_key in unlocked_keys:
+        return False, ''
+    if ent.get('limitReached', False):
+        limit_val = ent.get('leadLimit', 0)
+        return True, f'Plan lead limit reached ({ent.get("leadsUsed", 0)}/{limit_val}). Upgrade your plan to unlock more leads.'
+    return True, f'Click "Unlock Contact" to use 1 of your {ent.get("leadsRemaining", 0)} remaining lead credits.'
 
 
 def _check_is_free_owner(request, is_superadmin: bool, school=None) -> bool:
@@ -192,11 +219,12 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
         fmt = request.GET.get('format')
         d_map, p_map = get_stage_maps()
 
-        # CSV Export
+        # CSV Export — strictly export ONLY leads the owner is entitled to access (never bypass plan limits)
         if fmt == 'csv':
             if is_free:
                 raise ApiError(403, 'CSV export is available exclusively to Paid Plan schools. Upgrade your plan to export full lead data.')
-            leads = qs.order_by('-created_at')[:2000]
+            export_cap = int((plan_info.get('limits') or {}).get('export_row_cap') or 1000)
+            leads = qs.order_by('-created_at')[:min(export_cap, 2000)]
             output = io.StringIO()
             writer = csv.writer(output)
             writer.writerow([
@@ -214,8 +242,15 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                 '48h No Reply',
                 'Created At',
             ])
+            ent_cache: dict[int, dict] = {}
             for l in leads:
-                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=is_free)
+                if is_superadmin:
+                    locked = False
+                else:
+                    if l.school_id not in ent_cache:
+                        _, ent_cache[l.school_id] = _get_owner_plan_info(request, False, school=l.school)
+                    locked, _ = _lead_is_locked_for_owner(l, ent_cache[l.school_id], False)
+                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=locked)
                 writer.writerow([
                     sanitize_csv_cell(d['id']),
                     sanitize_csv_cell(d['schoolName']),
@@ -235,14 +270,25 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
             resp['Content-Disposition'] = f'attachment; filename="leads-{today}.csv"'
             return resp
 
+        pub_ent = _public_entitlement(plan_info)
+
         # Board View
         view_mode = request.GET.get('view')
         if view_mode == 'board':
             leads = list(qs.order_by('-last_activity_at')[:500])
             columns = {k: [] for k in ['new', 'contacted', 'visit_planned', 'applied', 'admitted', 'lost']}
+            ent_cache: dict[int, dict] = {}
             for l in leads:
-                lead_is_free = is_free if is_superadmin else _check_is_free_owner(request, False, school=l.school)
-                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=lead_is_free)
+                if is_superadmin:
+                    locked, lock_reason = False, ''
+                else:
+                    if l.school_id not in ent_cache:
+                        _, ent_cache[l.school_id] = _get_owner_plan_info(request, False, school=l.school)
+                    locked, lock_reason = _lead_is_locked_for_owner(l, ent_cache[l.school_id], False)
+                d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=locked)
+                d['canUnlock'] = bool((not is_superadmin) and locked and (not is_free) and (not ent_cache.get(l.school_id, plan_info).get('limitReached', False)))
+                if locked and lock_reason:
+                    d['lockReason'] = lock_reason
                 if l.stage in columns:
                     columns[l.stage].append(d)
                 else:
@@ -261,11 +307,12 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                 'data': {
                     'board': board_data,
                     'isFreePlan': is_free,
-                    'upgradeRequired': is_free,
+                    'upgradeRequired': is_free or bool(pub_ent.get('limitReached', False)),
                     'planTier': 'free' if is_free else 'paid',
                     'planName': plan_info.get('name', 'Free Starter'),
                     'planStatus': plan_info.get('status', 'active'),
                     'planExpiresAt': plan_info.get('end_date'),
+                    'entitlement': pub_ent,
                 },
             })
 
@@ -277,9 +324,22 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
         leads = qs.order_by('-last_activity_at')[offset : offset + limit]
 
         items = []
+        ent_cache = {}
         for l in leads:
-            lead_is_free = is_free if is_superadmin else _check_is_free_owner(request, False, school=l.school)
-            items.append(lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=lead_is_free))
+            if is_superadmin:
+                locked, lock_reason = False, ''
+                school_ent = plan_info
+            else:
+                if l.school_id not in ent_cache:
+                    _, ent_cache[l.school_id] = _get_owner_plan_info(request, False, school=l.school)
+                school_ent = ent_cache[l.school_id]
+                locked, lock_reason = _lead_is_locked_for_owner(l, school_ent, False)
+            d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=locked)
+            d['isUnlocked'] = not locked
+            d['canUnlock'] = bool((not is_superadmin) and locked and school_ent.get('is_paid', False) and (not school_ent.get('limitReached', False)))
+            if locked and lock_reason:
+                d['lockReason'] = lock_reason
+            items.append(d)
         return _no_store_json({
             'success': True,
             'data': {
@@ -290,11 +350,12 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                 'items': items,
                 'leads': items,
                 'isFreePlan': is_free,
-                'upgradeRequired': is_free,
+                'upgradeRequired': is_free or bool(pub_ent.get('limitReached', False)),
                 'planTier': 'free' if is_free else 'paid',
                 'planName': plan_info.get('name', 'Free Starter'),
                 'planStatus': plan_info.get('status', 'active'),
                 'planExpiresAt': plan_info.get('end_date'),
+                'entitlement': pub_ent,
             },
         })
 
@@ -379,8 +440,10 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
     if not lead:
         raise ApiError(404, 'Lead not found')
 
-    # Strict server-side plan check for THIS specific lead's school (no client override for owners)
+    # Strict server-side plan & lead-limit check for THIS specific lead's school
     is_free, plan_info = _get_owner_plan_info(request, is_superadmin, school=lead.school)
+    lead_locked, lock_reason = _lead_is_locked_for_owner(lead, plan_info, is_superadmin)
+    pub_ent = _public_entitlement(plan_info)
 
     author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
 
@@ -389,7 +452,7 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
         timeline = []
         for ev in events:
             payload = ev.payload or {}
-            if is_free and isinstance(payload, dict):
+            if lead_locked and isinstance(payload, dict):
                 from core.billing_service import scrub_pii_text
                 sanitized_payload = {}
                 for k, v in payload.items():
@@ -405,9 +468,13 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
                 'createdAt': ev.created_at.isoformat(),
             })
 
-        data = lead_to_dict(lead, is_staff=True, is_free_owner=is_free)
+        data = lead_to_dict(lead, is_staff=True, is_free_owner=lead_locked)
         data['timeline'] = timeline
         data['isFreePlan'] = is_free
+        data['isUnlocked'] = not lead_locked
+        data['canUnlock'] = bool((not is_superadmin) and lead_locked and (not is_free) and (not plan_info.get('limitReached', False)))
+        if lead_locked and lock_reason:
+            data['lockReason'] = lock_reason
 
         # Potential duplicates at same school
         dupes = Lead.objects.filter(
@@ -435,10 +502,11 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
                 'events': timeline,
                 'possibleDuplicates': data.get('duplicates', []),
                 'isFreePlan': is_free,
-                'upgradeRequired': is_free,
+                'upgradeRequired': is_free or bool(plan_info.get('limitReached', False)),
                 'planTier': 'free' if is_free else 'paid',
                 'planName': plan_info.get('name', 'Free Starter'),
                 'planExpiresAt': plan_info.get('end_date'),
+                'entitlement': pub_ent,
             }
         })
 
@@ -887,6 +955,38 @@ def owner_leads(request):
 
 def owner_lead_detail(request, id: str):
     return handle_lead_detail_or_update(request, id, is_superadmin=False)
+
+def owner_lead_unlock(request, id: str):
+    """POST /api/owner/leads/<id>/unlock — atomically unlock a lead's contact details within plan limit."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    qs = _get_base_queryset(request, is_superadmin=False)
+    lead = qs.filter(id=id).first()
+    if not lead:
+        raise ApiError(404, 'Lead not found')
+    from core.billing_service import unlock_lead_for_school
+    unlocked, ent, msg = unlock_lead_for_school(lead.school, lead, actor=request.me)
+    pub_ent = _public_entitlement(ent)
+    if not unlocked:
+        return _no_store_json({
+            'success': False,
+            'error': msg,
+            'upgradeRequired': True,
+            'limitReached': bool(pub_ent.get('limitReached', False)),
+            'entitlement': pub_ent,
+        }, status=403)
+    d = lead_to_dict(lead, is_staff=True, is_free_owner=False)
+    d['isUnlocked'] = True
+    d['canUnlock'] = False
+    return _no_store_json({
+        'success': True,
+        'message': msg,
+        'data': {
+            **d,
+            'lead': d,
+            'entitlement': pub_ent,
+        },
+    })
 
 def owner_lead_merge(request, id: str):
     return handle_lead_merge(request, id, is_superadmin=False)

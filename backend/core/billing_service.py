@@ -277,6 +277,145 @@ def get_school_plan(school_or_id) -> dict:
     }
 
 
+def normalize_lead_key(email: str | None = None, phone: str | None = None, lead_id: str | None = None) -> str:
+    """Stable unique key so duplicate enquiries from the same student/parent never double-count."""
+    em = str(email or '').strip().lower()
+    if em and '@' in em:
+        return f'email:{em}'
+    digits = _re.sub(r'\D', '', str(phone or ''))
+    if len(digits) >= 7:
+        return f'phone:{digits[-10:]}'
+    return f'lead:{lead_id or "unknown"}'
+
+
+def get_school_lead_entitlement(school_or_id) -> dict:
+    """
+    Single-source lead entitlement calculation for a school's active subscription.
+    - Respects exact configured `leads_per_month` / `lead_limit` on SchoolPlan.limits (-1 = unlimited).
+    - Counts unique leads accessed in SchoolLeadAccess for the current subscription period.
+    - Flags `limit_reached` and `over_limit`.
+    """
+    from core.models import Lead, SchoolLeadAccess
+
+    plan_info = get_school_plan(school_or_id)
+    school_id = school_or_id.id if isinstance(school_or_id, School) else school_or_id
+    school = school_or_id if isinstance(school_or_id, School) else School.objects.filter(id=school_id).first()
+
+    limits = plan_info.get('limits') or {}
+    raw_limit = limits.get('leads_per_month', limits.get('max_leads', 10))
+    try:
+        parsed_limit = int(raw_limit)
+    except (TypeError, ValueError):
+        parsed_limit = 10
+
+    # -1 explicitly means Unlimited; 0 or positive means capped
+    is_unlimited = parsed_limit < 0
+    lead_limit = None if is_unlimited else max(0, parsed_limit)
+
+    sub_id = plan_info.get('subscription_id')
+    is_paid = bool(plan_info.get('is_paid', False))
+
+    leads_received = 0
+    leads_unlocked = 0
+    unlocked_keys: set[str] = set()
+    if school:
+        lead_qs = Lead.objects.filter(school=school, is_merged=False)
+        if plan_info.get('start_date'):
+            leads_received = lead_qs.count()
+        else:
+            leads_received = lead_qs.count()
+        if sub_id:
+            unlocked_keys = set(
+                SchoolLeadAccess.objects.filter(school=school, subscription_id=sub_id)
+                .values_list('unique_lead_key', flat=True)
+            )
+            leads_unlocked = len(unlocked_keys)
+
+    if is_unlimited:
+        leads_remaining = None
+        limit_reached = False
+        over_limit = False
+    else:
+        leads_remaining = max(0, lead_limit - leads_unlocked)
+        limit_reached = leads_unlocked >= lead_limit
+        over_limit = leads_unlocked > lead_limit
+
+    return {
+        **plan_info,
+        'planCode': plan_info.get('code', 'free'),
+        'planName': plan_info.get('name', 'Free Starter'),
+        'isPaid': is_paid,
+        'isUnlimited': is_unlimited,
+        'leadLimit': lead_limit,
+        'leadsReceived': leads_received,
+        'leadsUnlocked': leads_unlocked,
+        'leadsUsed': leads_unlocked,
+        'leadsRemaining': leads_remaining,
+        'limitReached': limit_reached,
+        'overLimit': over_limit,
+        'startDate': plan_info.get('start_date'),
+        'endDate': plan_info.get('end_date'),
+        'unlockedKeys': unlocked_keys,
+    }
+
+
+def unlock_lead_for_school(school: School, lead, actor=None) -> tuple[bool, dict, str]:
+    """
+    Atomically unlocks a single student lead against the school's subscription lead allowance.
+    Uses SELECT FOR UPDATE on the subscription row to prevent concurrent race conditions,
+    and deduplicates by normalized email/phone so duplicate enquiries never consume extra credits.
+    Returns (unlocked: bool, entitlement: dict, message: str).
+    """
+    from django.db import transaction as db_tx
+    from core.models import SchoolLeadAccess
+
+    if not school or not lead:
+        return False, get_school_lead_entitlement(school), 'School or lead not found.'
+
+    lead_key = normalize_lead_key(getattr(lead, 'email', None), getattr(lead, 'phone', None), getattr(lead, 'id', None))
+
+    with db_tx.atomic():
+        plan_info = get_school_plan(school)
+        sub_id = plan_info.get('subscription_id')
+        sub = SchoolSubscription.objects.select_for_update().filter(pk=sub_id).first() if sub_id else None
+        if not sub:
+            return False, get_school_lead_entitlement(school), 'No active subscription found for this school.'
+
+        # Already unlocked in this subscription period -> idempotent, never double-count
+        if SchoolLeadAccess.objects.filter(subscription=sub, unique_lead_key=lead_key).exists():
+            ent = get_school_lead_entitlement(school)
+            return True, ent, 'Lead contact details are already unlocked.'
+
+        is_paid = bool(plan_info.get('is_paid', False))
+        can_see = bool((plan_info.get('features') or {}).get('see_contacts', False)) or is_paid
+        if not is_paid and not can_see:
+            ent = get_school_lead_entitlement(school)
+            return False, ent, 'Contact details are locked on the Free Plan. Upgrade your plan to unlock student leads.'
+
+        limits = plan_info.get('limits') or {}
+        raw_limit = limits.get('leads_per_month', limits.get('max_leads', 10))
+        try:
+            parsed_limit = int(raw_limit)
+        except (TypeError, ValueError):
+            parsed_limit = 10
+
+        current_used = SchoolLeadAccess.objects.filter(subscription=sub).count()
+        if parsed_limit >= 0 and current_used >= parsed_limit:
+            ent = get_school_lead_entitlement(school)
+            return False, ent, f'You have reached your plan limit of {parsed_limit} leads ({current_used}/{parsed_limit} used). Upgrade your plan to unlock more leads.'
+
+        SchoolLeadAccess.objects.create(
+            school=school,
+            subscription=sub,
+            lead=lead,
+            unique_lead_key=lead_key,
+            accessed_by=actor,
+        )
+
+    ent = get_school_lead_entitlement(school)
+    return True, ent, 'Lead contact details unlocked successfully.'
+
+
 def generate_next_invoice_number() -> str:
     """Generates sequential, gapless invoice number e.g. GKG/2026/0001"""
     prefix = str(get_plan_setting('invoice_prefix', 'GKG/2026/'))

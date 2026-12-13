@@ -36,7 +36,15 @@ export default function OwnerLogin() {
       <AuthForm
         path="/auth/login"
         submitLabel="Sign in to owner panel"
-        onDone={() => router.push('/owner/dashboard')}
+        onDone={(res) => {
+          try {
+            const payload = (res as { data?: unknown } | undefined)?.data
+            if (payload && typeof payload === 'object') {
+              localStorage.setItem('gurukul_cached_owner', JSON.stringify(payload))
+            }
+          } catch {}
+          router.push('/owner/dashboard')
+        }}
       >
         {(errors) => (
           <div className="space-y-2 sm:space-y-2.5">

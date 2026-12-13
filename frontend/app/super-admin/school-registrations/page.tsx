@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Badge, btn, btnPrimary, Card, ConfirmDialog, LiveBadge, State, Table, useLoad } from '@/components/admin/ui'
 import { api, getList, type Registration } from '@/lib/admin-api'
 import { setSchoolClaimState, getSchoolSectionVerifications, setSchoolSectionVerification, type SectionVerificationState } from '@/lib/claim-state'
@@ -8,12 +9,32 @@ import { triggerGlobalToast } from '@/components/common/GlobalToast'
 type Kind = 'approve' | 'reject' | 'suspend' | 'request-info' | 'pending'
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
+type ExtendedRegistration = Registration & {
+  district?: string
+  pincode?: string
+  address?: string
+  isClaim?: boolean
+  verificationNotes?: string
+  verificationDocuments?: Array<{ label?: string; url?: string }>
+}
+
 export default function Registrations() {
-  const [status, setStatus] = useState('pending'); const [page, setPage] = useState(1)
-  const [view, setView] = useState<Registration | null>(null)
-  const [action, setAction] = useState<{ reg: Registration; kind: Kind } | null>(null); const [msg, setMsg] = useState<string | null>(null); const [notice, setNotice] = useState<string | null>(null)
+  const searchParams = useSearchParams()
+  const targetIdParam = searchParams.get('id')
+  const [status, setStatus] = useState(targetIdParam ? '' : 'pending')
+  const [page, setPage] = useState(1)
+  const [view, setView] = useState<ExtendedRegistration | null>(null)
+  const [action, setAction] = useState<{ reg: ExtendedRegistration; kind: Kind } | null>(null); const [msg, setMsg] = useState<string | null>(null); const [notice, setNotice] = useState<string | null>(null)
   const qs = new URLSearchParams({ page: String(page), ...(status && { status }) }).toString()
-  const { data, error, loading, reload, updatedAt } = useLoad(() => getList<Registration>(`/admin/registrations?${qs}`), [qs], 10_000)
+  const { data, error, loading, reload, updatedAt } = useLoad(() => getList<ExtendedRegistration>(`/admin/registrations?${qs}`), [qs], 10_000)
+
+  // Auto-open the specific Claim School request linked from the Super Admin notification bell
+  useEffect(() => {
+    if (!targetIdParam || !data?.data?.length) return
+    const targetId = Number(targetIdParam)
+    const found = data.data.find((r) => Number(r.id) === targetId)
+    if (found) setView(found)
+  }, [targetIdParam, data])
 
   async function run(reason: string) {
     if (!action) return
@@ -115,7 +136,27 @@ export default function Registrations() {
             {view.ownerPhone && <div><dt className="text-slate-500">Admin mobile</dt><dd>+91 {view.ownerPhone}</dd></div>}
             {view.consentAt && <div><dt className="text-slate-500">Accepted terms</dt><dd>{fmt(view.consentAt)}</dd></div>}
             <div><dt className="text-slate-500">School email</dt><dd>{view.schoolEmail}</dd></div><div><dt className="text-slate-500">Phone</dt><dd>{view.schoolPhone}</dd></div>
-            <div><dt className="text-slate-500">Location</dt><dd>{[view.locality, view.city, view.state].filter(Boolean).join(', ')}</dd></div>
+            <div><dt className="text-slate-500">Location</dt><dd>{[view.address, view.locality, view.city, view.district, view.state, view.pincode].filter(Boolean).join(', ')}</dd></div>
+            {view.claimedSchoolId && (
+              <div><dt className="text-slate-500">Request Type</dt><dd><span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">Claim Existing School (#{view.claimedSchoolId})</span></dd></div>
+            )}
+            {view.verificationNotes && (
+              <div className="sm:col-span-2"><dt className="text-slate-500">Owner Verification Notes</dt><dd className="rounded-lg bg-slate-50 p-2 text-slate-800">{view.verificationNotes}</dd></div>
+            )}
+            {Array.isArray(view.verificationDocuments) && view.verificationDocuments.length > 0 && (
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Verification Documents</dt>
+                <dd className="mt-1 flex flex-wrap gap-2">
+                  {view.verificationDocuments.map((doc, idx) => (
+                    doc.url ? (
+                      <a key={idx} href={doc.url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 underline">
+                        {doc.label || `Document ${idx + 1}`}
+                      </a>
+                    ) : null
+                  ))}
+                </dd>
+              </div>
+            )}
             {view.reviewNote && <div><dt className="text-slate-500">Last review note</dt><dd>{view.reviewNote}</dd></div>}
           </dl>
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
