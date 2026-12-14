@@ -8,99 +8,133 @@ import { useCity } from './CityContext'
 const step = (i: number): CSSProperties => ({ '--i': i } as CSSProperties)
 
 /** Soft sky details drawn over a pixel-sized box: twinkling stars, a drifting cloud, and a small gold dot orbiting the ring. */
+/** Soft sky details: twinkling stars, volumetric 3D-shaded puffy blue clouds (matching reference), and orbiting gold dot. */
 function DesktopSky() {
   const stars: readonly (readonly [number, number, number])[] = [[60, 50, 1.6], [150, 110, 1.2], [250, 40, 1.8], [330, 150, 1.2], [690, 70, 1.6], [740, 160, 1.2], [90, 210, 1.4], [600, 20, 1.2]]
   return (
     <svg className="pointer-events-none absolute left-0 top-0 h-[440px] w-[900px] overflow-visible" viewBox="0 0 900 440" role="presentation">
+      <defs>
+        <radialGradient id="ggPuffLit" cx="42%" cy="28%" r="68%">
+          <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.88" />
+          <stop offset="52%" stopColor="#2563eb" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#102c85" stopOpacity="0.22" />
+        </radialGradient>
+        <radialGradient id="ggPuffSoft" cx="45%" cy="30%" r="65%">
+          <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.72" />
+          <stop offset="55%" stopColor="#3b82f6" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#14328c" stopOpacity="0.14" />
+        </radialGradient>
+      </defs>
       {stars.map(([x, y, r], i) => <circle key={`${x}-${y}`} className="animate-hero-twinkle origin-center [transform-box:fill-box] [animation-delay:calc(var(--i,0)*.55s)] motion-reduce:[animation-delay:0s]" style={step(i)} cx={x} cy={y} r={r} fill="#fff" />)}
-      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '60s' }} fill="#fff" fillOpacity=".08"><ellipse cx="40" cy="90" rx="46" ry="12" /><ellipse cx="70" cy="76" rx="28" ry="14" /><ellipse cx="20" cy="82" rx="22" ry="10" /></g>
-      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '78s', animationDelay: '-28s' }} fill="#fff" fillOpacity=".07"><ellipse cx="140" cy="175" rx="40" ry="10" /><ellipse cx="166" cy="164" rx="24" ry="12" /><ellipse cx="122" cy="169" rx="18" ry="8" /></g>
+
+      {/* Volumetric 3D-shaded puffy blue clouds matching reference Image 3 */}
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '68s' }}>
+        <ellipse cx="44" cy="112" rx="54" ry="12" fill="#173da6" fillOpacity="0.5" />
+        <circle cx="14" cy="104" r="15" fill="url(#ggPuffSoft)" />
+        <circle cx="38" cy="94" r="24" fill="url(#ggPuffLit)" />
+        <circle cx="66" cy="86" r="30" fill="url(#ggPuffLit)" />
+        <circle cx="96" cy="98" r="20" fill="url(#ggPuffSoft)" />
+        <circle cx="114" cy="106" r="12" fill="url(#ggPuffSoft)" />
+      </g>
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '84s', animationDelay: '-28s' }}>
+        <ellipse cx="182" cy="274" rx="68" ry="13" fill="#173da6" fillOpacity="0.45" />
+        <circle cx="136" cy="264" r="16" fill="url(#ggPuffSoft)" />
+        <circle cx="164" cy="252" r="26" fill="url(#ggPuffLit)" />
+        <circle cx="198" cy="246" r="32" fill="url(#ggPuffLit)" />
+        <circle cx="230" cy="258" r="21" fill="url(#ggPuffSoft)" />
+        <circle cx="250" cy="266" r="13" fill="url(#ggPuffSoft)" />
+      </g>
       <g className="animate-hero-orbit [transform-box:view-box] motion-reduce:animate-none" style={{ transformOrigin: '510px 240px' }}><circle cx="510" cy="30" r="6" fill="#f5c542" /><circle cx="510" cy="30" r="12" fill="#f5c542" fillOpacity=".2" /></g>
     </svg>
   )
 }
 
-/** Full-width bottom night landscape: undistorted branching leafy trees, rolling hills, scalloped bushes, and continuous ground strip. */
+/** 3D moonlit cobalt-blue leafy tree cluster matching reference Image 2. */
+function MoonlitTree({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      {/* Slender dark trunk & branches */}
+      <path d="M58 156 C60 134 61 118 60 98 L40 78 L45 75 L61 90 L64 72 L69 72 L68 92 L86 78 L90 82 L70 101 C70 120 72 136 75 156 Z" fill="#07143b" />
+      {/* Base deep-navy foliage volume */}
+      <path d="M62 12 C74 4 90 10 94 22 C108 20 120 32 118 46 C130 54 132 72 120 84 C126 98 116 114 100 116 C90 126 74 128 62 122 C50 128 32 124 24 114 C8 112 -2 96 4 82 C-6 70 -2 50 12 44 C10 30 22 18 36 20 C42 8 54 6 62 12 Z" fill="url(#ggTreeBase)" />
+      {/* Mid-layer royal-blue leaf clusters */}
+      <circle cx="62" cy="36" r="24" fill="url(#ggTreeMid)" />
+      <circle cx="38" cy="56" r="22" fill="url(#ggTreeMid)" />
+      <circle cx="88" cy="54" r="23" fill="url(#ggTreeMid)" />
+      <circle cx="24" cy="84" r="20" fill="url(#ggTreeMid)" />
+      <circle cx="102" cy="82" r="20" fill="url(#ggTreeMid)" />
+      <circle cx="62" cy="76" r="26" fill="url(#ggTreeMid)" />
+      {/* Bright moonlit sky-blue top leaf highlights */}
+      <circle cx="62" cy="22" r="12" fill="url(#ggTreeRim)" />
+      <circle cx="44" cy="34" r="10" fill="url(#ggTreeRim)" />
+      <circle cx="82" cy="32" r="11" fill="url(#ggTreeRim)" />
+      <circle cx="22" cy="58" r="9" fill="url(#ggTreeRim)" />
+      <circle cx="102" cy="56" r="9" fill="url(#ggTreeRim)" />
+      <circle cx="66" cy="54" r="10" fill="url(#ggTreeRim)" />
+    </g>
+  )
+}
+
+/** Full-width bottom night landscape: rolling hills, 3D moonlit blue leafy trees, scalloped bushes, and continuous ground strip. */
 function HeroGroundLandscape() {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[190px] w-full select-none overflow-hidden lg:block" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[196px] w-full select-none overflow-hidden lg:block" aria-hidden="true">
       {/* Stretching background hills & ground horizon strip */}
       <svg
         className="absolute inset-0 h-full w-full"
-        viewBox="0 0 1440 190"
+        viewBox="0 0 1440 196"
         preserveAspectRatio="none"
         fill="none"
         role="presentation"
       >
-        <path d="M0 116 Q165 98 378 152 L378 172 L0 172 Z" fill="#0d2259" fillOpacity="0.88" />
-        <path d="M265 158 Q495 86 745 146 L745 172 L265 172 Z" fill="#0c1e50" fillOpacity="0.92" />
-        <path d="M0 160 Q360 153 720 158 T1440 158 L1440 190 L0 190 Z" fill="#08163d" />
-        <rect x="0" y="170" width="1440" height="20" fill="#071336" />
+        <path d="M0 122 Q165 104 378 158 L378 178 L0 178 Z" fill="#0d2259" fillOpacity="0.88" />
+        <path d="M265 164 Q495 92 745 152 L745 178 L265 178 Z" fill="#0c1e50" fillOpacity="0.92" />
+        <path d="M0 166 Q360 159 720 164 T1440 164 L1440 196 L0 196 Z" fill="#08163d" />
+        <rect x="0" y="176" width="1440" height="20" fill="#071336" />
       </svg>
 
-      {/* Undistorted exact branching leafy trees & scalloped bushes (aspect ratio preserved!) */}
+      {/* Undistorted 3D moonlit leafy trees & bushes */}
       <svg
-        className="absolute inset-x-0 bottom-0 h-[190px] w-full"
-        viewBox="0 0 1440 190"
+        className="absolute inset-x-0 bottom-0 h-[196px] w-full"
+        viewBox="0 0 1440 196"
         preserveAspectRatio="xMidYMax slice"
         fill="none"
         role="presentation"
       >
-        {/* Far-left organic leafy tree */}
-        <g transform="translate(22 50)">
-          <path
-            d="M36 6 C46 1 58 6 60 16 C70 16 78 24 76 36 C84 42 84 56 74 64 C76 74 68 84 56 86 C48 92 36 92 28 86 C16 86 8 76 10 64 C0 56 2 40 12 36 C10 24 18 16 28 16 C30 8 32 7 36 6 Z"
-            fill="#09173e"
-          />
-          <path
-            d="M40 114 C41 100 42 88 41 76 L30 64 L33 62 L42 71 L45 61 L48 61 L47 72 L57 64 L60 67 L47 78 C47 90 48 102 50 114 Z"
-            fill="#06102e"
-          />
-        </g>
+        <defs>
+          <linearGradient id="ggTreeBase" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1640a8" />
+            <stop offset="100%" stopColor="#081740" />
+          </linearGradient>
+          <radialGradient id="ggTreeMid" cx="45%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#3b7cf6" stopOpacity="0.85" />
+            <stop offset="58%" stopColor="#1843b3" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="#0a1c4f" stopOpacity="0.1" />
+          </radialGradient>
+          <radialGradient id="ggTreeRim" cx="50%" cy="24%" r="62%">
+            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.95" />
+            <stop offset="55%" stopColor="#3b82f6" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0" />
+          </radialGradient>
+        </defs>
 
-        {/* Main tall lush branching leafy tree (left of school building — exact silhouette from reference) */}
-        <g transform="translate(592 8)">
-          <path
-            d="M64 8 C76 0 92 6 96 18 C110 16 122 28 120 42 C132 50 134 68 122 80 C128 94 118 110 102 112 C92 122 76 124 64 118 C52 124 34 120 26 110 C10 108 0 92 6 78 C-4 66 0 46 14 40 C12 26 24 14 38 16 C44 4 56 2 64 8 Z"
-            fill="#09173e"
-          />
-          <path
-            d="M66 18 C78 14 92 22 94 34 C106 40 110 56 100 68 C104 82 94 96 78 98 C70 104 54 102 46 96 C30 94 24 78 28 64 C22 50 30 36 42 32 C48 22 56 16 66 18 Z"
-            fill="#0e2259"
-            fillOpacity="0.62"
-          />
-          <path
-            d="M60 156 C62 136 63 120 62 100 L42 80 L47 77 L63 92 L66 74 L71 74 L70 94 L88 80 L92 84 L72 103 C72 122 74 138 77 156 Z"
-            fill="#06102e"
-          />
-          {/* Small bush right at the corner of the school */}
-          <path
-            d="M124 156 C122 144 129 135 138 137 C141 127 152 126 158 135 C166 135 170 144 168 156 Z"
-            fill="#071336"
-          />
+        {/* Far-left moonlit tree */}
+        <MoonlitTree x={18} y={62} scale={0.74} />
+        {/* Main lush moonlit tree beside left wing (exact Reference Image 2 placement) */}
+        <MoonlitTree x={592} y={14} scale={1.0} />
+        {/* Moonlit bushes flanking base of clock tower */}
+        <g transform="translate(932 126)">
+          <path d="M6 46 C4 30 14 18 26 20 C30 6 44 0 56 10 C64 -2 80 2 86 16 C98 16 106 28 104 46 Z" fill="url(#ggTreeBase)" />
+          <circle cx="48" cy="14" r="12" fill="url(#ggTreeRim)" />
+          <circle cx="72" cy="18" r="10" fill="url(#ggTreeRim)" />
         </g>
-
-        {/* Scalloped bushes flanking the base of the central clock tower */}
-        <path
-          d="M936 164 C934 148 944 136 956 138 C960 124 974 118 986 128 C994 116 1010 120 1016 134 C1028 134 1036 146 1034 164 Z"
-          fill="#071336"
-        />
-        <path
-          d="M1148 164 C1146 150 1156 140 1168 142 C1172 128 1186 124 1198 132 C1206 124 1220 128 1224 142 C1234 144 1240 152 1238 164 Z"
-          fill="#071336"
-        />
-
-        {/* Far-right organic leafy tree framing the right edge */}
-        <g transform="translate(1344 26)">
-          <path
-            d="M62 8 C74 2 88 8 92 20 C102 24 104 44 96 58 C102 72 94 90 78 94 C68 102 50 102 40 92 C24 90 14 74 20 60 C10 48 14 28 28 24 C28 10 42 2 62 8 Z"
-            fill="#09173e"
-          />
-          <path
-            d="M60 138 C62 120 63 104 62 88 L46 72 L50 69 L63 81 L69 84 C70 102 72 120 75 138 Z"
-            fill="#06102e"
-          />
+        <g transform="translate(1144 128)">
+          <path d="M6 44 C4 30 14 20 26 22 C30 8 44 4 56 12 C64 4 78 8 82 22 C92 24 98 32 96 44 Z" fill="url(#ggTreeBase)" />
+          <circle cx="46" cy="14" r="11" fill="url(#ggTreeRim)" />
+          <circle cx="68" cy="18" r="9" fill="url(#ggTreeRim)" />
         </g>
+        {/* Far-right moonlit tree */}
+        <MoonlitTree x={1344} y={32} scale={0.9} />
       </svg>
     </div>
   )
@@ -113,29 +147,76 @@ function Illustration() {
     <div className="relative hidden h-[440px] lg:block" aria-hidden="true">
       <DesktopSky />
       <div className="absolute top-[30px] h-[420px] w-[420px] animate-glow rounded-full border border-white/20" style={{ left: 300 }} />
-      <div className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[110px]" style={{ left: 385 }}><div className="h-[270px] w-[270px] animate-float rounded-full bg-[#c9a84c]" /></div>
 
-      {/* Main school building wings with subtle cornice trim & softly rounded windows */}
-      <div className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute left-0 right-[-120px] top-[335px] h-[300px] rounded-tl-[4px] bg-[#0e1d4d]">
-        <div className="absolute inset-x-0 top-0 h-[5px] bg-[#183178]/85" />
-        {blueWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] rounded-[3px] bg-[#3a5bd0]/65" style={{ left: x, ...step(i) }} />)}
-        {goldWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] rounded-[3px] bg-[#c9a145]" style={{ left: x, ...step(i + 4) }} />)}
-      </div>
-
-      {/* Central clock tower perfectly aligned & tucked 4px under roof (zero gap) */}
-      <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[234px] h-[404px] w-[140px] bg-linear-to-b from-[#11255c] via-[#132b6e] to-[#1a3c94]" style={{ left: 320 }}>
-        <div className="absolute inset-x-0 top-[4px] h-[4px] bg-[#081336]/55" />
-        <div className="absolute left-[48px] top-[38px] h-[44px] w-[44px] rounded-full border-[3px] border-[#c9a84c] bg-[#0b1942]">
-          <span className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[10px] w-[2.5px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1.25px)' }} />
-          <span className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[15px] w-[2px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1px)' }} />
+      {/* Glowing Textured Golden Sun/Moon Matching Reference Image 1 */}
+      <div className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[106px]" style={{ left: 382 }}>
+        <div
+          className="relative h-[276px] w-[276px] animate-float overflow-hidden rounded-full"
+          style={{
+            background: 'radial-gradient(circle at 36% 32%, #fff8a6 0%, #ffe65c 42%, #fbd03b 78%, #eab420 100%)',
+            boxShadow: '0 0 42px 8px rgba(255, 224, 71, 0.44), 0 0 92px 22px rgba(255, 208, 55, 0.2), inset -10px -10px 24px rgba(217, 155, 16, 0.28), inset 8px 8px 20px rgba(255, 255, 230, 0.55)',
+          }}
+        >
+          {/* Subtle organic surface texture craters matching Reference Image 1 */}
+          <svg className="h-full w-full opacity-20" viewBox="0 0 276 276" fill="none" role="presentation">
+            <ellipse cx="192" cy="96" rx="22" ry="30" transform="rotate(-18 192 96)" fill="#d49b12" />
+            <ellipse cx="148" cy="54" rx="16" ry="11" transform="rotate(14 148 54)" fill="#d49b12" />
+            <ellipse cx="222" cy="154" rx="14" ry="20" transform="rotate(10 222 154)" fill="#d49b12" />
+            <circle cx="96" cy="84" r="14" fill="#d49b12" opacity="0.65" />
+            <ellipse cx="176" cy="186" rx="20" ry="13" transform="rotate(-12 176 186)" fill="#d49b12" opacity="0.55" />
+          </svg>
         </div>
       </div>
 
-      {/* Crisp pitched crimson roof with eaves overhang & subtle shadow (rendered on top of tower seam so zero gap ever shows) */}
+      {/* Subtle moonlit tree tuft peeking behind the top edge of the left wing (Reference Image 2) */}
+      <svg className="pointer-events-none absolute top-[282px] h-[64px] w-[112px]" style={{ left: 218 }} viewBox="0 0 112 64" fill="none" role="presentation">
+        <defs>
+          <radialGradient id="ggPeekLeaf" cx="48%" cy="25%" r="72%">
+            <stop offset="0%" stopColor="#7db8ff" stopOpacity="0.92" />
+            <stop offset="55%" stopColor="#1d4ed8" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#0a1c4f" />
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="46" r="20" fill="url(#ggPeekLeaf)" />
+        <circle cx="56" cy="30" r="24" fill="url(#ggPeekLeaf)" />
+        <circle cx="82" cy="44" r="19" fill="url(#ggPeekLeaf)" />
+      </svg>
+
+      {/* Main school building wings with projecting cornice ledge & glowing windows (Reference Image 2) */}
+      <div className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute left-0 right-[-120px] top-[335px] h-[300px] bg-linear-to-b from-[#112866] to-[#0a1a47]">
+        {/* Projecting top roof cornice with soft top highlight & underside shadow */}
+        <div className="absolute -left-[5px] right-0 -top-[2px] h-[9px] rounded-tl-[2px] bg-linear-to-b from-[#2a54bd] via-[#1c3d94] to-[#0b1b47] shadow-[0_3px_8px_rgba(4,12,34,0.5)]" />
+        {blueWindows.map((x, i) => (
+          <span
+            key={x}
+            className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[32px] w-[21px] rounded-[3px] bg-linear-to-b from-[#60a5fa] to-[#3b82f6] shadow-[0_0_16px_rgba(59,130,246,0.65)]"
+            style={{ left: x, ...step(i) }}
+          />
+        ))}
+        {goldWindows.map((x, i) => (
+          <span
+            key={x}
+            className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[32px] w-[21px] rounded-[3px] bg-linear-to-b from-[#fff1a6] to-[#f4be37] shadow-[0_0_16px_rgba(250,204,21,0.55)]"
+            style={{ left: x, ...step(i + 4) }}
+          />
+        ))}
+      </div>
+
+      {/* Central clock tower perfectly aligned & tucked 4px under roof (zero gap) */}
+      <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[234px] h-[404px] w-[140px] bg-linear-to-b from-[#132b6e] via-[#15317c] to-[#1d43a6]" style={{ left: 320 }}>
+        <div className="absolute inset-x-0 top-[4px] h-[4px] bg-[#081336]/55" />
+        <div className="absolute left-[48px] top-[38px] h-[44px] w-[44px] rounded-full border-[3px] border-[#f5c542] bg-[#0b1942] shadow-[0_0_12px_rgba(245,197,66,0.3)]">
+          <span className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[10px] w-[2.5px] origin-bottom rounded-full bg-[#f5c542]" style={{ left: 'calc(50% - 1.25px)' }} />
+          <span className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[15px] w-[2px] origin-bottom rounded-full bg-[#ffe68a]" style={{ left: 'calc(50% - 1px)' }} />
+        </div>
+      </div>
+
+      {/* Crisp pitched crimson roof with sunlit golden edge trim (Reference Image 1) */}
       <svg className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s] pointer-events-none absolute top-[142px] h-[102px] w-[184px]" style={{ left: 298 }} viewBox="0 0 184 102" fill="none" role="presentation">
-        <path d="M4 96 L92 6 L180 96 Z" fill="#9b2c45" />
-        <path d="M92 6 L180 96 L156 96 L92 30 Z" fill="#842238" fillOpacity="0.45" />
-        <rect x="2" y="94" width="180" height="6" rx="3" fill="#7c1f34" />
+        <path d="M4 96 L92 6 L180 96 Z" fill="#b8223a" />
+        <path d="M92 6 L180 96 L156 96 L92 30 Z" fill="#e0314b" fillOpacity="0.55" />
+        <path d="M92 6 L180 96" stroke="#fde068" strokeWidth="2.2" strokeOpacity="0.85" />
+        <rect x="2" y="94" width="180" height="6" rx="3" fill="#8c192b" />
       </svg>
     </div>
   )
