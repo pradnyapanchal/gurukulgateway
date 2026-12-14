@@ -20,7 +20,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from .auth import require_auth, require_roles
+from .auth import authenticate
 from .errors import ApiError
 from .helpers import snake
 from .mail import send_mail
@@ -230,11 +230,11 @@ def _send_owner_otp(req: dict, owner_user, code: str):
 def otp_change_requests(request):
     """GET/POST /api/otp-change-requests — list or submit OTP-verified owner change requests."""
     try:
-        require_auth(request)
+        u = authenticate(request)
     except ApiError as e:
         return _err(e.message, e.status)
 
-    u = request.me
+    request.me = u
     is_admin = u.role in ('admin', 'super_admin')
     items = _load_requests()
     if _refresh_expiry(items):
@@ -334,11 +334,11 @@ def otp_change_verify(request, id):
     if request.method != 'POST':
         return _err('Method not allowed', 405)
     try:
-        require_auth(request)
+        u = authenticate(request)
     except ApiError as e:
         return _err(e.message, e.status)
 
-    u = request.me
+    request.me = u
     items = _load_requests()
     rec = next((r for r in items if str(r.get('id')) == str(id)), None)
     if not rec:
@@ -391,11 +391,11 @@ def otp_change_resend(request, id):
     if request.method != 'POST':
         return _err('Method not allowed', 405)
     try:
-        require_auth(request)
+        u = authenticate(request)
     except ApiError as e:
         return _err(e.message, e.status)
 
-    u = request.me
+    request.me = u
     items = _load_requests()
     rec = next((r for r in items if str(r.get('id')) == str(id)), None)
     if not rec:
