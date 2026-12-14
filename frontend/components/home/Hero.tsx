@@ -13,22 +13,14 @@ function DesktopSky() {
   return (
     <svg className="pointer-events-none absolute left-0 top-0 h-[440px] w-[900px] overflow-visible" viewBox="0 0 900 440" role="presentation">
       {stars.map(([x, y, r], i) => <circle key={`${x}-${y}`} className="animate-hero-twinkle origin-center [transform-box:fill-box] [animation-delay:calc(var(--i,0)*.55s)] motion-reduce:[animation-delay:0s]" style={step(i)} cx={x} cy={y} r={r} fill="#fff" />)}
-      {/* Soft drifting clouds — balanced & subtle */}
-      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '62s' }} fill="#5d85e8" fillOpacity=".18">
-        <path d="M12 104c0-9 8-16 18-16 4-13 16-22 31-22 14 0 26 9 30 21 12 1 22 10 22 20 0 10-8 17-18 17H28c-9 0-16-8-16-20Z" />
-      </g>
-      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '78s', animationDelay: '-22s' }} fill="#5d85e8" fillOpacity=".2">
-        <path d="M120 222c0-8 7-15 16-15 4-12 15-20 28-20 13 0 24 8 27 19 11 1 20 9 20 18 0 9-7 15-16 15h-60c-8 0-15-7-15-17Z" />
-      </g>
-      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '92s', animationDelay: '-46s' }} fill="#6b93f0" fillOpacity=".15">
-        <path d="M260 156c0-7 6-13 14-13 3-10 12-17 23-17 11 0 20 7 23 16 9 1 17 7 17 15 0 8-6 13-14 13h-50c-7 0-13-6-13-14Z" />
-      </g>
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '60s' }} fill="#fff" fillOpacity=".08"><ellipse cx="40" cy="90" rx="46" ry="12" /><ellipse cx="70" cy="76" rx="28" ry="14" /><ellipse cx="20" cy="82" rx="22" ry="10" /></g>
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '78s', animationDelay: '-28s' }} fill="#fff" fillOpacity=".07"><ellipse cx="140" cy="175" rx="40" ry="10" /><ellipse cx="166" cy="164" rx="24" ry="12" /><ellipse cx="122" cy="169" rx="18" ry="8" /></g>
       <g className="animate-hero-orbit [transform-box:view-box] motion-reduce:animate-none" style={{ transformOrigin: '510px 240px' }}><circle cx="510" cy="30" r="6" fill="#f5c542" /><circle cx="510" cy="30" r="12" fill="#f5c542" fillOpacity=".2" /></g>
     </svg>
   )
 }
 
-/** Full-width bottom night landscape: undistorted branching leafy trees, rolling hills, soft clouds, scalloped bushes, and continuous ground strip (exact match to reference). */
+/** Full-width bottom night landscape: undistorted branching leafy trees, rolling hills, scalloped bushes, and continuous ground strip. */
 function HeroGroundLandscape() {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[190px] w-full select-none overflow-hidden lg:block" aria-hidden="true">
@@ -40,11 +32,6 @@ function HeroGroundLandscape() {
         fill="none"
         role="presentation"
       >
-        <path
-          d="M220 134 C220 116 236 104 254 106 C262 88 282 78 304 82 C322 68 352 70 366 90 C384 90 398 104 398 122 L398 144 L220 144 Z"
-          fill="#1b3d91"
-          fillOpacity="0.46"
-        />
         <path d="M0 116 Q165 98 378 152 L378 172 L0 172 Z" fill="#0d2259" fillOpacity="0.88" />
         <path d="M265 158 Q495 86 745 146 L745 172 L265 172 Z" fill="#0c1e50" fillOpacity="0.92" />
         <path d="M0 160 Q360 153 720 158 T1440 158 L1440 190 L0 190 Z" fill="#08163d" />
