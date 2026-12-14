@@ -177,7 +177,7 @@ function MobileIllustration() {
           <rect x="117" y="117" width="126" height="4" rx="2" fill="#7c1f34" />
         </g>
       </svg>
-      <div className="absolute inset-x-0 top-full h-36 bg-[#0e1d4d]" />
+      <div className="absolute inset-x-0 top-full h-12 bg-[#0e1d4d]" />
     </div>
   )
 }
@@ -216,7 +216,7 @@ export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}
     >
       <div className="absolute left-[8%] top-24 h-[260px] w-[260px] animate-glow rounded-full bg-gold/20 blur-3xl" />
       <HeroGroundLandscape />
-      <div className="container-x relative z-10 grid grid-cols-1 items-center pb-36 pt-10 md:pt-12 lg:grid-cols-2">
+      <div className="container-x relative z-10 grid grid-cols-1 items-center pb-12 pt-10 md:pt-12 lg:grid-cols-2 lg:pb-36">
         <div className="relative z-30">
           <p className="mb-5 flex items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold max-w-full truncate">
             <span className="h-[2px] w-9 shrink-0 bg-linear-to-r from-red-500 to-orange-400" />
