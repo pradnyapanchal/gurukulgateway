@@ -138,6 +138,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/email-templates', label: 'Email Templates & Campaigns', Icon: IconFileText },
       { href: '/super-admin/category-contacts', label: 'Category Contacts (Show/Hide)', Icon: IconBell },
       { href: '/super-admin/fee-tiers', label: 'Fee Tiers (Low / Average / Elite)', Icon: IconSettings },
+      { href: '/super-admin/notification-settings', label: 'Notification Controls', Icon: IconBell },
       { href: '/super-admin/settings', label: 'Platform Controls & Limits', Icon: IconSettings },
       { href: '/super-admin/home-sections', label: 'Locations & Home Sections', Icon: IconLayers },
       { href: '/super-admin/staff', label: 'Staff & Roles (RBAC)', Icon: IconUsers },

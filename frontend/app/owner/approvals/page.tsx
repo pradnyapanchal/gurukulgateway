@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
+import { OtpChangeApprovalPanel } from '@/components/owner/OtpChangeApprovalPanel'
 
 type OwnerTab = 'pending' | 'approved' | 'rejected' | 'revision_requested' | 'history'
 
@@ -194,6 +195,12 @@ export default function OwnerApprovalsPage() {
             Dismiss
           </button>
         </div>
+      )}
+
+      {primarySchool?.id !== undefined ? (
+        <OtpChangeApprovalPanel schoolId={primarySchool.id} />
+      ) : (
+        <OtpChangeApprovalPanel />
       )}
 
       {/* KPI Summary Cards */}

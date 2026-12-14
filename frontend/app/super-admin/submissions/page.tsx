@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { api, type OwnerSchool } from '@/lib/admin-api'
 import { triggerGlobalToast } from '@/components/common/GlobalToast'
+import { OtpChangeRequestsAdmin } from '@/components/super-admin/OtpChangeRequestsAdmin'
 
 type ApprovalTab = 'pending' | 'approved' | 'rejected' | 'revision_requested' | 'history'
 
@@ -353,6 +354,8 @@ export default function ApprovalsAndSubmissionsPage() {
           </button>
         </div>
       )}
+
+      <OtpChangeRequestsAdmin />
 
       {topTab === 'submissions' ? (
         <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">

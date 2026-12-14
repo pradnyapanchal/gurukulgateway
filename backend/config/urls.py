@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import field_approvals as fa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
+from core import field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -399,6 +399,11 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/ranking-system' + OPT, sa_ext.sa_ranking_system),
     re_path(r'^(?:api/)?ranking-system' + OPT, sa_ext.public_ranking_system),
     re_path(r'^(?:api/)?super-admin/fee-tiers' + OPT, sa_ext.sa_fee_tiers),
+    re_path(r'^(?:api/)?super-admin/notification-settings' + OPT, otpa.sa_notification_settings),
+    re_path(r'^(?:api/)?otp-change-requests/(?P<id>[0-9]+)/verify-otp' + OPT, otpa.otp_change_verify),
+    re_path(r'^(?:api/)?otp-change-requests/(?P<id>[0-9]+)/resend-otp' + OPT, otpa.otp_change_resend),
+    re_path(r'^(?:api/)?otp-change-requests/(?P<id>[0-9]+)/decide' + OPT, otpa.otp_change_decide),
+    re_path(r'^(?:api/)?otp-change-requests' + OPT, otpa.otp_change_requests),
     re_path(r'^(?:api/)?page-config/(?P<page>[^/]+)' + OPT, sa_ext.public_page_config),
     re_path(r'^(?:api/)?page-config' + OPT, sa_ext.public_page_config),
     re_path(r'^(?:api/)?legal-pages' + OPT, sa_ext.public_legal_pages),
