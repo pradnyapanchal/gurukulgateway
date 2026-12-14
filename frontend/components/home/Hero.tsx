@@ -19,6 +19,94 @@ function DesktopSky() {
   )
 }
 
+/** Full-width bottom night landscape: rolling hills, distant cloud, branching leafy trees, scalloped bushes, and continuous ground strip (matches reference). */
+function HeroGroundLandscape() {
+  return (
+    <svg
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[185px] w-full select-none lg:block"
+      viewBox="0 0 1440 185"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+      role="presentation"
+    >
+      {/* Distant low cloud behind left hills */}
+      <path
+        d="M235 128 C235 110 250 98 268 100 C276 82 296 72 318 76 C336 62 366 64 380 84 C398 84 412 98 412 116 L412 138 L235 138 Z"
+        fill="#1b3c8f"
+        fillOpacity="0.48"
+      />
+      {/* Back rolling hill (left slope down toward center) */}
+      <path
+        d="M0 112 Q165 94 378 148 L378 168 L0 168 Z"
+        fill="#0d2259"
+        fillOpacity="0.88"
+      />
+      {/* Mid rolling hill rising smoothly toward the school */}
+      <path
+        d="M265 154 Q495 82 745 142 L745 168 L265 168 Z"
+        fill="#0c1e50"
+        fillOpacity="0.92"
+      />
+      {/* Far-left organic leafy tree with branching trunk */}
+      <g>
+        <path
+          d="M54 56 C64 50 76 54 78 64 C88 64 96 72 94 84 C102 90 102 104 92 112 C94 122 86 132 74 134 C66 140 54 140 46 134 C34 134 26 124 28 112 C18 104 20 88 30 84 C28 72 36 64 46 64 C48 56 50 56 54 56 Z"
+          fill="#0a1842"
+        />
+        <path
+          d="M58 158 C59 144 60 132 59 120 L48 108 L51 106 L60 115 L63 105 L66 105 L65 116 L75 108 L78 111 L65 122 C65 134 66 146 68 158 Z"
+          fill="#071234"
+        />
+      </g>
+      {/* Main tall organic leafy tree left of school building */}
+      <g>
+        <path
+          d="M652 14 C664 6 680 12 684 24 C698 22 710 34 708 48 C720 56 722 74 710 86 C716 100 706 116 690 118 C680 128 664 130 652 124 C640 130 622 126 614 116 C598 114 588 98 594 84 C584 72 588 52 602 46 C600 32 612 20 626 22 C632 10 644 8 652 14 Z"
+          fill="#0a1842"
+        />
+        <path
+          d="M654 24 C666 20 680 28 682 40 C694 46 698 62 688 74 C692 88 682 102 666 104 C658 110 642 108 634 102 C618 100 612 84 616 70 C610 56 618 42 630 38 C636 28 644 22 654 24 Z"
+          fill="#0e2259"
+          fillOpacity="0.6"
+        />
+        <path
+          d="M648 158 C650 138 651 124 650 104 L630 84 L635 81 L651 96 L654 78 L659 78 L658 98 L676 84 L680 88 L660 107 C660 126 662 140 665 158 Z"
+          fill="#071234"
+        />
+        {/* Small bush at left corner of school building */}
+        <path
+          d="M712 158 C710 146 717 137 726 139 C729 129 740 128 746 137 C754 137 758 146 756 158 Z"
+          fill="#081439"
+        />
+      </g>
+      {/* Organic scalloped foliage bushes flanking the base of the central clock tower */}
+      <path
+        d="M936 158 C934 142 944 130 956 132 C960 118 974 112 986 122 C994 110 1010 114 1016 128 C1028 128 1036 140 1034 158 Z"
+        fill="#081439"
+      />
+      <path
+        d="M1148 158 C1146 144 1156 134 1168 136 C1172 122 1186 118 1198 126 C1206 118 1220 122 1224 136 C1234 138 1240 146 1238 158 Z"
+        fill="#081439"
+      />
+      {/* Far-right organic leafy tree framing the right edge */}
+      <g>
+        <path
+          d="M1408 32 C1420 26 1434 32 1438 44 C1448 48 1450 68 1442 82 C1448 96 1440 114 1424 118 C1414 126 1396 126 1386 116 C1370 114 1360 98 1366 84 C1356 72 1360 52 1374 48 C1374 34 1388 26 1408 32 Z"
+          fill="#0a1842"
+        />
+        <path
+          d="M1406 158 C1408 140 1409 124 1408 108 L1392 92 L1396 89 L1409 101 L1415 104 C1416 122 1418 140 1421 158 Z"
+          fill="#071234"
+        />
+      </g>
+      {/* Continuous full-width night ground strip with gentle horizon */}
+      <path d="M0 156 Q360 149 720 154 T1440 154 L1440 185 L0 185 Z" fill="#08163d" />
+      <rect x="0" y="166" width="1440" height="19" fill="#071336" />
+    </svg>
+  )
+}
+
 function Illustration() {
   const blueWindows = [0, 1, 2, 3].map((i) => 55 + i * 56)
   const goldWindows = [0, 1, 2, 3].map((i) => 545 + i * 56)
@@ -28,35 +116,6 @@ function Illustration() {
       <div className="absolute top-[30px] h-[420px] w-[420px] animate-glow rounded-full border border-white/20" style={{ left: 300 }} />
       <div className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[110px]" style={{ left: 385 }}><div className="h-[270px] w-[270px] animate-float rounded-full bg-[#c9a84c]" /></div>
 
-      {/* Organic night-time leafy trees with branching trunks resting cleanly on the bottom ground line */}
-      <svg
-        className="pointer-events-none absolute left-[-118px] bottom-[-144px] z-20 h-[178px] w-[142px]"
-        viewBox="0 0 142 178"
-        fill="none"
-        role="presentation"
-      >
-        {/* Scalloped organic leafy canopy */}
-        <path
-          d="M72 16 C82 10 96 14 98 26 C110 24 120 34 118 46 C128 52 130 68 120 78 C126 90 118 106 104 108 C96 116 82 118 72 112 C62 118 46 116 38 106 C24 104 16 90 22 76 C12 66 16 48 28 44 C26 32 36 22 48 24 C52 14 64 10 72 16 Z"
-          fill="#0a1945"
-        />
-        <path
-          d="M72 24 C84 20 96 28 98 40 C108 44 112 58 104 70 C108 82 98 96 84 98 C76 104 62 102 54 96 C40 94 34 80 38 68 C32 56 38 42 50 38 C54 28 64 22 72 24 Z"
-          fill="#0d2157"
-          fillOpacity="0.65"
-        />
-        {/* Slender branching trunk */}
-        <path
-          d="M66 178 C68 152 69 132 68 104 L52 84 L57 81 L69 96 L71 78 L76 78 L75 98 L89 84 L93 88 L76 107 C76 134 78 154 81 178 Z"
-          fill="#071336"
-        />
-        {/* Small scalloped foliage bush at the tree base */}
-        <path
-          d="M104 178 C102 168 108 160 116 162 C118 153 128 152 132 160 C139 160 142 168 140 178 Z"
-          fill="#08153b"
-        />
-      </svg>
-
       {/* Main school building wings with subtle cornice trim & softly rounded windows */}
       <div className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute left-0 right-[-120px] top-[335px] h-[300px] rounded-tl-[4px] bg-[#0e1d4d]">
         <div className="absolute inset-x-0 top-0 h-[5px] bg-[#183178]/85" />
@@ -65,31 +124,13 @@ function Illustration() {
       </div>
 
       {/* Central clock tower perfectly aligned & tucked 4px under roof (zero gap) */}
-      <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[234px] h-[404px] w-[140px] bg-linear-to-b from-[#11255c] to-[#0d1c47]" style={{ left: 320 }}>
+      <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[234px] h-[404px] w-[140px] bg-linear-to-b from-[#11255c] via-[#132b6e] to-[#1a3c94]" style={{ left: 320 }}>
         <div className="absolute inset-x-0 top-[4px] h-[4px] bg-[#081336]/55" />
         <div className="absolute left-[48px] top-[38px] h-[44px] w-[44px] rounded-full border-[3px] border-[#c9a84c] bg-[#0b1942]">
           <span className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[10px] w-[2.5px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1.25px)' }} />
           <span className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[15px] w-[2px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1px)' }} />
         </div>
       </div>
-
-      {/* Organic scalloped foliage bushes sitting cleanly on the very bottom ground line flanking the tower */}
-      <svg
-        className="pointer-events-none absolute bottom-[-144px] z-20 h-[56px] w-[290px]"
-        style={{ left: 245 }}
-        viewBox="0 0 290 56"
-        fill="none"
-        role="presentation"
-      >
-        <path
-          d="M6 56 C4 42 12 32 22 34 C24 22 36 16 46 24 C52 14 66 16 70 28 C80 28 88 38 86 56 Z"
-          fill="#08153b"
-        />
-        <path
-          d="M206 56 C204 42 212 32 222 34 C226 22 238 18 248 26 C256 18 268 22 272 34 C282 36 286 44 284 56 Z"
-          fill="#08153b"
-        />
-      </svg>
 
       {/* Crisp pitched crimson roof with eaves overhang & subtle shadow (rendered on top of tower seam so zero gap ever shows) */}
       <svg className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s] pointer-events-none absolute top-[142px] h-[102px] w-[184px]" style={{ left: 298 }} viewBox="0 0 184 102" fill="none" role="presentation">
@@ -174,8 +215,9 @@ export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}
       }
     >
       <div className="absolute left-[8%] top-24 h-[260px] w-[260px] animate-glow rounded-full bg-gold/20 blur-3xl" />
-      <div className="container-x relative grid grid-cols-1 items-center pb-36 pt-10 md:pt-12 lg:grid-cols-2">
-        <div>
+      <HeroGroundLandscape />
+      <div className="container-x relative z-10 grid grid-cols-1 items-center pb-36 pt-10 md:pt-12 lg:grid-cols-2">
+        <div className="relative z-30">
           <p className="mb-5 flex items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold max-w-full truncate">
             <span className="h-[2px] w-9 shrink-0 bg-linear-to-r from-red-500 to-orange-400" />
             {city ? `Verified School Guide · ${city}` : (brand.heroBadge || 'A smarter way to choose a school').slice(0, 45)}
