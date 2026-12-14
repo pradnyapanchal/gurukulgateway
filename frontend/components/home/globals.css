@@ -430,6 +430,25 @@ aside *::-webkit-scrollbar-thumb:hover,
 .gg-anim-beam { transform-box: fill-box; transform-origin: bottom center; animation: gg-beam-glow 3s ease-in-out infinite; }
 .gg-anim-star { transform-box: fill-box; transform-origin: center; animation: gg-star-twinkle 2.6s ease-in-out infinite; }
 .gg-anim-dash { stroke-dasharray: 5 6; animation: gg-dash-drift 16s linear infinite; }
+@property --gg-pct {
+  syntax: '<integer>';
+  initial-value: 0;
+  inherits: false;
+}
+@keyframes gg-pct-count {
+  0% { --gg-pct: 0; }
+  25% { --gg-pct: 38; }
+  55% { --gg-pct: 74; }
+  82% { --gg-pct: 94; }
+  100% { --gg-pct: 100; }
+}
+@keyframes gg-bar-run {
+  0% { width: 4%; }
+  25% { width: 38%; }
+  55% { width: 74%; }
+  82% { width: 94%; }
+  100% { width: 100%; }
+}
 .gg-progress-fill-live {
   background-image: repeating-linear-gradient(
     -55deg,
@@ -439,5 +458,12 @@ aside *::-webkit-scrollbar-thumb:hover,
     #3b82f6 20px
   );
   background-size: 36px 36px;
-  animation: gg-stripe-move 0.9s linear infinite;
+  animation: gg-stripe-move 0.85s linear infinite, gg-bar-run 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gg-pct-num {
+  counter-reset: ggpct var(--gg-pct);
+  animation: gg-pct-count 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gg-pct-num::after {
+  content: counter(ggpct) '%';
 }

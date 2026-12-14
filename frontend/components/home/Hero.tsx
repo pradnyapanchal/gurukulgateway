@@ -13,97 +13,109 @@ function DesktopSky() {
   return (
     <svg className="pointer-events-none absolute left-0 top-0 h-[440px] w-[900px] overflow-visible" viewBox="0 0 900 440" role="presentation">
       {stars.map(([x, y, r], i) => <circle key={`${x}-${y}`} className="animate-hero-twinkle origin-center [transform-box:fill-box] [animation-delay:calc(var(--i,0)*.55s)] motion-reduce:[animation-delay:0s]" style={step(i)} cx={x} cy={y} r={r} fill="#fff" />)}
-      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '60s' }} fill="#fff" fillOpacity=".08"><ellipse cx="40" cy="90" rx="46" ry="12" /><ellipse cx="70" cy="76" rx="28" ry="14" /><ellipse cx="20" cy="82" rx="22" ry="10" /></g>
+      {/* Soft drifting clouds — balanced & subtle */}
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '62s' }} fill="#5d85e8" fillOpacity=".18">
+        <path d="M12 104c0-9 8-16 18-16 4-13 16-22 31-22 14 0 26 9 30 21 12 1 22 10 22 20 0 10-8 17-18 17H28c-9 0-16-8-16-20Z" />
+      </g>
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '78s', animationDelay: '-22s' }} fill="#5d85e8" fillOpacity=".2">
+        <path d="M120 222c0-8 7-15 16-15 4-12 15-20 28-20 13 0 24 8 27 19 11 1 20 9 20 18 0 9-7 15-16 15h-60c-8 0-15-7-15-17Z" />
+      </g>
+      <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '92s', animationDelay: '-46s' }} fill="#6b93f0" fillOpacity=".15">
+        <path d="M260 156c0-7 6-13 14-13 3-10 12-17 23-17 11 0 20 7 23 16 9 1 17 7 17 15 0 8-6 13-14 13h-50c-7 0-13-6-13-14Z" />
+      </g>
       <g className="animate-hero-orbit [transform-box:view-box] motion-reduce:animate-none" style={{ transformOrigin: '510px 240px' }}><circle cx="510" cy="30" r="6" fill="#f5c542" /><circle cx="510" cy="30" r="12" fill="#f5c542" fillOpacity=".2" /></g>
     </svg>
   )
 }
 
-/** Full-width bottom night landscape: rolling hills, distant cloud, branching leafy trees, scalloped bushes, and continuous ground strip (matches reference). */
+/** Full-width bottom night landscape: undistorted branching leafy trees, rolling hills, soft clouds, scalloped bushes, and continuous ground strip (exact match to reference). */
 function HeroGroundLandscape() {
   return (
-    <svg
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[185px] w-full select-none lg:block"
-      viewBox="0 0 1440 185"
-      preserveAspectRatio="none"
-      fill="none"
-      aria-hidden="true"
-      role="presentation"
-    >
-      {/* Distant low cloud behind left hills */}
-      <path
-        d="M235 128 C235 110 250 98 268 100 C276 82 296 72 318 76 C336 62 366 64 380 84 C398 84 412 98 412 116 L412 138 L235 138 Z"
-        fill="#1b3c8f"
-        fillOpacity="0.48"
-      />
-      {/* Back rolling hill (left slope down toward center) */}
-      <path
-        d="M0 112 Q165 94 378 148 L378 168 L0 168 Z"
-        fill="#0d2259"
-        fillOpacity="0.88"
-      />
-      {/* Mid rolling hill rising smoothly toward the school */}
-      <path
-        d="M265 154 Q495 82 745 142 L745 168 L265 168 Z"
-        fill="#0c1e50"
-        fillOpacity="0.92"
-      />
-      {/* Far-left organic leafy tree with branching trunk */}
-      <g>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[190px] w-full select-none overflow-hidden lg:block" aria-hidden="true">
+      {/* Stretching background hills & ground horizon strip */}
+      <svg
+        className="absolute inset-0 h-full w-full"
+        viewBox="0 0 1440 190"
+        preserveAspectRatio="none"
+        fill="none"
+        role="presentation"
+      >
         <path
-          d="M54 56 C64 50 76 54 78 64 C88 64 96 72 94 84 C102 90 102 104 92 112 C94 122 86 132 74 134 C66 140 54 140 46 134 C34 134 26 124 28 112 C18 104 20 88 30 84 C28 72 36 64 46 64 C48 56 50 56 54 56 Z"
-          fill="#0a1842"
+          d="M220 134 C220 116 236 104 254 106 C262 88 282 78 304 82 C322 68 352 70 366 90 C384 90 398 104 398 122 L398 144 L220 144 Z"
+          fill="#1b3d91"
+          fillOpacity="0.46"
+        />
+        <path d="M0 116 Q165 98 378 152 L378 172 L0 172 Z" fill="#0d2259" fillOpacity="0.88" />
+        <path d="M265 158 Q495 86 745 146 L745 172 L265 172 Z" fill="#0c1e50" fillOpacity="0.92" />
+        <path d="M0 160 Q360 153 720 158 T1440 158 L1440 190 L0 190 Z" fill="#08163d" />
+        <rect x="0" y="170" width="1440" height="20" fill="#071336" />
+      </svg>
+
+      {/* Undistorted exact branching leafy trees & scalloped bushes (aspect ratio preserved!) */}
+      <svg
+        className="absolute inset-x-0 bottom-0 h-[190px] w-full"
+        viewBox="0 0 1440 190"
+        preserveAspectRatio="xMidYMax slice"
+        fill="none"
+        role="presentation"
+      >
+        {/* Far-left organic leafy tree */}
+        <g transform="translate(22 50)">
+          <path
+            d="M36 6 C46 1 58 6 60 16 C70 16 78 24 76 36 C84 42 84 56 74 64 C76 74 68 84 56 86 C48 92 36 92 28 86 C16 86 8 76 10 64 C0 56 2 40 12 36 C10 24 18 16 28 16 C30 8 32 7 36 6 Z"
+            fill="#09173e"
+          />
+          <path
+            d="M40 114 C41 100 42 88 41 76 L30 64 L33 62 L42 71 L45 61 L48 61 L47 72 L57 64 L60 67 L47 78 C47 90 48 102 50 114 Z"
+            fill="#06102e"
+          />
+        </g>
+
+        {/* Main tall lush branching leafy tree (left of school building — exact silhouette from reference) */}
+        <g transform="translate(592 8)">
+          <path
+            d="M64 8 C76 0 92 6 96 18 C110 16 122 28 120 42 C132 50 134 68 122 80 C128 94 118 110 102 112 C92 122 76 124 64 118 C52 124 34 120 26 110 C10 108 0 92 6 78 C-4 66 0 46 14 40 C12 26 24 14 38 16 C44 4 56 2 64 8 Z"
+            fill="#09173e"
+          />
+          <path
+            d="M66 18 C78 14 92 22 94 34 C106 40 110 56 100 68 C104 82 94 96 78 98 C70 104 54 102 46 96 C30 94 24 78 28 64 C22 50 30 36 42 32 C48 22 56 16 66 18 Z"
+            fill="#0e2259"
+            fillOpacity="0.62"
+          />
+          <path
+            d="M60 156 C62 136 63 120 62 100 L42 80 L47 77 L63 92 L66 74 L71 74 L70 94 L88 80 L92 84 L72 103 C72 122 74 138 77 156 Z"
+            fill="#06102e"
+          />
+          {/* Small bush right at the corner of the school */}
+          <path
+            d="M124 156 C122 144 129 135 138 137 C141 127 152 126 158 135 C166 135 170 144 168 156 Z"
+            fill="#071336"
+          />
+        </g>
+
+        {/* Scalloped bushes flanking the base of the central clock tower */}
+        <path
+          d="M936 164 C934 148 944 136 956 138 C960 124 974 118 986 128 C994 116 1010 120 1016 134 C1028 134 1036 146 1034 164 Z"
+          fill="#071336"
         />
         <path
-          d="M58 158 C59 144 60 132 59 120 L48 108 L51 106 L60 115 L63 105 L66 105 L65 116 L75 108 L78 111 L65 122 C65 134 66 146 68 158 Z"
-          fill="#071234"
+          d="M1148 164 C1146 150 1156 140 1168 142 C1172 128 1186 124 1198 132 C1206 124 1220 128 1224 142 C1234 144 1240 152 1238 164 Z"
+          fill="#071336"
         />
-      </g>
-      {/* Main tall organic leafy tree left of school building */}
-      <g>
-        <path
-          d="M652 14 C664 6 680 12 684 24 C698 22 710 34 708 48 C720 56 722 74 710 86 C716 100 706 116 690 118 C680 128 664 130 652 124 C640 130 622 126 614 116 C598 114 588 98 594 84 C584 72 588 52 602 46 C600 32 612 20 626 22 C632 10 644 8 652 14 Z"
-          fill="#0a1842"
-        />
-        <path
-          d="M654 24 C666 20 680 28 682 40 C694 46 698 62 688 74 C692 88 682 102 666 104 C658 110 642 108 634 102 C618 100 612 84 616 70 C610 56 618 42 630 38 C636 28 644 22 654 24 Z"
-          fill="#0e2259"
-          fillOpacity="0.6"
-        />
-        <path
-          d="M648 158 C650 138 651 124 650 104 L630 84 L635 81 L651 96 L654 78 L659 78 L658 98 L676 84 L680 88 L660 107 C660 126 662 140 665 158 Z"
-          fill="#071234"
-        />
-        {/* Small bush at left corner of school building */}
-        <path
-          d="M712 158 C710 146 717 137 726 139 C729 129 740 128 746 137 C754 137 758 146 756 158 Z"
-          fill="#081439"
-        />
-      </g>
-      {/* Organic scalloped foliage bushes flanking the base of the central clock tower */}
-      <path
-        d="M936 158 C934 142 944 130 956 132 C960 118 974 112 986 122 C994 110 1010 114 1016 128 C1028 128 1036 140 1034 158 Z"
-        fill="#081439"
-      />
-      <path
-        d="M1148 158 C1146 144 1156 134 1168 136 C1172 122 1186 118 1198 126 C1206 118 1220 122 1224 136 C1234 138 1240 146 1238 158 Z"
-        fill="#081439"
-      />
-      {/* Far-right organic leafy tree framing the right edge */}
-      <g>
-        <path
-          d="M1408 32 C1420 26 1434 32 1438 44 C1448 48 1450 68 1442 82 C1448 96 1440 114 1424 118 C1414 126 1396 126 1386 116 C1370 114 1360 98 1366 84 C1356 72 1360 52 1374 48 C1374 34 1388 26 1408 32 Z"
-          fill="#0a1842"
-        />
-        <path
-          d="M1406 158 C1408 140 1409 124 1408 108 L1392 92 L1396 89 L1409 101 L1415 104 C1416 122 1418 140 1421 158 Z"
-          fill="#071234"
-        />
-      </g>
-      {/* Continuous full-width night ground strip with gentle horizon */}
-      <path d="M0 156 Q360 149 720 154 T1440 154 L1440 185 L0 185 Z" fill="#08163d" />
-      <rect x="0" y="166" width="1440" height="19" fill="#071336" />
-    </svg>
+
+        {/* Far-right organic leafy tree framing the right edge */}
+        <g transform="translate(1344 26)">
+          <path
+            d="M62 8 C74 2 88 8 92 20 C102 24 104 44 96 58 C102 72 94 90 78 94 C68 102 50 102 40 92 C24 90 14 74 20 60 C10 48 14 28 28 24 C28 10 42 2 62 8 Z"
+            fill="#09173e"
+          />
+          <path
+            d="M60 138 C62 120 63 104 62 88 L46 72 L50 69 L63 81 L69 84 C70 102 72 120 75 138 Z"
+            fill="#06102e"
+          />
+        </g>
+      </svg>
+    </div>
   )
 }
 
