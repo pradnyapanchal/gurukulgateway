@@ -379,3 +379,65 @@ aside *::-webkit-scrollbar-thumb:hover,
   width: 0 !important;
   height: 0 !important;
 }
+
+/* ── Gurukul Gateway Branded Animated Page Loader ── */
+@keyframes gg-cap-float {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-9px) rotate(1.5deg); }
+}
+@keyframes gg-tassel-sway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(7deg); }
+}
+@keyframes gg-item-bob {
+  0%, 100% { transform: translateY(0px) rotate(-3deg); }
+  50% { transform: translateY(-7px) rotate(4deg); }
+}
+@keyframes gg-item-bob-alt {
+  0%, 100% { transform: translateY(0px) rotate(3deg); }
+  50% { transform: translateY(-8px) rotate(-4deg); }
+}
+@keyframes gg-swirl-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.98) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.03) rotate(4deg); }
+}
+@keyframes gg-beam-glow {
+  0%, 100% { opacity: 0.52; transform: scaleY(0.94); }
+  50% { opacity: 0.96; transform: scaleY(1.06); }
+}
+@keyframes gg-star-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.22) rotate(16deg); }
+}
+@keyframes gg-stripe-move {
+  from { background-position: 0 0; }
+  to { background-position: 36px 0; }
+}
+@keyframes gg-bar-fill {
+  0% { width: 18%; }
+  50% { width: 78%; }
+  85% { width: 92%; }
+  100% { width: 18%; }
+}
+@keyframes gg-dash-drift {
+  to { stroke-dashoffset: -120; }
+}
+.gg-anim-cap { transform-box: fill-box; transform-origin: center; animation: gg-cap-float 3.6s ease-in-out infinite; }
+.gg-anim-tassel { transform-box: fill-box; transform-origin: top center; animation: gg-tassel-sway 2.8s ease-in-out infinite; }
+.gg-anim-bob { transform-box: fill-box; transform-origin: center; animation: gg-item-bob 4.4s ease-in-out infinite; }
+.gg-anim-bob-alt { transform-box: fill-box; transform-origin: center; animation: gg-item-bob-alt 4.9s ease-in-out -1.2s infinite; }
+.gg-anim-swirl { transform-box: fill-box; transform-origin: center; animation: gg-swirl-pulse 4s ease-in-out infinite; }
+.gg-anim-beam { transform-box: fill-box; transform-origin: bottom center; animation: gg-beam-glow 3s ease-in-out infinite; }
+.gg-anim-star { transform-box: fill-box; transform-origin: center; animation: gg-star-twinkle 2.6s ease-in-out infinite; }
+.gg-anim-dash { stroke-dasharray: 5 6; animation: gg-dash-drift 16s linear infinite; }
+.gg-progress-fill {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    #1d55d8 0px,
+    #1d55d8 10px,
+    #3b82f6 10px,
+    #3b82f6 20px
+  );
+  background-size: 36px 36px;
+  animation: gg-stripe-move 0.9s linear infinite, gg-bar-fill 3.4s ease-in-out infinite;
+}
