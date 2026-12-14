@@ -28,18 +28,33 @@ function Illustration() {
       <div className="absolute top-[30px] h-[420px] w-[420px] animate-glow rounded-full border border-white/20" style={{ left: 300 }} />
       <div className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[110px]" style={{ left: 385 }}><div className="h-[270px] w-[270px] animate-float rounded-full bg-[#c9a84c]" /></div>
 
-      {/* Subtle night-time tree silhouettes peeking softly beside the school wings */}
-      <svg className="pointer-events-none absolute left-[-44px] top-[270px] h-[190px] w-[120px]" viewBox="0 0 120 190" fill="none" role="presentation">
-        <rect x="46" y="128" width="9" height="62" fill="#09153a" />
-        <circle cx="50" cy="100" r="34" fill="#0b1944" />
-        <circle cx="28" cy="116" r="24" fill="#0a163d" />
-        <circle cx="72" cy="118" r="22" fill="#0a163d" />
-      </svg>
-      <svg className="pointer-events-none absolute right-[-115px] top-[282px] h-[175px] w-[110px]" viewBox="0 0 110 175" fill="none" role="presentation">
-        <rect x="52" y="118" width="8" height="57" fill="#09153a" />
-        <circle cx="56" cy="92" r="30" fill="#0b1944" />
-        <circle cx="36" cy="108" r="21" fill="#0a163d" />
-        <circle cx="76" cy="108" r="22" fill="#0a163d" />
+      {/* Organic night-time leafy trees with branching trunks resting cleanly on the bottom ground line */}
+      <svg
+        className="pointer-events-none absolute left-[-118px] bottom-[-144px] z-20 h-[178px] w-[142px]"
+        viewBox="0 0 142 178"
+        fill="none"
+        role="presentation"
+      >
+        {/* Scalloped organic leafy canopy */}
+        <path
+          d="M72 16 C82 10 96 14 98 26 C110 24 120 34 118 46 C128 52 130 68 120 78 C126 90 118 106 104 108 C96 116 82 118 72 112 C62 118 46 116 38 106 C24 104 16 90 22 76 C12 66 16 48 28 44 C26 32 36 22 48 24 C52 14 64 10 72 16 Z"
+          fill="#0a1945"
+        />
+        <path
+          d="M72 24 C84 20 96 28 98 40 C108 44 112 58 104 70 C108 82 98 96 84 98 C76 104 62 102 54 96 C40 94 34 80 38 68 C32 56 38 42 50 38 C54 28 64 22 72 24 Z"
+          fill="#0d2157"
+          fillOpacity="0.65"
+        />
+        {/* Slender branching trunk */}
+        <path
+          d="M66 178 C68 152 69 132 68 104 L52 84 L57 81 L69 96 L71 78 L76 78 L75 98 L89 84 L93 88 L76 107 C76 134 78 154 81 178 Z"
+          fill="#071336"
+        />
+        {/* Small scalloped foliage bush at the tree base */}
+        <path
+          d="M104 178 C102 168 108 160 116 162 C118 153 128 152 132 160 C139 160 142 168 140 178 Z"
+          fill="#08153b"
+        />
       </svg>
 
       {/* Main school building wings with subtle cornice trim & softly rounded windows */}
@@ -56,10 +71,25 @@ function Illustration() {
           <span className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[10px] w-[2.5px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1.25px)' }} />
           <span className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[15px] w-[2px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1px)' }} />
         </div>
-        {/* Subtle night bushes hugging the base of the tower */}
-        <div className="absolute -left-7 top-[186px] h-[34px] w-[36px] rounded-full bg-[#09153a]" />
-        <div className="absolute -right-7 top-[188px] h-[32px] w-[36px] rounded-full bg-[#09153a]" />
       </div>
+
+      {/* Organic scalloped foliage bushes sitting cleanly on the very bottom ground line flanking the tower */}
+      <svg
+        className="pointer-events-none absolute bottom-[-144px] z-20 h-[56px] w-[290px]"
+        style={{ left: 245 }}
+        viewBox="0 0 290 56"
+        fill="none"
+        role="presentation"
+      >
+        <path
+          d="M6 56 C4 42 12 32 22 34 C24 22 36 16 46 24 C52 14 66 16 70 28 C80 28 88 38 86 56 Z"
+          fill="#08153b"
+        />
+        <path
+          d="M206 56 C204 42 212 32 222 34 C226 22 238 18 248 26 C256 18 268 22 272 34 C282 36 286 44 284 56 Z"
+          fill="#08153b"
+        />
+      </svg>
 
       {/* Crisp pitched crimson roof with eaves overhang & subtle shadow (rendered on top of tower seam so zero gap ever shows) */}
       <svg className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s] pointer-events-none absolute top-[142px] h-[102px] w-[184px]" style={{ left: 298 }} viewBox="0 0 184 102" fill="none" role="presentation">
