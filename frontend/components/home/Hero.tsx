@@ -27,17 +27,46 @@ function Illustration() {
       <DesktopSky />
       <div className="absolute top-[30px] h-[420px] w-[420px] animate-glow rounded-full border border-white/20" style={{ left: 300 }} />
       <div className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[110px]" style={{ left: 385 }}><div className="h-[270px] w-[270px] animate-float rounded-full bg-[#c9a84c]" /></div>
-      <div className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute left-0 right-[-120px] top-[335px] h-[300px] bg-[#0e1d4d]">
-        {blueWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] bg-[#3a5bd0]/60" style={{ left: x, ...step(i) }} />)}
-        {goldWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] bg-[#b8943f]" style={{ left: x, ...step(i + 4) }} />)}
+
+      {/* Subtle night-time tree silhouettes peeking softly beside the school wings */}
+      <svg className="pointer-events-none absolute left-[-44px] top-[270px] h-[190px] w-[120px]" viewBox="0 0 120 190" fill="none" role="presentation">
+        <rect x="46" y="128" width="9" height="62" fill="#09153a" />
+        <circle cx="50" cy="100" r="34" fill="#0b1944" />
+        <circle cx="28" cy="116" r="24" fill="#0a163d" />
+        <circle cx="72" cy="118" r="22" fill="#0a163d" />
+      </svg>
+      <svg className="pointer-events-none absolute right-[-115px] top-[282px] h-[175px] w-[110px]" viewBox="0 0 110 175" fill="none" role="presentation">
+        <rect x="52" y="118" width="8" height="57" fill="#09153a" />
+        <circle cx="56" cy="92" r="30" fill="#0b1944" />
+        <circle cx="36" cy="108" r="21" fill="#0a163d" />
+        <circle cx="76" cy="108" r="22" fill="#0a163d" />
+      </svg>
+
+      {/* Main school building wings with subtle cornice trim & softly rounded windows */}
+      <div className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute left-0 right-[-120px] top-[335px] h-[300px] rounded-tl-[4px] bg-[#0e1d4d]">
+        <div className="absolute inset-x-0 top-0 h-[5px] bg-[#183178]/85" />
+        {blueWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] rounded-[3px] bg-[#3a5bd0]/65" style={{ left: x, ...step(i) }} />)}
+        {goldWindows.map((x, i) => <span key={x} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s] absolute top-[85px] h-[30px] w-[20px] rounded-[3px] bg-[#c9a145]" style={{ left: x, ...step(i + 4) }} />)}
       </div>
-      <div className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[140px] h-0 w-0 border-x-[90px] border-b-[98px] border-x-transparent border-b-[#9b2c45]" style={{ left: 300 }} />
-      <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[238px] h-[400px] w-[140px] bg-[#0f2150]" style={{ left: 318 }}>
-        <div className="absolute left-[48px] top-[34px] h-[44px] w-[44px] rounded-full border-[3px] border-[#c9a84c]">
+
+      {/* Central clock tower perfectly aligned & tucked 4px under roof (zero gap) */}
+      <div className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s] absolute top-[234px] h-[404px] w-[140px] bg-linear-to-b from-[#11255c] to-[#0d1c47]" style={{ left: 320 }}>
+        <div className="absolute inset-x-0 top-[4px] h-[4px] bg-[#081336]/55" />
+        <div className="absolute left-[48px] top-[38px] h-[44px] w-[44px] rounded-full border-[3px] border-[#c9a84c] bg-[#0b1942]">
           <span className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[10px] w-[2.5px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1.25px)' }} />
           <span className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none absolute bottom-1/2 h-[15px] w-[2px] origin-bottom rounded-full bg-[#c9a84c]" style={{ left: 'calc(50% - 1px)' }} />
         </div>
+        {/* Subtle night bushes hugging the base of the tower */}
+        <div className="absolute -left-7 top-[186px] h-[34px] w-[36px] rounded-full bg-[#09153a]" />
+        <div className="absolute -right-7 top-[188px] h-[32px] w-[36px] rounded-full bg-[#09153a]" />
       </div>
+
+      {/* Crisp pitched crimson roof with eaves overhang & subtle shadow (rendered on top of tower seam so zero gap ever shows) */}
+      <svg className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s] pointer-events-none absolute top-[142px] h-[102px] w-[184px]" style={{ left: 298 }} viewBox="0 0 184 102" fill="none" role="presentation">
+        <path d="M4 96 L92 6 L180 96 Z" fill="#9b2c45" />
+        <path d="M92 6 L180 96 L156 96 L92 30 Z" fill="#842238" fillOpacity="0.45" />
+        <rect x="2" y="94" width="180" height="6" rx="3" fill="#7c1f34" />
+      </svg>
     </div>
   )
 }
@@ -54,18 +83,27 @@ function MobileIllustration() {
         <g className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s]"><circle className="animate-hero-bob motion-reduce:animate-none" cx="180" cy="120" r="70" fill="#c9a84c" /></g>
         <g className="animate-hero-cloud motion-reduce:animate-none" fill="#fff" fillOpacity=".1"><ellipse cx="20" cy="62" rx="22" ry="6" /><ellipse cx="34" cy="55" rx="14" ry="7" /><ellipse cx="10" cy="58" rx="10" ry="5" /></g>
         <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '62s', animationDelay: '-24s' }} fill="#fff" fillOpacity=".08"><ellipse cx="20" cy="128" rx="26" ry="7" /><ellipse cx="38" cy="120" rx="15" ry="8" /></g>
-        <path className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s]" d="M118 120 180 66l62 54Z" fill="#9b2c45" />
+        {/* Subtle night trees flanking the mobile schoolhouse */}
+        <g fill="#0a163d">
+          <circle cx="14" cy="166" r="18" /><circle cx="32" cy="174" r="13" />
+          <circle cx="346" cy="166" r="18" /><circle cx="328" cy="174" r="13" />
+        </g>
         <g className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
           <rect y="170" width="360" height="80" fill="#0e1d4d" />
-          {[0, 1, 2, 3].map((i) => <rect key={`b${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i)} x={22 + i * 28} y="192" width="12" height="17" rx="1.5" fill="#3a5bd0" fillOpacity=".6" />)}
-          {[0, 1, 2, 3].map((i) => <rect key={`g${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i + 4)} x={236 + i * 28} y="192" width="12" height="17" rx="1.5" fill="#b8943f" />)}
+          <rect y="170" width="360" height="3.5" fill="#183178" fillOpacity=".85" />
+          {[0, 1, 2, 3].map((i) => <rect key={`b${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i)} x={22 + i * 28} y="192" width="12" height="17" rx="2" fill="#3a5bd0" fillOpacity=".65" />)}
+          {[0, 1, 2, 3].map((i) => <rect key={`g${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i + 4)} x={236 + i * 28} y="192" width="12" height="17" rx="2" fill="#c9a145" />)}
         </g>
         <g className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
-          <rect x="145" y="118" width="70" height="132" fill="#0f2150" />
-          <circle cx="180" cy="148" r="12" fill="none" stroke="#c9a84c" strokeWidth="3" />
+          <rect x="145" y="116" width="70" height="134" fill="#102358" />
+          <circle cx="180" cy="148" r="12" fill="#0b1942" stroke="#c9a84c" strokeWidth="3" />
           <line className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="148" x2="180" y2="142" stroke="#c9a84c" strokeWidth="2.5" strokeLinecap="round" style={{ transformOrigin: '180px 148px' }} />
           <line className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="148" x2="180" y2="139" stroke="#c9a84c" strokeWidth="2" strokeLinecap="round" style={{ transformOrigin: '180px 148px' }} />
           <path d="M167 250v-26a13 13 0 0 1 26 0v26Z" fill="#1d3a86" />
+        </g>
+        <g className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
+          <path d="M118 119 180 66l62 53Z" fill="#9b2c45" />
+          <rect x="117" y="117" width="126" height="4" rx="2" fill="#7c1f34" />
         </g>
       </svg>
       <div className="absolute inset-x-0 top-full h-36 bg-[#0e1d4d]" />
