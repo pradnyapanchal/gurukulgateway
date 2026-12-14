@@ -696,6 +696,7 @@ class SiteSetting(models.Model):
     key = models.CharField(max_length=60, primary_key=True)
     value = models.TextField(blank=True, default='')
     note = models.CharField(max_length=200, blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
 
     class Meta:
         db_table = 'site_settings'
@@ -1410,3 +1411,26 @@ class SchoolLeadAccess(TimestampedModel):
         indexes = [
             models.Index(fields=['school', 'subscription'], name='sla_school_sub_idx'),
         ]
+
+
+class SchoolDailyView(models.Model):
+    """Unique daily view log per school using httpOnly visitor cookie (vid) and HMAC-hashed IP."""
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='daily_views', db_column='school_id')
+    vid = models.CharField(max_length=64, db_index=True)
+    ip_hash = models.CharField(max_length=64, db_index=True)
+    view_date = models.DateField(default=timezone.localdate, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'school_daily_views'
+        constraints = [
+            models.UniqueConstraint(fields=['school', 'vid', 'view_date'], name='uniq_school_daily_vid'),
+        ]
+        indexes = [
+            models.Index(fields=['school', 'view_date', 'ip_hash'], name='sdv_school_date_ip_idx'),
+            models.Index(fields=['view_date'], name='sdv_view_date_idx'),
+        ]
+
+    def __str__(self) -> str:
+        return f'school={self.school_id} date={self.view_date}'
+

@@ -113,10 +113,12 @@ export function useDynamicSchoolViews(schoolId: number | string, fallback: unkno
       if (recordedIdRef.current === idStr) return
       recordedIdRef.current = idStr
       try {
-        const res = await fetch(`${VIEW_API_URL}/schools/${encodeURIComponent(String(schoolId))}/view?_t=${Date.now()}`, {
+        const res = await fetch('/api/track-view', {
           method: 'POST',
+          credentials: 'same-origin',
           cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gurukul' },
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ schoolId: idStr }),
         })
         if (res.ok) {
           const json = await res.json()

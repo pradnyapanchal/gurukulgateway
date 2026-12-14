@@ -2690,17 +2690,12 @@ def review_summary(school_id: int) -> dict:
 
 
 def school_view(request, key):
-    return route(request, {'POST': _school_view, 'GET': _school_view}, key)
+    return route(request, {'POST': _school_view, 'GET': _school_view_read}, key)
 
 
-def _school_view(request, key):
-    from django.db.models import F, Value
-    from django.db.models.functions import Coalesce
+def _school_view_read(request, key):
     from .serializers import _apply_display_counts, clear_request_display_cache
     school = school_or_404(key)
-    # Coalesce handles NULL views in PostgreSQL so NULL + 1 becomes 1 instead of NULL
-    School.objects.filter(id=school.id).update(views=Coalesce(F('views'), Value(0)) + 1)
-    school.refresh_from_db(fields=['views'])
     clear_request_display_cache()
     actual_views = int(school.views or 0)
     payload = _apply_display_counts({'views': actual_views, 'reviews': int(school.reviews or 0)}, school)
@@ -2708,7 +2703,30 @@ def _school_view(request, key):
         'views': int(payload.get('views') or 0),
         'actualViews': actual_views,
         'viewsMode': payload.get('viewsMode', 'dynamic'),
+        'counted': False,
+        'reason': 'read_only',
     })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+def _school_view(request, key):
+    from .serializers import _apply_display_counts, clear_request_display_cache
+    from .view_tracking import attach_vid_cookie, record_school_view
+    school = school_or_404(key)
+    result = record_school_view(request, school)
+    clear_request_display_cache()
+    actual_views = int(result['actual_views'])
+    payload = _apply_display_counts({'views': actual_views, 'reviews': int(school.reviews or 0)}, school)
+    resp = ok({
+        'views': int(payload.get('views') or 0),
+        'actualViews': actual_views,
+        'viewsMode': payload.get('viewsMode', 'dynamic'),
+        'counted': bool(result['counted']),
+        'reason': result['reason'],
+        'ipLimit': int(result['ip_limit']),
+    })
+    attach_vid_cookie(resp, request, result['vid'])
     resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return resp
 

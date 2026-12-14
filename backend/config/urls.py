@@ -79,6 +79,7 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/schools/(?P<id>[^/]+)/archive' + OPT, sa.sa_school_archive),
     re_path(r'^(?:api/)?super-admin/schools/(?P<id>[^/]+)/restore' + OPT, sa.sa_school_restore),
     re_path(r'^(?:api/)?super-admin/settings' + OPT, sa.sa_settings),
+    re_path(r'^(?:api/)?super-admin/view-settings' + OPT, sa.sa_view_settings),
     re_path(r'^(?:api/)?super-admin/home-sections/(?P<id>[^/]+)/items' + OPT, sa.sa_home_section_items),
     re_path(r'^(?:api/)?super-admin/home-sections/(?P<id>[^/]+)' + OPT, sa.sa_home_section),
     re_path(r'^(?:api/)?super-admin/home-sections' + OPT, sa.sa_home_sections),

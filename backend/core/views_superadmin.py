@@ -48,12 +48,13 @@ SAFE = ('GET', 'HEAD', 'OPTIONS')
 SETTING_DEFAULTS = {
     'max_schools_per_owner': ('5', 'Schools one owner may create'),
     'max_photos_per_school': ('30', 'Photos per school'),
+    'view_ip_daily_limit': ('20', 'Max counted views per IP per school per day (1 to 1000)'),
     'maintenance_banner': ('', 'Text shown site-wide; empty = off'),
     'feature_reviews': ('on', 'Parent reviews: on / off'),
     'image_optimize': ('on', 'Shrink new photos to max 1600 px and save as WebP: on / off'),
 }
 SETTING_CHOICES = {'feature_reviews': ['on', 'off'], 'image_optimize': ['on', 'off']}
-NUMERIC_SETTINGS = ('max_schools_per_owner', 'max_photos_per_school')
+NUMERIC_SETTINGS = ('max_schools_per_owner', 'max_photos_per_school', 'view_ip_daily_limit')
 
 
 # ------------------------------------------------------------------ small helpers
@@ -699,6 +700,35 @@ def sa_settings(request):
         audit(r.me, 'settings.update', 'SiteSetting', 'all', changed, r)
         return get(r)
     return by_method(request, GET=get, PUT=put)
+
+
+@sa_view
+def sa_view_settings(request):
+    """GET/PUT /api/super-admin/view-settings — live daily IP view limit (1..1000) with last updated time."""
+    from .models import SchoolDailyView
+    from .view_tracking import get_view_ip_daily_limit_config, set_view_ip_daily_limit
+
+    def get(r):
+        cfg = get_view_ip_daily_limit_config()
+        today = timezone.localdate()
+        cfg['todayUniqueViews'] = SchoolDailyView.objects.filter(view_date=today).count()
+        return done(cfg)
+
+    def put(r):
+        body = json_body(r)
+        raw_limit = body.get('limit') if 'limit' in body else body.get('view_ip_daily_limit')
+        if raw_limit is None or str(raw_limit).strip() == '':
+            raise ApiError(400, 'Please enter a daily IP limit between 1 and 1000.')
+        try:
+            cfg = set_view_ip_daily_limit(raw_limit)
+        except ValueError as exc:
+            raise ApiError(400, str(exc))
+        audit(r.me, 'view_settings.update', 'SiteSetting', 'view_ip_daily_limit', {'limit': cfg['limit']}, r)
+        today = timezone.localdate()
+        cfg['todayUniqueViews'] = SchoolDailyView.objects.filter(view_date=today).count()
+        return done(cfg)
+
+    return by_method(request, GET=get, PUT=put, PATCH=put)
 
 
 # ------------------------------------------------------------------ home sections
