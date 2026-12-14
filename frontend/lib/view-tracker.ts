@@ -85,13 +85,6 @@ export function setManualSchoolViews(schoolId: number | string, count: number): 
   }
 }
 
-const VIEW_API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || 'https://gurukul-backend-tgj8.onrender.com/api'
-)
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-  .replace(/\/+$/, '')
-
-const VIEW_API_URL = VIEW_API_BASE.endsWith('/api') ? VIEW_API_BASE : `${VIEW_API_BASE}/api`
 
 /** React hook for dynamic live views that increments in PostgreSQL and respects Super Admin overrides */
 const inFlightTrackRequests = new Map<string, Promise<number | null>>()

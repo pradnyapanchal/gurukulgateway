@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import SmartBackButton from '@/components/ui/SmartBackButton'
+import FeaturedListingCarousel from '@/components/schools/FeaturedListingCarousel'
 import { getTopList, getSchoolsForTopList, matchesGender, TOP_LISTS, type TopListConfig } from '@/lib/top-schools-data'
 import { buildScopedUrl } from '@/lib/scope'
 import { browseSchools } from '@/lib/search'
@@ -643,6 +644,12 @@ export default function TopSchoolDetailClient({ slug }: Readonly<{ slug: string 
 
       {/* Main Container */}
       <main className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-8 space-y-10">
+        <FeaturedListingCarousel
+          type={pageConfig.schoolType || undefined}
+          state={pageConfig.placeType === 'state' ? pageConfig.place : undefined}
+          city={pageConfig.placeType === 'city' ? pageConfig.place : undefined}
+          board={pageConfig.filters.board || undefined}
+        />
 
         {/* 1. Key Highlights Live Table */}
         {pageConfig.blocks.showHighlightsTable && (

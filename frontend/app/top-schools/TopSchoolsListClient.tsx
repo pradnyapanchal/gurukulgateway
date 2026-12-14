@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import FeaturedListingCarousel from '@/components/schools/FeaturedListingCarousel'
 import type { TopListConfig } from '@/lib/top-schools-data'
 import { getStoredRankingPages, fetchPublicRankingSystem, type RankingPageConfig } from '@/lib/ranking-system'
 
@@ -182,6 +183,10 @@ export default function TopSchoolsListClient({ initialLists }: { initialLists: T
 
   return (
     <>
+      <div className="mb-8">
+        <FeaturedListingCarousel />
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-[#0e1f4d] tracking-tight">Curated Rankings &amp; Top Lists</h2>

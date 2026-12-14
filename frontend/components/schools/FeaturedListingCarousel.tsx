@@ -8,11 +8,11 @@ import { profileHref } from "./profile";
 import type { ListedSchool } from "./types";
 
 interface FeaturedListingCarouselProps {
-  type?: string;
-  state?: string;
-  city?: string;
-  board?: string;
-  hide?: boolean;
+  type?: string | undefined;
+  state?: string | undefined;
+  city?: string | undefined;
+  board?: string | undefined;
+  hide?: boolean | undefined;
 }
 
 export default function FeaturedListingCarousel({

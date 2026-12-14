@@ -175,9 +175,9 @@ def apply_filters(qs, f, ranked_ids, skip=()):
     if f['partner'] and 'partner' not in skip:
         extra_featured_ids = _featured_school_ids()
         if extra_featured_ids:
-            qs = qs.filter(Q(partner=True) | Q(id__in=extra_featured_ids))
+            qs = qs.filter(Q(partner=True) | Q(pin_recommended=True) | Q(id__in=extra_featured_ids))
         else:
-            qs = qs.filter(partner=True)
+            qs = qs.filter(Q(partner=True) | Q(pin_recommended=True))
     if f['open'] and 'open' not in skip:
         qs = qs.filter(admissions_open=True)
     if f['rating'] is not None and 'rating' not in skip:

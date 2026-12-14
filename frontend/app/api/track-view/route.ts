@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { NextRequest, NextResponse } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 
 const SCHOOL_KEY_RE = /^[A-Za-z0-9._-]{1,200}$/
 const VID_RE = /^[A-Za-z0-9_-]{12,64}$/
