@@ -22,6 +22,7 @@ import {
   type SortKey,
 } from "./filters";
 import ListingCard from "./ListingCard";
+import FeaturedListingCarousel from "./FeaturedListingCarousel";
 import Pagination from "./Pagination";
 import DirectorySeoContent from "./DirectorySeoContent";
 import SmartBackButton from "@/components/ui/SmartBackButton";
@@ -58,6 +59,8 @@ interface Props {
   breadcrumbs?: Array<{ label: string; href?: string | undefined }> | undefined;
   /** Whether this is a scoped listing (lock system active) or general search (no lock system). */
   isScoped?: boolean | undefined;
+  /** Hide the Featured Schools carousel (e.g. on /browse/featured where all cards are already featured). */
+  hideFeaturedCarousel?: boolean | undefined;
 }
 
 const MAX_COMPARE = 3;
@@ -91,6 +94,7 @@ export default function SchoolListing({
   seoTitle,
   breadcrumbs,
   isScoped = false,
+  hideFeaturedCarousel = false,
 }: Readonly<Props>) {
   const router = useRouter();
   const pathname = usePathname();
@@ -553,6 +557,15 @@ export default function SchoolListing({
           state={lockedScope?.state || f.groups.state?.[0] || ""}
           city={lockedScope?.city || f.groups.city?.[0] || ""}
           placement="mobile_sticky"
+        />
+
+        {/* Featured Schools Showcase Carousel */}
+        <FeaturedListingCarousel
+          type={lockedScope?.type || f.groups.type?.[0]}
+          state={lockedScope?.state || f.groups.state?.[0]}
+          city={lockedScope?.city || f.groups.city?.[0]}
+          board={lockedScope?.board || f.groups.board?.[0]}
+          hide={hideFeaturedCarousel || f.partner}
         />
 
         {/* Search and sort */}

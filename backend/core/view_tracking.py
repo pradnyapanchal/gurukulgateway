@@ -23,7 +23,7 @@ import secrets
 from typing import Any
 
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, ProgrammingError, transaction
 from django.db.models import F, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -141,7 +141,10 @@ def get_view_ip_daily_limit_config() -> dict[str, Any]:
     """Read live IP daily limit and last-updated timestamp directly from SiteSetting."""
     from .models import SiteSetting
 
-    row = SiteSetting.objects.filter(pk=VIEW_IP_LIMIT_SETTING_KEY).first()
+    try:
+        row = SiteSetting.objects.filter(pk=VIEW_IP_LIMIT_SETTING_KEY).first()
+    except (ProgrammingError, OperationalError):
+        row = None
     limit = DEFAULT_VIEW_IP_DAILY_LIMIT
     updated_at = None
     if row is not None:
@@ -258,43 +261,49 @@ def record_school_view(request: Any, school: Any) -> dict[str, Any]:
     counted = False
     reason = 'counted'
 
-    with transaction.atomic():
-        # Lock the target school row so concurrent requests cannot race past the IP cap or vid check.
-        locked = School.objects.select_for_update().get(pk=school.pk)
+    try:
+        with transaction.atomic():
+            # Lock the target school row so concurrent requests cannot race past the IP cap or vid check.
+            locked = School.objects.select_for_update().get(pk=school.pk)
 
-        ip_views_today = SchoolDailyView.objects.filter(
-            school_id=locked.pk,
-            view_date=today,
-            ip_hash=ip_hash,
-        ).count()
-        if ip_views_today >= ip_limit:
-            reason = 'ip_limit_reached'
-            actual_views = int(locked.views or 0)
-        elif SchoolDailyView.objects.filter(
-            school_id=locked.pk,
-            view_date=today,
-            vid=vid,
-        ).exists():
-            reason = 'already_viewed_today'
-            actual_views = int(locked.views or 0)
-        else:
-            try:
-                with transaction.atomic():
-                    SchoolDailyView.objects.create(
-                        school_id=locked.pk,
-                        vid=vid,
-                        ip_hash=ip_hash,
-                        view_date=today,
-                    )
-                School.objects.filter(pk=locked.pk).update(
-                    views=Coalesce(F('views'), Value(0)) + 1
-                )
-                locked.refresh_from_db(fields=['views'])
+            ip_views_today = SchoolDailyView.objects.filter(
+                school_id=locked.pk,
+                view_date=today,
+                ip_hash=ip_hash,
+            ).count()
+            if ip_views_today >= ip_limit:
+                reason = 'ip_limit_reached'
                 actual_views = int(locked.views or 0)
-                counted = True
-            except IntegrityError:
+            elif SchoolDailyView.objects.filter(
+                school_id=locked.pk,
+                view_date=today,
+                vid=vid,
+            ).exists():
                 reason = 'already_viewed_today'
                 actual_views = int(locked.views or 0)
+            else:
+                try:
+                    with transaction.atomic():
+                        SchoolDailyView.objects.create(
+                            school_id=locked.pk,
+                            vid=vid,
+                            ip_hash=ip_hash,
+                            view_date=today,
+                        )
+                    School.objects.filter(pk=locked.pk).update(
+                        views=Coalesce(F('views'), Value(0)) + 1
+                    )
+                    locked.refresh_from_db(fields=['views'])
+                    actual_views = int(locked.views or 0)
+                    counted = True
+                except IntegrityError:
+                    reason = 'already_viewed_today'
+                    actual_views = int(locked.views or 0)
+
+    except (ProgrammingError, OperationalError):
+        reason = 'migration_pending'
+        actual_views = int(school.views or 0)
+        counted = False
 
     if counted:
         try:

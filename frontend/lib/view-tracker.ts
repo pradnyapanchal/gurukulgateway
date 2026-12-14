@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 /** Parse view string like '23.5K' or '1,440' or number to integer based on real data */
 export function parseViews(raw: unknown): number {
@@ -94,10 +94,11 @@ const VIEW_API_BASE = (
 const VIEW_API_URL = VIEW_API_BASE.endsWith('/api') ? VIEW_API_BASE : `${VIEW_API_BASE}/api`
 
 /** React hook for dynamic live views that increments in PostgreSQL and respects Super Admin overrides */
+const inFlightTrackRequests = new Map<string, Promise<number | null>>()
+
 export function useDynamicSchoolViews(schoolId: number | string, fallback: unknown = 0) {
   const initialFallback = parseViews(fallback)
   const [views, setViews] = useState<number>(initialFallback)
-  const recordedIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     const baseVal = parseViews(fallback)
@@ -105,53 +106,54 @@ export function useDynamicSchoolViews(schoolId: number | string, fallback: unkno
     setViews(baseVal)
     if (!schoolId) return
 
-    let cancelled = false
-    const key = `${STORAGE_PREFIX}${schoolId}`
+    let active = true
+    const idStr = String(schoolId)
+    const key = `${STORAGE_PREFIX}${idStr}`
 
-    const recordBackendView = async () => {
-      const idStr = String(schoolId)
-      if (recordedIdRef.current === idStr) return
-      recordedIdRef.current = idStr
-      try {
-        const res = await fetch('/api/track-view', {
-          method: 'POST',
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ schoolId: idStr }),
-        })
-        if (res.ok) {
-          const json = await res.json()
+    // Share one in-flight promise across React Strict Mode double-mounts so the live count always updates
+    let reqPromise = inFlightTrackRequests.get(idStr)
+    if (!reqPromise) {
+      reqPromise = fetch('/api/track-view', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ schoolId: idStr }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return null
+          const json = await res.json().catch(() => null)
           const raw = json?.data?.views ?? json?.views
-          if (!cancelled && raw !== undefined && raw !== null) {
-            const serverViews = parseViews(raw)
-            setViews(serverViews)
-            try {
-              window.localStorage.setItem(key, String(serverViews))
-              window.dispatchEvent(new CustomEvent('gg-school-view-incremented', { detail: { schoolId, views: serverViews } }))
-            } catch {}
-            return
-          }
-        }
-      } catch {}
-
-      if (!cancelled) {
-        setViews(baseVal)
-      }
+          return raw !== undefined && raw !== null ? parseViews(raw) : null
+        })
+        .catch(() => null)
+        .finally(() => {
+          setTimeout(() => {
+            inFlightTrackRequests.delete(idStr)
+          }, 1500)
+        })
+      inFlightTrackRequests.set(idStr, reqPromise)
     }
 
-    recordBackendView()
+    reqPromise.then((serverViews) => {
+      if (!active || serverViews === null) return
+      setViews(serverViews)
+      try {
+        window.localStorage.setItem(key, String(serverViews))
+        window.dispatchEvent(new CustomEvent('gg-school-view-incremented', { detail: { schoolId, views: serverViews } }))
+      } catch {}
+    })
 
     const handler = (e: Event) => {
       const custom = e as CustomEvent<{ schoolId: number | string; views: number }>
-      if (String(custom.detail?.schoolId) === String(schoolId)) {
+      if (String(custom.detail?.schoolId) === idStr) {
         setViews(custom.detail.views)
       }
     }
 
     window.addEventListener('gg-school-view-incremented', handler)
     return () => {
-      cancelled = true
+      active = false
       window.removeEventListener('gg-school-view-incremented', handler)
     }
   }, [schoolId, fallback])

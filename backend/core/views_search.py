@@ -110,9 +110,29 @@ def _number(params, name):
         raise ApiError(400, 'Validation failed', {name: ['Invalid input: expected number']})
 
 
+def _featured_school_ids() -> set[int]:
+    """Collect school IDs featured via SiteSetting ('featured_school_ids') or active HomeSection ('featured')."""
+    ids: set[int] = set()
+    try:
+        import json
+        from .models import HomeSection, SiteSetting
+
+        row = SiteSetting.objects.filter(key='featured_school_ids').first()
+        if row and row.value:
+            raw = json.loads(row.value)
+            if isinstance(raw, list):
+                ids.update(int(x) for x in raw if str(x).isdigit())
+        sec = HomeSection.objects.filter(key='featured', is_active=True).prefetch_related('items').first()
+        if sec is not None:
+            ids.update(int(i.school_id) for i in sec.items.all() if i.school_id)
+    except Exception:
+        pass
+    return ids
+
+
 def parse_filters(params, idx):
     f = {'q': (params.get('q') or '').strip()[:120], 'groups': {}, 'intl': params.get('intl') in ('1', 'true'),
-         'partner': params.get('partner') in ('1', 'true'), 'open': params.get('open') in ('1', 'true'),
+         'partner': params.get('partner') in ('1', 'true') or params.get('featured') in ('1', 'true'), 'open': params.get('open') in ('1', 'true'),
          'rating': _number(params, 'rating'), 'feeFrom': _number(params, 'feeFrom'), 'feeTo': _number(params, 'feeTo'), 'ids': []}
     for g in GROUP_COLUMNS:
         values = _list(params, g)
@@ -153,7 +173,11 @@ def apply_filters(qs, f, ranked_ids, skip=()):
     if f['intl'] and 'intl' not in skip:
         qs = qs.filter(international=True)
     if f['partner'] and 'partner' not in skip:
-        qs = qs.filter(partner=True)
+        extra_featured_ids = _featured_school_ids()
+        if extra_featured_ids:
+            qs = qs.filter(Q(partner=True) | Q(id__in=extra_featured_ids))
+        else:
+            qs = qs.filter(partner=True)
     if f['open'] and 'open' not in skip:
         qs = qs.filter(admissions_open=True)
     if f['rating'] is not None and 'rating' not in skip:

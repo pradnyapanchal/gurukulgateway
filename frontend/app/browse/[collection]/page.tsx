@@ -52,8 +52,10 @@ export default async function BrowseRoute({
   if (colKey === "rankings" && !sp["sort"]) {
     sort = "rating";
   }
-  if (colKey === "featured" && !sp["sort"]) {
-    sort = "popularity";
+  let partner = f.partner;
+  if (colKey === "featured") {
+    partner = true;
+    if (!sp["sort"]) sort = "popularity";
   }
 
   // Build locked scope from the parameters passed to this collection
@@ -102,6 +104,7 @@ export default async function BrowseRoute({
   const queryFilter: FilterState = {
     ...f,
     groups,
+    partner,
     admissionsOpen,
     international,
     feeFrom,
@@ -131,6 +134,7 @@ export default async function BrowseRoute({
         ]}
         lockedScope={hasLocked ? lockedScope : undefined}
         isScoped={hasLocked}
+        hideFeaturedCarousel={colKey === "featured"}
       />
     </Suspense>
   );
