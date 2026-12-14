@@ -561,10 +561,10 @@ export default function SchoolListing({
 
         {/* Featured Schools Showcase Carousel */}
         <FeaturedListingCarousel
-          type={lockedScope?.type || f.groups.type?.[0]}
-          state={lockedScope?.state || f.groups.state?.[0]}
-          city={lockedScope?.city || f.groups.city?.[0]}
-          board={lockedScope?.board || f.groups.board?.[0]}
+          type={lockedScope?.type || f.groups.type?.[0] || ""}
+          state={lockedScope?.state || f.groups.state?.[0] || ""}
+          city={lockedScope?.city || f.groups.city?.[0] || ""}
+          board={lockedScope?.board || f.groups.board?.[0] || ""}
           hide={hideFeaturedCarousel || f.partner}
         />
 

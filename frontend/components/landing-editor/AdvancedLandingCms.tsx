@@ -545,7 +545,7 @@ export function AdvancedLandingCms() {
     setWorkingSections((prev) => {
       const next = [...prev]
       const [item] = next.splice(idx, 1)
-      next.splice(target, 0, item)
+      if (item) next.splice(target, 0, item)
       return next.map((s, i) => ({ ...s, order: i + 1 }))
     })
   }
@@ -558,7 +558,7 @@ export function AdvancedLandingCms() {
       if (fromIdx < 0 || toIdx < 0) return prev
       const next = [...prev]
       const [item] = next.splice(fromIdx, 1)
-      next.splice(toIdx, 0, item)
+      if (item) next.splice(toIdx, 0, item)
       return next.map((s, i) => ({ ...s, order: i + 1 }))
     })
     setDraggedSectionId(null)
@@ -1268,7 +1268,7 @@ export function AdvancedLandingCms() {
                             setWorkingFaqs((prev) => {
                               const next = [...prev]
                               const [it] = next.splice(idx, 1)
-                              next.splice(idx - 1, 0, it)
+                              if (it) next.splice(idx - 1, 0, it)
                               return next
                             })
                           }}
@@ -1283,7 +1283,7 @@ export function AdvancedLandingCms() {
                             setWorkingFaqs((prev) => {
                               const next = [...prev]
                               const [it] = next.splice(idx, 1)
-                              next.splice(idx + 1, 0, it)
+                              if (it) next.splice(idx + 1, 0, it)
                               return next
                             })
                           }}

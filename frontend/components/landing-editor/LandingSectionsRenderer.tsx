@@ -586,7 +586,7 @@ export function LandingSectionsRenderer({
 
             {/* FAQs Section */}
             {sec.type === 'faqs' && (
-              <FaqAccordion faqs={faqs} enableSchema={sec.enableFaqSchema} />
+              <FaqAccordion faqs={faqs} enableSchema={Boolean(sec.enableFaqSchema)} />
             )}
 
             {/* Related Blogs & Guides */}

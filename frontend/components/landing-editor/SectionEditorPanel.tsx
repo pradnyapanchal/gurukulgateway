@@ -148,7 +148,7 @@ export function SectionEditorPanel({
     if (target < 0 || target >= tables.length) return
     const next = [...tables]
     const [item] = next.splice(idx, 1)
-    next.splice(target, 0, item)
+    if (item) next.splice(target, 0, item)
     patch({ tables: next })
   }
 
@@ -184,7 +184,7 @@ export function SectionEditorPanel({
       const target = cIdx + dir
       if (target < 0 || target >= cols.length) return t
       const [col] = cols.splice(cIdx, 1)
-      cols.splice(target, 0, col)
+      if (col) cols.splice(target, 0, col)
       const rows = (t.rows || []).map((r) => {
         const cells = [...(r.cells || [])]
         const [cell] = cells.splice(cIdx, 1)
@@ -225,7 +225,7 @@ export function SectionEditorPanel({
       const target = rIdx + dir
       if (target < 0 || target >= rows.length) return t
       const [row] = rows.splice(rIdx, 1)
-      rows.splice(target, 0, row)
+      if (row) rows.splice(target, 0, row)
       return { ...t, rows }
     })
   }
@@ -243,7 +243,8 @@ export function SectionEditorPanel({
       rows: (t.rows || []).map((r, ri) => {
         if (ri !== rIdx) return r
         const cells = (t.columns || []).map((_, ci) => r.cells?.[ci] || { text: '', href: '' })
-        cells[cIdx] = { ...cells[cIdx], [field]: val }
+        const cur = cells[cIdx] ?? { text: '', href: '' }
+        cells[cIdx] = { ...cur, [field]: val }
         return { ...r, cells }
       }),
     }))
@@ -1244,22 +1245,22 @@ export function SectionEditorPanel({
           }
           setFilterModalTarget(null)
         }}
-        onSaveAsTemplate={
-          onSaveAsTemplate
-            ? (cfg) => {
+        {...(onSaveAsTemplate
+          ? {
+              onSaveAsTemplate: (cfg: FilterConfigPayload) => {
                 onSaveAsTemplate(cfg, section.heading || 'Custom Section Template', section.type)
                 setFilterModalTarget(null)
-              }
-            : undefined
-        }
-        onSaveAsGroup={
-          onSaveAsGroup
-            ? (cfg) => {
+              },
+            }
+          : {})}
+        {...(onSaveAsGroup
+          ? {
+              onSaveAsGroup: (cfg: FilterConfigPayload) => {
                 onSaveAsGroup(cfg, `${section.heading || 'Custom'} Group`)
                 setFilterModalTarget(null)
-              }
-            : undefined
-        }
+              },
+            }
+          : {})}
       />
     </div>
   )

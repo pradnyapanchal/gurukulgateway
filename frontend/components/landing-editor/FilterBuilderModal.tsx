@@ -219,7 +219,7 @@ export function FilterBuilderModal({
       if (i < 0 || target < 0 || target >= prev.length) return prev
       const next = [...prev]
       const [item] = next.splice(i, 1)
-      next.splice(target, 0, item)
+      if (item !== undefined) next.splice(target, 0, item)
       return next
     })
   }
