@@ -430,7 +430,7 @@ aside *::-webkit-scrollbar-thumb:hover,
 .gg-anim-beam { transform-box: fill-box; transform-origin: bottom center; animation: gg-beam-glow 3s ease-in-out infinite; }
 .gg-anim-star { transform-box: fill-box; transform-origin: center; animation: gg-star-twinkle 2.6s ease-in-out infinite; }
 .gg-anim-dash { stroke-dasharray: 5 6; animation: gg-dash-drift 16s linear infinite; }
-.gg-progress-fill {
+.gg-progress-fill-live {
   background-image: repeating-linear-gradient(
     -55deg,
     #1d55d8 0px,
@@ -439,5 +439,5 @@ aside *::-webkit-scrollbar-thumb:hover,
     #3b82f6 20px
   );
   background-size: 36px 36px;
-  animation: gg-stripe-move 0.9s linear infinite, gg-bar-fill 3.4s ease-in-out infinite;
+  animation: gg-stripe-move 0.9s linear infinite;
 }

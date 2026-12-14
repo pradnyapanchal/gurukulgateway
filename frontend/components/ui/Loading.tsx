@@ -1,3 +1,5 @@
+import LoaderProgressBar from './LoaderProgressBar'
+
 /** Shared loading pieces. Server-safe (no hooks), so they work in loading.tsx files too. */
 
 export function Skeleton({ className = '' }: Readonly<{ className?: string }>) {
@@ -227,12 +229,8 @@ export function PageLoader({
           <span className="gg-dot" style={{ animationDelay: '0.4s' }} />
         </p>
 
-        {/* Animated Striped Royal-Blue Progress Bar */}
-        <div className="mt-4 w-full max-w-[320px] rounded-full border border-blue-200/90 bg-white/90 p-1 shadow-[0_6px_18px_-8px_rgba(29,78,216,0.35)]">
-          <div className="h-3.5 w-full overflow-hidden rounded-full bg-[#e6effd]">
-            <div className="gg-progress-fill h-full rounded-full" />
-          </div>
-        </div>
+        {/* Animated Striped Royal-Blue Progress Bar with Live 0% → 100% Readout */}
+        <LoaderProgressBar />
 
         {/* Bottom Tagline Flanked by Thin Lines */}
         <div className="mt-4 flex w-full max-w-[360px] items-center justify-center gap-3 text-[0.82rem] italic font-medium text-[#2c4a80]">

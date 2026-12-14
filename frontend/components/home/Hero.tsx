@@ -142,42 +142,67 @@ function Illustration() {
   )
 }
 
-/** The same school scene, drawn as a scalable SVG so phones and tablets get the picture too. The base bleeds down behind the search card. */
+/** The same school scene, drawn as a scalable SVG so phones and tablets get the exact refined schoolhouse + branching night trees + rolling hills. */
 function MobileIllustration() {
   const stars: readonly (readonly [number, number, number])[] = [[28, 34, 1.4], [64, 78, 1], [312, 30, 1.6], [334, 92, 1.1], [262, 20, 1.2], [46, 138, 1.2], [318, 150, 1]]
   return (
-    <div className="relative -mx-[clamp(1.25rem,8vw,9.5rem)] mt-10 sm:mx-auto sm:max-w-[520px] lg:hidden" aria-hidden="true">
+    <div className="relative -mx-[clamp(1.25rem,8vw,9.5rem)] mt-8 sm:mx-auto sm:max-w-[520px] lg:hidden" aria-hidden="true">
       <svg viewBox="0 0 360 250" className="block h-auto w-full" role="presentation">
         {stars.map(([x, y, r], i) => <circle key={`${x}-${y}`} className="animate-hero-twinkle origin-center [transform-box:fill-box] [animation-delay:calc(var(--i,0)*.55s)] motion-reduce:[animation-delay:0s]" style={step(i)} cx={x} cy={y} r={r} fill="#fff" />)}
-        <circle cx="180" cy="118" r="104" fill="none" stroke="#fff" strokeOpacity=".2" className="animate-glow" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
-        <g className="animate-hero-orbit [transform-box:view-box] motion-reduce:animate-none" style={{ transformOrigin: '180px 118px' }}><circle cx="180" cy="14" r="3.5" fill="#f5c542" /><circle cx="180" cy="14" r="7" fill="#f5c542" fillOpacity=".22" /></g>
-        <g className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s]"><circle className="animate-hero-bob motion-reduce:animate-none" cx="180" cy="120" r="70" fill="#c9a84c" /></g>
+        <circle cx="180" cy="116" r="102" fill="none" stroke="#fff" strokeOpacity=".2" className="animate-glow" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
+        <g className="animate-hero-orbit [transform-box:view-box] motion-reduce:animate-none" style={{ transformOrigin: '180px 116px' }}><circle cx="180" cy="14" r="3.5" fill="#f5c542" /><circle cx="180" cy="14" r="7" fill="#f5c542" fillOpacity=".22" /></g>
+        <g className="animate-hero-sunrise [transform-box:fill-box] motion-reduce:[animation-delay:0s]"><circle className="animate-hero-bob motion-reduce:animate-none" cx="180" cy="118" r="68" fill="#c9a84c" /></g>
         <g className="animate-hero-cloud motion-reduce:animate-none" fill="#fff" fillOpacity=".1"><ellipse cx="20" cy="62" rx="22" ry="6" /><ellipse cx="34" cy="55" rx="14" ry="7" /><ellipse cx="10" cy="58" rx="10" ry="5" /></g>
         <g className="animate-hero-cloud motion-reduce:animate-none" style={{ animationDuration: '62s', animationDelay: '-24s' }} fill="#fff" fillOpacity=".08"><ellipse cx="20" cy="128" rx="26" ry="7" /><ellipse cx="38" cy="120" rx="15" ry="8" /></g>
-        {/* Subtle night trees flanking the mobile schoolhouse */}
-        <g fill="#0a163d">
-          <circle cx="14" cy="166" r="18" /><circle cx="32" cy="174" r="13" />
-          <circle cx="346" cy="166" r="18" /><circle cx="328" cy="174" r="13" />
-        </g>
+
+        {/* Soft rolling hills behind the mobile schoolhouse */}
+        <path d="M0 202 Q76 176 168 198 T360 194 L360 250 L0 250 Z" fill="#0b1d4c" fillOpacity=".82" />
+
+        {/* School building wings (refined proportion & cornice) */}
         <g className="animate-hero-building origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
-          <rect y="170" width="360" height="80" fill="#0e1d4d" />
-          <rect y="170" width="360" height="3.5" fill="#183178" fillOpacity=".85" />
-          {[0, 1, 2, 3].map((i) => <rect key={`b${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i)} x={22 + i * 28} y="192" width="12" height="17" rx="2" fill="#3a5bd0" fillOpacity=".65" />)}
-          {[0, 1, 2, 3].map((i) => <rect key={`g${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i + 4)} x={236 + i * 28} y="192" width="12" height="17" rx="2" fill="#c9a145" />)}
+          <rect x="40" y="168" width="280" height="72" rx="2" fill="#0e1d4d" />
+          <rect x="38" y="166" width="284" height="4" rx="1.5" fill="#1b3785" fillOpacity=".9" />
+          {[0, 1, 2].map((i) => <rect key={`b${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i)} x={58 + i * 26} y="190" width="13" height="19" rx="2" fill="#3a5bd0" fillOpacity=".72" />)}
+          {[0, 1, 2].map((i) => <rect key={`g${i}`} className="animate-hero-win [animation-delay:calc(1.5s+var(--i,0)*.12s),calc(3s+var(--i,0)*.45s)] motion-reduce:[animation-delay:0s]" style={step(i + 3)} x={232 + i * 26} y="190" width="13" height="19" rx="2" fill="#e0b54c" />)}
         </g>
+
+        {/* Central clock tower tucked cleanly under crimson roof */}
         <g className="animate-hero-grow origin-bottom [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
-          <rect x="145" y="116" width="70" height="134" fill="#102358" />
-          <circle cx="180" cy="148" r="12" fill="#0b1942" stroke="#c9a84c" strokeWidth="3" />
-          <line className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="148" x2="180" y2="142" stroke="#c9a84c" strokeWidth="2.5" strokeLinecap="round" style={{ transformOrigin: '180px 148px' }} />
-          <line className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="148" x2="180" y2="139" stroke="#c9a84c" strokeWidth="2" strokeLinecap="round" style={{ transformOrigin: '180px 148px' }} />
-          <path d="M167 250v-26a13 13 0 0 1 26 0v26Z" fill="#1d3a86" />
+          <rect x="146" y="114" width="68" height="126" fill="#122866" />
+          <rect x="146" y="117" width="68" height="3" fill="#081336" fillOpacity=".5" />
+          <circle cx="180" cy="146" r="13" fill="#0b1942" stroke="#f5c542" strokeWidth="2.6" />
+          <line className="animate-hero-hr [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="146" x2="180" y2="140" stroke="#f5c542" strokeWidth="2.4" strokeLinecap="round" style={{ transformOrigin: '180px 146px' }} />
+          <line className="animate-hero-min [transform-box:view-box] motion-reduce:animate-none" x1="180" y1="146" x2="180" y2="137" stroke="#ffe484" strokeWidth="1.9" strokeLinecap="round" style={{ transformOrigin: '180px 146px' }} />
+          <path d="M167 240v-24a13 13 0 0 1 26 0v24Z" fill="#1e3f94" />
         </g>
+
+        {/* Crisp pitched crimson roof with eaves overhang (zero gap) */}
         <g className="animate-hero-drop [transform-box:fill-box] motion-reduce:[animation-delay:0s]">
-          <path d="M118 119 180 66l62 53Z" fill="#9b2c45" />
-          <rect x="117" y="117" width="126" height="4" rx="2" fill="#7c1f34" />
+          <path d="M132 117 180 74l48 43Z" fill="#a82742" />
+          <path d="M180 74 228 117 212 117 180 88Z" fill="#871d34" fillOpacity=".45" />
+          <rect x="130" y="115" width="100" height="4.5" rx="2" fill="#7c1c31" />
         </g>
+
+        {/* Organic branching leafy night tree (Left) */}
+        <g>
+          <path d="M26 142 C32 138 40 140 42 146 C49 146 54 152 53 159 C59 163 60 172 54 178 C57 185 52 193 44 194 C39 199 30 200 24 196 C17 199 10 196 6 190 C-1 188 -4 179 0 172 C-4 165 0 154 8 152 C8 144 16 138 26 142 Z" fill="#09163d" />
+          <path d="M24 238 C25 224 26 212 25 198 L16 188 L19 186 L26 194 L29 184 L32 184 L31 195 L40 187 L42 190 L31 200 C31 214 32 226 34 238 Z" fill="#06102e" />
+        </g>
+
+        {/* Organic branching leafy night tree (Right) */}
+        <g>
+          <path d="M334 140 C340 136 348 138 350 145 C357 146 362 153 360 161 C366 166 366 176 359 182 C361 189 355 196 347 197 C341 202 331 202 325 197 C317 198 310 192 311 184 C304 178 306 168 313 164 C312 154 318 146 326 146 C328 140 331 139 334 140 Z" fill="#09163d" />
+          <path d="M332 238 C333 224 334 212 333 198 L324 188 L327 186 L334 194 L337 184 L340 184 L339 195 L348 187 L350 190 L339 200 C339 214 340 226 342 238 Z" fill="#06102e" />
+        </g>
+
+        {/* Scalloped bushes flanking tower base */}
+        <path d="M120 238 C119 229 124 223 131 224 C134 217 142 216 147 222 C152 222 155 228 154 238 Z" fill="#071336" />
+        <path d="M206 238 C205 229 210 223 217 224 C220 217 228 216 233 222 C238 222 241 228 240 238 Z" fill="#071336" />
+
+        {/* Continuous dark night ground strip */}
+        <path d="M0 236 Q180 232 360 236 L360 250 L0 250 Z" fill="#071336" />
       </svg>
-      <div className="absolute inset-x-0 top-full h-12 bg-[#0e1d4d]" />
+      <div className="absolute inset-x-0 top-full h-12 bg-[#071336]" />
     </div>
   )
 }
