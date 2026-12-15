@@ -23,7 +23,7 @@ function DesktopSky() {
 /** Full-width bottom night landscape: undistorted branching leafy trees, rolling hills, scalloped bushes, and continuous ground strip. */
 function HeroGroundLandscape() {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[190px] w-full select-none overflow-hidden lg:block" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[max(190px,13.194vw)] w-full select-none overflow-hidden lg:block" aria-hidden="true">
       {/* Stretching background hills & ground horizon strip */}
       <svg
         className="absolute inset-0 h-full w-full"
@@ -40,9 +40,9 @@ function HeroGroundLandscape() {
 
       {/* Undistorted exact branching leafy trees & scalloped bushes (aspect ratio preserved!) */}
       <svg
-        className="absolute inset-x-0 bottom-0 h-[190px] w-full"
+        className="absolute inset-x-0 bottom-0 h-full w-full"
         viewBox="0 0 1440 190"
-        preserveAspectRatio="xMidYMax slice"
+        preserveAspectRatio="xMidYMax meet"
         fill="none"
         role="presentation"
       >
