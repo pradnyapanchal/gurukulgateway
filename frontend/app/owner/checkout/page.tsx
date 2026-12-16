@@ -24,11 +24,92 @@ function CheckoutContent() {
   const { owner, primarySchool } = useOwner()
   const [status, setStatus] = useState<'idle' | 'processing' | 'success' | 'failed'>('idle')
   const [invoiceId, setInvoiceId] = useState<string | null>(null)
+  const [checkoutErr, setCheckoutErr] = useState('')
 
   const planInfo = (planKey in PLAN_RATES ? PLAN_RATES[planKey] : undefined) ?? DEFAULT_PLAN
   const basePrice = term === 'yearly' ? planInfo.yearly : planInfo.monthly
   const gstAmount = Math.round(basePrice * 0.18)
   const totalAmount = basePrice + gstAmount
+
+  async function loadRazorpayScript(): Promise<boolean> {
+    if (typeof window === 'undefined') return false
+    if ((window as any).Razorpay) return true
+    return new Promise((resolve) => {
+      const s = document.createElement('script')
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js'
+      s.onload = () => resolve(true)
+      s.onerror = () => resolve(false)
+      document.body.appendChild(s)
+    })
+  }
+
+  async function handleRazorpayPayment() {
+    setStatus('processing')
+    setCheckoutErr('')
+    try {
+      const orderRes: any = await api('/owner/razorpay/create-order', 'POST', {
+        planCode: planKey,
+        term,
+        schoolId: primarySchool?.id,
+      })
+      if (orderRes?.freePlan) {
+        setActiveSubscription(primarySchool?.id, 'free', term)
+        setStatus('success')
+        return
+      }
+      if (!orderRes?.order_id || !orderRes?.key_id) {
+        setCheckoutErr(orderRes?.error || 'Razorpay keys not configured.')
+        setStatus('idle')
+        return
+      }
+      const loaded = await loadRazorpayScript()
+      if (!loaded) {
+        setCheckoutErr('Failed to load Razorpay Checkout.')
+        setStatus('idle')
+        return
+      }
+      const rzp = new (window as any).Razorpay({
+        key: orderRes.key_id,
+        amount: orderRes.amount,
+        currency: orderRes.currency || 'INR',
+        name: 'GurukulGateway',
+        description: `${orderRes.planName || planInfo.name} (${term})`,
+        order_id: orderRes.order_id,
+        prefill: orderRes.prefill || {},
+        theme: { color: '#1b1f7a' },
+        handler: async (response: any) => {
+          try {
+            const vRes: any = await api('/owner/razorpay/verify', 'POST', {
+              planCode: planKey,
+              term,
+              schoolId: primarySchool?.id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            })
+            if (vRes?.success) {
+              setActiveSubscription(primarySchool?.id, planKey, term)
+              setInvoiceId(vRes.invoiceNumber || response.razorpay_payment_id)
+              setStatus('success')
+            } else {
+              setCheckoutErr(vRes?.error || 'Payment verification failed.')
+              setStatus('failed')
+            }
+          } catch (e: any) {
+            setCheckoutErr(e?.message || 'Payment verification failed.')
+            setStatus('failed')
+          }
+        },
+        modal: {
+          ondismiss: () => setStatus('idle'),
+        },
+      })
+      rzp.open()
+    } catch (e: any) {
+      setCheckoutErr(e?.message || 'Unable to start Razorpay checkout.')
+      setStatus('idle')
+    }
+  }
 
   async function handleSimulatedPayment(success: boolean) {
     setStatus('processing')
@@ -150,8 +231,23 @@ function CheckoutContent() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <span className="text-xs font-bold text-slate-700">Simulate Payment Action:</span>
+          {checkoutErr && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700">
+              {checkoutErr}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <button
+              type="button"
+              disabled={status === 'processing'}
+              onClick={handleRazorpayPayment}
+              className="w-full rounded-xl bg-[#1b1f7a] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#141862] transition cursor-pointer disabled:opacity-60"
+            >
+              {status === 'processing' ? 'Starting Razorpay...' : `Pay ₹${totalAmount.toLocaleString()} with Razorpay`}
+            </button>
+
+            <span className="block text-[11px] font-bold text-slate-500 pt-2">Or Test Mode Simulation:</span>
             <div className="grid gap-2 sm:grid-cols-2">
               <button
                 type="button"

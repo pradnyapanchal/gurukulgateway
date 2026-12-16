@@ -1402,3 +1402,203 @@ def owner_payments(request):
         for p in payments
     ]
     return JsonResponse({'success': True, 'data': data})
+
+
+@csrf_exempt
+def owner_razorpay_create_order(request):
+    """POST /api/owner/razorpay/create-order — creates a real Razorpay order for the selected SchoolPlan."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    err = _require_owner(request)
+    if err:
+        return err
+    init_default_plans_and_settings()
+    body = _json_body(request)
+    u = request.me
+    target_id = body.get('schoolId') or request.GET.get('schoolId')
+    if target_id and str(target_id).isdigit():
+        school = School.objects.filter(pk=int(target_id), owner=u).first() or (School.objects.filter(pk=int(target_id)).first() if u.role == 'admin' else None)
+    else:
+        school = School.objects.filter(owner=u).first() or (School.objects.first() if u.role == 'admin' else None)
+    if not school:
+        return JsonResponse({'error': 'No school found for owner'}, status=404)
+
+    plan_code = str(body.get('planCode') or 'paid').strip().lower()
+    term = str(body.get('term') or 'yearly').strip().lower()
+    code_aliases = {'pro': 'paid', 'growth': 'paid', 'starter': 'paid', 'premium': 'enterprise'}
+    lookup_code = code_aliases.get(plan_code, plan_code)
+    plan = (
+        SchoolPlan.objects.filter(code__iexact=plan_code).first()
+        or SchoolPlan.objects.filter(code__iexact=lookup_code).first()
+    )
+    if not plan:
+        return JsonResponse({'error': 'Selected subscription plan was not found.'}, status=404)
+
+    base_amount = int(plan.price or 0)
+    if term == 'monthly' and base_amount > 0:
+        base_amount = max(1, round(base_amount / 12))
+    if base_amount <= 0:
+        return JsonResponse({'freePlan': True, 'planCode': plan.code})
+
+    from core.models import PaymentGatewayConfig
+    import os, json, base64, urllib.request, urllib.error, time
+
+    gw = (
+        PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=u).order_by('-is_default', '-id').first()
+        or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-is_default', '-id').first()
+    )
+    key_id = (gw.key_id if gw else '') or os.environ.get('RAZORPAY_KEY_ID', '').strip()
+    key_secret = (gw.key_secret if gw else '') or os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
+    if not key_id or not key_secret:
+        return JsonResponse({
+            'error': 'Razorpay keys are not configured. Set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env or Super Admin Payment Gateways.',
+        }, status=400)
+
+    total_inr = int(round(base_amount * 1.18))
+    amount_paise = total_inr * 100
+    receipt = f'gg_sub_{school.id}_{plan.id}_{int(time.time())}'[:40]
+    auth_b64 = base64.b64encode(f'{key_id}:{key_secret}'.encode()).decode()
+    req_body = json.dumps({'amount': amount_paise, 'currency': 'INR', 'receipt': receipt}).encode()
+    req = urllib.request.Request(
+        'https://api.razorpay.com/v1/orders',
+        data=req_body,
+        headers={'Authorization': f'Basic {auth_b64}', 'Content-Type': 'application/json'},
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            order_data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as he:
+        return JsonResponse({'error': f'Razorpay order creation failed: {he.read().decode(errors="ignore")}'}, status=502)
+    except Exception as exc:
+        return JsonResponse({'error': f'Razorpay connection error: {str(exc)}'}, status=502)
+
+    order_id = order_data.get('id')
+    SchoolPaymentRecord.objects.create(
+        school=school,
+        plan=plan,
+        amount=total_inr,
+        method='razorpay',
+        reference=order_id,
+        status='pending',
+        notes=f'Razorpay order created ({term})',
+    )
+    return JsonResponse({
+        'success': True,
+        'order_id': order_id,
+        'amount': amount_paise,
+        'currency': 'INR',
+        'key_id': key_id,
+        'planCode': plan.code,
+        'planName': plan.name,
+        'prefill': {'name': u.name or school.name, 'email': u.email or '', 'contact': u.phone or ''},
+    })
+
+
+@csrf_exempt
+def owner_razorpay_verify(request):
+    """POST /api/owner/razorpay/verify — verifies HMAC-SHA256 Razorpay signature and activates subscription."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    err = _require_owner(request)
+    if err:
+        return err
+    body = _json_body(request)
+    u = request.me
+    order_id = str(body.get('razorpay_order_id') or '').strip()
+    payment_id = str(body.get('razorpay_payment_id') or '').strip()
+    signature = str(body.get('razorpay_signature') or '').strip()
+    plan_code = str(body.get('planCode') or 'paid').strip().lower()
+    term = str(body.get('term') or 'yearly').strip().lower()
+    if not order_id or not payment_id or not signature:
+        return JsonResponse({'error': 'Missing Razorpay verification parameters.'}, status=400)
+
+    target_id = body.get('schoolId') or request.GET.get('schoolId')
+    if target_id and str(target_id).isdigit():
+        school = School.objects.filter(pk=int(target_id), owner=u).first() or (School.objects.filter(pk=int(target_id)).first() if u.role == 'admin' else None)
+    else:
+        school = School.objects.filter(owner=u).first() or (School.objects.first() if u.role == 'admin' else None)
+    if not school:
+        return JsonResponse({'error': 'No school found for owner'}, status=404)
+
+    from core.models import PaymentGatewayConfig
+    import os, hmac, hashlib
+
+    gw = (
+        PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=u).order_by('-is_default', '-id').first()
+        or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-is_default', '-id').first()
+    )
+    key_secret = (gw.key_secret if gw else '') or os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
+    if not key_secret:
+        return JsonResponse({'error': 'Razorpay key secret is not configured.'}, status=400)
+
+    expected = hmac.new(key_secret.encode(), f'{order_id}|{payment_id}'.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        SchoolPaymentRecord.objects.filter(school=school, reference=order_id).update(status='failed')
+        return JsonResponse({'error': 'Razorpay payment signature verification failed.'}, status=400)
+
+    pay = SchoolPaymentRecord.objects.filter(school=school, reference=order_id).order_by('-id').first()
+    plan = (pay.plan if pay else None) or SchoolPlan.objects.filter(code__iexact=plan_code).first()
+    if not plan:
+        return JsonResponse({'error': 'Subscription plan not found.'}, status=404)
+
+    now = timezone.now()
+    days = 365 if term == 'yearly' else 30
+    end_dt = now + timedelta(days=days)
+    SchoolSubscription.objects.filter(school=school, status__in=('active', 'trial', 'expiring_soon')).update(status='cancelled')
+    sub = SchoolSubscription.objects.create(
+        school=school,
+        plan=plan,
+        status='active',
+        start_date=now,
+        end_date=end_dt,
+        created_by=u,
+        notes=f'Razorpay verified payment {payment_id} ({term})',
+    )
+    if pay:
+        pay.subscription = sub
+        pay.reference = payment_id
+        pay.status = 'success'
+        pay.save(update_fields=['subscription', 'reference', 'status'])
+    else:
+        pay = SchoolPaymentRecord.objects.create(
+            school=school,
+            subscription=sub,
+            plan=plan,
+            amount=int(plan.price or 0),
+            method='razorpay',
+            reference=payment_id,
+            status='success',
+            notes=f'Razorpay verified ({term})',
+        )
+    inv_num = generate_next_invoice_number()
+    SchoolInvoiceRecord.objects.create(
+        school=school,
+        payment=pay,
+        invoice_number=inv_num,
+        amount=pay.amount,
+        plan_name=plan.name,
+        status='paid',
+    )
+    SchoolSubscriptionHistory.objects.create(
+        school=school,
+        subscription=sub,
+        new_plan_name=plan.name,
+        new_end=end_dt,
+        reason=f'Razorpay payment {payment_id} ({term})',
+        action='activate_plan',
+        changed_by=u,
+    )
+    _sync_school_featured(school, True)
+    from core.billing_service import get_school_lead_entitlement
+    ent = get_school_lead_entitlement(school)
+    ent_public = {k: v for k, v in ent.items() if k != 'unlockedKeys'}
+    return JsonResponse({
+        'success': True,
+        'planCode': plan.code,
+        'planName': plan.name,
+        'invoiceNumber': inv_num,
+        'paymentId': payment_id,
+        'entitlement': ent_public,
+        'message': f'Razorpay payment verified! {school.name} is now on {plan.name}.',
+    })
