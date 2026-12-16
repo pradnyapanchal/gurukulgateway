@@ -39,6 +39,8 @@ urlpatterns = [
 
     # ---- owner billing & subscriptions ----
     re_path(r'^(?:api/)?owner/billing/activate' + OPT, vb.owner_billing_activate),
+    re_path(r'^(?:api/)?seo/redirect-map' + OPT, vseo.seo_redirect_map),
+    re_path(r'^(?:api/)?seo/redirects/bulk-import' + OPT, vseo.seo_redirects_bulk_import),
     re_path(r'^(?:api/)?owner/razorpay/create-order' + OPT, vb.owner_razorpay_create_order),
     re_path(r'^(?:api/)?owner/razorpay/verify' + OPT, vb.owner_razorpay_verify),
     re_path(r'^(?:api/)?owner/billing/deactivate' + OPT, vb.owner_billing_deactivate),

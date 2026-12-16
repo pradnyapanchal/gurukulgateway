@@ -218,3 +218,104 @@ def seo_bulk(request):
             raise _value_errors(e)
         return done(result, revalidated=seo.last_notify_ok() if not b.get('dryRun', True) else None)
     return by_method(request, POST=post)
+
+
+def _norm_gg_path(raw: str) -> str:
+    from urllib.parse import urlparse
+    s = (raw or '').strip()
+    if not s:
+        return ''
+    if s.startswith(('http://', 'https://')):
+        p = urlparse(s)
+        s = p.path + (f'?{p.query}' if p.query else '')
+    if not s.startswith('/'):
+        s = '/' + s
+    if len(s) > 1 and '?' not in s and s.endswith('/'):
+        s = s.rstrip('/')
+    return s[:500]
+
+
+def seo_redirect_map(request):
+    from django.http import JsonResponse
+    from django.core.cache import cache
+    from core.models import SlugRedirect, SiteSetting
+    cached = cache.get('gg_redirect_map_v1')
+    if cached is not None:
+        return JsonResponse(cached)
+    mapping = {}
+    for sr in SlugRedirect.objects.select_related('school').all():
+        if sr.old_slug and sr.school and sr.school.slug:
+            mapping[f'/schools/{sr.old_slug}'] = {'new_path': f'/schools/{sr.school.slug}', 'status_code': 301}
+    setting = SiteSetting.objects.filter(key='url_redirects_map').first()
+    if setting and isinstance(setting.value, dict):
+        for k, v in setting.value.items():
+            if isinstance(v, dict) and v.get('new_path'):
+                mapping[k] = v
+    payload = {'redirects': mapping, 'count': len(mapping)}
+    cache.set('gg_redirect_map_v1', payload, timeout=60)
+    return JsonResponse(payload)
+
+
+@admin_view
+def seo_redirects_bulk_import(request):
+    def post(request):
+        import csv, io, json, xml.etree.ElementTree as ET
+        from urllib.parse import urlparse
+        from django.core.cache import cache
+        from core.models import School, SeoSetting, SiteSetting
+
+        rows = []
+        uploaded = request.FILES.get('file')
+        if uploaded:
+            fname = uploaded.name.lower()
+            if fname.endswith('.json'):
+                data = json.loads(uploaded.read().decode('utf-8'))
+                rows = data if isinstance(data, list) else data.get('rows', data.get('redirects', [data]))
+            elif fname.endswith('.csv'):
+                rows = list(csv.DictReader(io.StringIO(uploaded.read().decode('utf-8-sig'))))
+            elif fname.endswith('.xml'):
+                root = ET.fromstring(uploaded.read().decode('utf-8-sig'))
+                for elem in root.iter():
+                    if elem.tag.endswith('url'):
+                        loc = next((c.text.strip() for c in elem if c.tag.endswith('loc') and c.text), '')
+                        if loc:
+                            rows.append({'old_url': loc, 'new_url': urlparse(loc).path or '/'})
+        else:
+            b = json_body(request)
+            rows = b.get('rows') if isinstance(b.get('rows'), list) else []
+
+        setting, _ = SiteSetting.objects.get_or_create(key='url_redirects_map', defaults={'value': {}})
+        mapping = dict(setting.value) if isinstance(setting.value, dict) else {}
+        redirects_saved = 0
+        seo_updated = 0
+        for raw in rows:
+            if not isinstance(raw, dict):
+                continue
+            r = {str(k).strip().lower().replace(' ', '_'): v for k, v in raw.items() if k is not None}
+            old_path = _norm_gg_path(str(r.get('old_url') or r.get('old_path') or r.get('from') or r.get('loc') or ''))
+            new_path = _norm_gg_path(str(r.get('new_url') or r.get('new_path') or r.get('to') or r.get('target') or ''))
+            code = int(r.get('status_code') or 301) if str(r.get('status_code') or '').isdigit() else 301
+            if old_path and new_path and old_path != new_path:
+                mapping[old_path] = {'new_path': new_path, 'status_code': code}
+                redirects_saved += 1
+
+            seo_title = str(r.get('seo_title') or r.get('title') or r.get('meta_title') or '').strip()
+            seo_desc = str(r.get('seo_description') or r.get('description') or r.get('meta_description') or '').strip()
+            target_for_seo = new_path or old_path
+            if (seo_title or seo_desc) and target_for_seo:
+                slug_cand = target_for_seo.split('?', 1)[0].strip('/').split('/')[-1]
+                school = School.objects.filter(slug__iexact=slug_cand).first() if slug_cand else None
+                if school:
+                    seo_obj, _ = SeoSetting.objects.get_or_create(entity_type='school', entity_id=str(school.id))
+                    if seo_title:
+                        seo_obj.meta_title = seo_title[:255]
+                    if seo_desc:
+                        seo_obj.meta_description = seo_desc
+                    seo_obj.save()
+                    seo_updated += 1
+
+        setting.value = mapping
+        setting.save(update_fields=['value'])
+        cache.delete('gg_redirect_map_v1')
+        return done({'redirects_saved': redirects_saved, 'seo_updated': seo_updated})
+    return by_method(request, POST=post)

@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.API_URL ||
+  'https://gurukul-backend-tgj8.onrender.com/api';
+
+type RedirectRule = { new_path: string; status_code: number };
+let cachedMap: Record<string, RedirectRule> | null = null;
+let cachedAt = 0;
+const CACHE_TTL_MS = 30_000;
+
+async function getRedirectMap(): Promise<Record<string, RedirectRule>> {
+  const now = Date.now();
+  if (cachedMap && now - cachedAt < CACHE_TTL_MS) {
+    return cachedMap;
+  }
+  try {
+    const res = await fetch(`${API_BASE}/seo/redirect-map`, {
+      next: { revalidate: 30 },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data.redirects === 'object') {
+        cachedMap = data.redirects;
+        cachedAt = now;
+        return cachedMap!;
+      }
+    }
+  } catch {
+    // Fail open
+  }
+  return cachedMap || {};
+}
+
+export async function middleware(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/images') ||
+    pathname.startsWith('/super-admin') ||
+    pathname.startsWith('/owner') ||
+    /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|woff2?|ttf|map)$/i.test(pathname)
+  ) {
+    return NextResponse.next();
+  }
+
+  const map = await getRedirectMap();
+  const fullWithQuery = `${pathname}${search}`;
+  const trimmedPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+
+  const match = map[fullWithQuery] || map[pathname] || map[trimmedPath];
+  if (match && match.new_path) {
+    const dest = match.new_path.startsWith('http')
+      ? new URL(match.new_path)
+      : new URL(match.new_path, req.url);
+    return NextResponse.redirect(dest, match.status_code === 302 ? 302 : 301);
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+};
