@@ -42,7 +42,7 @@ async function loadSchoolsUnsafe(): Promise<ApiSchool[]> {
       light ?
         `/schools?light=1&limit=300&sort=name&page=${page}`
       : `/schools?limit=100&sort=name&page=${page}`,
-      0, // instant updates on school edits
+      30, // 30s cache + tag revalidation so /home loads fast without blocking scroll
       ["schools"],
     );
 

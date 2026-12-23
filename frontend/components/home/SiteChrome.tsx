@@ -50,8 +50,6 @@ export default function SiteChrome({
     observer.observe(document.body, {
       attributes: true,
       attributeFilter: ["style"],
-      childList: true,
-      subtree: true,
     });
     return () => observer.disconnect();
   }, [pathname]);

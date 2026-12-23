@@ -90,11 +90,11 @@ export default function CategoryCards() {
 
               {/* Top Row: School Count Pill + Category Tag */}
               <span className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-[0.78rem] font-bold text-[#0e2257] shadow-md backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-[0.78rem] font-bold text-[#0e2257] shadow-md">
                   <span className="h-2 w-2 rounded-full bg-[#f4c430]" />
                   {total.toLocaleString()} schools
                 </span>
-                <span className="rounded-full border border-white/25 bg-[#0b1f4d]/75 px-3 py-1 text-[0.7rem] font-semibold tracking-wide text-blue-100 backdrop-blur-md">
+                <span className="rounded-full border border-white/25 bg-[#0b1f4d]/85 px-3 py-1 text-[0.7rem] font-semibold tracking-wide text-blue-100">
                   {media.badge}
                 </span>
               </span>
@@ -113,7 +113,7 @@ export default function CategoryCards() {
                   {media.tags.map((tg) => (
                     <span
                       key={tg}
-                      className="rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[0.72rem] font-semibold text-white backdrop-blur-sm"
+                      className="rounded-full border border-white/25 bg-[#0b1f4d]/70 px-2.5 py-1 text-[0.72rem] font-semibold text-white"
                     >
                       {tg}
                     </span>
