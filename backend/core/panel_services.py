@@ -12,14 +12,51 @@ from .errors import ApiError
 from .helpers import slug_for
 from .middleware import client_ip
 from .models import AuditLog, Photo, School, SchoolRegistration
-from .notify import notify_listing_decision, notify_owner_decision, notify_photo_decision
+from .notify import notify_admins, notify_listing_decision, notify_owner_decision, notify_photo_decision
 from .photo_service import apply_approved
+
+
+_AUDIT_LINKS = {
+    'School': '/super-admin/schools',
+    'SchoolRegistration': '/super-admin/school-registrations',
+    'User': '/super-admin/users',
+    'Lead': '/super-admin/leads',
+    'Admission': '/super-admin/admissions',
+    'Photo': '/super-admin/photos',
+    'Review': '/super-admin/reviews',
+    'Blog': '/super-admin/news-desk',
+    'Video': '/super-admin/videos',
+    'SuperAdminLogin': '/super-admin/audit',
+    'Enquiry': '/super-admin/enquiries',
+    'Subscription': '/super-admin/subscriptions',
+    'ListingGuide': '/super-admin/listing-guide',
+    'CategoryContact': '/super-admin/category-contacts',
+    'HomeSection': '/super-admin/home-sections',
+}
 
 
 # ------------------------------------------------------------------ audit
 def audit(actor, action: str, target_type: str, target_id, meta=None, request=None) -> None:
+    ip = client_ip(request) if request is not None else None
     AuditLog.objects.create(actor=actor, action=action, target_type=target_type, target_id=str(target_id), meta=meta,
-                            ip=client_ip(request) if request is not None else None)
+                            ip=ip)
+    try:
+        actor_label = getattr(actor, 'email', None) or (str(actor) if actor else 'System')
+        pretty_action = str(action or 'change').replace('.', ' · ').replace('_', ' ')
+        title = f"{target_type}: {pretty_action}"[:160]
+        parts = [f"By: {actor_label}", f"Target: {target_id}"]
+        if ip:
+            parts.append(f"IP: {ip}")
+        link = _AUDIT_LINKS.get(target_type, '/super-admin/audit')
+        notify_admins(
+            f"audit.{action}"[:64],
+            title,
+            " • ".join(parts)[:500],
+            link,
+            meta={'action': action, 'targetType': target_type, 'targetId': str(target_id), 'actor': actor_label},
+        )
+    except Exception:
+        pass
 
 
 # ------------------------------------------------------------------ School.verification is a JSON object (kept nested like in Mongo)

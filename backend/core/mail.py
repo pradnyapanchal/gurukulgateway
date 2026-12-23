@@ -138,6 +138,18 @@ def send_mail_detailed(
     reply_to: Optional[str] = None,
     html: Optional[str] = None,
 ) -> Dict[str, Any]:
+    res = _send_mail_detailed_impl(to=to, subject=subject, text=text, reply_to=reply_to, html=html)
+    _notify_mail_event(res, (to or "").strip(), subject)
+    return res
+
+
+def _send_mail_detailed_impl(
+    to: str,
+    subject: str,
+    text: str,
+    reply_to: Optional[str] = None,
+    html: Optional[str] = None,
+) -> Dict[str, Any]:
     recipient = (to or "").strip()
     if not _is_valid_email(recipient):
         return {
@@ -288,6 +300,29 @@ def send_mail_detailed(
     if settings.IS_PROD:
         log.warning(err)
     return {"sent": False, "mode": "not_configured", "provider": "none", "error": err}
+
+
+def _notify_mail_event(res: Dict[str, Any], recipient: str, subject: str) -> None:
+    try:
+        from .notify import notify_admins
+        if res.get("sent"):
+            notify_admins(
+                "email.sent",
+                f"Email Sent: {subject[:100]}",
+                f"To: {recipient} • Provider: {res.get('provider', 'smtp')}",
+                "/super-admin/notification-settings",
+            )
+        else:
+            mode = res.get("mode") or "failed"
+            err = (res.get("error") or "Email delivery failed")[:220]
+            notify_admins(
+                "email.failed",
+                f"Email {mode.replace('_', ' ').title()}: {subject[:90]}",
+                f"To: {recipient} • {err}",
+                "/super-admin/notification-settings",
+            )
+    except Exception:
+        pass
 
 
 def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None, html: Optional[str] = None) -> None:

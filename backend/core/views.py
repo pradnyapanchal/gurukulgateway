@@ -3187,6 +3187,11 @@ def auth_register(request):
             print('[auth_register welcome notify/email note]:', _reg_err)
         resp = ok(user_json(user), status=201)
         start_session(r, resp, user)
+        try:
+            from .panel_services import audit
+            audit(user, 'user.register', 'User', user.pk, {'email': user.email, 'role': user.role}, r)
+        except Exception:
+            pass
         return resp
     return route(request, {'POST': post})
 
@@ -3209,6 +3214,16 @@ def auth_login(request):
         good = bool(user and user.password_hash and verify_password(user.password_hash, b['password']))
         if not good:  # same message for unknown email and wrong password
             _login_throttled(ip, record=True)
+            try:
+                from .notify import notify_admins
+                notify_admins(
+                    'security.login_failed',
+                    f"Failed Sign-In: {b['email']}",
+                    f"Portal: {b['portal']} • IP: {ip}",
+                    '/super-admin/audit',
+                )
+            except Exception:
+                pass
             raise ApiError(401, 'Incorrect email or password')
         if user.role == 'admin':  # administrators sign in only at /super-admin/login (captcha, lockout, audit)
             _login_throttled(ip, record=True)
@@ -3223,6 +3238,11 @@ def auth_login(request):
                 raise ApiError(403, blocked)
         user.last_login_at = timezone.now()
         user.save(update_fields=['last_login_at'])
+        try:
+            from .panel_services import audit
+            audit(user, f"{user.role}.login.ok", 'User', user.pk, {'email': user.email, 'portal': b['portal']}, r)
+        except Exception:
+            pass
         resp = ok(user_json(user))
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         start_session(r, resp, user)
