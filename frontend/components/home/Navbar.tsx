@@ -169,13 +169,31 @@ export default function Navbar() {
   useEffect(() => {
     const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
     const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
-    fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-        if (d && typeof d === 'object') setBrand(d)
-      })
-      .catch(() => {})
+    const loadBrand = () => {
+      fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((raw) => {
+          const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
+          if (d && typeof d === 'object') setBrand(d)
+        })
+        .catch(() => {})
+    }
+    loadBrand()
+    let ch: BroadcastChannel | null = null
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        ch = new BroadcastChannel('gg_site_brand_sync')
+        ch.onmessage = () => loadBrand()
+      }
+    } catch {}
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'gg_site_brand_ts') loadBrand()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      ch?.close()
+      window.removeEventListener('storage', onStorage)
+    }
   }, [])
 
   // Measure only the top bar height so mobile drawer animations NEVER cause layout thrashing
@@ -216,6 +234,12 @@ export default function Navbar() {
               alt={brand.logoName || 'Gurukul Gateway'}
               style={{ height: '44px', width: 'auto', maxWidth: '180px' }}
               className="object-contain"
+              onError={(e) => {
+                const el = e.currentTarget
+                if (el.dataset.fb) return
+                el.dataset.fb = '1'
+                el.src = '/gurukullogo.png'
+              }}
             />
           ) : (
             <Image
@@ -228,7 +252,7 @@ export default function Navbar() {
               className="h-10 sm:h-11 md:h-12 lg:h-[3rem] w-auto object-contain drop-shadow-xs"
             />
           )}
-          {(brand.logoName && (brand.logoName !== 'Gurukul Gateway' || brand.logoNameColor)) && (
+          {(brand.logoName && (brand.logoUrl || brand.logoName !== 'Gurukul Gateway' || brand.logoNameColor)) && (
             <span className="font-bold text-sm max-w-[160px] truncate" style={{ color: brand.logoNameColor || '#0f172a' }}>{brand.logoName.slice(0, 26)}</span>
           )}
         </Link>

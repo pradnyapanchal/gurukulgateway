@@ -7,6 +7,13 @@ import type { ListedSchool } from './types'
 import type { DynamicLandingPage, SharedBelowContentMap } from '@/lib/landing-cms'
 import { LandingSectionsRenderer } from '@/components/landing-editor/LandingSectionsRenderer'
 import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
+import ListingGuideCard from './ListingGuideCard'
+import {
+  getDefaultBottomGuideSections,
+  getGgApiOrigin,
+  resolveGGCategory,
+  type ListingGuideConfig,
+} from '@/lib/listing-guide-defaults'
 
 const RAW_API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
@@ -205,6 +212,17 @@ export default function DirectorySeoContent({
   const pathname = usePathname()
   const [digest, setDigest] = useState<SeoDigestPayload | null>(null)
   const [relatedBlogs, setRelatedBlogs] = useState<BlogPost[]>([])
+  const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null)
+
+  useEffect(() => {
+    fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw) => {
+        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
+        if (d && typeof d === 'object') setGuideCfg(d as ListingGuideConfig)
+      })
+      .catch(() => null)
+  }, [])
   const [sharedBelow, setSharedBelow] = useState<SharedBelowContentMap>({})
   const [liveCmsPage, setLiveCmsPage] = useState<DynamicLandingPage | null>(cmsContent)
 
@@ -600,6 +618,31 @@ export default function DirectorySeoContent({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
+
+      {/* Below-Listing Admissions Guide Card with All Sections Dropdown + Read More */}
+      {(() => {
+        const gCat = resolveGGCategory(type)
+        const catCfg = guideCfg?.categories?.[gCat]
+        const showPhone = guideCfg ? (guideCfg.show_contact !== false && catCfg?.show_contact !== false) : true
+        const gPhone = showPhone ? (catCfg?.contact_phone || guideCfg?.contact_phone || '') : ''
+        const customBottom = catCfg?.bottom_sections
+        const bottomSections =
+          Array.isArray(customBottom) && customBottom.length > 0
+            ? customBottom
+            : getDefaultBottomGuideSections(gCat, shortPlace, gPhone)
+        return (
+          <ListingGuideCard
+            id="gg-listing-bottom-guide"
+            badgeText={`ADMISSIONS GUIDE • ${shortPlace.toUpperCase()}`}
+            sections={bottomSections}
+            alignment={guideCfg?.alignment || 'left'}
+            spacing={guideCfg?.spacing || 'normal'}
+            pointerStyle={guideCfg?.pointer_style || 'disc'}
+            cardTheme={guideCfg?.card_theme || 'light'}
+            footerRightText="GurukulGateway.com · 2027-28 Admissions Guide"
+          />
+        )
+      })()}
 
       {/* 1. Top 10 Schools with Fees Structure Table (Immediately after Listing Cards) */}
       {top10.length > 0 && (

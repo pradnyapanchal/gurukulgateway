@@ -2392,3 +2392,135 @@ def sa_fee_tiers(request):
     raise ApiError(405, 'Method not allowed')
 
 
+_DEFAULT_LISTING_GUIDE_CONFIG = {
+    'contact_phone': '+91 98100 22001',
+    'show_contact': True,
+    'alignment': 'left',
+    'spacing': 'normal',
+    'pointer_style': 'disc',
+    'card_theme': 'light',
+    'categories': {
+        'boarding': {
+            'contact_phone': '+91 98100 22001',
+            'show_contact': True,
+            'top_sections': [],
+            'bottom_sections': [],
+        },
+        'day': {
+            'contact_phone': '+91 98100 22002',
+            'show_contact': True,
+            'top_sections': [],
+            'bottom_sections': [],
+        },
+        'play': {
+            'contact_phone': '+91 98100 22003',
+            'show_contact': True,
+            'top_sections': [],
+            'bottom_sections': [],
+        },
+        'all': {
+            'contact_phone': '+91 98100 22001',
+            'show_contact': True,
+            'top_sections': [],
+            'bottom_sections': [],
+        },
+    },
+}
+
+
+def _read_listing_guide_config():
+    from .models import SiteSetting
+    import copy
+    cfg = copy.deepcopy(_DEFAULT_LISTING_GUIDE_CONFIG)
+    try:
+        row = SiteSetting.objects.filter(key='listing_guide_config').first()
+        if row and row.value:
+            raw = json.loads(row.value)
+            if isinstance(raw, dict):
+                for k in ('contact_phone', 'alignment', 'spacing', 'pointer_style', 'card_theme'):
+                    if k in raw and raw[k] is not None:
+                        cfg[k] = str(raw[k]).strip()
+                if 'show_contact' in raw:
+                    cfg['show_contact'] = bool(raw['show_contact'])
+                if isinstance(raw.get('categories'), dict):
+                    for ck, cv in raw['categories'].items():
+                        if isinstance(cv, dict):
+                            base_cat = cfg['categories'].get(ck, {
+                                'contact_phone': cfg['contact_phone'],
+                                'show_contact': True,
+                                'top_sections': [],
+                                'bottom_sections': [],
+                            })
+                            merged_cat = dict(base_cat)
+                            if 'contact_phone' in cv:
+                                merged_cat['contact_phone'] = str(cv.get('contact_phone') or '').strip()
+                            if 'show_contact' in cv:
+                                merged_cat['show_contact'] = bool(cv['show_contact'])
+                            if isinstance(cv.get('top_sections'), list):
+                                merged_cat['top_sections'] = cv['top_sections']
+                            if isinstance(cv.get('bottom_sections'), list):
+                                merged_cat['bottom_sections'] = cv['bottom_sections']
+                            cfg['categories'][ck] = merged_cat
+    except Exception:
+        pass
+    return cfg
+
+
+def public_listing_guide_config(request):
+    resp = _ok(_read_listing_guide_config())
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+@sa_view
+def sa_listing_guide_config(request):
+    from .models import SiteSetting
+    if request.method == 'GET':
+        resp = _ok(_read_listing_guide_config())
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+    if request.method in ('PUT', 'POST', 'PATCH'):
+        b = json_body(request)
+        cur = _read_listing_guide_config()
+        before = dict(cur)
+        for k in ('contact_phone', 'alignment', 'spacing', 'pointer_style', 'card_theme'):
+            if k in b:
+                cur[k] = str(b.get(k) or '').strip()
+        if 'show_contact' in b:
+            cur['show_contact'] = bool(b['show_contact'])
+        if isinstance(b.get('categories'), dict):
+            for ck, cv in b['categories'].items():
+                if isinstance(cv, dict):
+                    cur['categories'][ck] = {
+                        'contact_phone': str(cv.get('contact_phone') or '').strip(),
+                        'show_contact': bool(cv.get('show_contact', True)),
+                        'top_sections': cv.get('top_sections') if isinstance(cv.get('top_sections'), list) else [],
+                        'bottom_sections': cv.get('bottom_sections') if isinstance(cv.get('bottom_sections'), list) else [],
+                    }
+        SiteSetting.objects.update_or_create(
+            key='listing_guide_config',
+            defaults={'value': json.dumps(cur), 'note': 'Listing page above/below guide & contact config'},
+        )
+        try:
+            audit(request.me, 'listing_guide.update', 'SiteSetting', 'listing_guide_config', {'updated': True}, request)
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                request.me,
+                'listing_guide',
+                'listing_guide_config',
+                'Listing Page Guide & Contact Config',
+                'update',
+                before,
+                cur,
+                notify_owners=False,
+                notify_admins=True,
+                admin_link='/super-admin/landing-pages',
+            )
+        except Exception:
+            pass
+        resp = _ok(cur)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+    raise ApiError(405, 'Method not allowed')
+
+

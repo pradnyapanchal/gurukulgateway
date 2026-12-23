@@ -166,6 +166,17 @@ function SiteStudioContent() {
       .finally(() => setLoading(false))
   }, [])
 
+  const notifyBrandSync = () => {
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('gg_site_brand_sync')
+        ch.postMessage({ type: 'refresh', ts: Date.now() })
+        ch.close()
+      }
+      localStorage.setItem('gg_site_brand_ts', String(Date.now()))
+    } catch {}
+  }
+
   const saveDraft = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     setSaving(true)
@@ -187,7 +198,8 @@ function SiteStudioContent() {
     }
   }
 
-  const publishLive = async () => {
+  const publishLive = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
     setPublishing(true)
     setMsg('')
     setErr('')
@@ -199,6 +211,7 @@ function SiteStudioContent() {
       const payload = unwrap(res)
       setBrand(mergeBrand(payload.brand || {}))
       setHasDraftChanges(Boolean(payload.hasDraftChanges))
+      notifyBrandSync()
       setMsg('Published Live! All changes are now visible on your website.')
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Publish failed')
@@ -279,8 +292,8 @@ function SiteStudioContent() {
           <a href="/home?preview=draft" target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 text-blue-700 text-xs font-semibold">
             Preview Draft
           </a>
-          <button type="button" onClick={publishLive} disabled={publishing} className="px-4 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer">
-            {publishing ? 'Publishing...' : 'Publish Live'}
+          <button type="button" onClick={() => void publishLive()} disabled={publishing} className="px-4 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer">
+            {publishing ? 'Publishing...' : 'Save & Publish Live'}
           </button>
         </div>
       </div>
@@ -311,7 +324,7 @@ function SiteStudioContent() {
       {msg && (() => { pushPanelNotification('Website Studio', msg, '/super-admin/homepage-brand'); setMsg(''); return null; })()}
       {err && <div className="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">{err}</div>}
 
-      <form onSubmit={saveDraft} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <form onSubmit={(e) => void publishLive(e)} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         {loading ? (
           <div className="text-xs text-slate-400">Loading settings...</div>
         ) : (

@@ -67,6 +67,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     defaultOpen: true,
     items: [
       { href: '/super-admin/landing-pages', label: 'Listing & Landing Page SEO Content', Icon: IconLayers },
+      { href: '/super-admin/listing-guide', label: 'Listing Guide & Contact Numbers', Icon: IconFileText },
       { href: '/super-admin/seo', label: 'School Meta & Page SEO', Icon: IconSearch },
       { href: '/super-admin/seo-health', label: 'SEO Health & CWV Suite', Icon: IconSearch },
       { href: '/super-admin/top-schools', label: 'Top Schools & Curated Lists', Icon: IconStar },

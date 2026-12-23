@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { getGgApiOrigin, resolveGGCategory } from '@/lib/listing-guide-defaults'
 
 interface PublicContactResp {
   visible: boolean
@@ -23,19 +24,44 @@ export default function CategoryContactBar({
   const [data, setData] = useState<PublicContactResp | null>(null)
 
   useEffect(() => {
-    const rawBase = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? 'https://gurukul-backend-tgj8.onrender.com' : 'http://localhost:8000')
-    const apiOrigin = rawBase.replace(/\/api\/?$/, '')
-    fetch(
-      `${apiOrigin}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}&_t=${Date.now()}`,
-      { cache: 'no-store' }
-    )
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw: any) => {
-        const d = (raw?.data && typeof raw.data === 'object' ? raw.data : raw) as PublicContactResp | null
-        if (d && d.visible && d.phone) setData(d)
-        else setData(null)
-      })
-      .catch(() => setData(null))
+    const apiOrigin = getGgApiOrigin()
+    const load = async () => {
+      try {
+        const [contactRes, guideRes] = await Promise.all([
+          fetch(
+            `${apiOrigin}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}&_t=${Date.now()}`,
+            { cache: 'no-store' }
+          )
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+          fetch(`${apiOrigin}/api/listing-guide-config?_t=${Date.now()}`, { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ])
+
+        const d = (contactRes?.data && typeof contactRes.data === 'object' ? contactRes.data : contactRes) as PublicContactResp | null
+        const g = (guideRes?.data && typeof guideRes.data === 'object' ? guideRes.data : guideRes) as any
+        const catKey = resolveGGCategory(category)
+        const catCfg = g?.categories?.[catKey]
+
+        if (g && (g.show_contact === false || catCfg?.show_contact === false)) {
+          setData(null)
+          return
+        }
+
+        const overridePhone = (catCfg?.contact_phone ?? g?.contact_phone ?? '').trim()
+        if (d && d.visible && d.phone) {
+          setData({ ...d, phone: overridePhone || d.phone })
+        } else if (overridePhone) {
+          setData({ visible: true, label: 'Admissions Helpline', phone: overridePhone })
+        } else {
+          setData(null)
+        }
+      } catch {
+        setData(null)
+      }
+    }
+    void load()
   }, [category, state, city, placement])
 
   if (!data || !data.visible || !data.phone) return null
@@ -45,9 +71,11 @@ export default function CategoryContactBar({
       <div className="fixed bottom-16 right-4 z-40 md:hidden">
         <a
           href={`tel:${data.phone.replace(/\s+/g, '')}`}
-          className="inline-flex items-center gap-2 rounded-full bg-emerald-600 text-white px-4 py-2.5 text-xs font-bold shadow-lg border border-emerald-400"
+          aria-label={`Call ${data.phone}`}
+          className="inline-flex items-center gap-2 rounded-full text-white px-4 py-2.5 text-xs font-extrabold shadow-[0_10px_24px_-6px_rgba(37,99,235,0.65)] border border-white/25"
+          style={{ background: 'linear-gradient(135deg, #2563eb 0%, #173a96 100%)' }}
         >
-          <span>📞</span>
+          <span className="text-rose-300">📞</span>
           <span>{data.phone}</span>
         </a>
       </div>
@@ -55,14 +83,13 @@ export default function CategoryContactBar({
   }
 
   return (
-    <div className="mt-3 inline-flex flex-wrap items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3.5 py-2 text-xs text-slate-800">
-      <span className="font-bold text-blue-900">{data.label || 'Admissions Helpline'}:</span>
-      <a
-        href={`tel:${data.phone.replace(/\s+/g, '')}`}
-        className="font-extrabold text-blue-700 hover:underline"
-      >
-        {data.phone}
-      </a>
-    </div>
+    <a
+      href={`tel:${data.phone.replace(/\s+/g, '')}`}
+      className="mt-2 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm border border-blue-400/30 hover:opacity-95 transition"
+      style={{ background: 'linear-gradient(135deg, #2563eb 0%, #173a96 100%)' }}
+    >
+      <span className="text-rose-300">📞</span>
+      <span>{data.label ? `${data.label}: ` : ''}{data.phone}</span>
+    </a>
   )
 }

@@ -25,8 +25,15 @@ import ListingCard from "./ListingCard";
 import FeaturedListingCarousel from "./FeaturedListingCarousel";
 import Pagination from "./Pagination";
 import DirectorySeoContent from "./DirectorySeoContent";
+import ListingGuideCard from "./ListingGuideCard";
 import SmartBackButton from "@/components/ui/SmartBackButton";
 import CategoryContactBar from "@/components/common/CategoryContactBar";
+import {
+  getDefaultTopGuideSections,
+  getGgApiOrigin,
+  resolveGGCategory,
+  type ListingGuideConfig,
+} from "@/lib/listing-guide-defaults";
 import type { DynamicLandingPage } from "@/lib/landing-cms";
 import { parentApi } from "@/lib/parent-api";
 
@@ -107,7 +114,17 @@ export default function SchoolListing({
   const [drawer, setDrawer] = useState(false);
   const [toast, setToast] = useState("");
   const [retry, setRetry] = useState(0);
-  const [isIntroExpanded, setIsIntroExpanded] = useState(false);
+  const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null);
+
+  useEffect(() => {
+    fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw) => {
+        const d = raw?.data && typeof raw.data === "object" ? raw.data : raw;
+        if (d && typeof d === "object") setGuideCfg(d as ListingGuideConfig);
+      })
+      .catch(() => null);
+  }, []);
 
   useEffect(() => {
     parentApi.getSaved().then((res) => {
@@ -520,26 +537,40 @@ export default function SchoolListing({
         <h1 className="mt-6 text-[clamp(1.505rem,1.204rem+1.2vw,2.064rem)] font-bold leading-tight tracking-tight text-[#0e1f4d]">
           {pageTitle || "Schools that fit your child"}
         </h1>
-        {pageIntro && (
-          <div className="mt-3 max-w-5xl">
-            <p
-              className={`text-[0.9rem] leading-relaxed text-slate-600 transition-all duration-300 ${
-                isIntroExpanded ? "animate-in fade-in duration-200" : "line-clamp-2 sm:line-clamp-3"
-              }`}
-            >
-              {pageIntro}
-            </p>
-            {pageIntro.length > 150 && (
-              <button
-                type="button"
-                onClick={() => setIsIntroExpanded(!isIntroExpanded)}
-                className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#2563eb] hover:text-[#1d4ed8] hover:underline cursor-pointer transition select-none"
-              >
-                <span>{isIntroExpanded ? "Read less ↑" : "Read more →"}</span>
-              </button>
-            )}
-          </div>
-        )}
+        {(() => {
+          const gCat = resolveGGCategory(lockedScope?.type || f.groups.type?.[0] || "");
+          const gLoc = lockedScope?.city || f.groups.city?.[0] || lockedScope?.state || f.groups.state?.[0] || "India";
+          const catCfg = guideCfg?.categories?.[gCat];
+          const showPhone = guideCfg ? (guideCfg.show_contact !== false && catCfg?.show_contact !== false) : true;
+          const gPhone = showPhone ? (catCfg?.contact_phone || guideCfg?.contact_phone || "") : "";
+          const customTop = catCfg?.top_sections;
+          const topSections =
+            Array.isArray(customTop) && customTop.length > 0
+              ? customTop
+              : getDefaultTopGuideSections(gCat, gLoc, gPhone, pageIntro);
+          const badgePrefix =
+            gCat === "boarding"
+              ? "BOARDING SCHOOLS GUIDE"
+              : gCat === "day"
+                ? "DAY SCHOOLS GUIDE"
+                : gCat === "play"
+                  ? "PLAY SCHOOLS GUIDE"
+                  : "SCHOOLS GUIDE";
+          return (
+            <div className="mt-4">
+              <ListingGuideCard
+                id="gg-listing-guide"
+                badgeText={`${badgePrefix} • ${gLoc.toUpperCase()}`}
+                sections={topSections}
+                alignment={guideCfg?.alignment || "left"}
+                spacing={guideCfg?.spacing || "normal"}
+                pointerStyle={guideCfg?.pointer_style || "disc"}
+                cardTheme={guideCfg?.card_theme || "light"}
+                footerRightText={`${total.toLocaleString("en-IN")} ${total === 1 ? "school" : "schools"} found · Page ${data?.page || 1} of ${data?.pages || 1}`}
+              />
+            </div>
+          );
+        })()}
         <p
           id="results-top"
           className="mt-2.5 scroll-mt-28 text-[0.903rem] text-slate-600"

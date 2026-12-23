@@ -215,13 +215,31 @@ export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}
   useEffect(() => {
     const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
     const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
-    fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-        if (d && typeof d === 'object') setBrand(d)
-      })
-      .catch(() => {})
+    const loadBrand = () => {
+      fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((raw) => {
+          const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
+          if (d && typeof d === 'object') setBrand(d)
+        })
+        .catch(() => {})
+    }
+    loadBrand()
+    let ch: BroadcastChannel | null = null
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        ch = new BroadcastChannel('gg_site_brand_sync')
+        ch.onmessage = () => loadBrand()
+      }
+    } catch {}
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'gg_site_brand_ts') loadBrand()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      ch?.close()
+      window.removeEventListener('storage', onStorage)
+    }
   }, [])
 
   return (
