@@ -534,9 +534,16 @@ export default function SchoolListing({
           </div>
         </div>
 
-        <h1 className="mt-6 text-[clamp(1.505rem,1.204rem+1.2vw,2.064rem)] font-bold leading-tight tracking-tight text-[#0e1f4d]">
-          {pageTitle || "Schools that fit your child"}
-        </h1>
+        <div className="mt-6 text-center max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/80 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8]">
+            <span>{(lockedScope?.type || f.groups.type?.[0] || "Schools").toUpperCase()} DIRECTORY</span>
+            {total > 0 && <span>• {total.toLocaleString("en-IN")} LISTED</span>}
+          </div>
+          <h1 className="mt-3 font-serif text-[clamp(1.7rem,1.25rem+1.6vw,2.45rem)] font-bold leading-tight tracking-tight text-[#0e1f4d]">
+            {pageTitle || "Schools that fit your child"}
+          </h1>
+          <div className="mx-auto mt-3 h-1 w-20 rounded-full bg-gradient-to-r from-[#f4c430] via-[#1d4ed8] to-[#0e1f4d]" />
+        </div>
         {(() => {
           const gCat = resolveGGCategory(lockedScope?.type || f.groups.type?.[0] || "");
           const gLoc = lockedScope?.city || f.groups.city?.[0] || lockedScope?.state || f.groups.state?.[0] || "India";

@@ -422,14 +422,21 @@ aside *::-webkit-scrollbar-thumb:hover,
 @keyframes gg-dash-drift {
   to { stroke-dashoffset: -120; }
 }
-.gg-anim-cap { transform-box: fill-box; transform-origin: center; animation: gg-cap-float 3.6s ease-in-out infinite; }
-.gg-anim-tassel { transform-box: fill-box; transform-origin: top center; animation: gg-tassel-sway 2.8s ease-in-out infinite; }
-.gg-anim-bob { transform-box: fill-box; transform-origin: center; animation: gg-item-bob 4.4s ease-in-out infinite; }
-.gg-anim-bob-alt { transform-box: fill-box; transform-origin: center; animation: gg-item-bob-alt 4.9s ease-in-out -1.2s infinite; }
-.gg-anim-swirl { transform-box: fill-box; transform-origin: center; animation: gg-swirl-pulse 4s ease-in-out infinite; }
-.gg-anim-beam { transform-box: fill-box; transform-origin: bottom center; animation: gg-beam-glow 3s ease-in-out infinite; }
-.gg-anim-star { transform-box: fill-box; transform-origin: center; animation: gg-star-twinkle 2.6s ease-in-out infinite; }
-.gg-anim-dash { stroke-dasharray: 5 6; animation: gg-dash-drift 16s linear infinite; }
+.gg-anim-cap,
+.gg-anim-tassel,
+.gg-anim-bob,
+.gg-anim-bob-alt,
+.gg-anim-swirl,
+.gg-anim-beam,
+.gg-anim-star,
+.gg-anim-dash {
+  animation: none !important;
+}
+
+section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
 @property --gg-pct {
   syntax: '<integer>';
   initial-value: 0;

@@ -45,20 +45,30 @@ export default function CategoryPicker({
     [ofType],
   );
   const cities = useMemo(() => {
-    const inState = ofType.filter((s) => normalizeState(s.state) === state);
-    return [
-      ...new Set(
-        inState
-          .filter((s) => {
-            const raw = (s.city || "").trim();
-            if (!raw) return false;
-            if (/^delhi\s*ncr$/i.test(raw)) return false;
-            return isCityName(raw);
-          })
-          .map((s) => s.city.trim()),
-      ),
-    ].sort(byName);
-  }, [ofType, state]);
+    const cleanCityList = (list: typeof schools) =>
+      [
+        ...new Set(
+          list
+            .filter((s) => {
+              const raw = (s.city || "").trim();
+              if (!raw) return false;
+              if (/^delhi\s*ncr$/i.test(raw)) return false;
+              return isCityName(raw);
+            })
+            .map((s) => s.city.trim()),
+        ),
+      ].sort(byName);
+
+    const typeInState = cleanCityList(
+      ofType.filter((s) => normalizeState(s.state) === state),
+    );
+    if (typeInState.length > 0) return typeInState;
+
+    // Fallback to all real cities in that state across all school types
+    return cleanCityList(
+      schools.filter((s) => normalizeState(s.state) === state),
+    );
+  }, [ofType, schools, state]);
   const hasCities = cities.length > 0;
   const countIn = (pred: (s: (typeof ofType)[number]) => boolean) =>
     ofType.filter(pred).length;
@@ -175,19 +185,21 @@ export default function CategoryPicker({
                 ))}
               </select>
             </label>
-            {needsCity && (!state || hasCities) && (
+            {needsCity && (
               <label className="block text-sm font-medium text-slate-700">
                 City{" "}
-                <span className="text-rose-600" aria-hidden="true">
-                  *
-                </span>
+                {hasCities && (
+                  <span className="text-rose-600" aria-hidden="true">
+                    *
+                  </span>
+                )}
                 <select
                   value={city}
                   onChange={(e) => {
                     setCity(e.target.value);
                     setError(null);
                   }}
-                  disabled={!state}
+                  disabled={!state || !hasCities}
                   className={SELECT}
                   required={hasCities}
                 >

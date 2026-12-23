@@ -66,30 +66,38 @@ export default function CategoryContactBar({
 
   if (!data || !data.visible || !data.phone) return null
 
+  const cleanTel = data.phone.replace(/[^\d+]/g, '')
+
   if (placement === 'mobile_sticky') {
     return (
-      <div className="fixed bottom-16 right-4 z-40 md:hidden">
+      <div className="fixed bottom-[88px] right-4 md:bottom-[96px] md:right-6 z-40">
         <a
-          href={`tel:${data.phone.replace(/\s+/g, '')}`}
+          href={`tel:${cleanTel}`}
           aria-label={`Call ${data.phone}`}
-          className="inline-flex items-center gap-2 rounded-full text-white px-4 py-2.5 text-xs font-extrabold shadow-[0_10px_24px_-6px_rgba(37,99,235,0.65)] border border-white/25"
-          style={{ background: 'linear-gradient(135deg, #2563eb 0%, #173a96 100%)' }}
+          style={{ color: '#ffffff' }}
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#059669] via-[#0d9488] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-2.5 text-xs font-extrabold tracking-wide shadow-[0_12px_30px_rgba(29,78,216,0.45)] ring-2 ring-white/95 whitespace-nowrap no-underline transition"
+          title={data.label ? `${data.label}: ${data.phone}` : `Call ${data.phone}`}
         >
-          <span className="text-rose-300">📞</span>
-          <span>{data.phone}</span>
+          <span aria-hidden="true">📞</span>
+          <span className="hidden sm:inline">{data.label ? `${data.label}: ` : ''}{data.phone}</span>
+          <span className="sm:hidden">{data.phone}</span>
         </a>
       </div>
     )
   }
 
   return (
-    <a
-      href={`tel:${data.phone.replace(/\s+/g, '')}`}
-      className="mt-2 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm border border-blue-400/30 hover:opacity-95 transition"
-      style={{ background: 'linear-gradient(135deg, #2563eb 0%, #173a96 100%)' }}
-    >
-      <span className="text-rose-300">📞</span>
-      <span>{data.label ? `${data.label}: ` : ''}{data.phone}</span>
-    </a>
+    <div className="fixed bottom-[88px] right-4 md:bottom-[96px] md:right-6 z-40">
+      <a
+        href={`tel:${cleanTel}`}
+        style={{ color: '#ffffff' }}
+        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#059669] via-[#0d9488] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-2.5 text-xs font-extrabold tracking-wide shadow-[0_12px_30px_rgba(29,78,216,0.45)] ring-2 ring-white/95 whitespace-nowrap no-underline transition"
+        title={data.label ? `${data.label}: ${data.phone}` : `Call ${data.phone}`}
+      >
+        <span aria-hidden="true">📞</span>
+        <span className="hidden sm:inline">{data.label ? `${data.label}: ` : ''}{data.phone}</span>
+        <span className="sm:hidden">{data.phone}</span>
+      </a>
+    </div>
   )
 }
