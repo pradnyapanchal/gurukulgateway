@@ -90,26 +90,74 @@ export default function BoardSchools() {
           </div>
         )}
 
-        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-6">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0e1f4d]/15 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#0e1f4d]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#f4c430]" />
+              Boarding School Boards
+            </span>
+            <h3 className="mt-2 font-serif text-xl sm:text-2xl font-bold text-[#0e1f4d]">
+              Explore Boarding Schools by Affiliation Board
+            </h3>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600">
+              Select any curriculum board to explore State Wise &amp; City Wise verified residential campuses across India.
+            </p>
+          </div>
+          <Link
+            href="/explore-schools?type=Boarding%20School"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0e1f4d] hover:bg-[#1d4ed8] px-4 py-2 text-xs font-bold text-white shadow-sm transition shrink-0"
+          >
+            View All Boards →
+          </Link>
+        </div>
+
+        <div className="mt-5 flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory [scrollbar-width:thin]">
           {BOARDS.map((b, i) => {
             const isSelected = effectiveBoard === b.name;
             return (
-              <button
+              <div
                 key={b.name || `board-${i}`}
-                type="button"
-                aria-pressed={isSelected}
                 onClick={() => setBoard(b.name)}
-                className={`w-full rounded-[18px] bg-white px-4 py-4 text-left shadow-[0_6px_24px_rgba(14,34,80,.08)] ring-2 transition duration-200 hover:shadow-[0_12px_28px_rgba(14,34,80,.12)] ${
-                  isSelected ? "ring-brand" : "ring-transparent"
+                className={`snap-start shrink-0 w-[275px] sm:w-[295px] rounded-2xl border-t-4 border bg-white p-5 shadow-[0_10px_28px_-14px_rgba(14,31,77,0.16)] hover:shadow-[0_18px_38px_-14px_rgba(14,31,77,0.28)] transition-all duration-200 flex flex-col justify-between gap-4 cursor-pointer ${
+                  isSelected
+                    ? "border-t-[#f4c430] border-[#1d4ed8] ring-2 ring-[#1d4ed8]/20"
+                    : "border-t-[#0e1f4d] border-slate-200/90 hover:border-t-[#f4c430]"
                 }`}
               >
-                <p className="text-h4 font-bold tracking-tight text-[#0e1f4d]">
-                  {b.name}
-                </p>
-                <p className="mt-2 text-[0.8rem] text-slate-500">
-                  {b.count} schools
-                </p>
-              </button>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
+                      Affiliated Board
+                    </span>
+                    <span className="text-xs font-extrabold text-[#0e1f4d] tabular-nums">
+                      {b.count} Schools
+                    </span>
+                  </div>
+                  <h4 className="mt-3 font-serif text-lg font-bold leading-snug text-[#0e1f4d]">
+                    {b.name} Boarding Schools
+                  </h4>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                    State-wise &amp; city-wise {b.name} residential &amp; day-cum-boarding campuses.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                  <Link
+                    href={`/explore-schools?type=${encodeURIComponent(activeType)}&board=${encodeURIComponent(b.name)}&view=state`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center justify-center rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-3 py-2 text-[11px] font-bold text-white transition"
+                  >
+                    State Wise →
+                  </Link>
+                  <Link
+                    href={`/explore-schools?type=${encodeURIComponent(activeType)}&board=${encodeURIComponent(b.name)}&view=city`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center justify-center rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#f4c430] hover:border-[#f4c430] px-3 py-2 text-[11px] font-bold text-[#0e1f4d] transition"
+                  >
+                    City Wise →
+                  </Link>
+                </div>
+              </div>
             );
           })}
         </div>

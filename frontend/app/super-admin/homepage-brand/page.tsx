@@ -627,12 +627,12 @@ function SiteStudioContent() {
                           {meta.id === 'categories' && (
                             <div className="mt-2 pt-2.5 border-t border-slate-200 space-y-2.5">
                               <div className="text-[11px] font-bold text-slate-800">
-                                Explore School Type Card Images (Full-Card Background)
+                                Explore School Type Cards (Image + All Texts, Button Fixed)
                               </div>
                               {(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || []).map((cardItem, idx) => (
                                 <div key={idx} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[11px] font-bold text-[#0e1f4d]">{cardItem.title}</span>
+                                    <span className="text-[11px] font-bold text-[#0e1f4d]">Card #{idx + 1}: {cardItem.title}</span>
                                     <label className="cursor-pointer rounded-md bg-slate-100 hover:bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                                       Upload Image
                                       <input
@@ -645,13 +645,59 @@ function SiteStudioContent() {
                                           readImageFile(file, (dataUrl) => {
                                             const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
                                             const cur = baseItems[idx]
-                                            baseItems[idx] = { title: cur?.title || '', description: cur?.description || '', imageUrl: dataUrl }
+                                            baseItems[idx] = { title: cur?.title || '', description: cur?.description || '', badge: cur?.badge || '', tags: cur?.tags || [], imageUrl: dataUrl }
                                             updateSectionItem('categories', { items: baseItems })
                                           })
                                         }}
                                       />
                                     </label>
                                   </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    <input
+                                      value={cardItem.title || ''}
+                                      onChange={(e) => {
+                                        const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
+                                        const cur = baseItems[idx]
+                                        baseItems[idx] = { ...cur, title: e.target.value, description: cur?.description || '' }
+                                        updateSectionItem('categories', { items: baseItems })
+                                      }}
+                                      placeholder="Card Title"
+                                      className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                                    />
+                                    <input
+                                      value={cardItem.badge || ''}
+                                      onChange={(e) => {
+                                        const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
+                                        const cur = baseItems[idx]
+                                        baseItems[idx] = { ...cur, title: cur?.title || '', description: cur?.description || '', badge: e.target.value }
+                                        updateSectionItem('categories', { items: baseItems })
+                                      }}
+                                      placeholder="Top Right Badge (e.g. Early Learning)"
+                                      className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px]"
+                                    />
+                                  </div>
+                                  <input
+                                    value={cardItem.description || ''}
+                                    onChange={(e) => {
+                                      const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
+                                      const cur = baseItems[idx]
+                                      baseItems[idx] = { ...cur, title: cur?.title || '', description: e.target.value }
+                                      updateSectionItem('categories', { items: baseItems })
+                                    }}
+                                    placeholder="Card Description"
+                                    className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px]"
+                                  />
+                                  <input
+                                    value={Array.isArray(cardItem.tags) ? cardItem.tags.join(', ') : ''}
+                                    onChange={(e) => {
+                                      const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
+                                      const cur = baseItems[idx]
+                                      baseItems[idx] = { ...cur, title: cur?.title || '', description: cur?.description || '', tags: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) }
+                                      updateSectionItem('categories', { items: baseItems })
+                                    }}
+                                    placeholder="Feature tags (comma-separated, e.g. Safe Campus, Age 2-6 yrs)"
+                                    className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px]"
+                                  />
                                   <div className="flex items-center gap-2">
                                     {cardItem.imageUrl && (
                                       <img src={cardItem.imageUrl} alt={cardItem.title} className="h-9 w-14 rounded object-cover border border-slate-200 shrink-0" />
@@ -661,7 +707,7 @@ function SiteStudioContent() {
                                       onChange={(e) => {
                                         const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
                                         const cur = baseItems[idx]
-                                        baseItems[idx] = { title: cur?.title || '', description: cur?.description || '', imageUrl: e.target.value }
+                                        baseItems[idx] = { ...cur, title: cur?.title || '', description: cur?.description || '', imageUrl: e.target.value }
                                         updateSectionItem('categories', { items: baseItems })
                                       }}
                                       placeholder="https://... or /media/..."

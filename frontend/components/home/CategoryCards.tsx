@@ -26,7 +26,7 @@ const CATEGORY_MEDIA: Record<
   },
   play: {
     image:
-      "https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80",
     badge: "Early Learning",
     tags: ["Montessori & Playway", "Safe Campus", "Age 2–6 yrs"],
     idx: 2,
@@ -68,7 +68,13 @@ export default function CategoryCards() {
           const media = CATEGORY_MEDIA[c.art] || CATEGORY_MEDIA.boarding;
           const customItem = catSec?.items?.[media.idx];
           const cardImg = customItem?.imageUrl?.trim() || media.image;
+          const cardTitle = customItem?.title?.trim() || c.title;
+          const cardBadge = customItem?.badge?.trim() || media.badge;
           const cardDesc = customItem?.description?.trim() || c.description;
+          const cardTags =
+            Array.isArray(customItem?.tags) && customItem.tags.length > 0
+              ? customItem.tags.filter((t) => t && t.trim())
+              : media.tags;
           const total = counts.get(c.type) ?? 0;
           return (
             <button
@@ -95,14 +101,14 @@ export default function CategoryCards() {
                   {total.toLocaleString()} schools
                 </span>
                 <span className="rounded-full border border-white/25 bg-[#0b1f4d]/85 px-3 py-1 text-[0.7rem] font-semibold tracking-wide text-blue-100">
-                  {media.badge}
+                  {cardBadge}
                 </span>
               </span>
 
               {/* Bottom Content + Action Button on Top of Full Image */}
               <span className="relative z-10 mt-14 flex flex-col">
                 <span className="font-serif text-[clamp(1.35rem,1.05rem+0.9vw,1.75rem)] font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_10px_rgba(4,12,30,0.7)]">
-                  {c.title}
+                  {cardTitle}
                 </span>
                 <span className="mt-2 block text-[0.9rem] leading-relaxed text-blue-50/90">
                   {cardDesc}
@@ -110,7 +116,7 @@ export default function CategoryCards() {
 
                 {/* Feature Chips */}
                 <span className="mt-3.5 flex flex-wrap gap-2">
-                  {media.tags.map((tg) => (
+                  {cardTags.map((tg) => (
                     <span
                       key={tg}
                       className="rounded-full border border-white/25 bg-[#0b1f4d]/70 px-2.5 py-1 text-[0.72rem] font-semibold text-white"

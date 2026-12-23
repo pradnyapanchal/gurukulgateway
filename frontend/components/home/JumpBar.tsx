@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useActiveSection } from '@/hooks/useActiveSection'
 import { JUMP } from './data'
-import { isHomePath } from '@/lib/sections'
 
 const IDS: readonly string[] = JUMP.map(([, id]) => id)
 
@@ -50,29 +49,7 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
     }
   }, [active, clicked, menuOpen, centreActive])
 
-  // Keep the address bar in step with the section on screen: /home at the top, /why-us further down.
-  // Skipped while a click is scrolling, because the click already wrote the right URL.
-  useEffect(() => {
-    if (clicked) return undefined
-    let frame = 0
-    const sync = () => {
-      frame = 0
-      const current = window.location.pathname
-      // Only sync address bar when actually on the HomePage (verify #search exists in DOM)
-      if (!isHomePath(current) || !document.getElementById('search')) return
-      const target = window.scrollY < 120 ? '/home' : scrolled && !['blogs', 'counselling', 'faq'].includes(scrolled) ? `/${scrolled}` : null
-      if (target && current !== target) window.history.replaceState(null, '', target)
-    }
-    const onScroll = () => {
-      if (frame === 0) frame = requestAnimationFrame(sync)
-    }
-    // No sync on mount: a direct visit to /why-us must keep its URL while the page scrolls there.
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      if (frame !== 0) cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll)
-    }
-  }, [scrolled, clicked])
+  // Keep URL stable on /home during scroll so back/refresh never jumps to another section.
 
   // Release the click lock once scrolling has been quiet for a moment.
   useEffect(() => {

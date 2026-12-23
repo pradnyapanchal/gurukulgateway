@@ -1163,6 +1163,40 @@ def public_lead_submit(request):
             logging.getLogger('gurukul').exception('public_lead_submit email send failed: %s', exc)
             email_result = {'sent': False, 'mode': 'error', 'error': str(exc)}
 
+    # 6b. In-app bell notifications & emails for Super Admin + School Owner
+    try:
+        from .notify import admin_emails, notify, notify_admins, owner_recipients, send_all
+        s_label = school.name if school else 'General Counselling'
+        n_body = f"{parent_name} ({phone}) submitted an enquiry for {s_label} • Class: {class_seeking or 'N/A'} • City: {city or 'India'}"
+        notify_admins(
+            'lead.submitted',
+            f"New Enquiry: {s_label}",
+            n_body,
+            '/super-admin/leads',
+            meta={'leadId': lead.id if lead else None, 'schoolId': school.id if school else None},
+        )
+        if school and getattr(school, 'owner_id', None):
+            notify(
+                school.owner_id,
+                'lead.received',
+                f"New Admission Enquiry for {school.name}",
+                n_body,
+                '/owner/leads',
+                meta={'leadId': lead.id if lead else None, 'schoolId': school.id},
+            )
+            send_all(
+                owner_recipients(school),
+                f"New Admission Enquiry: {school.name}",
+                f"Hello,\n\nYou have received a new admission enquiry on GurukulGateway.\n\n{n_body}\nMessage: {message or 'N/A'}\n\nView it in your Owner Panel: /owner/leads\n\n- GurukulGateway",
+            )
+        send_all(
+            admin_emails(),
+            f"New Lead / Enquiry: {s_label}",
+            f"New lead received on GurukulGateway:\n\n{n_body}\nEmail: {email or 'N/A'}\nMessage: {message or 'N/A'}\n\nReview in Super Admin: /super-admin/leads",
+        )
+    except Exception:
+        pass
+
     # 7. Create or link Admission Application (so it shows in Admission Applications & Student Tracker)
     from .models import Admission
     admission = None

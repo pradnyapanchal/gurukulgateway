@@ -14,7 +14,7 @@ interface SectionHeadingProps {
   titleClass?: string
 }
 
-export type SectionMap = Record<string, { eyebrow?: string; title?: string; subtitle?: string; enabled?: boolean; items?: Array<{ title?: string; description?: string; imageUrl?: string }>; whyStatsMode?: 'auto' | 'manual'; whyStats?: Array<{ value: string; label: string }> }>
+export type SectionMap = Record<string, { eyebrow?: string; title?: string; subtitle?: string; enabled?: boolean; items?: Array<{ title?: string; description?: string; imageUrl?: string; badge?: string; tags?: string[] }>; whyStatsMode?: 'auto' | 'manual'; whyStats?: Array<{ value: string; label: string }> }>
 
 const HomeSectionsContext = createContext<SectionMap | null>(null)
 
