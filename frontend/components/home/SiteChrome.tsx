@@ -21,7 +21,7 @@ export default function SiteChrome({
 }: Readonly<{ top: ReactNode; bottom: ReactNode; children: ReactNode }>) {
   const pathname = usePathname();
 
-  // Keep refresh/hard-refresh anchored at top (unless a #section hash is present) so the page never jumps to the footer.
+  // Keep refresh/hard-refresh anchored at top on initial mount only (never on JumpBar replaceState pathname updates).
   useEffect(() => {
     if (typeof window === "undefined") return;
     if ("scrollRestoration" in window.history) {
@@ -30,7 +30,7 @@ export default function SiteChrome({
     if (!window.location.hash) {
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     }
-  }, [pathname]);
+  }, []);
 
   // Popups lock page scroll (body overflow: hidden) while open. If two popups overlap, the lock can be left behind
   // and the sticky navbar stops working. Whenever no popup is open, remove a leftover lock.
