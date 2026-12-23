@@ -226,6 +226,11 @@ export const DEFAULT_SECTIONS: Record<string, SectionConfig> = {
       { title: 'Free Admission Guidance', description: 'Talk directly to experienced school counsellors.' },
     ],
   },
+  why_us_videos: {
+    enabled: true,
+    title: 'Campus tours & student life',
+    subtitle: 'Virtual campus walkthroughs and student life videos across Boarding, Day, and Play schools.',
+  },
   budget: {
     enabled: true,
     title: 'Search by Annual Budget',

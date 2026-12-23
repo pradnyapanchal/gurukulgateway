@@ -39,7 +39,7 @@ export default function BlogsHomePage() {
     if (activeCategory !== 'All') qs.set('category', activeCategory)
     if (search.trim()) qs.set('q', search.trim())
 
-    fetch(`${API_URL}/blogs?${qs.toString()}`, { signal: ctrl.signal })
+    fetch(`${API_URL}/blogs?${qs.toString()}&_t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         if (body && Array.isArray(body.data) && body.data.length > 0) {
@@ -207,10 +207,14 @@ export default function BlogsHomePage() {
                         <span className="rounded-full bg-indigo-50 px-3 py-0.5 font-bold text-[#3441d6]">
                           Featured · {featured.categoryName}
                         </span>
-                        <span className="text-slate-400">
-                          {formatIstDateShort(featured.publishedAt || featured.goLiveAt)}
-                        </span>
-                        <span className="text-slate-400">· {featured.readingMinutes} min read</span>
+                        {featured.showDate !== false && (
+                          <span className="text-slate-400">
+                            {formatIstDateShort(featured.displayDate || featured.publishedAt || featured.goLiveAt)}
+                          </span>
+                        )}
+                        {featured.showReadingTime !== false && (
+                          <span className="text-slate-400">· {featured.readingMinutes} min read</span>
+                        )}
                       </div>
                       <h2 className="mt-3 text-2xl font-extrabold text-[#0e1f4d] leading-snug">
                         <Link href={`/blogs/${encodeURIComponent(featured.slug)}`} className="hover:text-[#3441d6]">

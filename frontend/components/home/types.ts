@@ -104,14 +104,17 @@ export interface VideoItem {
   readonly mark?: string | undefined
   readonly image?: string | undefined
   readonly fallbackColor?: string | undefined
-  /** 11-character YouTube id. Leave undefined to open a YouTube search instead. */
+  /** 11-character YouTube id. Leave undefined for MP4/uploaded videos. */
   readonly youtubeId?: string | undefined
+  readonly videoUrl?: string | undefined
+  readonly videoFormat?: 'mp4' | 'youtube' | 'video' | undefined
+  readonly category?: string | undefined
   readonly schoolType?: SchoolType | undefined
   readonly views?: number | undefined
   readonly isPopular?: boolean | undefined
   readonly slug?: string | undefined
   readonly duration?: string | undefined
-  readonly videoType?: 'Campus Tour' | 'Student Story' | 'Principal Explainer' | 'Hostel Walkthrough' | undefined
+  readonly videoType?: 'Campus Tour' | 'Student Story' | 'Principal Explainer' | 'Hostel Walkthrough' | string | undefined
   readonly description?: string | undefined
   readonly keyPoints?: readonly string[] | undefined
 }

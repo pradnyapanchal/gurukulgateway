@@ -121,6 +121,8 @@ function blankPost(tax: BlogTaxonomies): BlogPost {
     version: 0,
     wordCount: 0,
     readingMinutes: 1,
+    showDate: true,
+    showReadingTime: true,
   }
 }
 
@@ -1292,6 +1294,25 @@ export default function SuperAdminBlogsPage() {
                           />
                         </div>
                       )}
+                      {/* Show / Hide Date & Reading Timer */}
+                      <div className="flex flex-wrap gap-4 pt-2 border-t border-(--ad-line)">
+                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-(--ad-ink) cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={draft.showDate !== false}
+                            onChange={(e) => setDraft({ ...draft, showDate: e.target.checked })}
+                          />
+                          Show Date
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-(--ad-ink) cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={draft.showReadingTime !== false}
+                            onChange={(e) => setDraft({ ...draft, showReadingTime: e.target.checked })}
+                          />
+                          Show Reading Timer
+                        </label>
+                      </div>
                     </div>
 
                     {/* Warnings */}

@@ -180,18 +180,26 @@ export default async function BlogArticlePage({
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               By {post.authorName || 'GurukulGateway Editorial Team'}
             </span>
-            <span>•</span>
-            <span>Published: {formatIstDateShort(shownDate)}</span>
-            {showUpdated && (
+            {post.showDate !== false && (
               <>
                 <span>•</span>
-                <span className="text-amber-300 font-semibold">Updated: {formatIstDateShort(post.updatedAt)}</span>
+                <span>Published: {formatIstDateShort(shownDate)}</span>
+                {showUpdated && (
+                  <>
+                    <span>•</span>
+                    <span className="text-amber-300 font-semibold">Updated: {formatIstDateShort(post.updatedAt)}</span>
+                  </>
+                )}
               </>
             )}
-            <span>•</span>
-            <span className="rounded-md bg-white/10 px-2 py-0.5 font-semibold text-blue-200">
-              ⏱ {post.readingMinutes || 2} min read
-            </span>
+            {post.showReadingTime !== false && (
+              <>
+                <span>•</span>
+                <span className="rounded-md bg-white/10 px-2 py-0.5 font-semibold text-blue-200">
+                  ⏱ {post.readingMinutes || 2} min read
+                </span>
+              </>
+            )}
           </div>
         </div>
       </header>

@@ -107,23 +107,81 @@ export default function WhyUsSuperAdminPage() {
     name: "",
     place: "",
     schoolType: "Boarding School",
+    category: "Campus Tour",
     views: 15000,
     isPopular: false,
     youtubeId: "",
+    videoUrl: "",
+    videoFormat: "mp4",
   });
+  const [videoHeading, setVideoHeading] = useState("Campus tours & student life");
+  const [videoSubtitle, setVideoSubtitle] = useState(
+    "Virtual campus walkthroughs and student life videos across Boarding, Day, and Play schools."
+  );
+
+  useEffect(() => {
+    api<{ brand?: { sections?: Record<string, { title?: string; subtitle?: string }> }; data?: { brand?: { sections?: Record<string, { title?: string; subtitle?: string }> } } }>("/super-admin/site-brand")
+      .then((res) => {
+        const b = res?.data?.brand || res?.brand;
+        const sec = b?.sections?.why_us_videos;
+        if (sec?.title) setVideoHeading(sec.title);
+        if (sec?.subtitle) setVideoSubtitle(sec.subtitle);
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveVideoHeading = async () => {
+    try {
+      const curRes = await api<{ brand?: Record<string, unknown>; data?: { brand?: Record<string, unknown> } }>("/super-admin/site-brand");
+      const curBrand = (curRes?.data?.brand || curRes?.brand || {}) as Record<string, unknown>;
+      const curSections = ((curBrand.sections as Record<string, unknown>) || {}) as Record<string, unknown>;
+      await api("/super-admin/site-brand", "PUT", {
+        ...curBrand,
+        publish: true,
+        sections: {
+          ...curSections,
+          why_us_videos: { enabled: true, title: videoHeading, subtitle: videoSubtitle },
+        },
+      });
+      if (typeof BroadcastChannel !== "undefined") {
+        const ch = new BroadcastChannel("gg_site_brand_sync");
+        ch.postMessage({ type: "refresh", ts: Date.now() });
+        ch.close();
+      }
+      localStorage.setItem("gg_site_brand_ts", String(Date.now()));
+      notify("Homepage video section heading & description published live!");
+    } catch {
+      notify("Saved locally (connect backend to publish globally).");
+    }
+  };
+
+  const extractYoutubeId = (raw: string): string => {
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+    const m = trimmed.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    return m?.[1] || "";
+  };
 
   const addVideo = () => {
     if (!newVideo.name || !newVideo.place) {
-      alert("Please provide school name and location");
+      alert("Please provide school/video title and location");
       return;
     }
+    const rawUrl = (newVideo.videoUrl || newVideo.youtubeId || "").trim();
+    const ytId = extractYoutubeId(rawUrl);
+    const isYt = Boolean(ytId) || /youtube\.com|youtu\.be/i.test(rawUrl);
     const item: VideoItem = {
       name: newVideo.name,
       place: newVideo.place,
       schoolType: (newVideo.schoolType as SchoolType) || "Boarding School",
+      category: newVideo.category || "Campus Tour",
+      videoType: newVideo.category || "Campus Tour",
       views: Number(newVideo.views) || 12000,
       isPopular: Boolean(newVideo.isPopular),
-      youtubeId: newVideo.youtubeId || undefined,
+      youtubeId: isYt ? ytId || undefined : undefined,
+      videoUrl: rawUrl || undefined,
+      videoFormat: isYt ? "youtube" : "mp4",
       fallbackColor: "#1b3f9c",
     };
     const updated = [item, ...videos];
@@ -134,11 +192,14 @@ export default function WhyUsSuperAdminPage() {
       name: "",
       place: "",
       schoolType: "Boarding School",
+      category: "Campus Tour",
       views: 15000,
       isPopular: false,
       youtubeId: "",
+      videoUrl: "",
+      videoFormat: "mp4",
     });
-    notify("New campus tour video added successfully!");
+    notify("New video added & synced!");
   };
 
   // Story Actions
@@ -349,16 +410,89 @@ export default function WhyUsSuperAdminPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1">
-                  YouTube ID (11 chars) or search
+                  Video Category
+                </label>
+                <select
+                  className={input}
+                  value={newVideo.category || "Campus Tour"}
+                  onChange={(e) =>
+                    setNewVideo({ ...newVideo, category: e.target.value })
+                  }
+                >
+                  <option value="Campus Tour">Campus Tour</option>
+                  <option value="Student Life">Student Life</option>
+                  <option value="Hostel Walkthrough">Hostel Walkthrough</option>
+                  <option value="Sports & Facilities">Sports &amp; Facilities</option>
+                  <option value="Academics">Academics</option>
+                  <option value="Principal Explainer">Principal Explainer</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                  YouTube URL / ID or Direct MP4 Video URL
                 </label>
                 <input
                   className={input}
-                  placeholder="e.g. dQw4w9WgXcQ"
-                  value={newVideo.youtubeId}
+                  placeholder="Paste YouTube URL/ID or MP4 URL"
+                  value={newVideo.videoUrl || newVideo.youtubeId || ""}
                   onChange={(e) =>
-                    setNewVideo({ ...newVideo, youtubeId: e.target.value })
+                    setNewVideo({ ...newVideo, videoUrl: e.target.value, youtubeId: e.target.value })
                   }
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                  Or Upload Video File (MP4 / WebM / MOV)
+                </label>
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,video/*"
+                  className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-700 hover:file:bg-blue-100"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      if (typeof reader.result === "string") {
+                        setNewVideo((prev) => ({
+                          ...prev,
+                          videoUrl: reader.result as string,
+                          videoFormat: "mp4",
+                          youtubeId: "",
+                        }));
+                      }
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                  Homepage Video Section Heading &amp; Description
+                </label>
+                <div className="flex flex-col gap-2">
+                  <input
+                    className={input}
+                    value={videoHeading}
+                    onChange={(e) => setVideoHeading(e.target.value)}
+                    placeholder="Campus tours & student life"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      className={input}
+                      value={videoSubtitle}
+                      onChange={(e) => setVideoSubtitle(e.target.value)}
+                      placeholder="Section description"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void saveVideoHeading()}
+                      className="shrink-0 rounded-lg bg-[#0e1f4d] px-3 py-2 text-xs font-bold text-white cursor-pointer"
+                    >
+                      Save Heading
+                    </button>
+                  </div>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1">

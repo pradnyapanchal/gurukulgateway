@@ -5,8 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import SectionHeading, { getCachedSectionMap } from "./SectionHeading";
 import type { Article, SchoolType } from "./types";
 import { getStoredNews } from "@/lib/media-content-store";
+import { formatIstDateShort, type BlogPost } from "@/lib/blog-types";
+import { getGgApiOrigin } from "@/lib/listing-guide-defaults";
 
-function BlogCard({ article }: Readonly<{ article: Article }>) {
+type HomeBlogItem = Article & {
+  showDate?: boolean | undefined;
+  showReadingTime?: boolean | undefined;
+};
+
+function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
   const icon =
     article.icon ||
     (article.tag?.toLowerCase().includes("admission") ? "✍️"
@@ -15,50 +22,61 @@ function BlogCard({ article }: Readonly<{ article: Article }>) {
     : article.tag?.toLowerCase().includes("child") || article.tag?.toLowerCase().includes("play") ? "🎒"
     : "📖");
 
-  const badgeTitle = article.badgeTitle || article.tag || "Guides";
+  const badgeTitle = article.badgeTitle || article.tag || "Blog";
   const blogHref = article.href?.replace("/news", "/blogs") || "/blogs";
 
   return (
-    <article className="group relative flex h-[230px] w-[min(88vw,350px)] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 text-[#0e1f4d] shadow-[0_4px_20px_rgba(14,31,77,.06)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(14,31,77,.12)]">
-      {/* Top accent gradient line */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-amber-400 via-orange-400 to-blue-600 transition-opacity group-hover:h-[4px]"
-      />
-
-      <div>
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs text-amber-300 shadow-xs">
-              {icon}
-            </span>
-            <span className="text-[0.82rem] font-bold text-[#0e1f4d] tracking-tight">
-              {badgeTitle}
-            </span>
+    <article className="group relative flex w-[min(88vw,350px)] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0e1f4d] shadow-[0_4px_20px_rgba(14,31,77,.06)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(14,31,77,.12)]">
+      {/* Banner / Cover Image */}
+      <Link href={blogHref} className="relative block h-36 w-full overflow-hidden bg-[#0e1f4d] shrink-0">
+        {article.image ? (
+          <img
+            src={article.image}
+            alt={article.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0e1f4d] to-[#1d4ed8] px-4 text-center text-xs font-bold text-white">
+            {badgeTitle}
           </div>
-          <span className="rounded-full border border-amber-200/70 bg-amber-50/80 px-2.5 py-0.5 text-[0.68rem] font-bold text-amber-900">
-            {article.schoolType || "Blog"}
-          </span>
-        </div>
+        )}
+        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[0.68rem] font-bold text-[#0e1f4d] shadow-xs">
+          <span>{icon}</span>
+          <span>{badgeTitle}</span>
+        </span>
+      </Link>
 
-        <div className="relative mt-3">
-          <h3 className="text-[0.92rem] font-bold leading-snug tracking-tight text-[#0e1f4d] line-clamp-2">
-            {article.title}
+      <div className="flex flex-1 flex-col justify-between p-4">
+        <div>
+          {(article.showDate !== false || article.showReadingTime !== false) && (article.date || article.readTime) && (
+            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+              {article.showDate !== false && article.date && <span>{article.date}</span>}
+              {article.showReadingTime !== false && article.readTime && (
+                <span>· {article.readTime}</span>
+              )}
+            </div>
+          )}
+
+          <h3 className="text-[0.94rem] font-bold leading-snug tracking-tight text-[#0e1f4d] line-clamp-2">
+            <Link href={blogHref} className="hover:text-[#1d4ed8]">
+              {article.title}
+            </Link>
           </h3>
-          <p className="mt-2 text-[0.82rem] leading-relaxed text-slate-600 line-clamp-2 font-medium">
+          <p className="mt-1.5 text-[0.8rem] leading-relaxed text-slate-600 line-clamp-2">
             {article.excerpt}
           </p>
         </div>
-      </div>
 
-      <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-        <Link
-          href={blogHref}
-          className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-[#1e40af] transition-colors group-hover:text-amber-600"
-        >
-          <span>Read blog article</span>
-          <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-        </Link>
+        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+          <Link
+            href={blogHref}
+            className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-[#1e40af] transition-colors group-hover:text-amber-600"
+          >
+            <span>Read blog article</span>
+            <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+          </Link>
+        </div>
       </div>
     </article>
   );
@@ -72,11 +90,37 @@ const TYPE_TABS: (SchoolType | "All")[] = [
 ];
 
 export default function NewsBlogs() {
-  const [blogs, setBlogs] = useState<Article[]>(() => getStoredNews());
+  const [blogs, setBlogs] = useState<HomeBlogItem[]>(() => getStoredNews());
   const [selectedType, setSelectedType] = useState<SchoolType | "All">("All");
   const [blogSub, setBlogSub] = useState<string>("");
 
-  const syncBlogs = () => setBlogs(getStoredNews());
+  const syncBlogs = () => {
+    fetch(`${getGgApiOrigin()}/api/blogs?limit=12&_t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (body && Array.isArray(body.data)) {
+          const mapped: HomeBlogItem[] = (body.data as BlogPost[]).map((p) => ({
+            id: p.id,
+            tag: p.categoryName || "Blog",
+            badgeTitle: p.categoryName || "Blog",
+            tone: "blue",
+            title: p.title,
+            excerpt: p.excerpt,
+            href: `/blogs/${encodeURIComponent(p.slug)}`,
+            image: p.coverImage?.url || undefined,
+            fallbackColor: "#0e1f4d",
+            date: p.displayDate || p.publishedAt || p.goLiveAt ? formatIstDateShort(p.displayDate || p.publishedAt || p.goLiveAt) : undefined,
+            readTime: p.readingMinutes ? `${p.readingMinutes} min read` : undefined,
+            showDate: p.showDate,
+            showReadingTime: p.showReadingTime,
+          }));
+          setBlogs(mapped);
+        } else {
+          setBlogs(getStoredNews());
+        }
+      })
+      .catch(() => setBlogs(getStoredNews()));
+  };
 
   useEffect(() => {
     syncBlogs();

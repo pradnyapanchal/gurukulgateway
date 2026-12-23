@@ -81,6 +81,8 @@ export interface BlogPost {
   previewToken?: string
   wordCount: number
   readingMinutes: number
+  showDate?: boolean
+  showReadingTime?: boolean
   warnings?: string[]
   isPreview?: boolean
   relatedPosts?: BlogPost[]

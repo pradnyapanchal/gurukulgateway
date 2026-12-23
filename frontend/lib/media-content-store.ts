@@ -1,9 +1,4 @@
-import {
-  ARTICLES,
-  PARENT_STORIES,
-  PRESS,
-  VIDEOS,
-} from "@/components/home/data";
+import { PRESS } from "@/components/home/data";
 import type {
   Article,
   ParentStory,
@@ -26,12 +21,12 @@ const STORAGE_KEY_NEWS = "gg_media_news_v1";
 const STORAGE_KEY_SETTINGS = "gg_media_settings_v1";
 
 export function getStoredVideos(): VideoItem[] {
-  if (typeof window === "undefined") return [...VIDEOS];
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY_VIDEOS);
     if (raw) return JSON.parse(raw);
   } catch {}
-  return [...VIDEOS];
+  return [];
 }
 
 export function saveStoredVideos(items: VideoItem[]) {
@@ -43,12 +38,12 @@ export function saveStoredVideos(items: VideoItem[]) {
 }
 
 export function getStoredStories(): ParentStory[] {
-  if (typeof window === "undefined") return [...PARENT_STORIES];
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY_STORIES);
     if (raw) return JSON.parse(raw);
   } catch {}
-  return [...PARENT_STORIES];
+  return [];
 }
 
 export function saveStoredStories(items: ParentStory[]) {
@@ -77,12 +72,12 @@ export function saveStoredPress(items: PressItem[]) {
 }
 
 export function getStoredNews(): Article[] {
-  if (typeof window === "undefined") return [...ARTICLES];
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY_NEWS);
     if (raw) return JSON.parse(raw);
   } catch {}
-  return [...ARTICLES];
+  return [];
 }
 
 export function saveStoredNews(items: Article[]) {
@@ -132,7 +127,7 @@ export async function fetchSiteMediaFromApi(): Promise<{
   settings: MediaSettings;
 }> {
   try {
-    const res = await fetch(`${MEDIA_API_URL}/site/media`);
+    const res = await fetch(`${MEDIA_API_URL}/site/media?_t=${Date.now()}`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       const d = json?.data;

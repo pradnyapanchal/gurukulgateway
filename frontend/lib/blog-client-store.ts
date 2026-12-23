@@ -250,22 +250,15 @@ export const DEFAULT_SEED_BLOGS: BlogPost[] = [
 export const STORAGE_KEY_CUSTOM_BLOGS = 'gg_blogs_custom_v1'
 
 export function getStoredBlogPosts(): BlogPost[] {
-  if (typeof window === 'undefined') return DEFAULT_SEED_BLOGS
+  if (typeof window === 'undefined') return []
   try {
     const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_BLOGS)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        // Merge custom with seed defaults if not already present
-        const customIds = new Set(parsed.map((p) => p.id || p.slug))
-        const missingSeeds = DEFAULT_SEED_BLOGS.filter(
-          (s) => !customIds.has(s.id) && !customIds.has(s.slug)
-        )
-        return [...parsed, ...missingSeeds]
-      }
+      if (Array.isArray(parsed)) return parsed
     }
   } catch {}
-  return DEFAULT_SEED_BLOGS
+  return []
 }
 
 export function getStoredBlogPostBySlug(slug: string): BlogPost | null {
