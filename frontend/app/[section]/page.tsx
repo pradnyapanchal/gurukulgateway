@@ -18,6 +18,17 @@ import { browseSchools, type BrowseResult } from "@/lib/search";
 import { SECTION_SLUGS, type SectionSlug } from "@/lib/sections";
 import { parseSeoListingSlug } from "@/lib/seo-slug-parser";
 import { SITE_URL } from "@/lib/seo";
+import {
+  buildGurukulListingJsonLd,
+  findGurukulLegacySeo,
+  getSchoolDirectoryContent,
+} from "@/lib/gurukul-seo-helpers";
+
+const MAIN_DIR_TYPE_MAP: Record<string, "Boarding School" | "Day School" | "Play School"> = {
+  "boarding-schools": "Boarding School",
+  "day-schools": "Day School",
+  "play-schools": "Play School",
+};
 
 // Allow homepage section slugs, DB-created custom landing pages, AND automatic root-level SEO listing URLs
 export const dynamic = "force-dynamic";
@@ -39,25 +50,31 @@ export async function generateMetadata({
     return {};
   }
 
-  const [cmsPage, parsed] = await Promise.all([
+  const [cmsPage, parsed, legacy] = await Promise.all([
     resolveLandingPageBySlug(section),
     Promise.resolve(parseSeoListingSlug(section)),
+    Promise.resolve(findGurukulLegacySeo(section)),
   ]);
+  const mainDirType = MAIN_DIR_TYPE_MAP[section.toLowerCase()];
 
-  if (!cmsPage && !parsed) {
+  if (!cmsPage && !parsed && !legacy && !mainDirType) {
     return { title: "Page Not Found | GurukulGateway" };
   }
 
-  const slug = cmsPage?.urlPath || parsed?.slug || section;
+  const dirContent = mainDirType ? getSchoolDirectoryContent(mainDirType) : null;
+  const slug = cmsPage?.urlPath || parsed?.slug || legacy?.slug || section;
   const title =
     cmsPage?.metaTitle ||
+    legacy?.seo_title ||
     (cmsPage?.h1 ? `${cmsPage.h1} | GurukulGateway` : "") ||
     parsed?.metaTitle ||
-    "Schools in India | GurukulGateway";
+    (dirContent ? `${dirContent.h1} | GurukulGateway` : "Schools in India | GurukulGateway");
   const description =
     cmsPage?.metaDescription ||
+    legacy?.seo_description ||
     cmsPage?.introText?.slice(0, 160) ||
     parsed?.metaDescription ||
+    dirContent?.intro ||
     "Compare verified schools, fees, boards, and genuine parent reviews on GurukulGateway.";
   const canonical =
     cmsPage?.canonicalUrl ||
@@ -66,6 +83,7 @@ export async function generateMetadata({
   return {
     title: { absolute: title },
     description,
+    keywords: legacy?.focus_keyword || undefined,
     alternates: { canonical },
     robots: cmsPage?.noIndex
       ? { index: false, follow: true }
@@ -103,15 +121,20 @@ export default async function SectionOrSeoListingPage({
     );
   }
 
-  // 2. Check Database Custom Landing Page FIRST, then automatic root-level SEO URL parser
-  const [cmsPage, parsed] = await Promise.all([
+  // 2. Check Database Custom Landing Page, automatic SEO URL parser, and crawled legacy SEO
+  const [cmsPage, parsed, legacy] = await Promise.all([
     resolveLandingPageBySlug(section),
     Promise.resolve(parseSeoListingSlug(section)),
+    Promise.resolve(findGurukulLegacySeo(section)),
   ]);
+  const mainDirType = MAIN_DIR_TYPE_MAP[section.toLowerCase()];
 
-  if (!cmsPage && !parsed) notFound();
+  if (!cmsPage && !parsed && !legacy && !mainDirType) notFound();
 
   const lockedScope: Scope = { ...(parsed?.lockedScope ?? {}) };
+  if (mainDirType && !lockedScope.type) {
+    lockedScope.type = mainDirType;
+  }
   if (cmsPage) {
     if (cmsPage.type) lockedScope.type = cmsPage.type;
     if (cmsPage.state) lockedScope.state = cmsPage.state;
@@ -178,39 +201,58 @@ export default async function SectionOrSeoListingPage({
     console.error("Could not load SEO listing schools:", error);
   }
 
+  const dirKind = (lockedScope.type as "Boarding School" | "Day School" | "Play School") || "Boarding School";
+  const dirContent = getSchoolDirectoryContent(dirKind, lockedScope.city || lockedScope.state || "India");
+
   const breadcrumbLabel =
     cmsPage?.breadcrumbLabel ||
     cmsPage?.h1 ||
+    legacy?.h1 ||
     parsed?.breadcrumbLabel ||
-    section;
-  const pageTitle = cmsPage?.h1 || parsed?.h1 || breadcrumbLabel;
-  const pageIntro = cmsPage?.introText || parsed?.introParagraph || "";
+    dirContent.h1;
+  const pageTitle = cmsPage?.h1 || legacy?.h1 || parsed?.h1 || dirContent.h1;
+  const pageIntro = cmsPage?.introText || parsed?.introParagraph || legacy?.seo_description || dirContent.intro;
+  const canonicalUrl = `${SITE_URL.replace(/\/+$/, "")}/${encodeURIComponent(section)}`;
+  const jsonLd = buildGurukulListingJsonLd({
+    canonicalUrl,
+    title: cmsPage?.metaTitle || legacy?.seo_title || pageTitle,
+    description: pageIntro,
+    breadcrumbs: [
+      { name: "Home", item: `${SITE_URL.replace(/\/+$/, "")}/home` },
+      { name: breadcrumbLabel, item: canonicalUrl },
+    ],
+    schools: (initial?.schools || []) as { name?: string; slug?: string }[],
+    faqs: dirContent.faqs,
+  });
 
   return (
-    <Suspense fallback={<PageLoader label="Loading schools" />}>
-      <SchoolListing
-        initial={initial}
-        initialKey={initialKey}
-        lockedScope={
-          !lockedSchoolIds && Object.keys(lockedScope).length > 0
-            ? lockedScope
-            : undefined
-        }
-        lockedSchoolIds={lockedSchoolIds}
-        cmsContent={cmsPage}
-        lockedFeeTo={lockedSchoolIds ? undefined : lockedFeeTo || undefined}
-        lockedInternational={lockedSchoolIds ? false : lockedInternational}
-        lowFees={lowFees}
-        defaultSort={defaultSort}
-        pageTitle={pageTitle}
-        pageIntro={pageIntro}
-        seoTitle={breadcrumbLabel}
-        breadcrumbs={[
-          { label: "Home", href: "/home" },
-          { label: breadcrumbLabel },
-        ]}
-        isScoped={true}
-      />
-    </Suspense>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <Suspense fallback={<PageLoader label="Loading schools" />}>
+        <SchoolListing
+          initial={initial}
+          initialKey={initialKey}
+          lockedScope={
+            !lockedSchoolIds && Object.keys(lockedScope).length > 0
+              ? lockedScope
+              : undefined
+          }
+          lockedSchoolIds={lockedSchoolIds}
+          cmsContent={cmsPage}
+          lockedFeeTo={lockedSchoolIds ? undefined : lockedFeeTo || undefined}
+          lockedInternational={lockedSchoolIds ? false : lockedInternational}
+          lowFees={lowFees}
+          defaultSort={defaultSort}
+          pageTitle={pageTitle}
+          pageIntro={pageIntro}
+          seoTitle={breadcrumbLabel}
+          breadcrumbs={[
+            { label: "Home", href: "/home" },
+            { label: breadcrumbLabel },
+          ]}
+          isScoped={true}
+        />
+      </Suspense>
+    </>
   );
 }

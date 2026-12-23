@@ -41,6 +41,7 @@
 import type { MetadataRoute } from 'next'
 import { SERVER_API_URL, SITE_URL } from '@/lib/seo'
 import { TOP_LISTS } from '@/lib/top-schools-data'
+import { getAllLegacyListingSlugs } from '@/lib/gurukul-seo-helpers'
 
 // Built fresh on every request, so new or edited schools show up without a rebuild.
 // (The backend keeps its school list cached for 5 minutes.)
@@ -52,7 +53,17 @@ type SitemapSchool = { slug: string; updatedAt?: string }
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/home`, changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE_URL}/boarding-schools`, changeFrequency: 'daily', priority: 0.95 },
+    { url: `${SITE_URL}/day-schools`, changeFrequency: 'daily', priority: 0.95 },
+    { url: `${SITE_URL}/play-schools`, changeFrequency: 'daily', priority: 0.95 },
     { url: `${SITE_URL}/explore-schools`, changeFrequency: 'daily', priority: 0.9 },
+    ...getAllLegacyListingSlugs()
+      .filter((s) => !['boarding-schools', 'day-schools', 'play-schools'].includes(s))
+      .map((s) => ({
+        url: `${SITE_URL}/${s}`,
+        changeFrequency: 'weekly' as const,
+        priority: 0.85,
+      })),
     { url: `${SITE_URL}/top-schools`, changeFrequency: 'daily', priority: 0.9 },
     ...TOP_LISTS.map((tl) => ({
       url: `${SITE_URL}/top-schools/${tl.slug}`,

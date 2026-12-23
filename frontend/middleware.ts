@@ -59,6 +59,36 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(dest, match.status_code === 302 ? 302 : 301);
   }
 
+  // Legacy static & directory 301 redirects from www.gurukulgateway.com
+  const staticMap: Record<string, string> = {
+    '/about-us': '/about',
+    '/privacy-policy': '/privacy',
+    '/terms-and-conditions': '/terms',
+    '/terms-conditions': '/terms',
+    '/contact-us': '/enquire',
+  };
+  const lowerTrimmed = trimmedPath.toLowerCase();
+  if (staticMap[lowerTrimmed]) {
+    return NextResponse.redirect(new URL(staticMap[lowerTrimmed], req.url), 301);
+  }
+  if (/^\/affilated\//i.test(lowerTrimmed)) {
+    return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);
+  }
+  if (/^\/search\/search_result_list(\/.*)?$/i.test(lowerTrimmed)) {
+    return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);
+  }
+  if (/^\/explore\//i.test(lowerTrimmed) || /^\/(engineering|management)-college-/i.test(lowerTrimmed)) {
+    return NextResponse.redirect(new URL('/explore-schools', req.url), 301);
+  }
+  const vendorMatch = trimmedPath.match(/^\/vendor-details\/([^/]+)(?:\/.*)?$/i);
+  if (vendorMatch) {
+    const rawSlug = decodeURIComponent(vendorMatch[1]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (rawSlug) {
+      return NextResponse.redirect(new URL(`/schools/${rawSlug}`, req.url), 301);
+    }
+    return NextResponse.redirect(new URL('/explore-schools', req.url), 301);
+  }
+
   return NextResponse.next();
 }
 
