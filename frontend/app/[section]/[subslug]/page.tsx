@@ -51,7 +51,7 @@ function parseBoardLocation(boardParam: string, subslugParam: string) {
   if (!m) return null;
 
   const isState = Boolean(m[1]);
-  const location = toTitleCase(m[2]);
+  const location = toTitleCase(m[2] ?? '');
   if (!location) return null;
 
   return { boardKey, board, cleanSub, isState, location };

@@ -82,7 +82,7 @@ export async function middleware(req: NextRequest) {
   }
   const vendorMatch = trimmedPath.match(/^\/vendor-details\/([^/]+)(?:\/.*)?$/i);
   if (vendorMatch) {
-    const rawSlug = decodeURIComponent(vendorMatch[1]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const rawSlug = decodeURIComponent(vendorMatch[1] ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     if (rawSlug) {
       return NextResponse.redirect(new URL(`/schools/${rawSlug}`, req.url), 301);
     }
