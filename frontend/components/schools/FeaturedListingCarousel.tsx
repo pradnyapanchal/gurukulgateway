@@ -170,69 +170,80 @@ export default function FeaturedListingCarousel({
           return (
             <article
               key={school.id}
-              className="snap-start shrink-0 w-[275px] sm:w-[300px] rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-xs hover:shadow-md hover:border-amber-300 transition flex flex-col"
+              className="snap-start shrink-0 w-[285px] sm:w-[310px] rounded-2xl border border-[#e6d7a7] bg-white overflow-hidden shadow-[0_10px_28px_-14px_rgba(14,31,77,0.2)] hover:shadow-[0_18px_36px_-14px_rgba(29,78,216,0.28)] hover:border-amber-400 transition-all duration-300 flex flex-col"
             >
-              <Link href={href} className="relative block h-36 bg-slate-100 overflow-hidden">
+              <Link href={href} className="relative block h-40 bg-[#0e1f4d] overflow-hidden group">
                 {school.image ? (
                   <img
                     src={school.image}
                     alt={school.name}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#0e1f4d] to-[#3441d6] text-white text-2xl font-extrabold tracking-wide">
                     {school.initials || school.name.slice(0, 2).toUpperCase()}
                   </div>
                 )}
-                <span className="absolute top-2.5 left-2.5 rounded-md bg-amber-500/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-xs">
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061233]/75 via-transparent to-black/20" />
+                <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#f4c430] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#0b1c48] shadow-sm">
                   ★ Featured
                 </span>
                 {school.rating > 0 && (
-                  <span className="absolute top-2.5 right-2.5 rounded-md bg-slate-900/80 px-2 py-0.5 text-[11px] font-bold text-amber-300 backdrop-blur-xs">
+                  <span className="absolute top-2.5 right-2.5 rounded-full bg-[#0b1c48]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#f4c430] backdrop-blur-xs">
                     ★ {school.rating.toFixed(1)}
                   </span>
                 )}
+                <span className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[11px] font-semibold text-white/95">
+                  <span className="truncate">{locationText}</span>
+                  <span className="shrink-0 rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] backdrop-blur-xs">
+                    {school.type}
+                  </span>
+                </span>
               </Link>
 
-              <div className="p-3.5 flex flex-col flex-1 justify-between gap-2.5">
+              <div className="p-4 flex flex-col flex-1 justify-between gap-3">
                 <div>
                   <Link
                     href={href}
-                    className="block text-sm font-bold text-[#0e1f4d] hover:text-[#3441d6] line-clamp-1"
+                    className="block text-[0.95rem] font-bold text-[#0e1f4d] hover:text-[#1d4ed8] line-clamp-1"
                   >
                     {school.name}
                   </Link>
-                  <p className="mt-0.5 text-xs text-slate-500 line-clamp-1">{locationText}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600">
-                    <span className="font-semibold text-slate-700">{boardLabel(school)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{school.type}</span>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 font-semibold text-[#1d3f8a]">
+                      {boardLabel(school)}
+                    </span>
                     {school.classes ? (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{school.classes}</span>
-                      </>
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+                        {school.classes}
+                      </span>
                     ) : null}
+                    <span className="ml-auto text-[11px] text-slate-500 tabular-nums">
+                      {profileViews(school)}
+                    </span>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                       {fee.label}
                     </div>
-                    <div className="text-xs font-bold text-[#0e1f4d] truncate">{fee.value}</div>
+                    <div className="text-[0.82rem] font-extrabold text-[#0e1f4d] truncate">{fee.value}</div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] text-slate-500 tabular-nums">
-                      {profileViews(school)}
-                    </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Link
+                      href={`${href}?enquire=1`}
+                      className="rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#eef3ff] px-2.5 py-1.5 text-[11px] font-bold text-[#0e1f4d] transition whitespace-nowrap"
+                    >
+                      Enquire
+                    </Link>
                     <Link
                       href={href}
-                      className="rounded-lg bg-[#0e1f4d] hover:bg-[#3441d6] px-2.5 py-1.5 text-[11px] font-bold text-white transition whitespace-nowrap"
+                      className="rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition whitespace-nowrap"
                     >
-                      View
+                      Explore →
                     </Link>
                   </div>
                 </div>

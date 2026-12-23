@@ -112,7 +112,8 @@ export function buildGurukulOrganizationAndWebsiteJsonLd() {
           'Gurukul Gateway helps parents and students find verified boarding schools, day schools, and play schools across India.',
         logo: {
           '@type': 'ImageObject',
-          url: `${base}/logo.png`,
+          url: `${base}/gurukullogo.png`,
+          contentUrl: `${base}/gurukullogo.png`,
         },
       },
       {
@@ -178,27 +179,28 @@ export function buildGurukulListingJsonLd({
       name: title,
       url: canonicalUrl,
       numberOfItems: validSchools.length,
-      itemListElement: validSchools.map((s, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        item: {
-          '@type': 'School',
+      itemListElement: validSchools.map((s, idx) => {
+        const sUrl = `${base}/schools/${encodeURIComponent(s.slug!)}`;
+        return {
+          '@type': 'ListItem',
+          position: idx + 1,
           name: s.name,
-          url: `${base}/schools/${encodeURIComponent(s.slug!)}`,
-        },
-      })),
+          url: sUrl,
+        };
+      }),
     });
   }
 
-  if (faqs.length > 0) {
+  const validFaqs = faqs.filter((f) => f.q?.trim() && f.a?.trim());
+  if (validFaqs.length > 0) {
     graph.push({
       '@type': 'FAQPage',
-      mainEntity: faqs.map((f) => ({
+      mainEntity: validFaqs.map((f) => ({
         '@type': 'Question',
-        name: f.q,
+        name: f.q.trim(),
         acceptedAnswer: {
           '@type': 'Answer',
-          text: f.a,
+          text: f.a.trim(),
         },
       })),
     });

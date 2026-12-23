@@ -21,12 +21,16 @@ export default function SiteChrome({
 }: Readonly<{ top: ReactNode; bottom: ReactNode; children: ReactNode }>) {
   const pathname = usePathname();
 
-  // Allow browser scroll restoration on refresh so users stay on the exact same section/position
+  // Keep refresh/hard-refresh anchored at top (unless a #section hash is present) so the page never jumps to the footer.
   useEffect(() => {
-    if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "auto";
+    if (typeof window === "undefined") return;
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
     }
-  }, []);
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
+  }, [pathname]);
 
   // Popups lock page scroll (body overflow: hidden) while open. If two popups overlap, the lock can be left behind
   // and the sticky navbar stops working. Whenever no popup is open, remove a leftover lock.
@@ -55,7 +59,7 @@ export default function SiteChrome({
   return (
     <>
       {top}
-      <main className="flex-1 min-h-[70vh]">{children}</main>
+      <main className="flex-1 min-h-screen">{children}</main>
       {bottom}
     </>
   );

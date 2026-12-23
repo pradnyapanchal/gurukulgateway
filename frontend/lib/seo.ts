@@ -201,15 +201,30 @@ export const loadSchoolSeo = cache(
 const text = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim() ? v.trim() : undefined;
 
-/** JSON-LD for a school page. Only facts that exist in the database are included; nothing is invented. */
+const absUrl = (raw: unknown): string | undefined => {
+  const s = text(raw);
+  if (!s) return undefined;
+  const base = SITE_URL.replace(/\/+$/, "");
+  if (s.startsWith("/")) return `${base}${s}`;
+  if (s.includes("localhost:8000") || s.includes("127.0.0.1:800")) {
+    return s.replace(/^https?:\/\/[^/]+/i, base);
+  }
+  return /^https?:\/\//i.test(s) ? s : undefined;
+};
+
+/** JSON-LD for a school page. Only valid Schema.org / Google Rich Results fields are emitted. */
 export function schoolJsonLd(
   school: Record<string, unknown>,
   seo: SchoolSeo,
 ): Record<string, unknown>[] {
+  const base = SITE_URL.replace(/\/+$/, "");
   const url =
-    seo.canonical ?? `${SITE_URL}/schools/${text(school["slug"]) ?? ""}`;
-  const name = text(school["name"]) ?? "";
-  const address = {
+    absUrl(seo.canonical) ?? `${base}/schools/${encodeURIComponent(text(school["slug"]) ?? "")}`;
+  const name = text(school["name"]) ?? "School";
+  const imgUrl = absUrl(seo.image) ?? absUrl(school["image"]) ?? `${base}/gurukullogo.png`;
+  const logoUrl = absUrl(school["logo"]) ?? `${base}/gurukullogo.png`;
+  const desc = seo.description ?? text(school["description"]);
+  const address: Record<string, unknown> = {
     "@type": "PostalAddress",
     ...(text(school["address"]) ?
       { streetAddress: text(school["address"]) }
@@ -218,17 +233,32 @@ export function schoolJsonLd(
     ...(text(school["state"]) ? { addressRegion: text(school["state"]) } : {}),
     addressCountry: "IN",
   };
+  const ratingNum = Number(school["rating"] ?? 0);
+  const reviewsNum = Number(school["reviews"] ?? 0);
   const org: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "School",
+    "@id": `${url}#school`,
     name,
     url,
-    ...(seo.description ? { description: seo.description } : {}),
-    ...(seo.image ? { image: seo.image } : {}),
+    image: imgUrl,
+    logo: logoUrl,
+    ...(desc ? { description: desc.slice(0, 500) } : {}),
     ...(text(school["phone"]) ? { telephone: text(school["phone"]) } : {}),
     ...(text(school["email"]) ? { email: text(school["email"]) } : {}),
-    ...(text(school["website"]) ? { sameAs: [text(school["website"])] } : {}),
+    ...(absUrl(school["website"]) ? { sameAs: [absUrl(school["website"])] } : {}),
     address,
+    ...(ratingNum > 0 && reviewsNum > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(ratingNum.toFixed(1)),
+            reviewCount: Math.max(1, Math.round(reviewsNum)),
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
   };
   const crumbs = {
     "@context": "https://schema.org",
@@ -238,13 +268,13 @@ export function schoolJsonLd(
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: `${SITE_URL}/home`,
+        item: `${base}/home`,
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Schools",
-        item: `${SITE_URL}/explore-schools`,
+        item: `${base}/explore-schools`,
       },
       { "@type": "ListItem", position: 3, name, item: url },
     ],

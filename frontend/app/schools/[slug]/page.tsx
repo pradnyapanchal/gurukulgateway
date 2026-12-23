@@ -219,16 +219,14 @@ export default async function SchoolProfileRoute({
   const full = mergedBase;
   return (
     <>
-      {seo?.title ?
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: safeJsonLd(
-              schoolJsonLd(full as unknown as Record<string, unknown>, seo),
-            ),
-          }}
-        />
-      : null}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd(
+            schoolJsonLd(full as unknown as Record<string, unknown>, seo ?? {}),
+          ),
+        }}
+      />
       <SchoolsGate>
         <SchoolProfilePage school={full} extras={extras} />
       </SchoolsGate>
