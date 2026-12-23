@@ -120,10 +120,10 @@ export default function CategoryCards() {
                   ))}
                 </span>
 
-                {/* CTA Button */}
-                <span className="mt-5 flex items-center justify-between rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-[0.88rem] font-bold text-white backdrop-blur-md transition-all duration-300 group-hover:bg-[#f4c430] group-hover:text-[#0b1c48] group-hover:border-[#f4c430]">
+                {/* Formal, High-Contrast CTA Button */}
+                <span className="mt-5 flex w-full items-center justify-between rounded-xl bg-white px-4 py-2.5 text-[0.875rem] font-bold tracking-wide text-[#0b1c48] shadow-[0_8px_22px_rgba(4,12,30,0.35)] transition-all duration-200 group-hover:bg-[#f4c430] group-hover:text-[#0b1c48]">
                   <span>{c.cta}</span>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/20 text-white transition-all duration-300 group-hover:translate-x-1 group-hover:bg-[#0b1c48]/15 group-hover:text-[#0b1c48]">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#eef3ff] text-sm font-bold text-[#1d4ed8] transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-[#0b1c48] group-hover:text-white">
                     →
                   </span>
                 </span>

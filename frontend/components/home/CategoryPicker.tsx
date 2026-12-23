@@ -46,14 +46,20 @@ export default function CategoryPicker({
   );
   const cities = useMemo(() => {
     const inState = ofType.filter((s) => normalizeState(s.state) === state);
-    const strict = [
-      ...new Set(inState.filter((s) => isCityName(s.city)).map((s) => s.city)),
-    ].sort(byName);
-    if (strict.length > 0) return strict;
     return [
-      ...new Set(inState.map((s) => (s.city || "").trim()).filter(Boolean)),
+      ...new Set(
+        inState
+          .filter((s) => {
+            const raw = (s.city || "").trim();
+            if (!raw) return false;
+            if (/^delhi\s*ncr$/i.test(raw)) return false;
+            return isCityName(raw);
+          })
+          .map((s) => s.city.trim()),
+      ),
     ].sort(byName);
   }, [ofType, state]);
+  const hasCities = cities.length > 0;
   const countIn = (pred: (s: (typeof ofType)[number]) => boolean) =>
     ofType.filter(pred).length;
 
@@ -82,9 +88,14 @@ export default function CategoryPicker({
   function go(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!state) return setError("Please select a state to continue");
-    if (needsCity && !city) return setError("Please select a city to continue");
+    if (needsCity && hasCities && !city)
+      return setError("Please select a city to continue");
     router.push(
-      buildScopedUrl({ type, state, ...(needsCity ? { city } : {}) }),
+      buildScopedUrl({
+        type,
+        state,
+        ...(needsCity && hasCities && city ? { city } : {}),
+      }),
     );
   }
 
@@ -164,7 +175,7 @@ export default function CategoryPicker({
                 ))}
               </select>
             </label>
-            {needsCity && (
+            {needsCity && (!state || hasCities) && (
               <label className="block text-sm font-medium text-slate-700">
                 City{" "}
                 <span className="text-rose-600" aria-hidden="true">
@@ -178,7 +189,7 @@ export default function CategoryPicker({
                   }}
                   disabled={!state}
                   className={SELECT}
-                  required
+                  required={hasCities}
                 >
                   <option value="">
                     {state ? "Select city" : "Select a state first"}
