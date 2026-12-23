@@ -420,3 +420,9 @@ urlpatterns = [
     re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)' + OPT, px.payment_gateway_detail),
     re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways' + OPT, px.payment_gateways),
 ]
+
+from django.conf import settings as _dj_settings
+from django.views.static import serve as _static_serve
+urlpatterns += [
+    re_path(r'^media/schools/(?P<path>.*)$', _static_serve, {'document_root': str(_dj_settings.MEDIA_ROOT / 'schools')}),
+]
