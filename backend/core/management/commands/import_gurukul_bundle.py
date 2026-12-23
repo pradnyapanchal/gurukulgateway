@@ -75,7 +75,7 @@ class Command(BaseCommand):
                 status="approved",
                 verified=True,
                 rating=4.5,
-                reviews_count=12,
+                reviews=12,
                 views=100,
             )
             next_school_id += 1
