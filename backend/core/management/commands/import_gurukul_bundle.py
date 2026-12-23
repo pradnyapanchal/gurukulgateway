@@ -108,7 +108,7 @@ class Command(BaseCommand):
                         status="approved",
                         is_cover=(role == "cover"),
                         is_watermarked=(role != "logo"),
-                        watermark_text="GurukulGateway" if role != "logo" else "",
+                        watermark_settings={"text": "GurukulGateway"} if role != "logo" else None,
                     )
                     next_photo_id += 1
                     existing_urls.add((s.id, url))
