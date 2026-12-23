@@ -624,6 +624,54 @@ function SiteStudioContent() {
                               className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                             />
                           </div>
+                          {meta.id === 'categories' && (
+                            <div className="mt-2 pt-2.5 border-t border-slate-200 space-y-2.5">
+                              <div className="text-[11px] font-bold text-slate-800">
+                                Explore School Type Card Images (Full-Card Background)
+                              </div>
+                              {(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || []).map((cardItem, idx) => (
+                                <div key={idx} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold text-[#0e1f4d]">{cardItem.title}</span>
+                                    <label className="cursor-pointer rounded-md bg-slate-100 hover:bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                                      Upload Image
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                          const file = e.target.files?.[0]
+                                          if (!file) return
+                                          readImageFile(file, (dataUrl) => {
+                                            const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
+                                            const cur = baseItems[idx]
+                                            baseItems[idx] = { title: cur?.title || '', description: cur?.description || '', imageUrl: dataUrl }
+                                            updateSectionItem('categories', { items: baseItems })
+                                          })
+                                        }}
+                                      />
+                                    </label>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {cardItem.imageUrl && (
+                                      <img src={cardItem.imageUrl} alt={cardItem.title} className="h-9 w-14 rounded object-cover border border-slate-200 shrink-0" />
+                                    )}
+                                    <input
+                                      value={cardItem.imageUrl || ''}
+                                      onChange={(e) => {
+                                        const baseItems = [...(cfg.items && cfg.items.length > 0 ? cfg.items : DEFAULT_SECTIONS.categories?.items || [])]
+                                        const cur = baseItems[idx]
+                                        baseItems[idx] = { title: cur?.title || '', description: cur?.description || '', imageUrl: e.target.value }
+                                        updateSectionItem('categories', { items: baseItems })
+                                      }}
+                                      placeholder="https://... or /media/..."
+                                      className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px]"
+                                    />
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           {meta.id === 'why_us' && (
                             <div className="mt-2 pt-2.5 border-t border-slate-200 space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">

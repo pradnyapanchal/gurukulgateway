@@ -4,37 +4,39 @@ import { useSchools } from "@/components/schools/SchoolsContext";
 import type { ListedType } from "@/components/schools/types";
 import CategoryPicker from "./CategoryPicker";
 import { CATEGORY_CARDS } from "./data";
+import { useHomeSection } from "./SectionHeading";
 
 const CATEGORY_MEDIA: Record<
   "boarding" | "day" | "play",
-  { image: string; badge: string; tags: string[]; grad: string }
+  { image: string; badge: string; tags: string[]; idx: number }
 > = {
   boarding: {
     image:
       "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1000&q=80",
     badge: "Residential · 24×7 Care",
     tags: ["CBSE · ICSE · IB", "Hostel & Sports", "Verified Fees"],
-    grad: "from-[#0b1f4d]/85 via-[#0d2768]/35 to-transparent",
+    idx: 0,
   },
   day: {
     image:
       "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1000&q=80",
     badge: "Nursery – Class 12",
     tags: ["Close to Home", "CBSE · ICSE · State", "Parent Reviews"],
-    grad: "from-[#0d2461]/85 via-[#173b94]/35 to-transparent",
+    idx: 1,
   },
   play: {
     image:
-      "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=1200&q=80",
     badge: "Early Learning",
     tags: ["Montessori & Playway", "Safe Campus", "Age 2–6 yrs"],
-    grad: "from-[#10285e]/85 via-[#1d4ed8]/30 to-transparent",
+    idx: 2,
   },
 };
 
-/** Premium category cards with curated campus photography matching Gurukul Gateway's navy + gold + royal-blue theme. */
+/** Full-bleed image category cards with content & CTA buttons overlaid, editable from Super Admin. */
 export default function CategoryCards() {
   const schools = useSchools();
+  const catSec = useHomeSection("categories");
   const [open, setOpen] = useState<(typeof CATEGORY_CARDS)[number] | null>(
     null,
   );
@@ -64,6 +66,9 @@ export default function CategoryCards() {
       <div className={`mt-8 grid auto-rows-fr gap-6 lg:gap-7 ${gridCols}`}>
         {visibleCards.map((c) => {
           const media = CATEGORY_MEDIA[c.art] || CATEGORY_MEDIA.boarding;
+          const customItem = catSec?.items?.[media.idx];
+          const cardImg = customItem?.imageUrl?.trim() || media.image;
+          const cardDesc = customItem?.description?.trim() || c.description;
           const total = counts.get(c.type) ?? 0;
           return (
             <button
@@ -71,40 +76,36 @@ export default function CategoryCards() {
               type="button"
               onClick={() => setOpen(c)}
               aria-haspopup="dialog"
-              className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-blue-100/90 bg-white text-left shadow-[0_14px_38px_-18px_rgba(14,34,80,0.18)] transition-all duration-300 hover:-translate-y-1.5 hover:border-blue-300/80 hover:shadow-[0_24px_50px_-18px_rgba(29,78,216,0.28)]"
+              className="group relative flex min-h-[340px] sm:min-h-[375px] h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-blue-200/40 bg-[#071538] p-5 sm:p-6 text-left shadow-[0_18px_42px_-16px_rgba(7,21,56,0.45)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_56px_-16px_rgba(29,78,216,0.45)] cursor-pointer"
             >
-              {/* Top Campus Photography Header */}
-              <span className="relative block aspect-[16/9] w-full shrink-0 overflow-hidden bg-[#0e2257]">
-                <img
-                  src={media.image}
-                  alt={c.title}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                />
-                <span
-                  className={`pointer-events-none absolute inset-0 bg-linear-to-t ${media.grad}`}
-                />
-                {/* School Count Pill */}
-                <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-[0.78rem] font-bold text-[#0e2257] shadow-md backdrop-blur-sm">
+              {/* Full-bleed Background Campus Photo */}
+              <img
+                src={cardImg}
+                alt={c.title}
+                loading="lazy"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+              />
+              {/* Multi-stop gradient overlay for crisp text legibility */}
+              <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040d24]/95 via-[#071842]/70 to-[#071842]/35" />
+
+              {/* Top Row: School Count Pill + Category Tag */}
+              <span className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-[0.78rem] font-bold text-[#0e2257] shadow-md backdrop-blur-sm">
                   <span className="h-2 w-2 rounded-full bg-[#f4c430]" />
                   {total.toLocaleString()} schools
                 </span>
-                {/* Subtle Category Tag */}
-                <span className="absolute right-4 top-4 rounded-full border border-white/25 bg-[#0b1f4d]/75 px-3 py-1 text-[0.7rem] font-semibold tracking-wide text-blue-100 backdrop-blur-md">
+                <span className="rounded-full border border-white/25 bg-[#0b1f4d]/75 px-3 py-1 text-[0.7rem] font-semibold tracking-wide text-blue-100 backdrop-blur-md">
                   {media.badge}
-                </span>
-                {/* Title Overlay Strip at Bottom of Image for Clean Editorial Depth */}
-                <span className="absolute inset-x-4 bottom-3 flex items-center justify-between gap-2">
-                  <span className="font-serif text-[clamp(1.25rem,1rem+0.8vw,1.6rem)] font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_10px_rgba(4,12,30,0.65)]">
-                    {c.title}
-                  </span>
                 </span>
               </span>
 
-              {/* Clean Card Body */}
-              <span className="flex flex-1 flex-col px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
-                <span className="block text-[0.9rem] leading-relaxed text-slate-600">
-                  {c.description}
+              {/* Bottom Content + Action Button on Top of Full Image */}
+              <span className="relative z-10 mt-14 flex flex-col">
+                <span className="font-serif text-[clamp(1.35rem,1.05rem+0.9vw,1.75rem)] font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_10px_rgba(4,12,30,0.7)]">
+                  {c.title}
+                </span>
+                <span className="mt-2 block text-[0.9rem] leading-relaxed text-blue-50/90">
+                  {cardDesc}
                 </span>
 
                 {/* Feature Chips */}
@@ -112,17 +113,17 @@ export default function CategoryCards() {
                   {media.tags.map((tg) => (
                     <span
                       key={tg}
-                      className="rounded-full border border-blue-100 bg-[#f0f5ff] px-2.5 py-1 text-[0.72rem] font-semibold text-[#1d3f8a]"
+                      className="rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[0.72rem] font-semibold text-white backdrop-blur-sm"
                     >
                       {tg}
                     </span>
                   ))}
                 </span>
 
-                {/* Bottom CTA Row */}
-                <span className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4 text-[0.88rem] font-bold text-[#1d4ed8]">
+                {/* CTA Button */}
+                <span className="mt-5 flex items-center justify-between rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-[0.88rem] font-bold text-white backdrop-blur-md transition-all duration-300 group-hover:bg-[#f4c430] group-hover:text-[#0b1c48] group-hover:border-[#f4c430]">
                   <span>{c.cta}</span>
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef4ff] text-[#1d4ed8] transition-all duration-300 group-hover:translate-x-1 group-hover:bg-[#1d4ed8] group-hover:text-white">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/20 text-white transition-all duration-300 group-hover:translate-x-1 group-hover:bg-[#0b1c48]/15 group-hover:text-[#0b1c48]">
                     →
                   </span>
                 </span>

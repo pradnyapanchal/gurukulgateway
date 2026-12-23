@@ -191,9 +191,9 @@ export const DEFAULT_SECTIONS: Record<string, SectionConfig> = {
     title: 'Explore School Type',
     subtitle: 'Pick a type, choose your state, and compare verified institutions.',
     items: [
-      { title: 'Boarding Schools', description: 'Residential campuses with holistic academics and life skills.' },
-      { title: 'Day Schools', description: 'Top city schools across CBSE, ICSE, IB & State boards.' },
-      { title: 'Play Schools', description: 'Safe early-learning centres with activity-led pedagogy.' },
+      { title: 'Boarding Schools', description: 'Residential campuses with holistic academics and life skills.', imageUrl: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1000&q=80' },
+      { title: 'Day Schools', description: 'Top city schools across CBSE, ICSE, IB & State boards.', imageUrl: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1000&q=80' },
+      { title: 'Play Schools', description: 'Safe early-learning centres with activity-led pedagogy.', imageUrl: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=1200&q=80' },
     ],
   },
   boards: {

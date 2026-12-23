@@ -44,21 +44,25 @@ export default function CategoryPicker({
       ].sort(byName),
     [ofType],
   );
-  const cities = useMemo(
-    () =>
-      [
-        ...new Set(
-          ofType
-            .filter(
-              (s) => normalizeState(s.state) === state && isCityName(s.city),
-            )
-            .map((s) => s.city),
-        ),
-      ].sort(byName),
-    [ofType, state],
-  );
+  const cities = useMemo(() => {
+    const inState = ofType.filter((s) => normalizeState(s.state) === state);
+    const strict = [
+      ...new Set(inState.filter((s) => isCityName(s.city)).map((s) => s.city)),
+    ].sort(byName);
+    if (strict.length > 0) return strict;
+    return [
+      ...new Set(inState.map((s) => (s.city || "").trim()).filter(Boolean)),
+    ].sort(byName);
+  }, [ofType, state]);
   const countIn = (pred: (s: (typeof ofType)[number]) => boolean) =>
     ofType.filter(pred).length;
+
+  useEffect(() => {
+    const only = cities[0];
+    if (needsCity && state && cities.length === 1 && only && !city) {
+      setCity(only);
+    }
+  }, [needsCity, state, cities, city]);
 
   // Escape closes, the page behind does not scroll, and focus starts in the first field.
   useEffect(() => {
