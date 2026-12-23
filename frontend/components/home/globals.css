@@ -432,11 +432,6 @@ aside *::-webkit-scrollbar-thumb:hover,
 .gg-anim-dash {
   animation: none !important;
 }
-
-section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 420px;
-}
 @property --gg-pct {
   syntax: '<integer>';
   initial-value: 0;

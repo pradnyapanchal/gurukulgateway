@@ -36,10 +36,14 @@ export default function SiteChrome({
   // and the sticky navbar stops working. Whenever no popup is open, remove a leftover lock.
   useEffect(() => {
     const unlockIfNoPopup = () => {
-      if (document.body.style.overflow !== "hidden") return;
       if (document.querySelector('[aria-modal="true"], [data-scroll-lock]'))
         return;
-      document.body.style.removeProperty("overflow");
+      if (document.body.style.overflow === "hidden") {
+        document.body.style.removeProperty("overflow");
+      }
+      if (document.documentElement.style.overflow === "hidden") {
+        document.documentElement.style.removeProperty("overflow");
+      }
     };
     unlockIfNoPopup();
     const observer = new MutationObserver(unlockIfNoPopup);
