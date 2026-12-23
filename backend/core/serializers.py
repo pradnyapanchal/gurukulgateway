@@ -167,9 +167,6 @@ def _apply_display_counts(d, obj):
     d['isFeatured'] = is_feat
     d['viewsMode'] = 'dynamic'
     d['reviewsMode'] = 'dynamic'
-    if not is_feat:
-        # Non-featured schools ALWAYS display genuine dynamic counts
-        return d
     ov = _get_display_count_overrides().get(str(obj.id))
     if isinstance(ov, dict):
         views_mode = ov.get('views_mode', 'manual' if ov.get('views') is not None else 'dynamic')

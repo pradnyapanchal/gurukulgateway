@@ -1799,8 +1799,8 @@ def sa_display_counts(request):
             manual_reviews = ov.get('reviews')
             raw_vm = str(ov.get('views_mode') or ('manual' if manual_views is not None else 'dynamic'))
             raw_rm = str(ov.get('reviews_mode') or ('manual' if manual_reviews is not None else 'dynamic'))
-            views_mode = 'manual' if (is_feat and raw_vm == 'manual' and manual_views is not None) else 'dynamic'
-            reviews_mode = 'manual' if (is_feat and raw_rm == 'manual' and manual_reviews is not None) else 'dynamic'
+            views_mode = 'manual' if (raw_vm == 'manual' and manual_views is not None) else 'dynamic'
+            reviews_mode = 'manual' if (raw_rm == 'manual' and manual_reviews is not None) else 'dynamic'
             displayed_views = int(manual_views) if views_mode == 'manual' else actual_views
             displayed_reviews = int(manual_reviews) if reviews_mode == 'manual' else actual_reviews
             fcfg = fc_items.get(str(sid)) if isinstance(fc_items.get(str(sid)), dict) else {}
@@ -1912,17 +1912,7 @@ def sa_display_counts(request):
                 defaults={'value': json.dumps(sorted(cur_set)), 'note': 'Featured school IDs'},
             )
 
-            # When a school loses Featured status, restore dynamic counting immediately
             next_overrides = dict(overrides)
-            if not featured and str(sid_int) in next_overrides and isinstance(next_overrides[str(sid_int)], dict):
-                entry = dict(next_overrides[str(sid_int)])
-                entry['views_mode'] = 'dynamic'
-                entry['reviews_mode'] = 'dynamic'
-                next_overrides[str(sid_int)] = entry
-                SiteSetting.objects.update_or_create(
-                    key='school_display_counts',
-                    defaults={'value': json.dumps(next_overrides), 'note': 'Manual display views and reviews counts per school'},
-                )
 
             from .serializers import clear_request_display_cache
             merged_feat = _load_featured_ids()
@@ -1948,14 +1938,14 @@ def sa_display_counts(request):
                 notify_owners=True,
                 notify_admins=True,
                 owner_user_ids=[sc.owner_id] if getattr(sc, 'owner_id', None) else None,
-                admin_link='/super-admin/display-counts',
+                admin_link='/super-admin/reviews?section=counts',
             )
             pub_cnt = Review.objects.filter(school_id=sid_int, status='published').count()
             actual_v = int(sc.views or 0)
             actual_r = int(pub_cnt)
             cur_ov = next_overrides.get(str(sid_int)) if isinstance(next_overrides.get(str(sid_int)), dict) else {}
-            eff_vm = 'manual' if (featured and cur_ov.get('views_mode') == 'manual' and cur_ov.get('views') is not None) else 'dynamic'
-            eff_rm = 'manual' if (featured and cur_ov.get('reviews_mode') == 'manual' and cur_ov.get('reviews') is not None) else 'dynamic'
+            eff_vm = 'manual' if (cur_ov.get('views_mode') == 'manual' and cur_ov.get('views') is not None) else 'dynamic'
+            eff_rm = 'manual' if (cur_ov.get('reviews_mode') == 'manual' and cur_ov.get('reviews') is not None) else 'dynamic'
             resp = _ok({
                 'ok': True,
                 'school_id': sid_int,
@@ -1992,8 +1982,6 @@ def sa_display_counts(request):
                 raise ApiError(400, 'views_mode must be dynamic or manual')
             if req_rm not in ('dynamic', 'manual'):
                 raise ApiError(400, 'reviews_mode must be dynamic or manual')
-            if not is_feat and (req_vm == 'manual' or req_rm == 'manual'):
-                raise ApiError(403, 'Manual count controls are exclusively available for Featured schools.')
 
             prev_entry = dict(overrides.get(str(sid_int))) if isinstance(overrides.get(str(sid_int)), dict) else {}
             entry = dict(prev_entry)
@@ -2011,8 +1999,8 @@ def sa_display_counts(request):
                 entry['views'] = int(sc.views or 0)
             if req_rm == 'manual' and entry.get('reviews') is None:
                 entry['reviews'] = Review.objects.filter(school_id=sid_int, status='published').count()
-            entry['views_mode'] = req_vm if is_feat else 'dynamic'
-            entry['reviews_mode'] = req_rm if is_feat else 'dynamic'
+            entry['views_mode'] = req_vm
+            entry['reviews_mode'] = req_rm
 
             before_ov = dict(overrides)
             cleaned = dict(overrides)
@@ -2035,13 +2023,13 @@ def sa_display_counts(request):
                 notify_owners=True,
                 notify_admins=True,
                 owner_user_ids=[sc.owner_id] if getattr(sc, 'owner_id', None) else None,
-                admin_link='/super-admin/display-counts',
+                admin_link='/super-admin/reviews?section=counts',
             )
             pub_cnt = Review.objects.filter(school_id=sid_int, status='published').count()
             actual_v = int(sc.views or 0)
             actual_r = int(pub_cnt)
-            eff_vm = 'manual' if (is_feat and entry.get('views_mode') == 'manual' and entry.get('views') is not None) else 'dynamic'
-            eff_rm = 'manual' if (is_feat and entry.get('reviews_mode') == 'manual' and entry.get('reviews') is not None) else 'dynamic'
+            eff_vm = 'manual' if (entry.get('views_mode') == 'manual' and entry.get('views') is not None) else 'dynamic'
+            eff_rm = 'manual' if (entry.get('reviews_mode') == 'manual' and entry.get('reviews') is not None) else 'dynamic'
             resp = _ok({
                 'ok': True,
                 'school_id': sid_int,
@@ -2085,10 +2073,8 @@ def sa_display_counts(request):
                         raise ApiError(400, f'Invalid reviews value for school {k}')
                 vm = str(v.get('views_mode') or ('manual' if 'views' in entry else 'dynamic'))
                 rm = str(v.get('reviews_mode') or ('manual' if 'reviews' in entry else 'dynamic'))
-                if strict_mode and not is_feat and (vm == 'manual' or rm == 'manual'):
-                    raise ApiError(403, f'School {k} is not Featured; manual count mode is only allowed for Featured schools.')
-                entry['views_mode'] = 'manual' if (vm == 'manual' and is_feat and 'views' in entry) else 'dynamic'
-                entry['reviews_mode'] = 'manual' if (rm == 'manual' and is_feat and 'reviews' in entry) else 'dynamic'
+                entry['views_mode'] = 'manual' if (vm == 'manual' and 'views' in entry) else 'dynamic'
+                entry['reviews_mode'] = 'manual' if (rm == 'manual' and 'reviews' in entry) else 'dynamic'
                 if 'views' in entry or 'reviews' in entry:
                     cleaned[str(k)] = entry
         before_ov = dict(overrides)

@@ -80,7 +80,7 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
   const [overrides, setOverrides] = useState<Record<string, OverrideRow>>({})
   const [featuredCfg, setFeaturedCfg] = useState<Record<string, FeaturedCfgRow>>({})
   const [savingFeaturedCfg, setSavingFeaturedCfg] = useState(false)
-  const [scope, setScope] = useState<'featured' | 'all' | 'non_featured'>('featured')
+  const [scope, setScope] = useState<'featured' | 'all' | 'non_featured'>('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [showAllRows, setShowAllRows] = useState(false)
@@ -338,7 +338,7 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
         reason ||
         `Saved ${s.name} — Views: ${payload.views_mode.toUpperCase()}, Reviews: ${payload.reviews_mode.toUpperCase()}.`
       setMsg(note)
-      pushPanelNotification('Display Counts Updated', note, '/super-admin/display-counts')
+      pushPanelNotification('Display Counts Updated', note, '/super-admin/reviews?section=counts')
       emitHistoryUpdated()
     } catch (e: any) {
       setErr(e?.message || 'Could not save school counts.')
@@ -436,7 +436,7 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
         ? `${school.name} marked as Featured — Manual Views & Reviews controls unlocked.`
         : `${school.name} removed from Featured — automatic Dynamic Views & Reviews restored.`
       setMsg(note)
-      pushPanelNotification('Featured Status Updated', note, '/super-admin/display-counts')
+      pushPanelNotification('Featured Status Updated', note, '/super-admin/reviews?section=counts')
       emitHistoryUpdated()
     } catch (e: any) {
       setErr(e?.message || 'Failed to update featured status.')
@@ -520,7 +520,7 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
       }
       const note = 'Saved all Featured Views & Reviews display counts. Live dynamic analytics continue recording in the background.'
       setMsg(note)
-      pushPanelNotification('Display Counts Saved', note, '/super-admin/display-counts')
+      pushPanelNotification('Display Counts Saved', note, '/super-admin/reviews?section=counts')
       emitHistoryUpdated()
     } catch (e: any) {
       setErr(e?.message || 'Failed to save display counts.')
@@ -929,7 +929,6 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
                                   Actual: {actualViews.toLocaleString('en-IN')}
                                 </span>
                               </div>
-                              {feat ? (
                                 <div className="flex items-center gap-1.5">
                                   <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
                                     <button
@@ -965,11 +964,6 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
                                     />
                                   )}
                                 </div>
-                              ) : (
-                                <div className="text-[11px] text-slate-400 italic">
-                                  Locked to Dynamic (Featured schools only)
-                                </div>
-                              )}
                             </td>
 
                             {/* Reviews cell */}
@@ -982,7 +976,6 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
                                   Actual: {actualReviews.toLocaleString('en-IN')}
                                 </span>
                               </div>
-                              {feat ? (
                                 <div className="flex items-center gap-1.5">
                                   <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
                                     <button
@@ -1018,15 +1011,9 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
                                     />
                                   )}
                                 </div>
-                              ) : (
-                                <div className="text-[11px] text-slate-400 italic">
-                                  Locked to Dynamic (Featured schools only)
-                                </div>
-                              )}
                             </td>
 
                             <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                              {feat ? (
                                 <button
                                   type="button"
                                   disabled={savingRowId === s.id}
@@ -1035,9 +1022,6 @@ export function DisplayCountsEditor({ initialSection = 'counts' }: { initialSect
                                 >
                                   {savingRowId === s.id ? 'Saving...' : 'Save'}
                                 </button>
-                              ) : (
-                                <span className="text-[11px] text-slate-400">Dynamic</span>
-                              )}
                             </td>
                           </>
                         )}

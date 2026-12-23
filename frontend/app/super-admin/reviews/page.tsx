@@ -271,14 +271,14 @@ function SuperAdminReviewsInner() {
             onClick={() => switchSection('counts')}
             className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'counts' ? 'bg-(--ad-primary) text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
           >
-            Featured Views &amp; Counts
+            Views &amp; Reviews (Dynamic/Manual)
           </button>
           <button
             type="button"
             onClick={() => switchSection('history')}
             className={`rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer ${sectionMode === 'history' ? 'bg-slate-800 text-white' : 'border border-(--ad-line) bg-(--ad-card) text-(--ad-ink)'}`}
           >
-            Featured History &amp; Revert
+            History &amp; Revert
           </button>
           <button
             type="button"
