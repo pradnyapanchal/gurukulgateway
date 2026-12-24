@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { browseSchools } from "@/lib/search";
 import { boardLabel, feeHeadline, profileViews } from "@/components/profile/extras";
-import { triggerSchoolEnquiry } from "@/components/common/GlobalEnquiryModal";
 import { profileHref } from "./profile";
 import type { ListedSchool } from "./types";
 
@@ -234,19 +233,12 @@ export default function FeaturedListingCarousel({
                     <div className="text-[0.82rem] font-extrabold text-[#0e1f4d] truncate">{fee.value}</div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerSchoolEnquiry({
-                          id: Number(school.id),
-                          name: school.name,
-                          city: school.city,
-                        })
-                      }
+                    <Link
+                      href={`${href}?counselling=1#admissions`}
                       className="rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#eef3ff] px-2.5 py-1.5 text-[11px] font-bold text-[#0e1f4d] transition whitespace-nowrap cursor-pointer"
                     >
                       Enquire
-                    </button>
+                    </Link>
                     <Link
                       href={href}
                       className="rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition whitespace-nowrap"

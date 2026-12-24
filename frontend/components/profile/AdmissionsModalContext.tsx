@@ -63,6 +63,16 @@ export function AdmissionsModalProvider({
   const [enquiryOpen, setEnquiryOpen] = useState(false)
   const [enquiryClass, setEnquiryClass] = useState('Class 1')
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const sp = new URLSearchParams(window.location.search)
+    if (sp.get('counselling') === '1' || window.location.hash === '#counselling') {
+      setCounselDone(false)
+      setCounselError('')
+      setCounselOpen(true)
+    }
+  }, [school.id])
+
   const openEnquiry = (initialClass?: string) => {
     if (initialClass) setEnquiryClass(initialClass)
     setEnquiryOpen(true)
@@ -292,7 +302,7 @@ export function AdmissionsModalProvider({
     setCounselError('')
 
     try {
-      await api('/leads/submit', 'POST', {
+      const res = await api<{ success?: boolean; message?: string }>('/leads/submit', 'POST', {
         school_id: school.id,
         school_name: school.name,
         parent_name: counselParent.trim(),
@@ -302,13 +312,16 @@ export function AdmissionsModalProvider({
         class_seeking: counselClass,
         city: counselCity.trim() || undefined,
         boarding_type: school.type,
-        source: 'Profile Free Counselling Modal',
+        source: 'counselling',
         message: `Board: ${counselBoard}. Notes: ${counselMessage || 'Requested free expert counselling session.'}`,
-      }).catch(() => null)
-
+      })
+      if (res && res.success === false) {
+        setCounselError(res.message || 'Could not submit counselling request. Please check your details.')
+        return
+      }
       setCounselDone(true)
-    } catch {
-      setCounselDone(true)
+    } catch (err: any) {
+      setCounselError(err?.message || 'Could not submit counselling request. Please try again.')
     } finally {
       setCounselBusy(false)
     }
