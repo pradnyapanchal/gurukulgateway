@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { isHomePath } from '@/lib/sections'
+import { fixMediaUrl } from '@/lib/api'
 import { resolveClientApiUrl } from '@/lib/api-origin'
 import { NAV } from './data'
 import { Chevron } from './Icons'
@@ -238,9 +239,9 @@ export default function Navbar() {
       )}
       <div ref={topBarRef} className="container-x flex h-[4.5rem] sm:h-[4.75rem] items-center justify-between gap-4">
         <Link href="/home" aria-label={`${brand.logoName || 'Gurukul Gateway'} home`} className="flex shrink-0 items-center gap-2 transition-transform duration-300 hover:scale-[1.02]">
-          {brand.logoUrl ? (
+          {fixMediaUrl(brand.logoUrl) ? (
             <img
-              src={brand.logoUrl}
+              src={fixMediaUrl(brand.logoUrl)}
               alt={brand.logoName || 'Gurukul Gateway'}
               style={{ height: '44px', width: 'auto', maxWidth: '180px' }}
               className="object-contain"

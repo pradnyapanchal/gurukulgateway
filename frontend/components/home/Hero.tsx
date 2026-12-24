@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import ExploreTypeLauncher from './ExploreTypeLauncher'
 import { useCity } from './CityContext'
 import { resolveClientApiUrl } from '@/lib/api-origin'
+import { fixMediaUrl } from '@/lib/api'
 
 /** Index for staggered animations (CSS reads it as var(--i)). */
 const step = (i: number): CSSProperties => ({ '--i': i } as CSSProperties)
@@ -248,9 +249,9 @@ export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}
       id="top"
       className="relative overflow-hidden bg-linear-to-br from-[#0d2152] via-[#112c7a] to-[#1a43b8] text-white"
       style={
-        brand.heroBannerUrl
+        fixMediaUrl(brand.heroBannerUrl)
           ? {
-              backgroundImage: `linear-gradient(135deg, rgba(13,33,82,0.84) 0%, rgba(26,67,184,0.78) 100%), url(${brand.heroBannerUrl})`,
+              backgroundImage: `linear-gradient(135deg, rgba(13,33,82,0.84) 0%, rgba(26,67,184,0.78) 100%), url(${fixMediaUrl(brand.heroBannerUrl)})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }

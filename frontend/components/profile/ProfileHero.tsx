@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { fixMediaUrl } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
 import type { SchoolProfile } from './data'
 import { IconBook, IconCap, IconClock, IconHome, IconPin, IconUser } from './ProfileIcons'
@@ -20,6 +21,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [photoIndex, setPhotoIndex] = useState(0)
   const [logoError, setLogoError] = useState(false)
+  const [coverError, setCoverError] = useState(false)
   const [claimStatus, setClaimStatus] = useState<SchoolClaimStatus>(() => getSchoolClaimState(school))
   const [sections, setSections] = useState(() => getSchoolSectionVerifications(school))
 
@@ -36,13 +38,18 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
     }
   }, [school])
 
-  const logoSrc = school.logo || school.image || school.gallery?.[0] || ''
+  const safeImage = fixMediaUrl(school.image)
+  const safeLogo = fixMediaUrl(school.logo)
+  const logoSrc = safeLogo || safeImage || fixMediaUrl(school.gallery?.[0]) || ''
   const fee = feeHeadline(school)
   const addr = addressOf(school)
   const { formatted: dynamicViews } = useDynamicSchoolViews(school.id || school.slug || school.name, school.views ?? 0)
   const heroPhotos = [
-    ...(school.image ? [{ src: school.image, label: `${school.name} - Cover & Campus photo` }] : []),
-    ...((school.gallery ?? []).map((src, i) => ({ src, label: `${school.name} - Photo ${i + 1}` }))),
+    ...(safeImage ? [{ src: safeImage, label: `${school.name} - Cover & Campus photo` }] : []),
+    ...((school.gallery ?? [])
+      .map((src) => fixMediaUrl(src))
+      .filter((s): s is string => Boolean(s))
+      .map((src, i) => ({ src, label: `${school.name} - Photo ${i + 1}` }))),
   ]
   const allPhotos = heroPhotos.length > 0 ? heroPhotos : galleryOf(school)
   const crumbs: readonly [label: string, href: string][] = [
@@ -169,7 +176,7 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
           </div>
 
           {/* Crisp School Photo Card (Fully Responsive for Mobile, Tablet & Desktop) */}
-          {school.image && (
+          {safeImage && !coverError && (
             <div className="shrink-0 w-full sm:w-[300px] lg:w-[300px] xl:w-[350px] h-[160px] sm:h-[180px] xl:h-[200px]">
               <button
                 type="button"
@@ -178,8 +185,9 @@ export default function ProfileHero({ school, profile }: Readonly<{ school: List
                 aria-label="View campus photo in high resolution"
               >
                 <img
-                  src={school.image}
+                  src={safeImage}
                   alt={school.name}
+                  onError={() => setCoverError(true)}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
                 />

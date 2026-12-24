@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Reveal from '@/components/home/Reveal'
-import type { ApiPhoto } from '@/lib/api'
+import { fixMediaUrl, type ApiPhoto } from '@/lib/api'
 import type { ListedSchool } from '@/components/schools/types'
 import { galleryOf, videosOf } from './extras'
 import { IconCamera } from './ProfileIcons'
@@ -63,22 +63,29 @@ export default function Photos({ school, photos: saved }: Readonly<{ school: Lis
   }, [school.id])
 
   // Photos saved in the database win; otherwise use the school's gallery / illustrated scenes.
-  const fromDb = (saved ?? []).map((p, i) => ({
-    src: p.url,
-    label: cleanLabel(p.caption || p.category, i),
-  }))
+  const fromDb = (saved ?? [])
+    .map((p, i) => ({
+      src: fixMediaUrl(p.url) || '',
+      label: cleanLabel(p.caption || p.category, i),
+    }))
+    .filter((p) => Boolean(p.src))
   // Every real photo (approved + database + the school's own gallery/cover), without duplicates; illustrated scenes only when there are none.
-  const own = [...(school.gallery ?? []), ...(school.image ? [school.image] : [])].map((src, i) => ({
-    src,
-    label: cleanLabel(i === 0 ? 'Campus Overview' : undefined, i),
-  }))
-  const real = [...approvedPhotos, ...fromDb, ...own].filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
+  const own = [...(school.gallery ?? []), ...(school.image ? [school.image] : [])]
+    .map((src, i) => ({
+      src: fixMediaUrl(src) || '',
+      label: cleanLabel(i === 0 ? 'Campus Overview' : undefined, i),
+    }))
+    .filter((p) => Boolean(p.src))
+  const approvedClean = approvedPhotos
+    .map((p) => ({ ...p, src: fixMediaUrl(p.src) || '' }))
+    .filter((p) => Boolean(p.src))
+  const real = [...approvedClean, ...fromDb, ...own].filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
   const photos = real.length > 0 ? real : galleryOf(school)
   const baseVideos = videosOf(school)
   const videos = [...approvedVideos, ...baseVideos].filter(
     (v, i, all) => all.findIndex((q) => (q.youtubeId && q.youtubeId === v.youtubeId) || q.title === v.title) === i
   )
-  const hasReal = approvedPhotos.length > 0 || fromDb.length > 0 || (school.gallery?.length ?? 0) > 0 || Boolean(school.image)
+  const hasReal = real.length > 0
 
   const openPhoto = (index: number) => {
     setActivePhotoIdx(index)

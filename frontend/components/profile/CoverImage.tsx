@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { fixMediaUrl } from '@/lib/api'
 
 interface CoverImageProps {
   readonly src: string
@@ -13,16 +14,21 @@ interface CoverImageProps {
  * balanced contrast scrim only where white text sits — never muddy or overly dark.
  */
 export default function CoverImage({ src }: CoverImageProps) {
+  const safeSrc = fixMediaUrl(src) || ''
   const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (!src) return
+    setLoaded(false)
+    setFailed(false)
+    if (!safeSrc) return
     const img = new Image()
-    img.src = src
+    img.src = safeSrc
     img.onload = () => setLoaded(true)
-  }, [src])
+    img.onerror = () => setFailed(true)
+  }, [safeSrc])
 
-  if (!src) {
+  if (!safeSrc || failed) {
     return (
       <div
         aria-hidden="true"
@@ -38,7 +44,7 @@ export default function CoverImage({ src }: CoverImageProps) {
         className={`absolute inset-0 bg-cover bg-center brightness-105 contrast-105 transition-opacity duration-500 ${
           loaded ? 'opacity-90' : 'opacity-60'
         }`}
-        style={{ backgroundImage: `url(${src})` }}
+        style={{ backgroundImage: `url(${safeSrc})` }}
       />
 
       {/* Balanced directional scrim: protects hero text legibility while letting campus colors show through the glass bar */}

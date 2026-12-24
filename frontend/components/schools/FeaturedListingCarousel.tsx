@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { fixMediaUrl } from "@/lib/api";
 import { browseSchools } from "@/lib/search";
 import { boardLabel, feeHeadline, profileViews } from "@/components/profile/extras";
 import { profileHref } from "./profile";
@@ -25,6 +26,7 @@ export default function FeaturedListingCarousel({
   const [schools, setSchools] = useState<ListedSchool[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>("");
   const [loaded, setLoaded] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, true>>({});
   const trackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -162,6 +164,8 @@ export default function FeaturedListingCarousel({
         {schools.map((school) => {
           const fee = feeHeadline(school);
           const href = profileHref(school);
+          const safeImage = fixMediaUrl(school.image);
+          const showImg = Boolean(safeImage) && !failedImages[String(school.id)];
           const locationText =
             school.area && school.area.toLowerCase() !== school.city.toLowerCase()
               ? `${school.area}, ${school.city}`
@@ -173,11 +177,14 @@ export default function FeaturedListingCarousel({
               className="snap-start shrink-0 w-[285px] sm:w-[310px] rounded-2xl border border-[#e6d7a7] bg-white overflow-hidden shadow-[0_10px_28px_-14px_rgba(14,31,77,0.2)] hover:shadow-[0_18px_36px_-14px_rgba(29,78,216,0.28)] hover:border-amber-400 transition-all duration-300 flex flex-col"
             >
               <Link href={href} className="relative block h-40 bg-[#0e1f4d] overflow-hidden group">
-                {school.image ? (
+                {showImg && safeImage ? (
                   <img
-                    src={school.image}
+                    src={safeImage}
                     alt={school.name}
                     loading="lazy"
+                    onError={() =>
+                      setFailedImages((prev) => ({ ...prev, [String(school.id)]: true }))
+                    }
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                 ) : (

@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
+import { fixMediaUrl } from '@/lib/api'
 import { profileHrefByName } from '@/components/schools/profile'
 import { useSchools } from '@/components/schools/SchoolsContext'
 import { Arrow, Pin } from './Icons'
@@ -17,13 +19,28 @@ export default function SchoolCard({
   onEnquire,
 }: Readonly<{ school: School; onEnquire?: (school: School) => void }>) {
   const schools = useSchools()
+  const [imgFailed, setImgFailed] = useState(false)
   const href = profileHrefByName(schools, school.name)
-  const cleanImage = school.image ? school.image.replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com') : undefined
-  const photo = cleanImage ? `url(${cleanImage}) center / cover, ${FALLBACK}` : FALLBACK
+  const cleanImage = fixMediaUrl(school.image)
 
   return (
     <article className="group relative aspect-[4/4.3] sm:aspect-[4/4] md:aspect-[4/3.9] min-h-[350px] sm:min-h-0 overflow-hidden rounded-3xl bg-[#0e1f4d] text-white shadow-[0_8px_24px_rgba(14,34,80,.18)] ring-1 ring-black/5 transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_22px_48px_rgba(14,34,80,.32)]">
-      <div aria-hidden="true" className="absolute inset-0 scale-105 transition-transform duration-700 ease-out group-hover:scale-[1.1]" style={{ background: photo }} />
+      <div aria-hidden="true" className="absolute inset-0" style={{ background: FALLBACK }} />
+      {cleanImage && !imgFailed ? (
+        <img
+          src={cleanImage}
+          alt={school.name}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-105 transition-transform duration-700 ease-out group-hover:scale-[1.1]"
+        />
+      ) : (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-10 flex justify-center opacity-20 select-none">
+          <span className="font-serif text-6xl font-black tracking-widest text-white">
+            {school.logo || school.name.slice(0, 2).toUpperCase()}
+          </span>
+        </div>
+      )}
       <div aria-hidden="true" className="absolute inset-0" style={{ background: SHADE }} />
 
       <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">

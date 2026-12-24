@@ -9,6 +9,7 @@ import FooterLink from './FooterLink'
 import FooterSearches from './FooterSearches'
 import { getFooterContact, type FooterContact } from '@/lib/site-settings-store'
 import { resolveClientApiUrl } from '@/lib/api-origin'
+import { fixMediaUrl } from '@/lib/api'
 
 const LEGAL_LINKS = [
   { label: 'Privacy Policy', href: '/privacy' },
@@ -79,8 +80,8 @@ export default function Footer() {
         <div className="grid gap-10 lg:grid-cols-[minmax(300px,380px)_1fr] xl:gap-14">
           <div className="lg:border-r lg:border-white/10 lg:pr-10 flex flex-col items-center sm:items-start text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-3">
-              {brand.logoUrl ? (
-                <img src={brand.logoUrl} alt={brand.logoName || 'Gurukul Gateway'} className="h-9 w-auto max-w-[160px] object-contain" />
+              {fixMediaUrl(brand.logoUrl) ? (
+                <img src={fixMediaUrl(brand.logoUrl)} alt={brand.logoName || 'Gurukul Gateway'} className="h-9 w-auto max-w-[160px] object-contain" />
               ) : (
                 <LeafLogo />
               )}

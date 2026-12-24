@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { fixMediaUrl } from "@/lib/api";
 import { boardLabel, feeHeadline } from "@/components/profile/extras";
 import { profileHref } from "./profile";
 import type { ListedSchool } from "./types";
@@ -24,14 +25,17 @@ export default function ListingCard({
   onCompare,
 }: Readonly<ListingCardProps>) {
   const [expandedDesc, setExpandedDesc] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  const safeImage = fixMediaUrl(school.image);
+  const safeLogo = fixMediaUrl(school.logo);
+  const showPhoto = Boolean(safeImage) && !imgFailed;
+  const showLogo = Boolean(safeLogo) && !logoFailed;
 
   const fullDesc = school.description || school.about || "";
   const isLongDesc = fullDesc.length > 180;
   const tint = "linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0) 55%)";
-  const background =
-    school.image
-      ? `${tint}, url(${school.image}) center / cover`
-      : "linear-gradient(135deg, #475569 0%, #334155 100%)";
   const fee = feeHeadline(school);
 
   // Exact card facts: Gender & Student:Teacher ratio removed from card (shown in profile sections)
@@ -48,21 +52,34 @@ export default function ListingCard({
     <article className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_18px_rgba(14,34,80,.05)] transition-shadow duration-300 hover:shadow-[0_14px_36px_rgba(14,34,80,.12)] md:grid-cols-[220px_1fr] lg:grid-cols-[250px_1fr_235px]">
       {/* Photo panel */}
       <div
-        className="relative grid min-h-[200px] place-items-center md:row-span-2 md:min-h-[260px] lg:row-span-1"
-        style={{ background }}
+        className="relative grid min-h-[200px] place-items-center overflow-hidden bg-gradient-to-br from-[#1b2e64] to-[#0e1f4d] md:row-span-2 md:min-h-[260px] lg:row-span-1"
       >
-        {!school.image && (
-          school.logo ? (
-            <span className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_10px_24px_rgba(0,0,0,.25)]">
+        {showPhoto && safeImage && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={safeImage}
+              alt={school.name}
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div aria-hidden="true" className="absolute inset-0" style={{ background: tint }} />
+          </>
+        )}
+        {!showPhoto && (
+          showLogo && safeLogo ? (
+            <span className="relative z-10 grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_10px_24px_rgba(0,0,0,.25)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={school.logo}
+                src={safeLogo}
                 alt={`${school.name} logo`}
+                onError={() => setLogoFailed(true)}
                 className="h-full w-full object-contain"
               />
             </span>
           ) : (
-            <span className="grid h-16 w-16 place-items-center rounded-xl bg-white text-[1.634rem] font-bold text-[#2a35c9] shadow-[0_10px_24px_rgba(0,0,0,.25)]">
+            <span className="relative z-10 grid h-16 w-16 place-items-center rounded-xl bg-white text-[1.634rem] font-bold text-[#2a35c9] shadow-[0_10px_24px_rgba(0,0,0,.25)]">
               {school.initials}
             </span>
           )
@@ -77,12 +94,13 @@ export default function ListingCard({
             size="sm"
           />
         </div>
-        {school.image && school.logo && (
-          <span className="absolute top-3 left-3 grid h-11 w-11 place-items-center overflow-hidden rounded-xl border border-white/60 bg-white p-1 shadow-md">
+        {showPhoto && showLogo && safeLogo && (
+          <span className="absolute top-3 left-3 z-10 grid h-11 w-11 place-items-center overflow-hidden rounded-xl border border-white/60 bg-white p-1 shadow-md">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={school.logo}
+              src={safeLogo}
               alt={`${school.name} logo`}
+              onError={() => setLogoFailed(true)}
               className="h-full w-full object-contain"
             />
           </span>

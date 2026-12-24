@@ -1711,12 +1711,19 @@ function toQuery(params: ListParams): string {
 }
 
 /**
- * Fills the fields every page relies on, so one incomplete record in the database
- * (for example a school saved without `classes`) can never crash the site.
+ * Normalizes uploaded / scraped media URLs so local backend assets proxy through same-origin /api/media or /media
+ * and dead Cloudinary URLs (zvyadfox 401) fall back cleanly without broken image icons.
  */
-function fixMediaUrl(url?: string | null): string | undefined {
+export function fixMediaUrl(url?: string | null): string | undefined {
   if (!url || typeof url !== "string") return undefined;
-  return url.replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com");
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (/res\.cloudinary\.com\/zvyadfox\//i.test(trimmed)) return undefined;
+  const localMatch = trimmed.match(
+    /^https?:\/\/(?:localhost|127\.0\.0\.1|191\.215\.52\.117)(?::\d+)?(\/(?:api\/)?media\/.+)$/i,
+  );
+  if (localMatch) return localMatch[1];
+  return trimmed.replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com");
 }
 
 export function normalizeSchool(raw: ApiSchool): ApiSchool {

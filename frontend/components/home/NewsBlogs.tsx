@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fixMediaUrl } from "@/lib/api";
 import SectionHeading, { getCachedSectionMap } from "./SectionHeading";
 import type { Article, SchoolType } from "./types";
 import { getStoredNews } from "@/lib/media-content-store";
@@ -14,6 +15,8 @@ type HomeBlogItem = Article & {
 };
 
 function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const safeImage = fixMediaUrl(article.image);
   const icon =
     article.icon ||
     (article.tag?.toLowerCase().includes("admission") ? "✍️"
@@ -29,10 +32,11 @@ function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
     <article className="group relative flex w-[min(88vw,350px)] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0e1f4d] shadow-[0_4px_20px_rgba(14,31,77,.06)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(14,31,77,.12)]">
       {/* Banner / Cover Image */}
       <Link href={blogHref} className="relative block h-36 w-full overflow-hidden bg-[#0e1f4d] shrink-0">
-        {article.image ? (
+        {safeImage && !imgFailed ? (
           <img
-            src={article.image}
+            src={safeImage}
             alt={article.title}
+            onError={() => setImgFailed(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
           />

@@ -21,10 +21,15 @@ _MEDIA_URL = re.compile(r'^https?://[^/\s]+(/api/media/[A-Za-z0-9]+)')
 
 def _media(v):
     """Uploaded photos are saved with the address that was current at upload time (e.g. http://localhost:8000/api/media/<id>).
-    Always answer with this server's PUBLIC_API_URL so the links keep working after a deploy, a DB copy or a domain change."""
+    Always emit relative /api/media/<id> unless PUBLIC_API_URL is configured to a non-localhost public host."""
     if isinstance(v, str):
         m = _MEDIA_URL.match(v)
-        return conf.PUBLIC_API_URL.rstrip('/') + m.group(1) if m else v
+        if not m:
+            return v
+        pub = (conf.PUBLIC_API_URL or '').strip().rstrip('/')
+        if not pub or 'localhost' in pub or '127.0.0.1' in pub:
+            return m.group(1)
+        return pub + m.group(1)
     if isinstance(v, list):
         return [_media(x) for x in v]
     return v

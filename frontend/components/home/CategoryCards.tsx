@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
+import { fixMediaUrl } from "@/lib/api";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import type { ListedType } from "@/components/schools/types";
 import CategoryPicker from "./CategoryPicker";
@@ -67,7 +68,7 @@ export default function CategoryCards() {
         {visibleCards.map((c) => {
           const media = CATEGORY_MEDIA[c.art] || CATEGORY_MEDIA.boarding;
           const customItem = catSec?.items?.[media.idx];
-          const cardImg = customItem?.imageUrl?.trim() || media.image;
+          const cardImg = fixMediaUrl(customItem?.imageUrl) || media.image;
           const cardTitle = customItem?.title?.trim() || c.title;
           const cardBadge = customItem?.badge?.trim() || media.badge;
           const cardDesc = customItem?.description?.trim() || c.description;
