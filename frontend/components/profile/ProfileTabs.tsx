@@ -118,8 +118,6 @@ export default function ProfileTabs({
       run();
       timer = window.setTimeout(run, 150);
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    } else {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
     return () => {
       if (timer) window.clearTimeout(timer);
