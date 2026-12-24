@@ -91,12 +91,13 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
             self.assertGreater(len(exp.content), 20)
 
         target = leads[0]
-        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}').status_code, 200)
-        self.assertEqual(self.client.post(f'/api/owner/leads/{target.id}/restore').status_code, 200)
-        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}?permanent=1').status_code, 403)
+        hdr = {'HTTP_X_REQUESTED_WITH': 'gurukul'}
+        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}', **hdr).status_code, 200)
+        self.assertEqual(self.client.post(f'/api/owner/leads/{target.id}/restore', **hdr).status_code, 200)
+        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}?permanent=1', **hdr).status_code, 403)
 
         self._login_admin(self.admin)
-        self.assertEqual(self.client.delete(f'/api/super-admin/leads/{target.id}?permanent=1').status_code, 200)
+        self.assertEqual(self.client.delete(f'/api/super-admin/leads/{target.id}?permanent=1', **hdr).status_code, 200)
         self.assertTrue(AuditLog.objects.filter(action='lead_delete_forever', target_id=target.id).exists())
 
         cfg = get_broadcast_settings()
