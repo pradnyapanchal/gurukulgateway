@@ -3,23 +3,24 @@
  * Enterprise-grade, clean, professional SaaS typography and color system.
  */
 :root {
-  --ad-primary: #2563eb;
-  --ad-primary-dark: #1d4ed8;
-  --ad-primary-soft: #eff6ff;
-  --ad-ink: #0f172a;
-  --ad-muted: #64748b;
-  --ad-line: #e2e8f0;
-  --ad-bg: #f8fafc;
+  --ad-primary: #1d4ed8;
+  --ad-primary-dark: #0e1f4d;
+  --ad-primary-soft: #eef4ff;
+  --ad-accent: #f4c430;
+  --ad-ink: #0e1f4d;
+  --ad-muted: #5b6b84;
+  --ad-line: #dce4f2;
+  --ad-bg: #f6f8fc;
   --ad-card: #ffffff;
   --ad-font: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ad-radius: 0.875rem;
-  --ad-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --ad-shadow: 0 4px 16px -6px rgba(14, 31, 77, 0.08), 0 1px 2px rgba(14, 31, 77, 0.04);
   --ad-green: #10b981;
   --ad-amber: #f59e0b;
   --ad-violet: #6366f1;
   --ad-rose: #ef4444;
-  --ad-side: #0f172a;
-  --ad-side-2: #1e293b;
+  --ad-side: #0e1f4d;
+  --ad-side-2: #162d6b;
 }
 
 .admin-surface {
@@ -456,4 +457,36 @@ aside nav::-webkit-scrollbar-thumb:hover,
   border-color: var(--ad-primary) !important;
   color: var(--ad-primary) !important;
   background-color: color-mix(in srgb, var(--ad-primary) 20%, var(--ad-card)) !important;
+}
+
+/* Mobile & Tablet Responsiveness across Super Admin, Owner & Parent Panels */
+.admin-surface {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+.admin-surface main {
+  min-width: 0;
+  overflow-x: hidden;
+}
+@media (max-width: 767px) {
+  .admin-surface header {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .admin-surface main {
+    padding: 12px !important;
+  }
+  .admin-surface .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .admin-surface table th,
+  .admin-surface table td {
+    white-space: nowrap;
+  }
+  .admin-surface input,
+  .admin-surface select,
+  .admin-surface button {
+    min-height: 36px;
+  }
 }

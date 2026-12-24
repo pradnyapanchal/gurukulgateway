@@ -808,7 +808,7 @@ export default function ParentShell({ children }: { children: ReactNode }) {
           </header>
 
           {/* Page Body */}
-          <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto" style={{ color: themeConfig.fontColor }}>
+          <main className="flex-1 min-w-0 overflow-x-hidden p-3 sm:p-4 md:p-6 max-w-7xl w-full mx-auto" style={{ color: themeConfig.fontColor }}>
             {children}
           </main>
 

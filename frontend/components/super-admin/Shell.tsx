@@ -108,6 +108,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     id: 'leads',
     title: 'Leads & Admissions',
     items: [
+      { href: '/super-admin/leads', label: 'Leads & Profile Counselling (Paid/Unpaid)', Icon: IconUsers },
       { href: '/super-admin/enquiries', label: 'Parent Enquiries & Leads', Icon: IconBell, count: 'newEnquiries' },
       { href: '/super-admin/admissions', label: 'Applications', Icon: IconClipboard },
     ],
@@ -675,7 +676,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
         </header>
 
-        <main className="ad-fade p-2.5 sm:p-4 md:p-5 w-full max-w-none">{children}</main>
+        <main className="ad-fade min-w-0 overflow-x-hidden p-3 sm:p-4 md:p-5 w-full max-w-none">{children}</main>
 
       </div>
 
