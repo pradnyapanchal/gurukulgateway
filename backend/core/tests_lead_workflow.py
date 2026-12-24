@@ -1,14 +1,17 @@
+import secrets
 from datetime import timedelta
-from django.test import TestCase
+from django.http import HttpResponse
+from django.test import RequestFactory, TestCase
 from django.utils import timezone
-from core.models import AuditLog, BroadcastSettings, Lead, PlanAlertLog, School, SchoolPlan, SchoolSubscription, User
-from core.auth import make_token
+from core.models import AuditLog, BroadcastSettings, Lead, PlanAlertLog, RefreshSession, School, SchoolPlan, SchoolSubscription, User
+from core.auth import SA_COOKIE, sa_token, start_session
 from core.billing_service import get_school_lead_entitlement, unlock_lead_for_school
 from core.broadcast_service import get_broadcast_settings
 
 
 class GurukulGatewayLeadWorkflowTests(TestCase):
     def setUp(self):
+        self.rf = RequestFactory()
         self.admin = User.objects.create(first_name='Super', last_name='Admin', email='sa@gg.test', role='admin', status='active', owner_status='approved')
         self.owner_a = User.objects.create(first_name='Owner', last_name='A', email='oa@gg.test', role='school_owner', status='active', owner_status='pending_verification')
         self.owner_b = User.objects.create(first_name='Owner', last_name='B', email='ob@gg.test', role='school_owner', status='active', owner_status='approved')
@@ -19,11 +22,29 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
             limits={'leads_per_month': 5}, features={'see_contacts': True, 'csv_export': True}, is_active=True
         )
 
-    def _auth_header(self, u):
-        return {'HTTP_AUTHORIZATION': f'Bearer {make_token(u)}'}
+    def _login_user(self, user):
+        self.client.cookies.clear()
+        resp = HttpResponse()
+        req = self.rf.get('/')
+        req.META['HTTP_USER_AGENT'] = 'TestClient/1.0'
+        start_session(req, resp, user)
+        for k, v in resp.cookies.items():
+            self.client.cookies[k] = v.value
+
+    def _login_admin(self, user):
+        self.client.cookies.clear()
+        sess = RefreshSession.objects.create(
+            user=user,
+            family_id='sa:' + secrets.token_hex(8),
+            ip='127.0.0.1',
+            user_agent='TestClient/1.0',
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        self.client.cookies[SA_COOKIE] = sa_token(user.id, sess.id)
 
     def test_unverified_owner_blocked_and_owner_isolation(self):
-        res = self.client.get('/api/owner/leads', **self._auth_header(self.owner_a))
+        self._login_user(self.owner_a)
+        res = self.client.get('/api/owner/leads')
         self.assertEqual(res.status_code, 403)
 
         self.owner_a.owner_status = 'approved'
@@ -32,11 +53,13 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
         lead_b = Lead.objects.create(school=self.school_b, parent_name='P2', phone='9876500000', email='p2@test.com', is_profile_counselling=True)
 
         # Owner B cannot access Owner A's lead
-        self.assertEqual(self.client.get(f'/api/owner/leads/{lead_a.id}', **self._auth_header(self.owner_b)).status_code, 404)
-        self.assertEqual(self.client.get(f'/api/owner/leads/{lead_b.id}', **self._auth_header(self.owner_b)).status_code, 200)
+        self._login_user(self.owner_b)
+        self.assertEqual(self.client.get(f'/api/owner/leads/{lead_a.id}').status_code, 404)
+        self.assertEqual(self.client.get(f'/api/owner/leads/{lead_b.id}').status_code, 200)
 
         # Super Admin profile_only filter
-        sa_res = self.client.get('/api/super-admin/leads?profile_only=1', **self._auth_header(self.admin))
+        self._login_admin(self.admin)
+        sa_res = self.client.get('/api/super-admin/leads?profile_only=1')
         self.assertEqual(sa_res.status_code, 200)
 
     def test_alerts_exports_trash_and_broadcast_defaults(self):
@@ -61,16 +84,19 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
         self.assertTrue(ok5)
         self.assertEqual(PlanAlertLog.objects.filter(school=self.school_a, alert_key='usage_100').count(), 1)
 
+        self._login_user(self.owner_a)
         for fmt in ('csv', 'xlsx', 'pdf', 'json'):
-            exp = self.client.get(f'/api/owner/leads?format={fmt}', **self._auth_header(self.owner_a))
+            exp = self.client.get(f'/api/owner/leads?format={fmt}')
             self.assertEqual(exp.status_code, 200)
             self.assertGreater(len(exp.content), 20)
 
         target = leads[0]
-        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}', **self._auth_header(self.owner_a)).status_code, 200)
-        self.assertEqual(self.client.post(f'/api/owner/leads/{target.id}/restore', **self._auth_header(self.owner_a)).status_code, 200)
-        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}?permanent=1', **self._auth_header(self.owner_a)).status_code, 403)
-        self.assertEqual(self.client.delete(f'/api/super-admin/leads/{target.id}?permanent=1', **self._auth_header(self.admin)).status_code, 200)
+        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}').status_code, 200)
+        self.assertEqual(self.client.post(f'/api/owner/leads/{target.id}/restore').status_code, 200)
+        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}?permanent=1').status_code, 403)
+
+        self._login_admin(self.admin)
+        self.assertEqual(self.client.delete(f'/api/super-admin/leads/{target.id}?permanent=1').status_code, 200)
         self.assertTrue(AuditLog.objects.filter(action='lead_delete_forever', entity_id=target.id).exists())
 
         cfg = get_broadcast_settings()
