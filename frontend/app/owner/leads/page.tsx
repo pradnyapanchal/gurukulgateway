@@ -193,13 +193,13 @@ export default function OwnerLeadsPage() {
     }
   }
 
-  const handleExportCsv = () => {
+  const handleExport = (fmt: 'csv' | 'xlsx' | 'pdf' | 'json') => {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (stageFilter) params.set('stage', stageFilter)
     if (sourceFilter) params.set('source', sourceFilter)
     if (noReplyOnly) params.set('noreply', '1')
-    params.set('format', 'csv')
+    params.set('format', fmt)
     window.location.href = `/api/owner/leads?${params.toString()}`
   }
 
@@ -274,16 +274,21 @@ export default function OwnerLeadsPage() {
               title="Upgrade to a Paid Plan to export student leads"
               className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition shadow-2xs"
             >
-              🔒 Export CSV (Paid Plan)
+              🔒 Export (Paid Plan)
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs cursor-pointer"
-            >
-              Export CSV
-            </button>
+            <div className="flex items-center gap-1.5">
+              {(['xlsx', 'csv', 'pdf', 'json'] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => handleExport(fmt)}
+                  className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-bold uppercase text-slate-700 hover:bg-slate-50 transition shadow-2xs cursor-pointer"
+                >
+                  {fmt}
+                </button>
+              ))}
+            </div>
           )}
           <button
             type="button"

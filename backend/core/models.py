@@ -1036,6 +1036,19 @@ class Lead(TimestampedModel):
     linked_user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='leads')
     merged_into = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='merged_leads')
     is_merged = models.BooleanField(default=False, db_index=True)
+    billing_type = models.CharField(max_length=24, default='subscription', db_index=True)
+    priority = models.CharField(max_length=20, default='warm', db_index=True)
+    is_profile_counselling = models.BooleanField(default=False, db_index=True)
+    lead_price_inr = models.IntegerField(default=0)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    commission_amount_inr = models.IntegerField(default=0)
+    commission_status = models.CharField(max_length=24, default='none', db_index=True)
+    commission_reversal_reason = models.TextField(blank=True, default='')
+    admission_proof = models.CharField(max_length=500, blank=True, default='')
+    referrer_name = models.CharField(max_length=120, blank=True, default='')
+    referral_reward = models.CharField(max_length=120, blank=True, default='')
+    deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    deleted_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='deleted_leads')
 
     class Meta:
         db_table = 'leads'
@@ -1122,6 +1135,7 @@ class SchoolSubscription(TimestampedModel):
     end_date = models.DateTimeField(null=True, blank=True)
     auto_renew = models.BooleanField(default=False)
     is_trial = models.BooleanField(default=False)
+    custom_max_leads = models.IntegerField(null=True, blank=True)
     leads_used = models.IntegerField(default=0)
     notes = models.TextField(blank=True, default='')
     created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', db_column='created_by_id')
@@ -1149,6 +1163,69 @@ class SchoolSubscriptionHistory(TimestampedModel):
     class Meta:
         db_table = 'school_subscription_histories'
         ordering = ['-created_at']
+
+
+class PlanAlertLog(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='plan_alerts', db_column='school_id')
+    subscription = models.ForeignKey(SchoolSubscription, null=True, blank=True, on_delete=models.CASCADE, related_name='plan_alerts', db_column='subscription_id')
+    alert_key = models.CharField(max_length=64, db_index=True)
+
+    class Meta:
+        db_table = 'plan_alert_logs'
+        constraints = [
+            models.UniqueConstraint(fields=['school', 'subscription', 'alert_key'], name='uniq_gg_school_sub_alert_key'),
+        ]
+
+
+class BroadcastSettings(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    batch_size = models.PositiveIntegerField(default=15)
+    batch_delay_minutes = models.PositiveIntegerField(default=5)
+    daily_limit = models.PositiveIntegerField(default=300)
+    max_retries = models.PositiveIntegerField(default=3)
+
+    class Meta:
+        db_table = 'broadcast_settings'
+
+
+class BroadcastCampaign(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    title = models.CharField(max_length=180)
+    subject = models.CharField(max_length=255)
+    body_html = models.TextField()
+    body_text = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=24, default='draft', db_index=True)
+    batch_size = models.PositiveIntegerField(default=15)
+    batch_delay_minutes = models.PositiveIntegerField(default=5)
+    total_recipients = models.PositiveIntegerField(default=0)
+    sent_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    next_batch_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        db_table = 'broadcast_campaigns'
+        ordering = ['-created_at']
+
+
+class BroadcastRecipient(TimestampedModel):
+    id = models.CharField(max_length=24, primary_key=True, default=new_oid)
+    campaign = models.ForeignKey(BroadcastCampaign, on_delete=models.CASCADE, related_name='recipients')
+    email = models.EmailField(db_index=True)
+    name = models.CharField(max_length=150, blank=True, default='')
+    status = models.CharField(max_length=24, default='pending', db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.TextField(blank=True, default='')
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'broadcast_recipients'
+        constraints = [
+            models.UniqueConstraint(fields=['campaign', 'email'], name='uniq_gg_campaign_email'),
+        ]
 
 
 class SchoolPaymentRecord(TimestampedModel):

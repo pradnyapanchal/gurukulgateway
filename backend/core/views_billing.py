@@ -501,11 +501,14 @@ def sa_subscription_change_plan(request, school_id: int):
     duration_days = int(body.get('durationDays') or target_plan.duration_days or 365)
     new_end = now + timedelta(days=duration_days) if target_plan.code != 'free' else None
 
+    custom_max_leads = body.get('customMaxLeads')
     if sub:
         sub.plan = target_plan
         sub.status = 'active'
         sub.start_date = now
         sub.end_date = new_end
+        if custom_max_leads not in (None, ''):
+            sub.custom_max_leads = int(custom_max_leads)
         sub.save()
     else:
         sub = SchoolSubscription.objects.create(
@@ -514,6 +517,7 @@ def sa_subscription_change_plan(request, school_id: int):
             status='active',
             start_date=now,
             end_date=new_end,
+            custom_max_leads=int(custom_max_leads) if custom_max_leads not in (None, '') else None,
             created_by=request.me,
         )
 
@@ -1535,6 +1539,25 @@ def owner_razorpay_verify(request):
     expected = hmac.new(key_secret.encode(), f'{order_id}|{payment_id}'.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, signature):
         SchoolPaymentRecord.objects.filter(school=school, reference=order_id).update(status='failed')
+        try:
+            from core.models import UserNotification
+            owner_u = getattr(school, 'owner', None) or getattr(request, 'me', None)
+            if owner_u:
+                UserNotification.objects.create(
+                    user=owner_u,
+                    title='Payment Failed',
+                    body=f'Razorpay payment verification failed for order {order_id}. Your plan was not modified.',
+                    link='/owner/billing',
+                )
+                if owner_u.email:
+                    from core.mail import send_raw_email
+                    send_raw_email(
+                        to=owner_u.email,
+                        subject='Payment Failed — GurukulGateway',
+                        html=f'<p>Hello,</p><p>Your payment verification for order <strong>{order_id}</strong> failed. No plan changes were made.</p>',
+                    )
+        except Exception:
+            pass
         return JsonResponse({'error': 'Razorpay payment signature verification failed.'}, status=400)
 
     pay = SchoolPaymentRecord.objects.filter(school=school, reference=order_id).order_by('-id').first()

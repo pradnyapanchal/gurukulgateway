@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp
+from core import field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp, views_broadcast as vbc
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -58,6 +58,10 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/leads/templates' + OPT, vl.sa_leads_templates),
     re_path(r'^(?:api/)?super-admin/leads/stages' + OPT, vl.sa_leads_stages),
     re_path(r'^(?:api/)?super-admin/leads/bulk' + OPT, vl.sa_leads_bulk),
+    re_path(r'^(?:api/)?super-admin/broadcasts/settings' + OPT, vbc.sa_broadcast_settings),
+    re_path(r'^(?:api/)?super-admin/broadcasts/campaigns' + OPT, vbc.sa_broadcast_campaigns),
+    re_path(r'^(?:api/)?super-admin/leads/(?P<id>[a-f0-9]{24})/restore' + OPT, vl.sa_lead_restore),
+    re_path(r'^(?:api/)?super-admin/leads/(?P<id>[a-f0-9]{24})/revert-admission' + OPT, vl.sa_lead_revert_admission),
     re_path(r'^(?:api/)?super-admin/leads/(?P<id>[a-f0-9]{24})/merge' + OPT, vl.sa_lead_merge),
     re_path(r'^(?:api/)?super-admin/leads/(?P<id>[a-f0-9]{24})' + OPT, vl.sa_lead_detail),
     re_path(r'^(?:api/)?super-admin/leads' + OPT, vl.sa_leads),
@@ -190,6 +194,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?owner/leads/templates' + OPT, vl.owner_leads_templates),
     re_path(r'^(?:api/)?owner/leads/bulk' + OPT, vl.owner_leads_bulk),
     re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})/unlock' + OPT, vl.owner_lead_unlock),
+    re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})/restore' + OPT, vl.owner_lead_restore),
+    re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})/revert-admission' + OPT, vl.owner_lead_revert_admission),
     re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})/merge' + OPT, vl.owner_lead_merge),
     re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})' + OPT, vl.owner_lead_detail),
     re_path(r'^(?:api/)?owner/leads' + OPT, vl.owner_leads),

@@ -75,7 +75,8 @@ function setSchoolPlan(schoolId: string | number, schoolName: string, plan: 'fre
 }
 
 export default function SuperAdminLeadsPage() {
-  const [activeTab, setActiveTab] = useState<LeadTab>('all')
+  const [activeTab, setActiveTab] = useState<LeadTab | 'profile_counselling'>('all')
+  const [trashedOnly, setTrashedOnly] = useState(false)
   const [leads, setLeads] = useState<LeadItem[]>([])
   const [loading, setLoading] = useState(false)
   const [templates] = useState<LeadTemplateItem[]>([])
@@ -95,7 +96,8 @@ export default function SuperAdminLeadsPage() {
 
   const loadLeads = useCallback(() => {
     setLoading(true)
-    api<{ data: { leads?: LeadItem[]; items?: LeadItem[] } }>('/super-admin/leads')
+    const qs = trashedOnly ? '?trashed=1' : ''
+    api<{ data: { leads?: LeadItem[]; items?: LeadItem[] } }>(`/super-admin/leads${qs}`)
       .then((res) => {
         const fetched = res?.data?.leads || res?.data?.items || []
         setLeads(fetched)
@@ -104,7 +106,7 @@ export default function SuperAdminLeadsPage() {
         setLeads([])
       })
       .finally(() => setLoading(false))
-  }, [])
+  }, [trashedOnly])
 
   useEffect(() => {
     loadLeads()
@@ -118,10 +120,11 @@ export default function SuperAdminLeadsPage() {
         name: l.schoolName,
       })
       const planInfo = getSchoolPlanInfo(l.schoolId)
+      const isPaidServer = typeof (l as any).ownerIsPaid === 'boolean' ? Boolean((l as any).ownerIsPaid) : planInfo.isPaid
       return {
         ...l,
         claimState,
-        planInfo,
+        planInfo: { ...planInfo, isPaid: isPaidServer },
       }
     })
   }, [leads])
@@ -130,6 +133,7 @@ export default function SuperAdminLeadsPage() {
   const filteredLeads = useMemo(() => {
     return enhancedLeads.filter((l) => {
       // Tab filter
+      if (activeTab === 'profile_counselling' && !(l as any).isProfileCounselling && !l.schoolId) return false
       if (activeTab === 'unclaimed' && l.claimState !== 'unclaimed') return false
       if (activeTab === 'claimed_free' && (l.claimState !== 'claimed' || l.planInfo.isPaid)) return false
       if (activeTab === 'claimed_paid' && (l.claimState !== 'claimed' || !l.planInfo.isPaid)) return false
@@ -237,7 +241,33 @@ export default function SuperAdminLeadsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(['xlsx', 'csv', 'pdf', 'json'] as const).map((fmt) => (
+            <button
+              key={fmt}
+              type="button"
+              onClick={() => {
+                window.location.href = `/api/super-admin/leads?format=${fmt}${activeTab === 'profile_counselling' ? '&profile_only=1' : ''}`
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold uppercase text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              {fmt}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setTrashedOnly((t) => !t)}
+            className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${trashedOnly ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-300'}`}
+          >
+            {trashedOnly ? 'Viewing Trash' : 'Trash'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('profile_counselling')}
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${activeTab === 'profile_counselling' ? 'bg-[#0e1f4d] text-white' : 'bg-blue-50 text-blue-800 border border-blue-200'}`}
+          >
+            Profile Counselling Leads
+          </button>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}

@@ -535,6 +535,11 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
         if st_m and st_m.group(1).strip() and st_m.group(1).strip().lower() != 'n/a':
             child_name = st_m.group(1).strip()
 
+    from core.billing_service import get_school_plan
+    p_info = get_school_plan(lead.school) if lead.school_id else {}
+    owner_is_paid = bool(p_info.get('is_paid', False))
+    owner_plan_name = p_info.get('name', 'Free Starter')
+
     base = {
         'id': lead.id,
         'schoolId': lead.school_id,
@@ -546,6 +551,20 @@ def lead_to_dict(lead: Lead, is_staff: bool = True, display_map=None, parent_map
         'country': country,
         'boardingType': boarding_type,
         'source': lead.source,
+        'billingType': getattr(lead, 'billing_type', 'subscription') or 'subscription',
+        'priority': getattr(lead, 'priority', 'warm') or 'warm',
+        'isProfileCounselling': bool(getattr(lead, 'is_profile_counselling', False)),
+        'leadPriceInr': getattr(lead, 'lead_price_inr', 0) or 0,
+        'commissionRate': float(getattr(lead, 'commission_rate', 0) or 0),
+        'commissionAmountInr': getattr(lead, 'commission_amount_inr', 0) or 0,
+        'commissionStatus': getattr(lead, 'commission_status', 'none') or 'none',
+        'commissionReversalReason': getattr(lead, 'commission_reversal_reason', '') or '',
+        'admissionProof': getattr(lead, 'admission_proof', '') or '',
+        'referrerName': getattr(lead, 'referrer_name', '') or '',
+        'referralReward': getattr(lead, 'referral_reward', '') or '',
+        'deletedAt': lead.deleted_at.isoformat() if getattr(lead, 'deleted_at', None) else None,
+        'ownerIsPaid': owner_is_paid,
+        'ownerPlanName': owner_plan_name,
         'stage': lead.stage,
         'stageDisplay': stage_display,
         'stageLabel': stage_display,

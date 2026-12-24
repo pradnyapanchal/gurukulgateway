@@ -1,0 +1,78 @@
+from datetime import timedelta
+from django.test import TestCase
+from django.utils import timezone
+from core.models import AuditLog, BroadcastSettings, Lead, PlanAlertLog, School, SchoolPlan, SchoolSubscription, User
+from core.auth import make_token
+from core.billing_service import get_school_lead_entitlement, unlock_lead_for_school
+from core.broadcast_service import get_broadcast_settings
+
+
+class GurukulGatewayLeadWorkflowTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create(first_name='Super', last_name='Admin', email='sa@gg.test', role='admin', status='active', owner_status='approved')
+        self.owner_a = User.objects.create(first_name='Owner', last_name='A', email='oa@gg.test', role='school_owner', status='active', owner_status='pending_verification')
+        self.owner_b = User.objects.create(first_name='Owner', last_name='B', email='ob@gg.test', role='school_owner', status='active', owner_status='approved')
+        self.school_a = School.objects.create(id=9101, slug='school-a', name='School A', city='Pune', state='Maharashtra', owner=self.owner_a, status='approved')
+        self.school_b = School.objects.create(id=9102, slug='school-b', name='School B', city='Delhi', state='Delhi', owner=self.owner_b, status='approved')
+        self.pro_plan = SchoolPlan.objects.create(
+            code='pro', name='Pro', price=5000, duration_days=365,
+            limits={'leads_per_month': 5}, features={'see_contacts': True, 'csv_export': True}, is_active=True
+        )
+
+    def _auth_header(self, u):
+        return {'HTTP_AUTHORIZATION': f'Bearer {make_token(u)}'}
+
+    def test_unverified_owner_blocked_and_owner_isolation(self):
+        res = self.client.get('/api/owner/leads', **self._auth_header(self.owner_a))
+        self.assertEqual(res.status_code, 403)
+
+        self.owner_a.owner_status = 'approved'
+        self.owner_a.save()
+        lead_a = Lead.objects.create(school=self.school_a, parent_name='P1', phone='9876543210', email='p1@test.com', is_profile_counselling=True)
+        lead_b = Lead.objects.create(school=self.school_b, parent_name='P2', phone='9876500000', email='p2@test.com', is_profile_counselling=True)
+
+        # Owner B cannot access Owner A's lead
+        self.assertEqual(self.client.get(f'/api/owner/leads/{lead_a.id}', **self._auth_header(self.owner_b)).status_code, 404)
+        self.assertEqual(self.client.get(f'/api/owner/leads/{lead_b.id}', **self._auth_header(self.owner_b)).status_code, 200)
+
+        # Super Admin profile_only filter
+        sa_res = self.client.get('/api/super-admin/leads?profile_only=1', **self._auth_header(self.admin))
+        self.assertEqual(sa_res.status_code, 200)
+
+    def test_alerts_exports_trash_and_broadcast_defaults(self):
+        self.owner_a.owner_status = 'approved'
+        self.owner_a.save()
+        SchoolSubscription.objects.create(
+            school=self.school_a, plan=self.pro_plan, status='active', end_date=timezone.now() + timedelta(days=5)
+        )
+        get_school_lead_entitlement(self.school_a)
+        get_school_lead_entitlement(self.school_a)
+        self.assertEqual(PlanAlertLog.objects.filter(school=self.school_a, alert_key='expiry_7d').count(), 1)
+
+        leads = [
+            Lead.objects.create(school=self.school_a, parent_name=f'P{i}', phone=f'980000000{i}', email=f'p{i}@test.com')
+            for i in range(5)
+        ]
+        for l in leads[:4]:
+            ok, _, _ = unlock_lead_for_school(self.school_a, l, actor=self.owner_a)
+            self.assertTrue(ok)
+        self.assertEqual(PlanAlertLog.objects.filter(school=self.school_a, alert_key='usage_80').count(), 1)
+        ok5, _, _ = unlock_lead_for_school(self.school_a, leads[4], actor=self.owner_a)
+        self.assertTrue(ok5)
+        self.assertEqual(PlanAlertLog.objects.filter(school=self.school_a, alert_key='usage_100').count(), 1)
+
+        for fmt in ('csv', 'xlsx', 'pdf', 'json'):
+            exp = self.client.get(f'/api/owner/leads?format={fmt}', **self._auth_header(self.owner_a))
+            self.assertEqual(exp.status_code, 200)
+            self.assertGreater(len(exp.content), 20)
+
+        target = leads[0]
+        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}', **self._auth_header(self.owner_a)).status_code, 200)
+        self.assertEqual(self.client.post(f'/api/owner/leads/{target.id}/restore', **self._auth_header(self.owner_a)).status_code, 200)
+        self.assertEqual(self.client.delete(f'/api/owner/leads/{target.id}?permanent=1', **self._auth_header(self.owner_a)).status_code, 403)
+        self.assertEqual(self.client.delete(f'/api/super-admin/leads/{target.id}?permanent=1', **self._auth_header(self.admin)).status_code, 200)
+        self.assertTrue(AuditLog.objects.filter(action='lead_delete_forever', entity_id=target.id).exists())
+
+        cfg = get_broadcast_settings()
+        self.assertEqual(cfg.batch_size, 15)
+        self.assertEqual(cfg.batch_delay_minutes, 5)

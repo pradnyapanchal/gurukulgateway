@@ -134,29 +134,39 @@ def _no_store_json(payload: dict, status: int = 200) -> JsonResponse:
 
 def _get_base_queryset(request, is_superadmin: bool):
     init_default_stages_and_templates()
+    trashed = request.GET.get('trashed') in ('1', 'true')
     if is_superadmin:
         _require_admin(request)
-        return Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
+        qs = Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
+        return qs.filter(deleted_at__isnull=False) if trashed else qs.filter(deleted_at__isnull=True)
     else:
         u = _require_owner(request)
         school_id = request.GET.get('schoolId')
 
         # 1. Super Admin inspecting / impersonating the owner portal
         if u.role == 'admin':
+            qs = Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
+            qs = qs.filter(deleted_at__isnull=False) if trashed else qs.filter(deleted_at__isnull=True)
             if school_id and str(school_id).isdigit():
-                return Lead.objects.filter(school_id=int(school_id), is_merged=False).select_related('school', 'assigned_to')
-            return Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
+                return qs.filter(school_id=int(school_id))
+            return qs
+
+        # Server-enforced owner verification gate: unverified/pending/rejected/suspended owners cannot view platform leads
+        if getattr(u, 'owner_status', 'approved') != 'approved':
+            raise ApiError(403, f'Your owner account is not verified yet (status: {u.owner_status}). Complete your profile and wait for Super Admin verification to view platform leads.')
 
         # 2. Real School Owner:
         # STRICT PER-SCHOOL SECURITY CHECK: If schoolId is requested and owned, filter by that school!
+        base = Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
+        base = base.filter(deleted_at__isnull=False) if trashed else base.filter(deleted_at__isnull=True)
         if school_id and str(school_id).isdigit():
             target_id = int(school_id)
             if School.objects.filter(pk=target_id, owner=u).exists():
-                return Lead.objects.filter(school_id=target_id, is_merged=False).select_related('school', 'assigned_to')
+                return base.filter(school_id=target_id)
 
         # Fallback to all schools owned by this owner
         owned_schools = School.objects.filter(owner=u)
-        return Lead.objects.filter(school__in=owned_schools, is_merged=False).select_related('school', 'assigned_to')
+        return base.filter(school__in=owned_schools)
 
 
 # =============================================================================
@@ -181,6 +191,29 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
         school_id = request.GET.get('schoolId')
         if school_id and school_id.isdigit():
             qs = qs.filter(school_id=int(school_id))
+
+        billing_type = request.GET.get('billing_type')
+        if billing_type:
+            qs = qs.filter(billing_type=billing_type)
+
+        priority = request.GET.get('priority')
+        if priority:
+            qs = qs.filter(priority=priority)
+
+        if is_superadmin and request.GET.get('profile_only') in ('1', 'true'):
+            qs = qs.filter(is_profile_counselling=True)
+
+        if is_superadmin and request.GET.get('paid_status') in ('paid', 'unpaid'):
+            from core.models import SchoolSubscription
+            paid_school_ids = list(
+                SchoolSubscription.objects.filter(status='active', plan__price__gt=0)
+                .filter(Q(end_date__isnull=True) | Q(end_date__gt=timezone.now()))
+                .values_list('school_id', flat=True)
+            )
+            if request.GET.get('paid_status') == 'paid':
+                qs = qs.filter(school_id__in=paid_school_ids)
+            else:
+                qs = qs.exclude(school_id__in=paid_school_ids)
 
         q = (request.GET.get('q') or '').strip()
         if q:
@@ -219,29 +252,19 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
         fmt = request.GET.get('format')
         d_map, p_map = get_stage_maps()
 
-        # CSV Export — strictly export ONLY leads the owner is entitled to access (never bypass plan limits)
-        if fmt == 'csv':
-            if is_free:
-                raise ApiError(403, 'CSV export is available exclusively to Paid Plan schools. Upgrade your plan to export full lead data.')
+        # Export (CSV, XLSX, PDF, JSON) — strictly export ONLY leads the owner is entitled to access
+        if fmt in ('csv', 'xlsx', 'excel', 'pdf', 'json'):
+            if not is_superadmin and (is_free or not (plan_info.get('features') or {}).get('csv_export', True)):
+                raise ApiError(403, 'Lead export is available exclusively to Paid Plan schools. Upgrade your plan to export full lead data.')
             export_cap = int((plan_info.get('limits') or {}).get('export_row_cap') or 1000)
             leads = qs.order_by('-created_at')[:min(export_cap, 2000)]
-            output = io.StringIO()
-            writer = csv.writer(output)
-            writer.writerow([
-                'Lead ID',
-                'School Name',
-                'Parent Name',
-                'Child Name',
-                'Email',
-                'Phone',
-                'Class Applying',
-                'Session',
-                'Source',
-                'Stage',
-                'Follow-up Date',
-                '48h No Reply',
-                'Created At',
-            ])
+            headers = [
+                'Lead ID', 'School Name', 'Parent Name', 'Child Name', 'Email', 'Phone',
+                'Class Applying', 'Session', 'Source', 'Billing Type', 'Priority', 'Stage',
+                'Paid/Unpaid', 'Follow-up Date', 'Created At',
+            ]
+            row_tuples = []
+            json_records = []
             ent_cache: dict[int, dict] = {}
             for l in leads:
                 if is_superadmin:
@@ -250,25 +273,24 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
                     if l.school_id not in ent_cache:
                         _, ent_cache[l.school_id] = _get_owner_plan_info(request, False, school=l.school)
                     locked, _ = _lead_is_locked_for_owner(l, ent_cache[l.school_id], False)
+                    if locked:
+                        continue
                 d = lead_to_dict(l, is_staff=True, display_map=d_map, parent_map=p_map, is_free_owner=locked)
-                writer.writerow([
-                    sanitize_csv_cell(d['id']),
-                    sanitize_csv_cell(d['schoolName']),
-                    sanitize_csv_cell(d['parentName']),
-                    sanitize_csv_cell(d['childName']),
-                    sanitize_csv_cell(d['email']),
-                    sanitize_csv_cell(d['phone']),
-                    sanitize_csv_cell(d['classApplying']),
-                    sanitize_csv_cell(d['session']),
-                    sanitize_csv_cell(d['source']),
-                    sanitize_csv_cell(d['stageDisplay']),
-                    sanitize_csv_cell(d['followUpDate'] or ''),
-                    'Yes' if d['is48hUnreplied'] else 'No',
-                    sanitize_csv_cell(d['createdAt']),
+                json_records.append(d)
+                row_tuples.append([
+                    d['id'], d['schoolName'], d['parentName'], d['childName'],
+                    d['email'], d['phone'], d['classApplying'], d['session'],
+                    d['source'], d['billingType'], d['priority'], d['stageDisplay'],
+                    'Paid' if d.get('ownerIsPaid') else 'Unpaid', d.get('followUpDate') or '', d['createdAt'][:19],
                 ])
-            resp = HttpResponse(output.getvalue(), content_type='text/csv; charset=utf-8')
-            resp['Content-Disposition'] = f'attachment; filename="leads-{today}.csv"'
-            return resp
+            from core.models import AuditLog
+            from core.export_utils import export_rows_response
+            AuditLog.objects.create(
+                actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
+                action='lead_export', entity='Lead', entity_id='bulk',
+                after={'format': fmt, 'count': len(row_tuples)},
+            )
+            return export_rows_response(fmt, 'gurukulgateway_leads', 'GurukulGateway Leads Export', headers, row_tuples, json_records)
 
         pub_ent = _public_entitlement(plan_info)
 
@@ -576,7 +598,97 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
         d = lead_to_dict(lead, is_staff=True, is_free_owner=is_free)
         return _no_store_json({'success': True, 'data': {**d, 'lead': d, 'isFreePlan': is_free, 'upgradeRequired': is_free}})
 
+    elif request.method == 'DELETE':
+        from core.models import AuditLog
+        permanent = request.GET.get('permanent') in ('1', 'true')
+        if permanent:
+            if not is_superadmin:
+                raise ApiError(403, 'Only Super Admin can permanently delete leads.')
+            lid = lead.id
+            pname = lead.parent_name
+            lead.delete()
+            AuditLog.objects.create(
+                actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
+                action='lead_delete_forever', entity='Lead', entity_id=lid,
+                after={'parentName': pname},
+            )
+            return _no_store_json({'success': True, 'deletedForever': True})
+        lead.deleted_at = timezone.now()
+        lead.deleted_by = request.me
+        lead.save(update_fields=['deleted_at', 'deleted_by', 'updated_at'])
+        LeadEvent.objects.create(
+            lead=lead, event_type='trashed', author_name=author_name, author_user=request.me,
+            payload={'note': 'Moved to Trash'},
+        )
+        AuditLog.objects.create(
+            actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
+            action='lead_trash', entity='Lead', entity_id=lead.id,
+            after={'parentName': lead.parent_name},
+        )
+        return _no_store_json({'success': True, 'trashed': True})
+
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+def handle_lead_restore(request, lead_id: str, is_superadmin: bool):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    from core.models import AuditLog
+    if is_superadmin:
+        _require_admin(request)
+        lead = Lead.objects.filter(id=lead_id, deleted_at__isnull=False).first()
+    else:
+        u = _require_owner(request)
+        if getattr(u, 'owner_status', 'approved') != 'approved':
+            raise ApiError(403, 'Owner verification required.')
+        owned_schools = School.objects.filter(owner=u)
+        lead = Lead.objects.filter(id=lead_id, school__in=owned_schools, deleted_at__isnull=False).first()
+    if not lead:
+        raise ApiError(404, 'Trashed lead not found')
+    lead.deleted_at = None
+    lead.deleted_by = None
+    lead.save(update_fields=['deleted_at', 'deleted_by', 'updated_at'])
+    author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
+    LeadEvent.objects.create(
+        lead=lead, event_type='restored', author_name=author_name, author_user=request.me,
+        payload={'note': 'Restored from Trash'},
+    )
+    AuditLog.objects.create(
+        actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
+        action='lead_restore', entity='Lead', entity_id=lead.id,
+        after={'parentName': lead.parent_name},
+    )
+    return _no_store_json({'success': True, 'restored': True})
+
+
+def handle_lead_revert_admission(request, lead_id: str, is_superadmin: bool):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    qs = _get_base_queryset(request, is_superadmin)
+    lead = qs.filter(id=lead_id).first()
+    if not lead:
+        raise ApiError(404, 'Lead not found')
+    body = json.loads(request.body or '{}')
+    reason = str(body.get('reason') or 'Admission reverted').strip()
+    revert_to = str(body.get('revertTo') or 'follow_up').strip()
+    prev_stage = lead.stage
+    lead.stage = revert_to
+    if lead.commission_status in ('pending', 'paid'):
+        lead.commission_status = 'reversed'
+        lead.commission_reversal_reason = reason
+    lead.save(update_fields=['stage', 'commission_status', 'commission_reversal_reason', 'updated_at'])
+    author_name = f'{request.me.first_name} {request.me.last_name}'.strip() or request.me.email
+    LeadEvent.objects.create(
+        lead=lead, event_type='admission_reverted', author_name=author_name, author_user=request.me,
+        payload={'prevStage': prev_stage, 'revertTo': revert_to, 'reason': reason, 'commissionStatus': lead.commission_status},
+    )
+    from core.models import AuditLog
+    AuditLog.objects.create(
+        actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
+        action='revert_admission', entity='Lead', entity_id=lead.id,
+        after={'prevStage': prev_stage, 'revertTo': revert_to, 'reason': reason, 'commissionStatus': lead.commission_status},
+    )
+    return _no_store_json({'success': True, 'stage': lead.stage, 'commissionStatus': lead.commission_status})
 
 
 # =============================================================================
@@ -931,6 +1043,12 @@ def sa_leads(request):
 def sa_lead_detail(request, id: str):
     return handle_lead_detail_or_update(request, id, is_superadmin=True)
 
+def sa_lead_restore(request, id: str):
+    return handle_lead_restore(request, id, is_superadmin=True)
+
+def sa_lead_revert_admission(request, id: str):
+    return handle_lead_revert_admission(request, id, is_superadmin=True)
+
 def sa_lead_merge(request, id: str):
     return handle_lead_merge(request, id, is_superadmin=True)
 
@@ -955,6 +1073,12 @@ def owner_leads(request):
 
 def owner_lead_detail(request, id: str):
     return handle_lead_detail_or_update(request, id, is_superadmin=False)
+
+def owner_lead_restore(request, id: str):
+    return handle_lead_restore(request, id, is_superadmin=False)
+
+def owner_lead_revert_admission(request, id: str):
+    return handle_lead_revert_admission(request, id, is_superadmin=False)
 
 def owner_lead_unlock(request, id: str):
     """POST /api/owner/leads/<id>/unlock — atomically unlock a lead's contact details within plan limit."""
@@ -1111,9 +1235,13 @@ def public_lead_submit(request):
         )
     else:
         # Create new verified Lead for this school
+        has_specific_school = bool(data.get('school_id') or data.get('schoolId') or data.get('school_slug'))
         lead = Lead.objects.create(
             school=school,
-            source=source if source in ('enquiry', 'application', 'callback', 'counselling') else 'enquiry',
+            source=source if source in ('enquiry', 'application', 'callback', 'counselling', 'website', 'app', 'ads', 'whatsapp', 'call', 'walk-in') else 'enquiry',
+            billing_type=str(data.get('billing_type') or 'subscription'),
+            priority=str(data.get('priority') or 'warm'),
+            is_profile_counselling=has_specific_school,
             parent_name=parent_name,
             phone=phone,
             email=email,

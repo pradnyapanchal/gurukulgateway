@@ -288,10 +288,83 @@ def normalize_lead_key(email: str | None = None, phone: str | None = None, lead_
     return f'lead:{lead_id or "unknown"}'
 
 
+def send_dedup_school_alert(school, subscription, alert_key: str, title: str, body: str, email_subject: str, email_html: str):
+    """Send a bell + email alert once per (school, subscription, alert_key)."""
+    if not school:
+        return False
+    try:
+        from core.models import PlanAlertLog, UserNotification
+        _, created = PlanAlertLog.objects.get_or_create(
+            school=school,
+            subscription=subscription,
+            alert_key=alert_key,
+        )
+        if not created:
+            return False
+        owner_u = getattr(school, 'owner', None)
+        if owner_u:
+            UserNotification.objects.create(
+                user=owner_u,
+                title=title,
+                body=body,
+                link='/owner/billing',
+            )
+            if owner_u.email:
+                from core.mail import send_raw_email
+                send_raw_email(to=owner_u.email, subject=email_subject, html=email_html)
+        return True
+    except Exception:
+        return False
+
+
+def check_school_usage_alerts(school, subscription, used: int, limit: int):
+    if not school or not limit or limit <= 0:
+        return
+    if used >= limit:
+        send_dedup_school_alert(
+            school, subscription, 'usage_100',
+            'Lead Limit Reached (100%)',
+            f'You have used {used} of {limit} leads on your plan. New leads will stay masked until you upgrade.',
+            f'Action Required: Lead Limit Reached ({used}/{limit}) — GurukulGateway',
+            f'<p>Hello,</p><p>Your school <strong>{school.name}</strong> has used <strong>{used} of {limit}</strong> leads. New leads are saved with masked contacts until you upgrade.</p>',
+        )
+    elif used * 100 >= limit * 80:
+        send_dedup_school_alert(
+            school, subscription, 'usage_80',
+            '80% of Lead Allowance Used',
+            f'You have used {used} of {limit} leads (80%). Upgrade soon to avoid masked leads.',
+            f'Heads Up: 80% of Lead Allowance Used ({used}/{limit}) — GurukulGateway',
+            f'<p>Hello,</p><p>Your school <strong>{school.name}</strong> has used <strong>{used} of {limit}</strong> leads (80% of quota).</p>',
+        )
+
+
+def check_school_expiry_alerts(school, subscription):
+    if not school or not subscription or not subscription.end_date:
+        return
+    delta = subscription.end_date - timezone.now()
+    days_left = delta.total_seconds() / 86400.0
+    if 0 < days_left <= 1.0:
+        send_dedup_school_alert(
+            school, subscription, 'expiry_1d',
+            'Plan Expires Tomorrow (1 Day Left)',
+            f'Your {subscription.plan.name} plan expires within 24 hours. Renew now to keep leads unlocked.',
+            f'Urgent: Your {subscription.plan.name} Plan Expires in 1 Day — GurukulGateway',
+            f'<p>Hello,</p><p>Your <strong>{subscription.plan.name}</strong> plan for <strong>{school.name}</strong> expires in less than 1 day.</p>',
+        )
+    elif 1.0 < days_left <= 7.0:
+        send_dedup_school_alert(
+            school, subscription, 'expiry_7d',
+            'Plan Expiring in 7 Days',
+            f'Your {subscription.plan.name} plan expires on {subscription.end_date.strftime("%d %b %Y")}.',
+            f'Reminder: Your {subscription.plan.name} Plan Expires in {int(days_left) + 1} Days — GurukulGateway',
+            f'<p>Hello,</p><p>Your <strong>{subscription.plan.name}</strong> plan for <strong>{school.name}</strong> expires on {subscription.end_date.strftime("%d %b %Y")}.</p>',
+        )
+
+
 def get_school_lead_entitlement(school_or_id) -> dict:
     """
     Single-source lead entitlement calculation for a school's active subscription.
-    - Respects exact configured `leads_per_month` / `lead_limit` on SchoolPlan.limits (-1 = unlimited).
+    - Respects exact configured `leads_per_month` / `lead_limit` on SchoolPlan.limits (-1 = unlimited) or SchoolSubscription.custom_max_leads.
     - Counts unique leads accessed in SchoolLeadAccess for the current subscription period.
     - Flags `limit_reached` and `over_limit`.
     """
@@ -301,8 +374,13 @@ def get_school_lead_entitlement(school_or_id) -> dict:
     school_id = school_or_id.id if isinstance(school_or_id, School) else school_or_id
     school = school_or_id if isinstance(school_or_id, School) else School.objects.filter(id=school_id).first()
 
+    sub_id = plan_info.get('subscription_id')
+    sub_obj = SchoolSubscription.objects.select_related('plan').filter(pk=sub_id).first() if sub_id else None
+    if school and sub_obj:
+        check_school_expiry_alerts(school, sub_obj)
+
     limits = plan_info.get('limits') or {}
-    raw_limit = limits.get('leads_per_month', limits.get('max_leads', 10))
+    raw_limit = sub_obj.custom_max_leads if (sub_obj and sub_obj.custom_max_leads is not None) else limits.get('leads_per_month', limits.get('max_leads', 10))
     try:
         parsed_limit = int(raw_limit)
     except (TypeError, ValueError):
@@ -319,7 +397,7 @@ def get_school_lead_entitlement(school_or_id) -> dict:
     leads_unlocked = 0
     unlocked_keys: set[str] = set()
     if school:
-        lead_qs = Lead.objects.filter(school=school, is_merged=False)
+        lead_qs = Lead.objects.filter(school=school, is_merged=False, deleted_at__isnull=True)
         if plan_info.get('start_date'):
             leads_received = lead_qs.count()
         else:
@@ -393,7 +471,7 @@ def unlock_lead_for_school(school: School, lead, actor=None) -> tuple[bool, dict
             return False, ent, 'Contact details are locked on the Free Plan. Upgrade your plan to unlock student leads.'
 
         limits = plan_info.get('limits') or {}
-        raw_limit = limits.get('leads_per_month', limits.get('max_leads', 10))
+        raw_limit = sub.custom_max_leads if sub.custom_max_leads is not None else limits.get('leads_per_month', limits.get('max_leads', 10))
         try:
             parsed_limit = int(raw_limit)
         except (TypeError, ValueError):
@@ -401,6 +479,7 @@ def unlock_lead_for_school(school: School, lead, actor=None) -> tuple[bool, dict
 
         current_used = SchoolLeadAccess.objects.filter(subscription=sub).count()
         if parsed_limit >= 0 and current_used >= parsed_limit:
+            check_school_usage_alerts(school, sub, current_used, parsed_limit)
             ent = get_school_lead_entitlement(school)
             return False, ent, f'You have reached your plan limit of {parsed_limit} leads ({current_used}/{parsed_limit} used). Upgrade your plan to unlock more leads.'
 
@@ -411,6 +490,8 @@ def unlock_lead_for_school(school: School, lead, actor=None) -> tuple[bool, dict
             unique_lead_key=lead_key,
             accessed_by=actor,
         )
+        if parsed_limit >= 0:
+            check_school_usage_alerts(school, sub, current_used + 1, parsed_limit)
 
     ent = get_school_lead_entitlement(school)
     return True, ent, 'Lead contact details unlocked successfully.'
