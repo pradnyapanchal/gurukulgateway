@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import timedelta
 from django.http import HttpResponse
@@ -11,6 +12,9 @@ from core.broadcast_service import get_broadcast_settings
 
 class GurukulGatewayLeadWorkflowTests(TestCase):
     def setUp(self):
+        self._req_logger = logging.getLogger('django.request')
+        self._prev_req_level = self._req_logger.level
+        self._req_logger.setLevel(logging.ERROR)
         self.rf = RequestFactory()
         self.admin = User.objects.create(first_name='Super', last_name='Admin', email='sa@gg.test', role='admin', status='active', owner_status='approved')
         self.owner_a = User.objects.create(first_name='Owner', last_name='A', email='oa@gg.test', role='school_owner', status='active', owner_status='pending_verification')
@@ -21,6 +25,10 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
             code='pro_test_wf', name='Pro Test', price=5000, duration_days=365,
             limits={'leads_per_month': 5}, features={'see_contacts': True, 'csv_export': True}, active=True
         )
+
+    def tearDown(self):
+        self._req_logger.setLevel(self._prev_req_level)
+        super().tearDown()
 
     def _login_user(self, user):
         self.client.cookies.clear()

@@ -33,7 +33,7 @@ async function getRedirectMap(): Promise<Record<string, RedirectRule>> {
   return cachedMap || {};
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   if (

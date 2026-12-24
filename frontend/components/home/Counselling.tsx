@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Spinner } from '@/components/ui/Loading'
 import {
@@ -178,7 +179,17 @@ export default function Counselling() {
               </select>
             </Field>
 
-            <p className="pt-1 text-[0.78rem] text-slate-500">By submitting you agree to the [Privacy Policy] and [Terms].</p>
+            <p className="pt-1 text-[0.78rem] text-slate-500">
+              By submitting you agree to the{' '}
+              <Link href="/privacy" className="font-medium text-[#1d4ed8] underline-offset-2 hover:underline">
+                Privacy Policy
+              </Link>{' '}
+              and{' '}
+              <Link href="/terms" className="font-medium text-[#1d4ed8] underline-offset-2 hover:underline">
+                Terms
+              </Link>
+              .
+            </p>
 
             <button
               type="submit"
