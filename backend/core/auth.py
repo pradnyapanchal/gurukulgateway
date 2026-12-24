@@ -673,7 +673,10 @@ def rotate_session(refresh: str) -> RefreshSession | None:
 
 
 def owner_access_block(owner_id: str) -> str | None:
-    """A school owner may sign in only once an admin approved their registration."""
+    """Block rejected or suspended owners at login; pending owners may sign in to fill profile (leads stay locked 403 until verified)."""
+    owner = User.objects.filter(pk=owner_id).only('owner_status').first()
+    if owner and owner.owner_status in ('rejected', 'suspended'):
+        return f'Your school owner account has been {owner.owner_status}. Please contact support.'
     regs = list(SchoolRegistration.objects.filter(owner_id=owner_id).order_by('-created_at'))
     if not regs or any(r.status == 'approved' for r in regs):
         return None
@@ -682,8 +685,7 @@ def owner_access_block(owner_id: str) -> str | None:
     return {
         'rejected': f'Your school registration was not approved.{note} Please contact support if you think this is a mistake.',
         'suspended': f'Your school account has been suspended.{note} Please contact support.',
-        'info_requested': f'The admin needs more information about your registration.{note} Check your email, or contact support.',
-    }.get(latest.status, 'Your registration is pending admin approval. We will email you as soon as it is approved, then you can sign in here.')
+    }.get(latest.status)
 
 
 def revoke_all_sessions(user_id) -> None:

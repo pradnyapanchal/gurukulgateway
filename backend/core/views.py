@@ -3189,7 +3189,21 @@ def auth_register(request):
         start_session(r, resp, user)
         try:
             from .panel_services import audit
+            from .notify import notify_admins, admin_emails, send_all
             audit(user, 'user.register', 'User', user.pk, {'email': user.email, 'role': user.role}, r)
+            full_name = f"{user.first_name} {user.last_name}".strip() or user.email
+            notify_admins(
+                'user.register',
+                f'New Student Registered: {full_name}',
+                f'{user.email} ({raw_phone or "No phone"}) registered from {user.city or "India"}.',
+                '/super-admin/users',
+                dedup_key=f'student_reg:{user.pk}',
+            )
+            send_all(
+                admin_emails(),
+                f'New Student Registered: {full_name}',
+                f'{full_name} ({user.email}) registered on GurukulGateway from {user.city or "India"}.\n\nView users: {app_conf.FRONTEND_URL}/super-admin/users',
+            )
         except Exception:
             pass
         return resp
@@ -3240,7 +3254,34 @@ def auth_login(request):
         user.save(update_fields=['last_login_at'])
         try:
             from .panel_services import audit
+            from .notify import notify_admins, admin_emails, send_all, notify, try_send
             audit(user, f"{user.role}.login.ok", 'User', user.pk, {'email': user.email, 'portal': b['portal']}, r)
+            full_name = f"{user.first_name} {user.last_name}".strip() or user.email
+            role_label = 'School Owner' if user.role == 'school_owner' else 'Student / Parent'
+            notify_admins(
+                f'{user.role}.login',
+                f'{role_label} Signed In: {full_name}',
+                f'{user.email} signed into the {"Owner Panel" if user.role == "school_owner" else "Student Portal"} from IP {ip}.',
+                '/super-admin/owners' if user.role == 'school_owner' else '/super-admin/users',
+            )
+            send_all(
+                admin_emails(),
+                f'GurukulGateway {role_label} Sign-In: {full_name}',
+                f'{full_name} ({user.email}) signed in from IP {ip}.',
+            )
+            notify(
+                user.pk,
+                'security.login',
+                'New Sign-In Detected',
+                f'Signed in from IP {ip}.',
+                '/owner/dashboard' if user.role == 'school_owner' else '/account',
+            )
+            if user.email:
+                try_send(
+                    user.email,
+                    'GurukulGateway: New sign-in to your account',
+                    f'Hello {full_name},\n\nYour account was signed in from IP {ip}.\nIf this was not you, reset your password immediately.\n\n- GurukulGateway',
+                )
         except Exception:
             pass
         resp = ok(user_json(user))

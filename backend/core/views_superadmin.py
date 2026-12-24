@@ -216,6 +216,11 @@ def _finish_login(request, user: User):
     sa_set_cookie(resp, sa_token(user.id, row.id))
     request.sa_new_cookie = None
     audit(user, 'sa.login.ok', 'SuperAdminLogin', _key(user.email), {'ua': _ua(request), 'session': row.id}, request)
+    try:
+        from .notify import notify
+        notify(user.id, 'security.sa_login', 'New Super Admin Sign-In', f'Signed in from IP {client_ip(request)}.', '/super-admin/security')
+    except Exception:
+        pass
     if _signin_alert_on():
         _mail(user.email, 'GurukulGateway: new super-admin sign-in',
               f'Your super-admin account was just signed in.\nTime: {now:%d %b %Y %H:%M} UTC\nIP: {client_ip(request)}\nDevice: {_ua(request) or "unknown"}\n\n'

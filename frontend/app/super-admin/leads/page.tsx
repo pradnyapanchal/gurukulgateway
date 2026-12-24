@@ -286,7 +286,7 @@ export default function SuperAdminLeadsPage() {
       </div>
 
       {/* 4 Simple Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 text-xs font-bold">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 text-xs font-bold overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab('unclaimed')}

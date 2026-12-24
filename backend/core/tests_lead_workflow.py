@@ -103,3 +103,34 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
         cfg = get_broadcast_settings()
         self.assertEqual(cfg.batch_size, 15)
         self.assertEqual(cfg.batch_delay_minutes, 5)
+
+    def test_auth_notifications_and_pending_owner_profile_vs_leads_gate(self):
+        from core.auth import hash_password
+        from core.models import Notification
+        self.owner_a.password_hash = hash_password('StrongPass@2026!')
+        self.owner_a.save(update_fields=['password_hash'])
+        hdr = {'HTTP_X_REQUESTED_WITH': 'gurukul'}
+
+        # Pending owner can sign in via /api/auth/login to complete profile, and admins + user receive bell alerts
+        res = self.client.post('/api/auth/login', {
+            'email': 'oa@gg.test',
+            'password': 'StrongPass@2026!',
+            'portal': 'owner',
+        }, content_type='application/json', **hdr)
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(Notification.objects.filter(user=self.admin, title__icontains='Signed In').exists())
+        self.assertTrue(Notification.objects.filter(user=self.owner_a, title__icontains='Sign-In').exists())
+
+        # Platform leads remain strictly 403 while unverified
+        self.assertEqual(self.client.get('/api/owner/leads').status_code, 403)
+
+        # Rejected owner is blocked at login (403)
+        self.owner_a.owner_status = 'rejected'
+        self.owner_a.save(update_fields=['owner_status'])
+        self.client.cookies.clear()
+        rej = self.client.post('/api/auth/login', {
+            'email': 'oa@gg.test',
+            'password': 'StrongPass@2026!',
+            'portal': 'owner',
+        }, content_type='application/json', **hdr)
+        self.assertEqual(rej.status_code, 403)
