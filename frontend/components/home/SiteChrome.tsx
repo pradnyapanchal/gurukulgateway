@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { SECTION_SLUGS } from "@/lib/sections";
 
 /** Pages that have their own full layout (super-admin console, owner portal, sign-in, account) do not get the public navbar and footer. */
 const OWN_LAYOUT = [
@@ -27,7 +28,8 @@ export default function SiteChrome({
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
-    if (!window.location.hash) {
+    const slug = (pathname || "").replace(/^\/+|\/+$/g, "");
+    if (!window.location.hash && !(SECTION_SLUGS as readonly string[]).includes(slug)) {
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     }
   }, []);
