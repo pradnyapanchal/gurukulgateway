@@ -97,7 +97,7 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
 
         self._login_admin(self.admin)
         self.assertEqual(self.client.delete(f'/api/super-admin/leads/{target.id}?permanent=1').status_code, 200)
-        self.assertTrue(AuditLog.objects.filter(action='lead_delete_forever', entity_id=target.id).exists())
+        self.assertTrue(AuditLog.objects.filter(action='lead_delete_forever', target_id=target.id).exists())
 
         cfg = get_broadcast_settings()
         self.assertEqual(cfg.batch_size, 15)

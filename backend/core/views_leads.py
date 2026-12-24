@@ -286,9 +286,11 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
             from core.models import AuditLog
             from core.export_utils import export_rows_response
             AuditLog.objects.create(
-                actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
-                action='lead_export', entity='Lead', entity_id='bulk',
-                after={'format': fmt, 'count': len(row_tuples)},
+                actor=request.me,
+                action='lead_export',
+                target_type='lead',
+                target_id='bulk',
+                meta={'format': fmt, 'count': len(row_tuples)},
             )
             return export_rows_response(fmt, 'gurukulgateway_leads', 'GurukulGateway Leads Export', headers, row_tuples, json_records)
 
@@ -608,9 +610,11 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
             pname = lead.parent_name
             lead.delete()
             AuditLog.objects.create(
-                actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
-                action='lead_delete_forever', entity='Lead', entity_id=lid,
-                after={'parentName': pname},
+                actor=request.me,
+                action='lead_delete_forever',
+                target_type='lead',
+                target_id=lid,
+                meta={'parentName': pname},
             )
             return _no_store_json({'success': True, 'deletedForever': True})
         lead.deleted_at = timezone.now()
@@ -621,9 +625,11 @@ def handle_lead_detail_or_update(request, lead_id: str, is_superadmin: bool):
             payload={'note': 'Moved to Trash'},
         )
         AuditLog.objects.create(
-            actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
-            action='lead_trash', entity='Lead', entity_id=lead.id,
-            after={'parentName': lead.parent_name},
+            actor=request.me,
+            action='lead_trash',
+            target_type='lead',
+            target_id=lead.id,
+            meta={'parentName': lead.parent_name},
         )
         return _no_store_json({'success': True, 'trashed': True})
 
@@ -654,9 +660,11 @@ def handle_lead_restore(request, lead_id: str, is_superadmin: bool):
         payload={'note': 'Restored from Trash'},
     )
     AuditLog.objects.create(
-        actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
-        action='lead_restore', entity='Lead', entity_id=lead.id,
-        after={'parentName': lead.parent_name},
+        actor=request.me,
+        action='lead_restore',
+        target_type='lead',
+        target_id=lead.id,
+        meta={'parentName': lead.parent_name},
     )
     return _no_store_json({'success': True, 'restored': True})
 
@@ -684,9 +692,11 @@ def handle_lead_revert_admission(request, lead_id: str, is_superadmin: bool):
     )
     from core.models import AuditLog
     AuditLog.objects.create(
-        actor_id=request.me.id, actor_email=request.me.email, actor_role=request.me.role,
-        action='revert_admission', entity='Lead', entity_id=lead.id,
-        after={'prevStage': prev_stage, 'revertTo': revert_to, 'reason': reason, 'commissionStatus': lead.commission_status},
+        actor=request.me,
+        action='revert_admission',
+        target_type='lead',
+        target_id=lead.id,
+        meta={'prevStage': prev_stage, 'revertTo': revert_to, 'reason': reason, 'commissionStatus': lead.commission_status},
     )
     return _no_store_json({'success': True, 'stage': lead.stage, 'commissionStatus': lead.commission_status})
 
