@@ -18,6 +18,8 @@ export default function SectionLinks() {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
       const anchor = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href]')
       if (!anchor || anchor.target === '_blank' || anchor.origin !== window.location.origin) return
+      const rawHref = anchor.getAttribute('href') || ''
+      if (rawHref.startsWith('#') || anchor.hash) return
       const section = sectionFromPath(anchor.pathname)
       if (!section) return
       e.preventDefault()

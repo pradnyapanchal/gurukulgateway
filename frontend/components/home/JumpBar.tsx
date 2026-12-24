@@ -51,6 +51,18 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
 
   // Keep URL stable on /home during scroll so back/refresh never jumps to another section.
 
+  const scrollToSectionId = useCallback((id: string, behavior: ScrollBehavior = 'smooth') => {
+    const targetEl = document.getElementById(id)
+    if (!targetEl) return false
+    const headerEl = barRef.current?.closest('header')
+    const headerH = headerEl
+      ? headerEl.getBoundingClientRect().height
+      : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 124
+    const top = targetEl.getBoundingClientRect().top + window.scrollY - headerH - 8
+    window.scrollTo({ top: Math.max(0, top), behavior })
+    return true
+  }, [])
+
   // Release the click lock once scrolling has been quiet for a moment.
   useEffect(() => {
     if (!clicked) return undefined
@@ -65,6 +77,19 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
       window.removeEventListener('scroll', onScroll)
     }
   }, [clicked])
+
+  // Sync smooth section scroll when navigating back/forward across #section URLs
+  useEffect(() => {
+    const onHashOrPop = () => {
+      const hashId = window.location.hash.replace(/^#/, '')
+      if (hashId && IDS.includes(hashId)) {
+        setClicked(hashId)
+        scrollToSectionId(hashId, 'smooth')
+      }
+    }
+    window.addEventListener('hashchange', onHashOrPop)
+    return () => window.removeEventListener('hashchange', onHashOrPop)
+  }, [scrollToSectionId])
 
   return (
     <div className="border-t border-slate-200/80 bg-white/95">
@@ -95,18 +120,17 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
               data-id={id}
               aria-current={active === id ? 'location' : undefined}
               onClick={(e) => {
+                e.preventDefault()
                 const targetEl = document.getElementById(id)
                 if (targetEl) {
-                  e.preventDefault()
                   setClicked(id)
-                  const headerEl = barRef.current?.closest('header')
-                  const headerH = headerEl
-                    ? headerEl.getBoundingClientRect().height
-                    : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 124
-                  const top = targetEl.getBoundingClientRect().top + window.scrollY - headerH - 8
-                  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+                  const basePath = window.location.pathname.startsWith('/home') ? '/home' : '/'
+                  const nextUrl = `${basePath}#${id}`
+                  if (`${window.location.pathname}${window.location.hash}` !== nextUrl) {
+                    window.history.pushState(null, '', nextUrl)
+                  }
+                  scrollToSectionId(id, 'smooth')
                 } else {
-                  e.preventDefault()
                   router.push(`/home#${id}`)
                 }
               }}
