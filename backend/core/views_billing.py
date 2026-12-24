@@ -1540,20 +1540,22 @@ def owner_razorpay_verify(request):
     if not hmac.compare_digest(expected, signature):
         SchoolPaymentRecord.objects.filter(school=school, reference=order_id).update(status='failed')
         try:
-            from core.models import UserNotification
+            from core.models import Notification
             owner_u = getattr(school, 'owner', None) or getattr(request, 'me', None)
             if owner_u:
-                UserNotification.objects.create(
+                Notification.objects.create(
                     user=owner_u,
+                    type='billing',
                     title='Payment Failed',
                     body=f'Razorpay payment verification failed for order {order_id}. Your plan was not modified.',
                     link='/owner/billing',
                 )
                 if owner_u.email:
-                    from core.mail import send_raw_email
-                    send_raw_email(
+                    from core.mail import send_mail
+                    send_mail(
                         to=owner_u.email,
                         subject='Payment Failed — GurukulGateway',
+                        text=f'Your payment verification for order {order_id} failed. No plan changes were made.',
                         html=f'<p>Hello,</p><p>Your payment verification for order <strong>{order_id}</strong> failed. No plan changes were made.</p>',
                     )
         except Exception:

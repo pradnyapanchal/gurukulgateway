@@ -293,7 +293,7 @@ def send_dedup_school_alert(school, subscription, alert_key: str, title: str, bo
     if not school:
         return False
     try:
-        from core.models import PlanAlertLog, UserNotification
+        from core.models import Notification, PlanAlertLog
         _, created = PlanAlertLog.objects.get_or_create(
             school=school,
             subscription=subscription,
@@ -303,15 +303,16 @@ def send_dedup_school_alert(school, subscription, alert_key: str, title: str, bo
             return False
         owner_u = getattr(school, 'owner', None)
         if owner_u:
-            UserNotification.objects.create(
+            Notification.objects.create(
                 user=owner_u,
+                type='billing',
                 title=title,
                 body=body,
                 link='/owner/billing',
             )
             if owner_u.email:
-                from core.mail import send_raw_email
-                send_raw_email(to=owner_u.email, subject=email_subject, html=email_html)
+                from core.mail import send_mail
+                send_mail(to=owner_u.email, subject=email_subject, text=body, html=email_html)
         return True
     except Exception:
         return False

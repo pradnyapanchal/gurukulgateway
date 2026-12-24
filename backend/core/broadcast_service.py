@@ -23,7 +23,7 @@ def get_daily_sent_count() -> int:
 
 def process_due_broadcast_batches() -> int:
     """Send at most batch_size emails per due campaign, then schedule next batch after batch_delay_minutes."""
-    from core.mail import send_raw_email
+    from core.mail import send_mail
     cfg = get_broadcast_settings()
     now = timezone.now()
     processed_total = 0
@@ -51,7 +51,7 @@ def process_due_broadcast_batches() -> int:
         for rec in batch:
             rec.attempts += 1
             try:
-                ok = send_raw_email(to=rec.email, subject=campaign.subject, html=campaign.body_html)
+                ok = send_mail(to=rec.email, subject=campaign.subject, text=campaign.body_text or campaign.subject, html=campaign.body_html)
                 if ok is False:
                     raise RuntimeError('Email delivery returned False')
                 rec.status = 'sent'
