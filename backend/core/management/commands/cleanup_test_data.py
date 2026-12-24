@@ -51,10 +51,10 @@ class Command(BaseCommand):
             Q(owner_id__in=user_ids) | _email_q('owner_email') | _email_q('school_email')
         ).delete()
         notif_del, _ = Notification.objects.filter(user_id__in=user_ids).delete()
-        so_del, _ = SchoolOwner.objects.filter(user_id__in=user_ids).delete()
+        so_del, _ = SchoolOwner.objects.filter(_email_q('email')).exclude(email__in=PROTECTED_EMAILS).delete()
         school_del, _ = test_schools.delete()
         inst_del, _ = Institution.objects.filter(owner_id__in=user_ids).delete()
-        plan_del, _ = SchoolPlan.objects.filter(code='pro_test_wf').delete()
+        plan_del, _ = SchoolPlan.objects.filter(code__in=['pro_test_wf', 'pro-test-wf']).delete()
         user_del, _ = test_users.delete()
 
         remaining_users = list(User.objects.values_list('email', 'role', 'status').order_by('created_at'))
