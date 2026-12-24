@@ -85,12 +85,12 @@ export default function AdmissionProcessSection() {
               Speak directly with an admission advisor free of charge for personalized assistance.
             </p>
           </div>
-          <a
-            href="#counselling"
+          <Link
+            href="/counselling"
             className="rounded-xl bg-amber-400 px-6 py-2.5 text-xs sm:text-sm font-bold text-[#0e1f4d] hover:bg-amber-300 transition text-center shrink-0 shadow-xs"
           >
             Get Free Guidance →
-          </a>
+          </Link>
         </div>
       </div>
     </section>

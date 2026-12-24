@@ -13,8 +13,9 @@ import JumpBar from './JumpBar'
 import type { NavItemData } from './types'
 
 /** Home is current on /, /home and every section URL (/why-us ...); other links match their own path. */
-function isActive(href: string, pathname: string): boolean {
-  if (href === '/home') return isHomePath(pathname)
+function isActive(href: string, pathname: string, onHomeDom = false): boolean {
+  if (href === '/home') return isHomePath(pathname) || onHomeDom
+  if (onHomeDom) return false
   if (isHomePath(href)) return false
   return pathname === href || pathname.startsWith(`${href}/`)
 }
@@ -164,9 +165,16 @@ function MobileItem({ item, active, onNavigate }: Readonly<{ item: NavItemData; 
 export default function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [hasHomeDom, setHasHomeDom] = useState(false)
   const [brand, setBrand] = useState<{ logoUrl?: string; logoName?: string; logoNameColor?: string; announcementBanner?: string }>({})
   const headerRef = useRef<HTMLElement>(null)
   const topBarRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setHasHomeDom(Boolean(document.getElementById('featured') && document.getElementById('categories')))
+  }, [pathname])
+
+  const showJumpBar = isHomePath(pathname) || hasHomeDom
 
   useEffect(() => {
     const apiBase = resolveClientApiUrl()
@@ -262,7 +270,7 @@ export default function Navbar() {
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-0.5 xl:gap-1.5">
             {NAV.map((n) => (
-              <NavItem key={n.label} item={n} active={isActive(n.href, pathname)} />
+              <NavItem key={n.label} item={n} active={isActive(n.href, pathname, hasHomeDom)} />
             ))}
           </ul>
         </nav>
@@ -314,7 +322,7 @@ export default function Navbar() {
           <nav aria-label="Mobile">
             <ul>
               {NAV.map((n) => (
-                <MobileItem key={n.label} item={n} active={isActive(n.href, pathname)} onNavigate={closeMenu} />
+                <MobileItem key={n.label} item={n} active={isActive(n.href, pathname, hasHomeDom)} onNavigate={closeMenu} />
               ))}
             </ul>
             <AuthButton mobile />
@@ -331,7 +339,7 @@ export default function Navbar() {
         }`}
       />
 
-      {isHomePath(pathname) && (
+      {showJumpBar && (
         <div className={menuOpen ? 'hidden lg:block' : 'block'}>
           <JumpBar menuOpen={menuOpen} />
         </div>

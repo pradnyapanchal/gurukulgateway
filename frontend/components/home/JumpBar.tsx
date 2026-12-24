@@ -52,6 +52,10 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
   // Keep URL stable on /home during scroll so back/refresh never jumps to another section.
 
   const scrollToSectionId = useCallback((id: string, behavior: ScrollBehavior = 'smooth') => {
+    if (id === 'home') {
+      window.scrollTo({ top: 0, behavior })
+      return true
+    }
     const targetEl = document.getElementById(id)
     if (!targetEl) return false
     const headerEl = barRef.current?.closest('header')
@@ -78,23 +82,30 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
     }
   }, [clicked])
 
-  // Sync smooth section scroll when navigating back/forward across #section URLs
+  // Sync section scroll when navigating Back/Forward across clean /<section> URLs
   useEffect(() => {
-    const onHashOrPop = () => {
-      const hashId = window.location.hash.replace(/^#/, '')
-      if (hashId && IDS.includes(hashId)) {
-        setClicked(hashId)
-        scrollToSectionId(hashId, 'smooth')
-      }
+    const onPopState = () => {
+      const isHomeDom = Boolean(document.getElementById('featured') && document.getElementById('categories'))
+      if (!isHomeDom) return
+      const slug = window.location.pathname.replace(/^\/+|\/+$/g, '')
+      const targetId = slug === '' || slug === 'home' ? 'home' : slug
+      if (!IDS.includes(targetId)) return
+      try {
+        const key = `gg_scroll_${window.location.pathname}${window.location.search}`
+        if (Number(sessionStorage.getItem(key) || '0') > 0) return
+      } catch {}
+      setClicked(targetId)
+      scrollToSectionId(targetId, 'smooth')
     }
-    window.addEventListener('hashchange', onHashOrPop)
-    return () => window.removeEventListener('hashchange', onHashOrPop)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
   }, [scrollToSectionId])
 
   return (
     <div className="border-t border-slate-200/80 bg-white/95">
       <nav
         ref={barRef}
+        data-jump-bar="true"
         aria-label="Jump to section"
         data-hover="false"
         onPointerEnter={(e) => {
@@ -113,32 +124,35 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
           <span className="mr-1 shrink-0 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">
             Jump to
           </span>
-          {JUMP.map(([label, id]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              data-id={id}
-              aria-current={active === id ? 'location' : undefined}
-              onClick={(e) => {
-                e.preventDefault()
-                const targetEl = document.getElementById(id)
-                if (targetEl) {
-                  setClicked(id)
-                  const basePath = window.location.pathname.startsWith('/home') ? '/home' : '/'
-                  const nextUrl = `${basePath}#${id}`
-                  if (`${window.location.pathname}${window.location.hash}` !== nextUrl) {
-                    window.history.pushState(null, '', nextUrl)
+          {JUMP.map(([label, id]) => {
+            const targetHref = id === 'home' ? '/home' : `/${id}`
+            return (
+              <a
+                key={id}
+                href={targetHref}
+                data-id={id}
+                aria-current={active === id ? 'location' : undefined}
+                onClick={(e) => {
+                  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                  e.preventDefault()
+                  const isHomeDom = Boolean(document.getElementById('featured') && document.getElementById('categories'))
+                  const targetEl = id === 'home' ? (document.getElementById('top') || document.body) : document.getElementById(id)
+                  if (isHomeDom && targetEl) {
+                    setClicked(id)
+                    if (window.location.pathname !== targetHref || window.location.hash) {
+                      window.history.pushState(null, '', targetHref)
+                    }
+                    scrollToSectionId(id, 'smooth')
+                  } else {
+                    router.push(targetHref)
                   }
-                  scrollToSectionId(id, 'smooth')
-                } else {
-                  router.push(`/home#${id}`)
-                }
-              }}
-              className="pill shrink-0 border border-slate-200/90 px-3 sm:px-3.5 py-1.5 text-xs sm:text-[0.78rem] font-semibold cursor-pointer whitespace-nowrap"
-            >
-              {label}
-            </a>
-          ))}
+                }}
+                className="pill shrink-0 border border-slate-200/90 px-3 sm:px-3.5 py-1.5 text-xs sm:text-[0.78rem] font-semibold cursor-pointer whitespace-nowrap"
+              >
+                {label}
+              </a>
+            )
+          })}
         </div>
       </nav>
     </div>

@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
+import HomePage from "@/components/home/page";
+import ScrollToSection from "@/components/home/ScrollToSection";
 
 type Query = Promise<Record<string, string | string[] | undefined>>;
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function SearchRedirectPage({
   searchParams,
@@ -12,5 +17,13 @@ export default async function SearchRedirectPage({
     else if (v !== undefined) params.append(k, v);
   }
   const qs = params.toString();
-  redirect(qs ? `/explore-schools?${qs}` : "/top-schools");
+  if (qs) {
+    redirect(`/explore-schools?${qs}`);
+  }
+  return (
+    <>
+      <HomePage />
+      <ScrollToSection id="search" />
+    </>
+  );
 }

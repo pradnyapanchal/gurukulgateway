@@ -16,7 +16,7 @@ export function useActiveSection(ids: readonly string[]): string | null {
 
       let chosen: string | null = ids[0] ?? null
       for (const id of ids) {
-        const el = document.getElementById(id)
+        const el = id === 'home' ? document.getElementById('top') : document.getElementById(id)
         if (!el) continue
         const rect = el.getBoundingClientRect()
         if (rect.top <= focusY) {

@@ -11,7 +11,7 @@ export const SCHOOL_TYPES: readonly SchoolType[] = ['Boarding School', 'Day Scho
 
 export const JUMP: readonly (readonly [label: string, id: string])[] = [
   // Same order as the sections on the page, top to bottom.
-  ['Search', 'search'], ['Categories', 'categories'], ['Boards', 'boards'],
+  ['Home', 'home'], ['Search', 'search'], ['Categories', 'categories'], ['Boards', 'boards'],
   ['Featured', 'featured'], ['Recommended', 'recommended'], ['Why us', 'why-us'],
   ['Budget', 'budget'], ['Rankings', 'rankings'], ['Counselling', 'counselling'],
   ['Blogs', 'blogs'], ['FAQ', 'faq'],

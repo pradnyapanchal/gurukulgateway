@@ -5,7 +5,7 @@
  */
 export const SECTION_SLUGS = [
   'search', 'categories', 'boards', 'featured', 'recommended', 'why-us',
-  'budget', 'rankings', 'counselling', 'news', 'faq', 'list-your-school',
+  'budget', 'rankings', 'counselling', 'news', 'blogs', 'faq', 'list-your-school',
 ] as const
 
 export type SectionSlug = (typeof SECTION_SLUGS)[number]
@@ -18,7 +18,7 @@ export function sectionFromPath(pathname: string): SectionSlug | 'home' | null {
 }
 
 /** Standalone routes that have their own dedicated page (not HomePage) so JumpBar must NOT hijack them. */
-const STANDALONE_ROUTES = new Set(['news', 'counselling', 'faq', 'list-your-school'])
+const STANDALONE_ROUTES = new Set(['news', 'blogs', 'counselling', 'faq', 'list-your-school'])
 
 /** True ONLY for URLs that actually render the HomePage: /, /home, and in-page section routes. */
 export function isHomePath(pathname: string): boolean {
