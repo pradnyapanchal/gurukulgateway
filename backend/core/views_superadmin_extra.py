@@ -2381,10 +2381,12 @@ def sa_fee_tiers(request):
 _DEFAULT_LISTING_GUIDE_CONFIG = {
     'contact_phone': '+91 98100 22001',
     'show_contact': True,
+    'session': '2026-27',
     'alignment': 'left',
     'spacing': 'normal',
     'pointer_style': 'disc',
     'card_theme': 'light',
+    'page_overrides': {},
     'categories': {
         'boarding': {
             'contact_phone': '+91 98100 22001',
@@ -2414,6 +2416,13 @@ _DEFAULT_LISTING_GUIDE_CONFIG = {
 }
 
 
+def _norm_override_path(raw_path: str) -> str:
+    s = str(raw_path or '').strip().split('?')[0].rstrip('/')
+    if not s:
+        return ''
+    return ('/' + s.lstrip('/')).lower()
+
+
 def _read_listing_guide_config():
     from .models import SiteSetting
     import copy
@@ -2423,7 +2432,7 @@ def _read_listing_guide_config():
         if row and row.value:
             raw = json.loads(row.value)
             if isinstance(raw, dict):
-                for k in ('contact_phone', 'alignment', 'spacing', 'pointer_style', 'card_theme'):
+                for k in ('contact_phone', 'session', 'alignment', 'spacing', 'pointer_style', 'card_theme'):
                     if k in raw and raw[k] is not None:
                         cfg[k] = str(raw[k]).strip()
                 if 'show_contact' in raw:
@@ -2447,6 +2456,22 @@ def _read_listing_guide_config():
                             if isinstance(cv.get('bottom_sections'), list):
                                 merged_cat['bottom_sections'] = cv['bottom_sections']
                             cfg['categories'][ck] = merged_cat
+                if isinstance(raw.get('page_overrides'), dict):
+                    po = {}
+                    for pk, pv in raw['page_overrides'].items():
+                        nk = _norm_override_path(pk)
+                        if nk and isinstance(pv, dict):
+                            po[nk] = {
+                                'path': nk,
+                                'label': str(pv.get('label') or nk).strip(),
+                                'contact_phone': str(pv.get('contact_phone') or '').strip(),
+                                'show_contact': pv.get('show_contact', True) if 'show_contact' in pv else True,
+                                'category_label': str(pv.get('category_label') or '').strip(),
+                                'session': str(pv.get('session') or '').strip(),
+                                'top_sections': pv.get('top_sections') if isinstance(pv.get('top_sections'), list) else [],
+                                'bottom_sections': pv.get('bottom_sections') if isinstance(pv.get('bottom_sections'), list) else [],
+                            }
+                    cfg['page_overrides'] = po
     except Exception:
         pass
     return cfg
@@ -2469,7 +2494,7 @@ def sa_listing_guide_config(request):
         b = json_body(request)
         cur = _read_listing_guide_config()
         before = dict(cur)
-        for k in ('contact_phone', 'alignment', 'spacing', 'pointer_style', 'card_theme'):
+        for k in ('contact_phone', 'session', 'alignment', 'spacing', 'pointer_style', 'card_theme'):
             if k in b:
                 cur[k] = str(b.get(k) or '').strip()
         if 'show_contact' in b:
@@ -2483,9 +2508,25 @@ def sa_listing_guide_config(request):
                         'top_sections': cv.get('top_sections') if isinstance(cv.get('top_sections'), list) else [],
                         'bottom_sections': cv.get('bottom_sections') if isinstance(cv.get('bottom_sections'), list) else [],
                     }
+        if 'page_overrides' in b and isinstance(b['page_overrides'], dict):
+            po = {}
+            for pk, pv in b['page_overrides'].items():
+                nk = _norm_override_path(pk)
+                if nk and isinstance(pv, dict):
+                    po[nk] = {
+                        'path': nk,
+                        'label': str(pv.get('label') or nk).strip(),
+                        'contact_phone': str(pv.get('contact_phone') or '').strip(),
+                        'show_contact': bool(pv.get('show_contact', True)),
+                        'category_label': str(pv.get('category_label') or '').strip(),
+                        'session': str(pv.get('session') or '').strip(),
+                        'top_sections': pv.get('top_sections') if isinstance(pv.get('top_sections'), list) else [],
+                        'bottom_sections': pv.get('bottom_sections') if isinstance(pv.get('bottom_sections'), list) else [],
+                    }
+            cur['page_overrides'] = po
         SiteSetting.objects.update_or_create(
             key='listing_guide_config',
-            defaults={'value': json.dumps(cur), 'note': 'Listing page above/below guide & contact config'},
+            defaults={'value': json.dumps(cur), 'note': 'Listing page above/below guide, category & single-page contact config'},
         )
         try:
             audit(request.me, 'listing_guide.update', 'SiteSetting', 'listing_guide_config', {'updated': True}, request)
@@ -2500,7 +2541,121 @@ def sa_listing_guide_config(request):
                 cur,
                 notify_owners=False,
                 notify_admins=True,
-                admin_link='/super-admin/landing-pages',
+                admin_link='/super-admin/listing-guide',
+            )
+        except Exception:
+            pass
+        resp = _ok(cur)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+    raise ApiError(405, 'Method not allowed')
+
+
+_DEFAULT_HOMEPAGE_EDITORIAL = {
+    'enabled': True,
+    'themeMode': 'light',
+    'eyebrow': 'Honest Guidance · Zero Noise',
+    'heading': 'Gurukul Gateway',
+    'heroParagraphs': [
+        'Let’s be honest.',
+        'Searching for the right school or college in India drains you. One site says one thing. Another says something else. Deadlines change. Eligibility rules confuse. Everyone claims they’re “the best.”',
+        'And suddenly you’re sitting there… overwhelmed.',
+        'That frustration? That’s exactly why Gurukul Gateway exists.',
+        'Not to impress you with fancy words. Not to flood you with unnecessary data. But to give you straight answers.',
+        'When you visit GurukulGateway.com, you walk into a space that actually makes sense — organized, dependable, and designed with one clear goal: to make admissions simple, practical, and easy to handle.',
+    ],
+    'taglineBullets': ['No noise.', 'No chaos.', 'Just direction.'],
+    'ctaText': 'Explore Boarding Schools',
+    'ctaHref': '/schools-in/india/boarding',
+    'secondaryCtaText': 'Book Free Counselling',
+    'secondaryCtaHref': '/counselling',
+    'pillars': [
+        {
+            'badge': 'Guided Approach',
+            'title': 'Why Gurukul Gateway Feels Different',
+            'paragraphs': [
+                'Most platforms dump information on you and expect you to figure it out.',
+                'Gurukul Gateway doesn’t work like that. We guide you. Step by step. With intention.',
+                'When parents and students come to GurukulGateway.com, they don’t scroll endlessly. They understand what to do next. They see verified details. They compare options without confusion.',
+                'You won’t find exaggerated promises here. You’ll find clarity. And clarity reduces stress instantly.',
+            ],
+            'highlights': [
+                'Step-by-step admissions clarity',
+                'Verified fee, board & campus details',
+                'Side-by-side school comparison without clutter',
+            ],
+        },
+        {
+            'badge': 'Boarding Schools in India',
+            'title': 'Boarding Schools in India - Make a Confident Choice',
+            'paragraphs': [
+                'Deciding on boarding school isn’t casual. It nurtures independence. Builds discipline. Defines identity. You can’t afford guesswork.',
+                'That’s where Gurukul Gateway becomes your advantage. Through GurukulGateway.com, you explore boarding schools across India in an organized way. You understand curriculum options. You review facilities. You check admission timelines. You see fee structures clearly.',
+                'No bouncing between random websites. With Gurukul Gateway, you compare thoughtfully. You ask smarter questions. You move forward with confidence instead of anxiety. That shift changes everything.',
+            ],
+            'highlights': [
+                'CBSE, ICSE, IB & Cambridge options explained',
+                'Transparent residential fees & hostel details',
+                'Admission timelines & seat readiness tracked clearly',
+            ],
+        },
+    ],
+}
+
+
+def _read_homepage_editorial():
+    from .models import SiteSetting
+    import copy
+    data = copy.deepcopy(_DEFAULT_HOMEPAGE_EDITORIAL)
+    try:
+        row = SiteSetting.objects.filter(key='homepage_editorial_story').first()
+        if row and row.value:
+            raw = json.loads(row.value)
+            if isinstance(raw, dict):
+                data.update({k: v for k, v in raw.items() if v is not None})
+    except Exception:
+        pass
+    return data
+
+
+def public_homepage_editorial(request):
+    resp = _ok(_read_homepage_editorial())
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+@sa_view
+def sa_homepage_editorial(request):
+    from .models import SiteSetting
+    if request.method == 'GET':
+        resp = _ok(_read_homepage_editorial())
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+    if request.method in ('PUT', 'POST', 'PATCH'):
+        b = json_body(request)
+        cur = _read_homepage_editorial()
+        before = dict(cur)
+        for k in ('enabled', 'themeMode', 'eyebrow', 'heading', 'heroParagraphs', 'taglineBullets', 'ctaText', 'ctaHref', 'secondaryCtaText', 'secondaryCtaHref', 'pillars'):
+            if k in b:
+                cur[k] = b[k]
+        SiteSetting.objects.update_or_create(
+            key='homepage_editorial_story',
+            defaults={'value': json.dumps(cur), 'note': 'Homepage post-FAQ editorial story section'},
+        )
+        try:
+            audit(request.me, 'homepage_editorial.update', 'SiteSetting', 'homepage_editorial_story', {'updated': True}, request)
+            from .parity_extra_views import record_change_and_notify
+            record_change_and_notify(
+                request.me,
+                'homepage_editorial',
+                'homepage_editorial_story',
+                'Homepage Story Section (After FAQs)',
+                'update',
+                before,
+                cur,
+                notify_owners=False,
+                notify_admins=True,
+                admin_link='/super-admin/our-story',
             )
         except Exception:
             pass

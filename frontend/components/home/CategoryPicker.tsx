@@ -1,6 +1,6 @@
 "use client";
 import { buildScopedUrl } from "@/lib/scope";
-import { isCityName, normalizeState } from "@/lib/india";
+import { inferStateFromSchool, isCityName, normalizeState } from "@/lib/india";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -33,6 +33,22 @@ export default function CategoryPicker({
   const [city, setCity] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const cityToStateMap = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const s of schools) {
+      const st = normalizeState(s.state);
+      const ct = (s.city || "").trim().toLowerCase();
+      if (st && ct && !m.has(ct)) m.set(ct, st);
+    }
+    return m;
+  }, [schools]);
+
+  const effectiveStateOf = useMemo(
+    () => (s: (typeof schools)[number]) =>
+      inferStateFromSchool(s.city, s.state, cityToStateMap),
+    [cityToStateMap],
+  );
+
   const ofType = useMemo(
     () => schools.filter((s) => s.type === type),
     [schools, type],
@@ -40,9 +56,9 @@ export default function CategoryPicker({
   const states = useMemo(
     () =>
       [
-        ...new Set(ofType.map((s) => normalizeState(s.state)).filter(Boolean)),
+        ...new Set(ofType.map((s) => effectiveStateOf(s)).filter(Boolean)),
       ].sort(byName),
-    [ofType],
+    [ofType, effectiveStateOf],
   );
   const cities = useMemo(() => {
     const cleanCityList = (list: typeof schools) =>
@@ -60,15 +76,15 @@ export default function CategoryPicker({
       ].sort(byName);
 
     const typeInState = cleanCityList(
-      ofType.filter((s) => normalizeState(s.state) === state),
+      ofType.filter((s) => effectiveStateOf(s) === state),
     );
     if (typeInState.length > 0) return typeInState;
 
     // Fallback to all real cities in that state across all school types
     return cleanCityList(
-      schools.filter((s) => normalizeState(s.state) === state),
+      schools.filter((s) => effectiveStateOf(s) === state),
     );
-  }, [ofType, schools, state]);
+  }, [ofType, schools, state, effectiveStateOf]);
   const hasCities = cities.length > 0;
   const countIn = (pred: (s: (typeof ofType)[number]) => boolean) =>
     ofType.filter(pred).length;
@@ -180,7 +196,7 @@ export default function CategoryPicker({
                 <option value="">Select state</option>
                 {states.map((s) => (
                   <option key={s} value={s}>
-                    {s} ({countIn((x) => normalizeState(x.state) === s)})
+                    {s} ({countIn((x) => effectiveStateOf(x) === s)})
                   </option>
                 ))}
               </select>
@@ -206,16 +222,20 @@ export default function CategoryPicker({
                   <option value="">
                     {state ? "Select city" : "Select a state first"}
                   </option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>
-                      {c} (
-                      {countIn(
-                        (x) =>
-                          normalizeState(x.state) === state && x.city === c,
-                      )}
-                      )
-                    </option>
-                  ))}
+                  {cities.map((c) => {
+                    const typedCnt = countIn(
+                      (x) => effectiveStateOf(x) === state && x.city === c,
+                    );
+                    const totalCnt = schools.filter(
+                      (x) => effectiveStateOf(x) === state && x.city === c,
+                    ).length;
+                    const shownCnt = typedCnt > 0 ? typedCnt : totalCnt;
+                    return (
+                      <option key={c} value={c}>
+                        {c} ({shownCnt})
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
             )}

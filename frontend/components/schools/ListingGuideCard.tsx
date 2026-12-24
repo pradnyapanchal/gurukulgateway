@@ -12,6 +12,7 @@ interface ListingGuideCardProps {
   pointerStyle?: 'disc' | 'check' | 'none';
   cardTheme?: 'light' | 'navy';
   footerRightText?: string;
+  helplinePhone?: string;
   defaultExpanded?: boolean;
 }
 
@@ -23,7 +24,8 @@ export default function ListingGuideCard({
   spacing = 'normal',
   pointerStyle = 'disc',
   cardTheme = 'light',
-  footerRightText = 'GurukulGateway.com · 2027-28 Admissions Guide',
+  footerRightText = 'GurukulGateway.com · 2026-27 Admissions Guide',
+  helplinePhone = '',
   defaultExpanded = false,
 }: ListingGuideCardProps) {
   const [selectedIdx, setSelectedIdx] = useState<string>('all');
@@ -77,7 +79,16 @@ export default function ListingGuideCard({
           {badgeText}
         </span>
 
-        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto flex-wrap">
+          {helplinePhone && (
+            <a
+              href={`tel:${helplinePhone.replace(/[^\d+]/g, '')}`}
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[10.5px] font-bold shadow-xs transition whitespace-nowrap"
+            >
+              <span>📞</span>
+              <span>{helplinePhone}</span>
+            </a>
+          )}
           {sections.length > 1 && (
             <select
               aria-label="Select guide section"

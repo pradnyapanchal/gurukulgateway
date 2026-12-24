@@ -10,6 +10,12 @@ import {
   getAutomaticPlatformStats,
   type OurStoryContent,
 } from '@/lib/site-settings-store'
+import { api } from '@/lib/admin-api'
+import {
+  DEFAULT_HOMEPAGE_EDITORIAL,
+  type HomepageEditorialConfig,
+} from '@/lib/homepage-editorial-defaults'
+import { pushPanelNotification } from '@/components/ui/NotificationBell'
 
 const WALLPAPER_PRESETS = [
   {
@@ -47,12 +53,46 @@ const WALLPAPER_PRESETS = [
 const ICON_PRESETS = ['🗺️', '🏫', '👨‍🏫', '🤝', '🎯', '📚', '⭐', '🛡️', '📋', '🏆', '💡', '🎓']
 
 export default function SuperAdminOurStoryPage() {
+  const [tab, setTab] = useState<'homepage' | 'about'>('homepage')
   const [content, setContent] = useState<OurStoryContent>(DEFAULT_OUR_STORY)
+  const [homeCfg, setHomeCfg] = useState<HomepageEditorialConfig>(DEFAULT_HOMEPAGE_EDITORIAL)
+  const [homeSaving, setHomeSaving] = useState(false)
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
     setContent(getOurStoryContent())
+    api<{ data?: HomepageEditorialConfig } | HomepageEditorialConfig>('/super-admin/homepage-editorial')
+      .then((res) => {
+        const d = (res && 'data' in res && res.data ? res.data : res) as HomepageEditorialConfig
+        if (d && typeof d === 'object' && 'heading' in d) setHomeCfg(d)
+      })
+      .catch(() => null)
   }, [])
+
+  const saveHomepageEditorial = async (e?: React.FormEvent, override?: HomepageEditorialConfig) => {
+    if (e) e.preventDefault()
+    setHomeSaving(true)
+    const payload = override || homeCfg
+    try {
+      const res = await api<{ data?: HomepageEditorialConfig } | HomepageEditorialConfig>(
+        '/super-admin/homepage-editorial',
+        'PUT',
+        payload
+      )
+      const d = (res && 'data' in res && res.data ? res.data : res) as HomepageEditorialConfig
+      if (d && typeof d === 'object' && 'heading' in d) setHomeCfg(d)
+      try {
+        localStorage.setItem('gg_homepage_editorial_ts', String(Date.now()))
+        new BroadcastChannel('gg_homepage_editorial_sync').postMessage({ updated: true })
+      } catch {}
+      pushPanelNotification('Homepage Story', 'Updated post-FAQ editorial section on /home', '/super-admin/our-story')
+      notify('✓ Homepage Post-FAQ Story & Clarity section updated live on /home!')
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to save Homepage Story section.')
+    } finally {
+      setHomeSaving(false)
+    }
+  }
 
   const notify = (text: string) => {
     setMsg(text)
@@ -172,6 +212,267 @@ export default function SuperAdminOurStoryPage() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setTab('homepage')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            tab === 'homepage'
+              ? 'bg-[#0e1f4d] text-white border-[#0e1f4d]'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+          }`}
+        >
+          Homepage Section (After FAQs)
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('about')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            tab === 'about'
+              ? 'bg-[#0e1f4d] text-white border-[#0e1f4d]'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+          }`}
+        >
+          About Page (/about Wallpaper &amp; Story)
+        </button>
+      </div>
+
+      {tab === 'homepage' && (
+        <form onSubmit={(e) => void saveHomepageEditorial(e)} className="space-y-6">
+          <Card title="Homepage Post-FAQ Clarity & Boarding Guide Section">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={homeCfg.enabled}
+                      onChange={(e) => setHomeCfg({ ...homeCfg, enabled: e.target.checked })}
+                    />
+                    Show Section on Homepage (Right After FAQs)
+                  </label>
+                  <select
+                    value={homeCfg.themeMode}
+                    onChange={(e) => setHomeCfg({ ...homeCfg, themeMode: e.target.value as 'light' | 'navy' })}
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="light">Theme: Light Crisp Slate + Navy Card</option>
+                    <option value="navy">Theme: Deep Royal Navy</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/home#gurukul-clarity"
+                    target="_blank"
+                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    👁️ Preview on /home ↗
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm('Reset Homepage Editorial section to default text?')) {
+                        setHomeCfg(DEFAULT_HOMEPAGE_EDITORIAL)
+                        void saveHomepageEditorial(undefined, DEFAULT_HOMEPAGE_EDITORIAL)
+                      }
+                    }}
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
+                  >
+                    Reset Default
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Eyebrow Badge</label>
+                  <input
+                    type="text"
+                    value={homeCfg.eyebrow}
+                    onChange={(e) => setHomeCfg({ ...homeCfg, eyebrow: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Main Heading</label>
+                  <input
+                    type="text"
+                    value={homeCfg.heading}
+                    onChange={(e) => setHomeCfg({ ...homeCfg, heading: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Main Story Paragraphs (separate paragraphs with a blank line)
+                </label>
+                <textarea
+                  rows={6}
+                  value={homeCfg.heroParagraphs.join('\n\n')}
+                  onChange={(e) =>
+                    setHomeCfg({
+                      ...homeCfg,
+                      heroParagraphs: e.target.value.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean),
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs leading-relaxed"
+                />
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Highlight Checklist Lines (one per line)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={homeCfg.taglineBullets.join('\n')}
+                    onChange={(e) =>
+                      setHomeCfg({
+                        ...homeCfg,
+                        taglineBullets: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean),
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-bold text-slate-600">Primary CTA Label &amp; URL</label>
+                  <input
+                    type="text"
+                    value={homeCfg.ctaText}
+                    onChange={(e) => setHomeCfg({ ...homeCfg, ctaText: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={homeCfg.ctaHref}
+                    onChange={(e) => setHomeCfg({ ...homeCfg, ctaHref: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-bold text-slate-600">Secondary CTA Label &amp; URL</label>
+                  <input
+                    type="text"
+                    value={homeCfg.secondaryCtaText}
+                    onChange={(e) => setHomeCfg({ ...homeCfg, secondaryCtaText: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={homeCfg.secondaryCtaHref}
+                    onChange={(e) => setHomeCfg({ ...homeCfg, secondaryCtaHref: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Content Pillar Cards ({homeCfg.pillars.length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHomeCfg({
+                        ...homeCfg,
+                        pillars: [
+                          ...homeCfg.pillars,
+                          { badge: 'New Guide', title: 'New Section Title', paragraphs: ['Write section details...'], highlights: [] },
+                        ],
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-[#0e1f4d] text-white text-xs font-bold cursor-pointer"
+                  >
+                    + Add Pillar Card
+                  </button>
+                </div>
+
+                {homeCfg.pillars.map((pil, idx) => (
+                  <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-[#0e1f4d]">Pillar #{idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => setHomeCfg({ ...homeCfg, pillars: homeCfg.pillars.filter((_, i) => i !== idx) })}
+                        className="text-xs text-rose-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        Remove Card
+                      </button>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={pil.badge}
+                        onChange={(e) => {
+                          const next = [...homeCfg.pillars]
+                          next[idx] = { ...pil, badge: e.target.value }
+                          setHomeCfg({ ...homeCfg, pillars: next })
+                        }}
+                        placeholder="Badge label"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={pil.title}
+                        onChange={(e) => {
+                          const next = [...homeCfg.pillars]
+                          next[idx] = { ...pil, title: e.target.value }
+                          setHomeCfg({ ...homeCfg, pillars: next })
+                        }}
+                        placeholder="Card Heading"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold"
+                      />
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={pil.paragraphs.join('\n\n')}
+                      onChange={(e) => {
+                        const next = [...homeCfg.pillars]
+                        next[idx] = { ...pil, paragraphs: e.target.value.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean) }
+                        setHomeCfg({ ...homeCfg, pillars: next })
+                      }}
+                      placeholder="Card Paragraphs (blank line between paragraphs)"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                    <textarea
+                      rows={2}
+                      value={pil.highlights.join('\n')}
+                      onChange={(e) => {
+                        const next = [...homeCfg.pillars]
+                        next[idx] = { ...pil, highlights: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean) }
+                        setHomeCfg({ ...homeCfg, pillars: next })
+                      }}
+                      placeholder="Checklist Highlights (one per line)"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+
+          <div className="sticky bottom-4 z-30 flex items-center justify-between rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md">
+            <div className="text-xs text-slate-500">
+              Updates go live immediately after the FAQ section on <strong>/home</strong>.
+            </div>
+            <button
+              type="submit"
+              disabled={homeSaving}
+              className="rounded-xl bg-[#0e1f4d] px-6 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-[#173a96] cursor-pointer disabled:opacity-60"
+            >
+              {homeSaving ? 'Publishing...' : 'Save & Publish to Homepage'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {tab === 'about' && (
+      <>
       {/* Live Hero Banner Preview */}
       <Card title="Live Wallpaper & Hero Banner Preview">
         <div className="space-y-3">
@@ -677,6 +978,8 @@ export default function SuperAdminOurStoryPage() {
           </div>
         </div>
       </form>
+      </>
+      )}
     </div>
   )
 }

@@ -29,8 +29,10 @@ import ListingGuideCard from "./ListingGuideCard";
 import SmartBackButton from "@/components/ui/SmartBackButton";
 import CategoryContactBar from "@/components/common/CategoryContactBar";
 import {
+  applyGuideSectionVars,
   getDefaultTopGuideSections,
   getGgApiOrigin,
+  resolveEffectiveGuideConfig,
   resolveGGCategory,
   type ListingGuideConfig,
 } from "@/lib/listing-guide-defaults";
@@ -117,13 +119,31 @@ export default function SchoolListing({
   const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null);
 
   useEffect(() => {
-    fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw?.data && typeof raw.data === "object" ? raw.data : raw;
-        if (d && typeof d === "object") setGuideCfg(d as ListingGuideConfig);
-      })
-      .catch(() => null);
+    const loadGuide = () => {
+      fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((raw) => {
+          const d = raw?.data && typeof raw.data === "object" ? raw.data : raw;
+          if (d && typeof d === "object") setGuideCfg(d as ListingGuideConfig);
+        })
+        .catch(() => null);
+    };
+    loadGuide();
+    let ch: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        ch = new BroadcastChannel("gg_listing_guide_sync");
+        ch.onmessage = () => loadGuide();
+      }
+    } catch {}
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "gg_listing_guide_ts") loadGuide();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      ch?.close();
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -546,29 +566,26 @@ export default function SchoolListing({
         </div>
         {(() => {
           const gCat = resolveGGCategory(lockedScope?.type || f.groups.type?.[0] || "");
-          const gLoc = lockedScope?.city || f.groups.city?.[0] || lockedScope?.state || f.groups.state?.[0] || "India";
-          const catCfg = guideCfg?.categories?.[gCat];
-          const showPhone = guideCfg ? (guideCfg.show_contact !== false && catCfg?.show_contact !== false) : true;
-          const gPhone = showPhone ? (catCfg?.contact_phone || guideCfg?.contact_phone || "") : "";
-          const customTop = catCfg?.top_sections;
-          const topSections =
+          const gCity = lockedScope?.city || f.groups.city?.[0] || "";
+          const gState = lockedScope?.state || f.groups.state?.[0] || "";
+          const gLoc = gCity || gState || "India";
+          const resolved = resolveEffectiveGuideConfig(guideCfg, gCat, pathname, gCity, gState);
+          const customTop =
+            resolved.pageOverride?.top_sections && resolved.pageOverride.top_sections.length > 0
+              ? resolved.pageOverride.top_sections
+              : resolved.catCfg?.top_sections;
+          const rawTopSections =
             Array.isArray(customTop) && customTop.length > 0
               ? customTop
-              : getDefaultTopGuideSections(gCat, gLoc, gPhone, pageIntro);
-          const badgePrefix =
-            gCat === "boarding"
-              ? "BOARDING SCHOOLS GUIDE"
-              : gCat === "day"
-                ? "DAY SCHOOLS GUIDE"
-                : gCat === "play"
-                  ? "PLAY SCHOOLS GUIDE"
-                  : "SCHOOLS GUIDE";
+              : getDefaultTopGuideSections(gCat, gLoc, resolved.phone, pageIntro, gState || gLoc, resolved.vars.session);
+          const topSections = applyGuideSectionVars(rawTopSections, resolved.vars);
           return (
             <div className="mt-4">
               <ListingGuideCard
                 id="gg-listing-guide"
-                badgeText={`${badgePrefix} • ${gLoc.toUpperCase()}`}
+                badgeText={`${resolved.vars.category.toUpperCase()} GUIDE · ${gLoc.toUpperCase()}`}
                 sections={topSections}
+                helplinePhone={resolved.phone}
                 alignment={guideCfg?.alignment || "left"}
                 spacing={guideCfg?.spacing || "normal"}
                 pointerStyle={guideCfg?.pointer_style || "disc"}

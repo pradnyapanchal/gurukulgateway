@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { isHomePath } from '@/lib/sections'
+import { resolveClientApiUrl } from '@/lib/api-origin'
 import { NAV } from './data'
 import { Chevron } from './Icons'
 import JumpBar from './JumpBar'
@@ -168,7 +169,7 @@ export default function Navbar() {
   const topBarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
+    const apiBase = resolveClientApiUrl()
     const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
     const loadBrand = () => {
       fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })

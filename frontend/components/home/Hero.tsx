@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import ExploreTypeLauncher from './ExploreTypeLauncher'
 import { useCity } from './CityContext'
+import { resolveClientApiUrl } from '@/lib/api-origin'
 
 /** Index for staggered animations (CSS reads it as var(--i)). */
 const step = (i: number): CSSProperties => ({ '--i': i } as CSSProperties)
@@ -213,7 +214,7 @@ export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}
   const [brand, setBrand] = useState<HeroBrand>(initialBrand || {})
 
   useEffect(() => {
-    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
+    const apiBase = resolveClientApiUrl()
     const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
     const loadBrand = () => {
       fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })

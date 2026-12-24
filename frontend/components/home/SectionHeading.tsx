@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import Reveal from './Reveal'
+import { resolveClientApiUrl } from '@/lib/api-origin'
 
 interface SectionHeadingProps {
   eyebrow: string
@@ -21,10 +22,7 @@ const HomeSectionsContext = createContext<SectionMap | null>(null)
 export function getCachedSectionMap(): Promise<SectionMap | null> {
   if (typeof window === 'undefined') return Promise.resolve(null)
   const preview = new URLSearchParams(window.location.search).get('preview') === 'draft'
-  const apiBase = (
-    process.env.NEXT_PUBLIC_API_URL ??
-    (window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')
-  ).replace(/\/+$/, '')
+  const apiBase = resolveClientApiUrl()
   return fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
     .then((raw) => {

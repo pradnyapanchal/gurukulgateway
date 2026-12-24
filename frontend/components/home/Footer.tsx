@@ -8,6 +8,7 @@ import FooterCities from './FooterCities'
 import FooterLink from './FooterLink'
 import FooterSearches from './FooterSearches'
 import { getFooterContact, type FooterContact } from '@/lib/site-settings-store'
+import { resolveClientApiUrl } from '@/lib/api-origin'
 
 const LEGAL_LINKS = [
   { label: 'Privacy Policy', href: '/privacy' },
@@ -47,7 +48,7 @@ export default function Footer() {
 
   useEffect(() => {
     setContact(getFooterContact())
-    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== 'undefined' && window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : 'https://gurukul-backend-tgj8.onrender.com/api')).replace(/\/+$/, '')
+    const apiBase = resolveClientApiUrl()
     const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
     fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))

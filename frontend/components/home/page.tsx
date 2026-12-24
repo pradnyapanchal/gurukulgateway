@@ -51,6 +51,7 @@ import RecommendedSchools from "./RecommendedSchools";
 import SchoolsGate from "@/components/schools/SchoolsGate";
 import SearchCard from "./SearchCard";
 import WhyUs from "./WhyUs";
+import HomepageEditorial from "./HomepageEditorial";
 import { HomeSectionsProvider, type SectionMap } from "./SectionHeading";
 import { SERVER_API_URL } from "@/lib/seo";
 
@@ -100,7 +101,12 @@ export default async function HomePage() {
       case "rankings": return <RankingsSection key={id} />;
       case "counselling": return <Counselling key={id} />;
       case "blogs": return <NewsBlogs key={id} />;
-      case "faq": return <AboutFaq key={id} />;
+      case "faq": return (
+        <div key={id}>
+          <AboutFaq />
+          <HomepageEditorial />
+        </div>
+      );
       default: return null;
     }
   };

@@ -6,14 +6,9 @@ import {
   normalizeState,
 } from "./india";
 
-/** Client for the smart-search endpoints (backend/core/views_search.py). Works on the server and in the browser. */
-const RAW_API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" && window.location.hostname !== "localhost" ? "https://gurukul-backend-tgj8.onrender.com/api" : process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-tgj8.onrender.com/api" : "http://localhost:8000/api")
-)
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
-  .replace(/\/+$/, "");
+import { resolveClientApiUrl } from "./api-origin";
 
-const API_URL = RAW_API_URL.endsWith("/api") ? RAW_API_URL : `${RAW_API_URL}/api`;
+const getApiUrl = () => resolveClientApiUrl();
 
 export interface SuggestSchool {
   id: number;
@@ -68,7 +63,7 @@ export async function fetchSuggest(
   signal?: AbortSignal,
 ): Promise<SuggestData> {
   const res = await fetch(
-    `${API_URL}/search/suggest?q=${encodeURIComponent(q)}&limit=6`,
+    `${getApiUrl()}/search/suggest?q=${encodeURIComponent(q)}&limit=6`,
     { signal: signal ?? AbortSignal.timeout(10_000) },
   );
   if (!res.ok) throw new Error(`Search failed (${res.status})`);
@@ -165,7 +160,7 @@ export async function browseSchools(
   query: string,
   signal?: AbortSignal,
 ): Promise<BrowseResult> {
-  const url = `${API_URL}/schools/browse?${query}`;
+  const url = `${getApiUrl()}/schools/browse?${query}`;
   const res = await fetch(url, {
     cache: "no-store",
     signal: signal ?? AbortSignal.timeout(15_000),

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getGgApiOrigin, resolveGGCategory } from '@/lib/listing-guide-defaults'
+import { getGgApiOrigin, resolveEffectiveGuideConfig, resolveGGCategory, type ListingGuideConfig } from '@/lib/listing-guide-defaults'
 
 interface PublicContactResp {
   visible: boolean
@@ -40,16 +40,17 @@ export default function CategoryContactBar({
         ])
 
         const d = (contactRes?.data && typeof contactRes.data === 'object' ? contactRes.data : contactRes) as PublicContactResp | null
-        const g = (guideRes?.data && typeof guideRes.data === 'object' ? guideRes.data : guideRes) as any
+        const g = (guideRes?.data && typeof guideRes.data === 'object' ? guideRes.data : guideRes) as ListingGuideConfig | null
         const catKey = resolveGGCategory(category)
-        const catCfg = g?.categories?.[catKey]
+        const pathname = typeof window !== 'undefined' ? window.location.pathname : ''
+        const resolved = resolveEffectiveGuideConfig(g, catKey, pathname, city, state)
 
-        if (g && (g.show_contact === false || catCfg?.show_contact === false)) {
+        if (g && !resolved.showPhone) {
           setData(null)
           return
         }
 
-        const overridePhone = (catCfg?.contact_phone ?? g?.contact_phone ?? '').trim()
+        const overridePhone = resolved.phone
         if (d && d.visible && d.phone) {
           setData({ ...d, phone: overridePhone || d.phone })
         } else if (overridePhone) {
@@ -62,6 +63,21 @@ export default function CategoryContactBar({
       }
     }
     void load()
+    let ch: BroadcastChannel | null = null
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        ch = new BroadcastChannel('gg_listing_guide_sync')
+        ch.onmessage = () => void load()
+      }
+    } catch {}
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'gg_listing_guide_ts') void load()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      ch?.close()
+      window.removeEventListener('storage', onStorage)
+    }
   }, [category, state, city, placement])
 
   if (!data || !data.visible || !data.phone) return null

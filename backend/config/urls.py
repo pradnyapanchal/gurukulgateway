@@ -399,6 +399,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?site-brand' + OPT, sa_ext.public_site_brand),
     re_path(r'^(?:api/)?super-admin/listing-guide-config' + OPT, sa_ext.sa_listing_guide_config),
     re_path(r'^(?:api/)?listing-guide-config' + OPT, sa_ext.public_listing_guide_config),
+    re_path(r'^(?:api/)?super-admin/homepage-editorial' + OPT, sa_ext.sa_homepage_editorial),
+    re_path(r'^(?:api/)?site/homepage-editorial' + OPT, sa_ext.public_homepage_editorial),
     re_path(r'^(?:api/)?contact' + OPT, sa_ext.public_category_contact),
     re_path(r'^(?:api/)?admin/category-contacts/(?P<id>[^/]+)/visibility' + OPT, sa_ext.admin_category_contact_visibility),
     re_path(r'^(?:api/)?admin/category-contacts/(?P<id>[^/]+)' + OPT, sa_ext.admin_category_contact_detail),

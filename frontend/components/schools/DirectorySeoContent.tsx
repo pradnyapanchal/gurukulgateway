@@ -9,24 +9,17 @@ import { LandingSectionsRenderer } from '@/components/landing-editor/LandingSect
 import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
 import ListingGuideCard from './ListingGuideCard'
 import {
+  applyGuideSectionVars,
   getDefaultBottomGuideSections,
   getGgApiOrigin,
+  resolveEffectiveGuideConfig,
   resolveGGCategory,
   type ListingGuideConfig,
 } from '@/lib/listing-guide-defaults'
 
-const RAW_API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ??
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? 'https://gurukul-backend-tgj8.onrender.com/api'
-    : process.env.NODE_ENV === 'production'
-      ? 'https://gurukul-backend-tgj8.onrender.com/api'
-      : 'http://localhost:8000/api')
-)
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-  .replace(/\/+$/, '')
+import { resolveClientApiUrl } from '@/lib/api-origin'
 
-const API_URL = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`
+const API_URL = resolveClientApiUrl()
 
 export interface DirectorySeoProps {
   type?: string | undefined
@@ -215,13 +208,31 @@ export default function DirectorySeoContent({
   const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null)
 
   useEffect(() => {
-    fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-        if (d && typeof d === 'object') setGuideCfg(d as ListingGuideConfig)
-      })
-      .catch(() => null)
+    const loadGuide = () => {
+      fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((raw) => {
+          const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
+          if (d && typeof d === 'object') setGuideCfg(d as ListingGuideConfig)
+        })
+        .catch(() => null)
+    }
+    loadGuide()
+    let ch: BroadcastChannel | null = null
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        ch = new BroadcastChannel('gg_listing_guide_sync')
+        ch.onmessage = () => loadGuide()
+      }
+    } catch {}
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'gg_listing_guide_ts') loadGuide()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      ch?.close()
+      window.removeEventListener('storage', onStorage)
+    }
   }, [])
   const [sharedBelow, setSharedBelow] = useState<SharedBelowContentMap>({})
   const [liveCmsPage, setLiveCmsPage] = useState<DynamicLandingPage | null>(cmsContent)
@@ -622,24 +633,27 @@ export default function DirectorySeoContent({
       {/* Below-Listing Admissions Guide Card with All Sections Dropdown + Read More */}
       {(() => {
         const gCat = resolveGGCategory(type)
-        const catCfg = guideCfg?.categories?.[gCat]
-        const showPhone = guideCfg ? (guideCfg.show_contact !== false && catCfg?.show_contact !== false) : true
-        const gPhone = showPhone ? (catCfg?.contact_phone || guideCfg?.contact_phone || '') : ''
-        const customBottom = catCfg?.bottom_sections
-        const bottomSections =
+        const resolved = resolveEffectiveGuideConfig(guideCfg, gCat, pathname, city, state)
+        const customBottom =
+          resolved.pageOverride?.bottom_sections && resolved.pageOverride.bottom_sections.length > 0
+            ? resolved.pageOverride.bottom_sections
+            : resolved.catCfg?.bottom_sections
+        const rawSections =
           Array.isArray(customBottom) && customBottom.length > 0
             ? customBottom
-            : getDefaultBottomGuideSections(gCat, shortPlace, gPhone)
+            : getDefaultBottomGuideSections(gCat, resolved.vars.city, resolved.phone, resolved.vars.state, resolved.vars.session)
+        const bottomSections = applyGuideSectionVars(rawSections, resolved.vars)
         return (
           <ListingGuideCard
             id="gg-listing-bottom-guide"
-            badgeText={`ADMISSIONS GUIDE • ${shortPlace.toUpperCase()}`}
+            badgeText={`${resolved.vars.category.toUpperCase()} · FEES, ADMISSIONS & REVIEWS · ${shortPlace.toUpperCase()}`}
             sections={bottomSections}
+            helplinePhone={resolved.phone}
             alignment={guideCfg?.alignment || 'left'}
             spacing={guideCfg?.spacing || 'normal'}
             pointerStyle={guideCfg?.pointer_style || 'disc'}
             cardTheme={guideCfg?.card_theme || 'light'}
-            footerRightText="GurukulGateway.com · 2027-28 Admissions Guide"
+            footerRightText={`GurukulGateway.com · ${resolved.vars.session} Admissions Guide`}
           />
         )
       })()}

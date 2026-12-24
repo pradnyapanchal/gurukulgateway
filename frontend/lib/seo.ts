@@ -307,7 +307,7 @@ export function listingMetadata(
   const what = type ?? "Schools";
   const title =
     q ? `Search results for “${q}”`
-    : where ? `${what.replace(/ School$/i, "")} Schools in ${where}`
+    : where ? `${what === "Schools" ? "Schools" : `${what.replace(/ School$/i, "")} Schools`} in ${where}`
     : type ? `${type}s`
     : "Explore Schools";
   const description =

@@ -10,19 +10,9 @@ import {
 } from '@/lib/site-settings-store'
 import { FAQS } from './data'
 import SectionHeading, { useHomeSection } from './SectionHeading'
+import { resolveClientApiUrl } from '@/lib/api-origin'
 
-const RAW_API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ??
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? 'https://gurukul-backend-tgj8.onrender.com/api'
-    : process.env.NODE_ENV === 'production'
-      ? 'https://gurukul-backend-tgj8.onrender.com/api'
-      : 'http://localhost:8000/api')
-)
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-  .replace(/\/+$/, '')
-
-const API_URL = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`
+const getApiUrl = () => resolveClientApiUrl()
 
 export default function AboutFaq() {
   const uid = useId()
@@ -42,7 +32,7 @@ export default function AboutFaq() {
     }
 
     // 2. Live DB override from Super Admin -> FAQs (/api/site/faqs)
-    fetch(`${API_URL}/site/faqs`)
+    fetch(`${getApiUrl()}/site/faqs`)
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         if (!body?.data) return
