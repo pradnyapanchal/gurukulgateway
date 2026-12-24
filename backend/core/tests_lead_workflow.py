@@ -15,10 +15,10 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
         self.admin = User.objects.create(first_name='Super', last_name='Admin', email='sa@gg.test', role='admin', status='active', owner_status='approved')
         self.owner_a = User.objects.create(first_name='Owner', last_name='A', email='oa@gg.test', role='school_owner', status='active', owner_status='pending_verification')
         self.owner_b = User.objects.create(first_name='Owner', last_name='B', email='ob@gg.test', role='school_owner', status='active', owner_status='approved')
-        self.school_a = School.objects.create(id=9101, slug='school-a', name='School A', city='Pune', state='Maharashtra', owner=self.owner_a, status='approved')
-        self.school_b = School.objects.create(id=9102, slug='school-b', name='School B', city='Delhi', state='Delhi', owner=self.owner_b, status='approved')
+        self.school_a = School.objects.create(id=999101, slug='test-school-a-wf', name='School A', city='Pune', state='Maharashtra', owner=self.owner_a, status='approved')
+        self.school_b = School.objects.create(id=999102, slug='test-school-b-wf', name='School B', city='Delhi', state='Delhi', owner=self.owner_b, status='approved')
         self.pro_plan = SchoolPlan.objects.create(
-            code='pro', name='Pro', price=5000, duration_days=365,
+            code='pro_test_wf', name='Pro Test', price=5000, duration_days=365,
             limits={'leads_per_month': 5}, features={'see_contacts': True, 'csv_export': True}, is_active=True
         )
 
