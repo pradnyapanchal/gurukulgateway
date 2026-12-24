@@ -15,24 +15,21 @@ class Command(BaseCommand):
                 city_to_state[ct_key] = norm_st
 
         updated = 0
-        for sc in School.objects.all().only('id', 'state', 'city'):
-            norm_st = normalize_state(sc.state)
+        for sc_id, sc_state, sc_city in School.objects.values_list('id', 'state', 'city'):
+            norm_st = normalize_state(sc_state)
             if norm_st:
-                if sc.state != norm_st:
-                    sc.state = norm_st
-                    sc.save(update_fields=['state'])
+                if sc_state != norm_st:
+                    School.objects.filter(pk=sc_id).update(state=norm_st)
                     updated += 1
                 continue
-            inferred_state, inferred_city = infer_state(sc.state, sc.city, city_to_state)
+            inferred_state, inferred_city = infer_state(sc_state, sc_city, city_to_state)
             if inferred_state:
-                changed_fields = []
-                if sc.state != inferred_state:
-                    sc.state = inferred_state
-                    changed_fields.append('state')
-                if inferred_city and not (sc.city or '').strip():
-                    sc.city = inferred_city
-                    changed_fields.append('city')
-                if changed_fields:
-                    sc.save(update_fields=changed_fields)
+                patch = {}
+                if sc_state != inferred_state:
+                    patch['state'] = inferred_state
+                if inferred_city and not (sc_city or '').strip():
+                    patch['city'] = inferred_city
+                if patch:
+                    School.objects.filter(pk=sc_id).update(**patch)
                     updated += 1
         self.stdout.write(self.style.SUCCESS(f'Repaired location fields on {updated} school record(s).'))
