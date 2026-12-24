@@ -503,14 +503,13 @@ def affiliated_summary(request):
     if request.method != 'GET':
         raise ApiError('Method not allowed', 405)
     from collections import Counter, defaultdict
-    from .models import School
     from .states import BUILTIN_CITY_TO_STATE, infer_state, normalize_state
 
     board_param = (request.GET.get('board') or '').strip()
     board_norm = board_param.lower().replace('-', ' ').strip()
     type_param = (request.GET.get('type') or 'Boarding School').strip()
 
-    qs = published(School.objects.all())
+    qs = published()
     if type_param and type_param.lower() not in ('all', '*'):
         qs = qs.filter(type=type_param)
 
@@ -560,8 +559,8 @@ def affiliated_summary(request):
                 return True
             if board_norm in ('ib', 'ib board') and b in ('ib', 'ib board'):
                 return True
-            if board_norm in ('igcse', 'cambridge', 'cambridge igcse') and ('igcse' in b or 'cambridge' in b):
-                return board_norm in b
+            if board_norm in ('igcse', 'cambridge', 'cambridge igcse', 'caie', 'caie igcse') and ('igcse' in b or 'cambridge' in b or 'caie' in b):
+                return True
         return False
 
     state_counts: Counter[str] = Counter()
