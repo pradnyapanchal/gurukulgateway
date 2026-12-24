@@ -27,10 +27,13 @@ const BOARD_MAP: Record<string, string> = {
   icse: 'ICSE',
   cisce: 'CISCE',
   ib: 'IB',
+  'ib-board': 'IB',
   igcse: 'IGCSE',
   cambridge: 'Cambridge',
   'state-board': 'State Board',
   state: 'State Board',
+  nios: 'NIOS',
+  isc: 'ISC',
 };
 
 function toTitleCase(slug: string): string {
@@ -43,8 +46,8 @@ function toTitleCase(slug: string): string {
 
 function parseBoardLocation(boardParam: string, subslugParam: string) {
   const boardKey = decodeURIComponent(boardParam || '').trim().toLowerCase();
-  const board = BOARD_MAP[boardKey];
-  if (!board) return null;
+  if (!boardKey) return null;
+  const board = BOARD_MAP[boardKey] || (boardKey.length <= 4 ? boardKey.toUpperCase() : toTitleCase(boardKey));
 
   const cleanSub = decodeURIComponent(subslugParam || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
   const m = cleanSub.match(/^boarding-schools?-(available-)?in-(.+)$/);

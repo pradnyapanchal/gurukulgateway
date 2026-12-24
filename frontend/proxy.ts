@@ -71,8 +71,14 @@ export async function proxy(req: NextRequest) {
   if (staticMap[lowerTrimmed]) {
     return NextResponse.redirect(new URL(staticMap[lowerTrimmed], req.url), 301);
   }
-  if (/^\/affilated\//i.test(lowerTrimmed)) {
-    return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);
+  const affilatedMatch = lowerTrimmed.match(/^\/affilated\/([^/]+)(?:\/(state|city))?$/i);
+  if (affilatedMatch) {
+    const b = (affilatedMatch[1] || 'cbse').toLowerCase();
+    const sc = (affilatedMatch[2] || 'state').toLowerCase();
+    return NextResponse.redirect(new URL(`/affiliated/${b}/${sc}`, req.url), 301);
+  }
+  if (/^\/affilated(\/.*)?$/i.test(lowerTrimmed)) {
+    return NextResponse.redirect(new URL('/affiliated/cbse/state', req.url), 301);
   }
   if (/^\/search\/search_result_list(\/.*)?$/i.test(lowerTrimmed)) {
     return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);

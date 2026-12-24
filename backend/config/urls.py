@@ -352,6 +352,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?search/suggest' + OPT, views_search.suggest),      # smart search box
     re_path(r'^(?:api/)?schools/seo-digest' + OPT, views_search.seo_digest),  # live SEO tables, highlights & scoped reviews
     re_path(r'^(?:api/)?schools/browse' + OPT, views_search.browse),       # paginated listing (MUST stay above api/schools/<key>)
+    re_path(r'^(?:api/)?boarding-schools/affiliated-summary' + OPT, views_search.affiliated_summary),
+    re_path(r'^(?:api/)?schools/affiliated-summary' + OPT, views_search.affiliated_summary),
     re_path(r'^(?:api/)?schools/(?P<key>[^/]+)/seo' + OPT, views_seo.school_seo),
     re_path(r'^(?:api/)?schools/(?P<key>[^/]+)/reviews' + OPT, views.school_reviews),
     re_path(r'^(?:api/)?schools/(?P<key>[^/]+)/facilities' + OPT, views.school_facilities),

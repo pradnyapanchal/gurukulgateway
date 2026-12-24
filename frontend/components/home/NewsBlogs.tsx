@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import SectionHeading, { getCachedSectionMap } from "./SectionHeading";
 import type { Article, SchoolType } from "./types";
 import { getStoredNews } from "@/lib/media-content-store";
@@ -93,6 +93,20 @@ export default function NewsBlogs() {
   const [blogs, setBlogs] = useState<HomeBlogItem[]>(() => getStoredNews());
   const [selectedType, setSelectedType] = useState<SchoolType | "All">("All");
   const [blogSub, setBlogSub] = useState<string>("");
+  const [marqueeHovered, setMarqueeHovered] = useState(false);
+  const [marqueePaused, setMarqueePaused] = useState(false);
+  const marqueeRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!marqueePaused) return;
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      if (marqueeRef.current && !marqueeRef.current.contains(e.target as Node)) {
+        setMarqueePaused(false);
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [marqueePaused]);
 
   const syncBlogs = () => {
     fetch(`${getGgApiOrigin()}/api/blogs?limit=12&_t=${Date.now()}`, { cache: "no-store" })
@@ -191,8 +205,18 @@ export default function NewsBlogs() {
         )}
 
         {/* Sliding Animation Without Ending (Seamless Continuous Marquee) */}
-        <div className="mt-8 overflow-hidden mask-[linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] motion-reduce:overflow-x-auto">
-          <div className="flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none">
+        <div
+          ref={marqueeRef}
+          onMouseEnter={() => setMarqueeHovered(true)}
+          onMouseLeave={() => setMarqueeHovered(false)}
+          onTouchStart={() => setMarqueePaused(true)}
+          onClick={() => setMarqueePaused(true)}
+          className={`gg-marquee mt-8 overflow-hidden mask-[linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] motion-reduce:overflow-x-auto ${marqueeHovered || marqueePaused ? "is-paused" : ""}`}
+        >
+          <div
+            className={`gg-marquee-track flex w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none ${marqueeHovered || marqueePaused ? "is-paused" : ""}`}
+            style={{ animationPlayState: marqueeHovered || marqueePaused ? "paused" : "running" }}
+          >
             {[0, 1].map((copy) => (
               <div
                 key={copy}

@@ -480,3 +480,141 @@ def _seo_digest(request):
     resp = ok(payload)
     resp['Cache-Control'] = 'public, max-age=30'
     return resp
+
+
+def _slugify_geo(val: str) -> str:
+    import re
+    s = re.sub(r'[^a-z0-9]+', '-', str(val or '').lower().replace('&', ' and ')).strip('-')
+    return s
+
+
+def affiliated_summary(request):
+    """Live State-wise & City-wise counts by affiliation board for /affiliated/<board>/<scope>."""
+    if request.method != 'GET':
+        raise ApiError('Method not allowed', 405)
+    from collections import Counter, defaultdict
+    from .models import School
+    from .states import BUILTIN_CITY_TO_STATE, infer_state, normalize_state
+
+    board_param = (request.GET.get('board') or '').strip()
+    board_norm = board_param.lower().replace('-', ' ').strip()
+    type_param = (request.GET.get('type') or 'Boarding School').strip()
+
+    qs = published(School.objects.all())
+    if type_param and type_param.lower() not in ('all', '*'):
+        qs = qs.filter(type=type_param)
+
+    rows = list(qs.values_list('state', 'city', 'boards'))
+    board_counts: Counter[str] = Counter()
+    board_display: dict[str, str] = {}
+
+    def _clean(val) -> str:
+        return ' '.join(str(val or '').split('|')[0].strip().split())
+
+    for _, _, arr in rows:
+        if not arr:
+            continue
+        seen_in_row = set()
+        for raw_b in arr:
+            b = _clean(raw_b)
+            if not b or b.lower() == 'boarding':
+                continue
+            k = b.lower()
+            if k not in seen_in_row:
+                seen_in_row.add(k)
+                board_counts[k] += 1
+                if k not in board_display:
+                    board_display[k] = b
+
+    boards_list = [
+        {
+            'name': board_display[k],
+            'slug': _slugify_geo(board_display[k]) or k.replace(' ', '-'),
+            'count': cnt,
+        }
+        for k, cnt in sorted(board_counts.items(), key=lambda x: (-x[1], board_display[x[0]]))
+    ]
+
+    def _matches_board(arr) -> bool:
+        if not board_norm:
+            return True
+        if not arr:
+            return False
+        for raw_b in arr:
+            b = _clean(raw_b).lower()
+            if not b:
+                continue
+            if b == board_norm:
+                return True
+            if board_norm in ('state', 'state board') and 'state' in b:
+                return True
+            if board_norm in ('ib', 'ib board') and b in ('ib', 'ib board'):
+                return True
+            if board_norm in ('igcse', 'cambridge', 'cambridge igcse') and ('igcse' in b or 'cambridge' in b):
+                return board_norm in b
+        return False
+
+    state_counts: Counter[str] = Counter()
+    state_display: dict[str, str] = {}
+    state_city_counts: dict[str, Counter[str]] = defaultdict(Counter)
+    city_counts: Counter[str] = Counter()
+    city_display: dict[str, str] = {}
+    city_state: dict[str, str] = {}
+    total_matching = 0
+
+    for raw_state, raw_city, arr in rows:
+        if not _matches_board(arr):
+            continue
+        total_matching += 1
+        st = normalize_state(_clean(raw_state))
+        ct = _clean(raw_city)
+        if not st:
+            inferred_st, inferred_ct = infer_state(_clean(raw_state), ct, BUILTIN_CITY_TO_STATE)
+            st = inferred_st
+            if inferred_ct and not ct:
+                ct = inferred_ct
+        if st:
+            sk = st.lower()
+            state_counts[sk] += 1
+            if sk not in state_display or (st.istitle() and not state_display[sk].istitle()):
+                state_display[sk] = st
+            if ct:
+                state_city_counts[sk][ct] += 1
+        if ct:
+            ck = ct.lower()
+            city_counts[ck] += 1
+            if ck not in city_display or (ct.istitle() and not city_display[ck].istitle()):
+                city_display[ck] = ct
+            if st and ck not in city_state:
+                city_state[ck] = st
+
+    states_out = []
+    for sk, cnt in sorted(state_counts.items(), key=lambda x: (-x[1], state_display[x[0]])):
+        top_cities = [c for c, _ in state_city_counts[sk].most_common(3)]
+        s_name = state_display[sk]
+        states_out.append({
+            'name': s_name,
+            'slug': _slugify_geo(s_name),
+            'count': cnt,
+            'top_cities': top_cities,
+        })
+
+    cities_out = []
+    for ck, cnt in sorted(city_counts.items(), key=lambda x: (-x[1], city_display[x[0]])):
+        c_name = city_display[ck]
+        cities_out.append({
+            'name': c_name,
+            'state': city_state.get(ck, ''),
+            'slug': _slugify_geo(c_name),
+            'count': cnt,
+        })
+
+    resp = ok({
+        'board': board_param,
+        'total_schools': total_matching,
+        'boards': boards_list,
+        'states': states_out,
+        'cities': cities_out,
+    })
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp

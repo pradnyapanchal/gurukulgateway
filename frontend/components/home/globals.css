@@ -472,3 +472,36 @@ aside *::-webkit-scrollbar-thumb:hover,
 body:has([data-gg-loading]) footer#footer {
   display: none !important;
 }
+
+.gg-marquee {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+.gg-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 75s linear infinite;
+}
+.gg-marquee-boards {
+  animation: marquee 140s linear infinite;
+}
+.gg-marquee:hover .gg-marquee-track,
+.gg-marquee:focus-within .gg-marquee-track,
+.gg-marquee:active .gg-marquee-track,
+.gg-marquee.is-paused .gg-marquee-track,
+.animate-marquee:hover,
+.animate-marquee:focus-within,
+.animate-marquee:active,
+.animate-marquee.is-paused {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-marquee-track,
+  .gg-marquee-boards,
+  .animate-marquee {
+    animation: none !important;
+  }
+}

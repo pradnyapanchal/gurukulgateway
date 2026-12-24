@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSchools } from "@/components/schools/SchoolsContext";
+import { slugify } from "@/lib/scope";
 import { TYPE_FILTERS } from "./data";
 import { boardCounts } from "./live";
 import { useHomeSchools } from "./useHomeSchools";
@@ -44,8 +45,29 @@ export default function BoardSchools() {
   );
 
   const [board, setBoard] = useState<string | null>(null);
+  const [marqueeHovered, setMarqueeHovered] = useState(false);
+  const [marqueePaused, setMarqueePaused] = useState(false);
+  const marqueeRef = useRef<HTMLDivElement | null>(null);
   const effectiveBoard =
     board && BOARDS.some((b) => b.name === board) ? board : (BOARDS[0]?.name ?? null);
+  const effectiveBoardSlug = slugify(effectiveBoard || "cbse") || "cbse";
+
+  useEffect(() => {
+    if (!marqueePaused) return;
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      if (marqueeRef.current && !marqueeRef.current.contains(e.target as Node)) {
+        setMarqueePaused(false);
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [marqueePaused]);
+
+  const isTrackPaused = marqueeHovered || marqueePaused;
+  const loopBoards = useMemo(() => {
+    if (BOARDS.length === 0) return [];
+    return BOARDS.length < 6 ? [...BOARDS, ...BOARDS, ...BOARDS] : [...BOARDS, ...BOARDS];
+  }, [BOARDS]);
 
   const visible = SCHOOLS.filter(
     (s) =>
@@ -104,62 +126,97 @@ export default function BoardSchools() {
             </p>
           </div>
           <Link
-            href="/explore-schools?type=Boarding%20School"
+            href={`/affiliated/${effectiveBoardSlug}/state`}
             className="inline-flex items-center gap-2 rounded-xl bg-[#0e1f4d] hover:bg-[#1d4ed8] px-4 py-2 text-xs font-bold text-white shadow-sm transition shrink-0"
           >
             View All Boards →
           </Link>
         </div>
 
-        <div className="mt-5 flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory [scrollbar-width:thin]">
-          {BOARDS.map((b, i) => {
-            const isSelected = effectiveBoard === b.name;
-            return (
-              <div
-                key={b.name || `board-${i}`}
-                onClick={() => setBoard(b.name)}
-                className={`snap-start shrink-0 w-[275px] sm:w-[295px] rounded-2xl border-t-4 border bg-white p-5 shadow-[0_10px_28px_-14px_rgba(14,31,77,0.16)] hover:shadow-[0_18px_38px_-14px_rgba(14,31,77,0.28)] transition-all duration-200 flex flex-col justify-between gap-4 cursor-pointer ${
-                  isSelected
-                    ? "border-t-[#f4c430] border-[#1d4ed8] ring-2 ring-[#1d4ed8]/20"
-                    : "border-t-[#0e1f4d] border-slate-200/90 hover:border-t-[#f4c430]"
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
-                      Affiliated Board
-                    </span>
-                    <span className="text-xs font-extrabold text-[#0e1f4d] tabular-nums">
-                      {b.count} Schools
-                    </span>
+        <div
+          ref={marqueeRef}
+          onMouseEnter={() => setMarqueeHovered(true)}
+          onMouseLeave={() => setMarqueeHovered(false)}
+          onTouchStart={() => setMarqueePaused(true)}
+          className={`gg-marquee mt-5 py-2 ${isTrackPaused ? "is-paused" : ""}`}
+        >
+          <div
+            className="gg-marquee-track gg-marquee-boards gap-4 pr-4"
+            style={{ animationPlayState: isTrackPaused ? "paused" : "running" }}
+          >
+            {loopBoards.map((b, i) => {
+              const isClone = i >= BOARDS.length;
+              const isSelected = effectiveBoard === b.name;
+              const bSlug = slugify(b.name || "cbse") || "cbse";
+              return (
+                <div
+                  key={`${b.name || "board"}-${i}`}
+                  aria-hidden={isClone || undefined}
+                  onClick={() => {
+                    setBoard(b.name);
+                    setMarqueePaused((prev) => (isSelected ? !prev : true));
+                  }}
+                  className={`shrink-0 w-[265px] sm:w-[295px] rounded-2xl border-t-4 border bg-white p-5 shadow-[0_10px_28px_-14px_rgba(14,31,77,0.16)] hover:shadow-[0_18px_38px_-14px_rgba(14,31,77,0.28)] transition-all duration-200 flex flex-col justify-between gap-4 cursor-pointer ${
+                    isSelected
+                      ? "border-t-[#f4c430] border-[#1d4ed8] ring-2 ring-[#1d4ed8]/20"
+                      : "border-t-[#0e1f4d] border-slate-200/90 hover:border-t-[#f4c430]"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-[#eef4ff] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
+                        Affiliated Board
+                      </span>
+                      <span className="text-xs font-extrabold text-[#0e1f4d] tabular-nums">
+                        {b.count} Schools
+                      </span>
+                    </div>
+                    <h4 className="mt-3 font-serif text-lg font-bold leading-snug text-[#0e1f4d]">
+                      <Link
+                        href={`/affiliated/${bSlug}/state`}
+                        tabIndex={isClone ? -1 : undefined}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setMarqueePaused(true);
+                        }}
+                        className="hover:text-[#1d4ed8] transition-colors"
+                      >
+                        {b.name} Boarding Schools
+                      </Link>
+                    </h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                      State-wise &amp; city-wise {b.name} residential &amp; day-cum-boarding campuses.
+                    </p>
                   </div>
-                  <h4 className="mt-3 font-serif text-lg font-bold leading-snug text-[#0e1f4d]">
-                    {b.name} Boarding Schools
-                  </h4>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                    State-wise &amp; city-wise {b.name} residential &amp; day-cum-boarding campuses.
-                  </p>
-                </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-                  <Link
-                    href={`/explore-schools?type=${encodeURIComponent(activeType)}&board=${encodeURIComponent(b.name)}&view=state`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center justify-center rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-3 py-2 text-[11px] font-bold text-white transition"
-                  >
-                    State Wise →
-                  </Link>
-                  <Link
-                    href={`/explore-schools?type=${encodeURIComponent(activeType)}&board=${encodeURIComponent(b.name)}&view=city`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center justify-center rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#f4c430] hover:border-[#f4c430] px-3 py-2 text-[11px] font-bold text-[#0e1f4d] transition"
-                  >
-                    City Wise →
-                  </Link>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                    <Link
+                      href={`/affiliated/${bSlug}/state`}
+                      tabIndex={isClone ? -1 : undefined}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMarqueePaused(true);
+                      }}
+                      className="inline-flex items-center justify-center rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-3 py-2 text-[11px] font-bold text-white transition"
+                    >
+                      State Wise →
+                    </Link>
+                    <Link
+                      href={`/affiliated/${bSlug}/city`}
+                      tabIndex={isClone ? -1 : undefined}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMarqueePaused(true);
+                      }}
+                      className="inline-flex items-center justify-center rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#f4c430] hover:border-[#f4c430] px-3 py-2 text-[11px] font-bold text-[#0e1f4d] transition"
+                    >
+                      City Wise →
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         <h3 className="mt-10 text-h4 font-bold text-[#0e1f4d]">
