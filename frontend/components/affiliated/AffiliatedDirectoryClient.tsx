@@ -242,6 +242,7 @@ export default function AffiliatedDirectoryClient({
               <div className="inline-flex self-start sm:self-auto lg:self-end rounded-xl bg-[#06112e]/90 p-1 border border-white/15 shadow-inner">
                 <Link
                   href={`/affiliated/${boardSlug}/state`}
+                  scroll={false}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition no-underline ${
                     scope === 'state'
                       ? 'bg-[#f5c542] text-[#0b1f4d] shadow-sm'
@@ -252,6 +253,7 @@ export default function AffiliatedDirectoryClient({
                 </Link>
                 <Link
                   href={`/affiliated/${boardSlug}/city`}
+                  scroll={false}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition no-underline ${
                     scope === 'city'
                       ? 'bg-[#f5c542] text-[#0b1f4d] shadow-sm'
@@ -335,6 +337,7 @@ export default function AffiliatedDirectoryClient({
                     <Link
                       key={b.slug}
                       href={`/affiliated/${b.slug}/${scope}`}
+                      scroll={false}
                       className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold border transition no-underline ${
                         active
                           ? 'bg-[#0e1f4d] border-[#0e1f4d] text-white shadow-xs'
@@ -360,6 +363,7 @@ export default function AffiliatedDirectoryClient({
                     <Link
                       key={b.slug}
                       href={`/affiliated/${b.slug}/${scope}`}
+                      scroll={false}
                       className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition no-underline ${
                         active
                           ? 'bg-linear-to-r from-[#0b1f4d] to-[#1d4ed8] text-white shadow-xs'
@@ -471,12 +475,11 @@ export default function AffiliatedDirectoryClient({
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {filtered.map((item, idx) => {
+                {filtered.map((item) => {
                   const targetHref = buildItemHref(item);
                   const topHubs = scope === 'state' ? (item.top_cities || []).slice(0, 3) : [];
-                  const isTopHub = sortBy === 'count' && !query && idx < 3 && (item.count || 0) > 1;
                   const sharePct = Math.max(
-                    10,
+                    12,
                     Math.min(100, Math.round(((item.count || 0) / maxCount) * 100)),
                   );
 
@@ -484,16 +487,12 @@ export default function AffiliatedDirectoryClient({
                     <Link
                       key={`${item.slug}-${item.name}`}
                       href={targetHref}
-                      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-4.5 shadow-[0_6px_22px_-14px_rgba(14,31,77,0.18)] transition-all duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-[0_18px_36px_-14px_rgba(29,78,216,0.24)] no-underline"
+                      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-4.5 shadow-[0_6px_22px_-14px_rgba(14,31,77,0.18)] transition-all duration-200 hover:-translate-y-1 hover:border-[#1d4ed8]/50 hover:shadow-[0_18px_36px_-14px_rgba(29,78,216,0.24)] no-underline"
                     >
-                      {/* Top Accent Micro-Rule */}
+                      {/* Uniform Royal Navy → Cobalt → Gold Top Accent Rule */}
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-x-0 top-0 h-[3px] ${
-                          isTopHub
-                            ? 'bg-linear-to-r from-[#f5c542] via-amber-400 to-[#1d4ed8]'
-                            : 'bg-linear-to-r from-[#0e1f4d] to-[#1d4ed8] opacity-75 group-hover:opacity-100'
-                        }`}
+                        className="absolute inset-x-0 top-0 h-[3px] bg-linear-to-r from-[#0e1f4d] via-[#1d4ed8] to-[#f5c542]"
                       />
 
                       <div>
@@ -501,11 +500,7 @@ export default function AffiliatedDirectoryClient({
                         <div className="flex items-start justify-between gap-2.5 pt-0.5">
                           <div className="flex items-center gap-3 min-w-0">
                             <span
-                              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-extrabold tracking-wide transition-colors ${
-                                isTopHub
-                                  ? 'bg-[#fff7db] text-[#92400e] border border-amber-300'
-                                  : 'bg-[#eef4ff] text-[#1d4ed8] border border-blue-200/70 group-hover:bg-[#0e1f4d] group-hover:text-white'
-                              }`}
+                              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0e1f4d] text-[#f5c542] border border-[#f5c542]/40 text-xs font-extrabold tracking-wide transition-colors group-hover:bg-[#1d4ed8] group-hover:text-white group-hover:border-[#1d4ed8]"
                             >
                               {initialsOf(item.name)}
                             </span>
@@ -527,13 +522,12 @@ export default function AffiliatedDirectoryClient({
                           </div>
 
                           <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums ${
-                              isTopHub
-                                ? 'bg-[#f5c542] text-[#0b1f4d]'
-                                : 'bg-blue-50 text-[#1d4ed8] border border-blue-200/60'
-                            }`}
+                            className="shrink-0 rounded-full bg-[#eef4ff] border border-blue-200/80 px-2.5 py-1 text-[11px] font-extrabold text-[#1d4ed8] tabular-nums inline-flex items-center gap-1.5"
                           >
-                            {item.count > 0 ? `${item.count} ${item.count === 1 ? 'School' : 'Schools'}` : boardLabel}
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#f5c542]" aria-hidden="true" />
+                            <span>
+                              {item.count > 0 ? `${item.count} ${item.count === 1 ? 'School' : 'Schools'}` : boardLabel}
+                            </span>
                           </span>
                         </div>
 
@@ -556,20 +550,18 @@ export default function AffiliatedDirectoryClient({
                         )}
                       </div>
 
-                      {/* Density Share Indicator & Clean Action Footer */}
+                      {/* Uniform Navy-to-Gold Share Bar & Clean Action Footer */}
                       <div className="mt-4 space-y-2.5">
                         <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              isTopHub ? 'bg-[#f5c542]' : 'bg-[#1d4ed8]/65 group-hover:bg-[#1d4ed8]'
-                            }`}
+                            className="h-full rounded-full bg-linear-to-r from-[#1d4ed8] to-[#f5c542] transition-all duration-300"
                             style={{ width: `${sharePct}%` }}
                           />
                         </div>
 
                         <div className="flex items-center justify-between text-[11.5px] font-bold text-[#0e1f4d] group-hover:text-[#1d4ed8]">
                           <span>Explore {boardLabel} Schools</span>
-                          <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[#0e1f4d] transition-all duration-200 group-hover:bg-[#1d4ed8] group-hover:text-white group-hover:translate-x-0.5">
+                          <span className="grid h-6 w-6 place-items-center rounded-full bg-[#eef4ff] text-[#1d4ed8] transition-all duration-200 group-hover:bg-[#f5c542] group-hover:text-[#0b1f4d] group-hover:translate-x-0.5">
                             <ArrowRightIcon className="w-3 h-3" />
                           </span>
                         </div>

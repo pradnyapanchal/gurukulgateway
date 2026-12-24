@@ -12,7 +12,9 @@ export default function ScopedSort({ scope, sort }: Readonly<{ scope: Scope; sor
       <span>Sort by</span>
       <select
         value={sort}
-        onChange={(e: ChangeEvent<HTMLSelectElement>) => router.push(buildScopedUrl(scope, { sort: e.target.value as ScopeSort }))}
+        onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+          router.push(buildScopedUrl(scope, { sort: e.target.value as ScopeSort }), { scroll: false })
+        }
         className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-[0.84rem] font-semibold text-[#0e1f4d]"
       >
         {SCOPE_SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
