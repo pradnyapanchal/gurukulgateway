@@ -14,12 +14,12 @@ from core.models import (
     User,
 )
 
-TEST_EMAIL_DOMAINS = ('@gg.test', '@test.com', '@example.com', '@gurukul.demo')
+TEST_EMAIL_DOMAINS = ('@gg.test', '@test.com', '@test.in', '@example.com', '@gurukul.demo', '@gurukulgateway.test', '@admissionquest.test', '.test')
 PROTECTED_EMAILS = {'pradnyapanchal130@gmail.com'}
 
 
 def _email_q(field: str) -> Q:
-    q = Q()
+    q = Q(**{f'{field}__istartswith': 'qa_owner_'})
     for dom in TEST_EMAIL_DOMAINS:
         q |= Q(**{f'{field}__iendswith': dom})
     return q
@@ -44,9 +44,9 @@ class Command(BaseCommand):
             Q(school_id__in=school_ids) | _email_q('email')
         ).delete()
         enq_del, _ = Enquiry.objects.filter(
-            Q(school_id__in=school_ids) | _email_q('email')
+            Q(school_id__in=school_ids) | Q(user_id__in=user_ids) | _email_q('email')
         ).delete()
-        cr_del, _ = CounsellingRequest.objects.filter(_email_q('email')).delete()
+        cr_del, _ = CounsellingRequest.objects.filter(user_id__in=user_ids).delete()
         reg_del, _ = SchoolRegistration.objects.filter(
             Q(owner_id__in=user_ids) | _email_q('owner_email') | _email_q('school_email')
         ).delete()
