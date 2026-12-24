@@ -164,6 +164,7 @@ export default function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [brand, setBrand] = useState<{ logoUrl?: string; logoName?: string; logoNameColor?: string; announcementBanner?: string }>({})
+  const headerRef = useRef<HTMLElement>(null)
   const topBarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -196,9 +197,9 @@ export default function Navbar() {
     }
   }, [])
 
-  // Measure only the top bar height so mobile drawer animations NEVER cause layout thrashing
+  // Measure full sticky header height (including JumpBar when visible) so section jumps never land underneath it
   useEffect(() => {
-    const el = topBarRef.current
+    const el = headerRef.current || topBarRef.current
     if (!el) return undefined
     const publish = () => {
       document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`)
@@ -220,7 +221,7 @@ export default function Navbar() {
   }, [menuOpen])
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 shadow-xs backdrop-blur-md">
+    <header ref={headerRef} className="sticky top-0 z-40 bg-white/95 shadow-xs backdrop-blur-md">
       {brand.announcementBanner && (
         <div className="bg-[#0d2152] text-white text-center text-[11px] font-semibold px-4 py-1 truncate">
           {brand.announcementBanner.slice(0, 120)}

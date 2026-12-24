@@ -1,81 +1,50 @@
 import { useEffect, useState } from 'react'
 
-/** Returns the id of the section that currently occupies the reading focus area of the viewport. */
+/** Returns the id of the section that currently occupies the reading focus area just below the sticky navbar. */
 export function useActiveSection(ids: readonly string[]): string | null {
-  const [active, setActive] = useState<string | null>(null)
+  const [active, setActive] = useState<string | null>(ids[0] ?? null)
 
   useEffect(() => {
-    const visibleMap = new Map<string, IntersectionObserverEntry>()
+    if (typeof window === 'undefined' || ids.length === 0) return undefined
+    let rafId = 0
 
-    const calculateActive = () => {
-      const visibleEntries = Array.from(visibleMap.values()).filter((e) => e.isIntersecting)
-      if (visibleEntries.length === 0) return
+    const update = () => {
+      rafId = 0
+      const headerH =
+        Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 124
+      const focusY = headerH + 36
 
-      // Target focus line: approximately 120px below top of viewport (just below sticky header & jumpbar)
-      const FOCUS_Y = 120
-      let bestId: string | null = null
-      let bestDist = Infinity
-
-      for (const entry of visibleEntries) {
-        const rect = entry.boundingClientRect
-        // If section encompasses the focus line, distance is 0
-        const dist =
-          rect.top <= FOCUS_Y && rect.bottom >= FOCUS_Y
-            ? 0
-            : rect.top > FOCUS_Y
-              ? rect.top - FOCUS_Y
-              : FOCUS_Y - rect.bottom
-
-        if (dist < bestDist) {
-          bestDist = dist
-          bestId = entry.target.id
-        }
-      }
-
-      if (bestId) {
-        setActive(bestId)
-      }
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          visibleMap.set(entry.target.id, entry)
-        }
-        calculateActive()
-      },
-      { rootMargin: '-10% 0px -30% 0px' },
-    )
-
-    const observedSet = new Set<string>()
-    const attachAll = () => {
+      let chosen: string | null = ids[0] ?? null
       for (const id of ids) {
-        if (!observedSet.has(id)) {
-          const el = document.getElementById(id)
-          if (el) {
-            observer.observe(el)
-            observedSet.add(id)
-          }
+        const el = document.getElementById(id)
+        if (!el) continue
+        const rect = el.getBoundingClientRect()
+        if (rect.top <= focusY) {
+          chosen = id
         }
       }
+      setActive((prev) => (prev === chosen ? prev : chosen))
     }
 
-    attachAll()
+    const onScroll = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(update)
+    }
 
-    // Retry periodically on initial load to ensure dynamically hydrated components are observed
-    const t1 = setTimeout(attachAll, 100)
-    const t2 = setTimeout(attachAll, 400)
-    const t3 = setTimeout(attachAll, 1200)
-
-    const onMediaUpdate = () => attachAll()
-    window.addEventListener('gg-media-updated', onMediaUpdate)
+    update()
+    const t1 = window.setTimeout(update, 180)
+    const t2 = window.setTimeout(update, 600)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    window.addEventListener('gg-media-updated', onScroll)
 
     return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-      clearTimeout(t3)
-      window.removeEventListener('gg-media-updated', onMediaUpdate)
-      observer.disconnect()
+      if (rafId) window.cancelAnimationFrame(rafId)
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('gg-media-updated', onScroll)
     }
   }, [ids])
 

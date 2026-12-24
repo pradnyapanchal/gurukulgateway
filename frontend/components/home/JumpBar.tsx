@@ -25,11 +25,11 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
 
   const centreActive = useCallback((id: string | null, smooth = false) => {
     const bar = barRef.current
-    if (!id || !bar) return
+    if (!id || !bar || bar.scrollWidth <= bar.clientWidth) return
     const chip = bar.querySelector<HTMLElement>(`[data-id="${id}"]`)
     if (!chip) return
     bar.scrollTo({
-      left: chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2,
+      left: Math.max(0, chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2),
       behavior: smooth ? 'smooth' : 'auto',
     })
   }, [])
@@ -67,7 +67,7 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
   }, [clicked])
 
   return (
-    <div className="border-t border-slate-100 bg-linear-to-b from-slate-50/80 to-white/60">
+    <div className="border-t border-slate-200/80 bg-white/95">
       <nav
         ref={barRef}
         aria-label="Jump to section"
@@ -82,33 +82,40 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
           e.currentTarget.dataset.hover = 'false'
           centreActive(active)
         }}
-        className="jump-bar w-full px-4 sm:px-6 lg:px-8 xl:px-12 relative flex h-12 sm:h-[3.25rem] items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none]"
+        className="jump-bar relative w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <span className="mr-1 shrink-0 text-xs sm:text-[0.82rem] font-medium text-slate-500">Jump to</span>
-        {JUMP.map(([label, id]) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            data-id={id}
-            aria-current={active === id ? 'location' : undefined}
-            onClick={(e) => {
-              const targetEl = document.getElementById(id)
-              if (targetEl) {
-                e.preventDefault()
-                setClicked(id)
-                const headerH = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 110
-                const top = targetEl.getBoundingClientRect().top + window.scrollY - headerH - 8
-                window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-              } else {
-                e.preventDefault()
-                router.push(`/home#${id}`)
-              }
-            }}
-            className="pill shrink-0 px-3 sm:px-4 py-1.5 text-xs sm:text-[0.78rem] font-medium cursor-pointer"
-          >
-            {label}
-          </a>
-        ))}
+        <div className="mx-auto flex h-11 sm:h-[3rem] w-max min-w-full items-center justify-start xl:justify-center gap-1.5 sm:gap-2 px-4 sm:px-6 lg:px-8 xl:px-10">
+          <span className="mr-1 shrink-0 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Jump to
+          </span>
+          {JUMP.map(([label, id]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              data-id={id}
+              aria-current={active === id ? 'location' : undefined}
+              onClick={(e) => {
+                const targetEl = document.getElementById(id)
+                if (targetEl) {
+                  e.preventDefault()
+                  setClicked(id)
+                  const headerEl = barRef.current?.closest('header')
+                  const headerH = headerEl
+                    ? headerEl.getBoundingClientRect().height
+                    : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 124
+                  const top = targetEl.getBoundingClientRect().top + window.scrollY - headerH - 8
+                  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+                } else {
+                  e.preventDefault()
+                  router.push(`/home#${id}`)
+                }
+              }}
+              className="pill shrink-0 border border-slate-200/90 px-3 sm:px-3.5 py-1.5 text-xs sm:text-[0.78rem] font-semibold cursor-pointer whitespace-nowrap"
+            >
+              {label}
+            </a>
+          ))}
+        </div>
       </nav>
     </div>
   )
