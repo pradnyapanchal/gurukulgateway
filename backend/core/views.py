@@ -2540,7 +2540,11 @@ def build_school_qs(q: dict):
     if q['state']:
         qs = qs.filter(state__iexact=q['state'])
     if q['type']:
-        qs = qs.filter(type=q['type'])
+        if q['type'] == 'Day School':
+            from django.db.models import Q
+            qs = qs.filter(Q(type='Day School') | Q(boarding_type__icontains='Day'))
+        else:
+            qs = qs.filter(type=q['type'])
     if q['board']:  # one of the boards equals the value, case-insensitive
         qs = qs.extra(where=['EXISTS (SELECT 1 FROM unnest("schools"."boards") b WHERE lower(b) = lower(%s))'], params=[q['board']])
     if q['gender']:

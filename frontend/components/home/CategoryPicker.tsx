@@ -50,7 +50,12 @@ export default function CategoryPicker({
   );
 
   const ofType = useMemo(
-    () => schools.filter((s) => s.type === type),
+    () =>
+      schools.filter(
+        (s) =>
+          s.type === type ||
+          (type === "Day School" && /day/i.test(s.boardingType || "")),
+      ),
     [schools, type],
   );
   const states = useMemo(
@@ -75,16 +80,10 @@ export default function CategoryPicker({
         ),
       ].sort(byName);
 
-    const typeInState = cleanCityList(
+    return cleanCityList(
       ofType.filter((s) => effectiveStateOf(s) === state),
     );
-    if (typeInState.length > 0) return typeInState;
-
-    // Fallback to all real cities in that state across all school types
-    return cleanCityList(
-      schools.filter((s) => effectiveStateOf(s) === state),
-    );
-  }, [ofType, schools, state, effectiveStateOf]);
+  }, [ofType, state, effectiveStateOf]);
   const hasCities = cities.length > 0;
   const countIn = (pred: (s: (typeof ofType)[number]) => boolean) =>
     ofType.filter(pred).length;

@@ -165,7 +165,10 @@ def apply_filters(qs, f, ranked_ids, skip=()):
             continue
         kind, col = GROUP_COLUMNS[g]
         if kind == 'scalar':
-            qs = qs.filter(**{f'{col}__in': values})
+            if g == 'type' and 'Day School' in values:
+                qs = qs.filter(Q(type__in=values) | Q(boarding_type__icontains='Day'))
+            else:
+                qs = qs.filter(**{f'{col}__in': values})
         elif kind == 'array':
             qs = qs.filter(**{f'{col}__overlap': values})
         elif 'Hostel' in values:
@@ -216,7 +219,14 @@ def compute_facets(base_qs, f, ranked_ids):
         qs = apply_filters(base_qs, f, ranked_ids, skip=(g,))
         if kind == 'scalar':
             rows = qs.order_by().exclude(**{col: ''}).values(col).annotate(n=Count('id')).order_by('-n', col)[:200]
-            groups[g] = [[r[col], r['n']] for r in rows if r[col]]
+            if g == 'type':
+                day_cum_extra = qs.filter(boarding_type__icontains='Day').exclude(type='Day School').count()
+                type_map = {r[col]: r['n'] for r in rows if r[col]}
+                if day_cum_extra:
+                    type_map['Day School'] = type_map.get('Day School', 0) + day_cum_extra
+                groups[g] = sorted([[k, v] for k, v in type_map.items()], key=lambda x: (-x[1], x[0]))
+            else:
+                groups[g] = [[r[col], r['n']] for r in rows if r[col]]
         elif kind == 'array':
             groups[g] = _array_counts(qs, col)
         else:

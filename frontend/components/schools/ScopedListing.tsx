@@ -103,6 +103,7 @@ export default async function ScopedListing({
         seoTitle={cmsPage?.breadcrumbLabel || seo.h1.replace(/\s*\(\d+\)\s*$/, "")}
         breadcrumbs={crumbs}
         isScoped={true}
+        nearestScopes={info.nearest_scopes}
       />
     </Suspense>
   );

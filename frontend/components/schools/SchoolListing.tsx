@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SmartSearch, { type SearchPick } from "@/components/search/SmartSearch";
 import { browseSchools, type BrowseResult, type Facets } from "@/lib/search";
 import type { Scope } from "@/lib/scope";
+import { buildScopedUrl } from "@/lib/scope";
+import type { NearestScope } from "@/lib/scope.server";
 import { DATA_UPDATED } from "./data";
 import FilterSidebar from "./FilterSidebar";
 import {
@@ -70,6 +72,8 @@ interface Props {
   isScoped?: boolean | undefined;
   /** Hide the Featured Schools carousel (e.g. on /browse/featured where all cards are already featured). */
   hideFeaturedCarousel?: boolean | undefined;
+  /** Helpful nearby scope links when a locked scope currently has 0 schools. */
+  nearestScopes?: readonly NearestScope[] | undefined;
 }
 
 const MAX_COMPARE = 3;
@@ -104,6 +108,7 @@ export default function SchoolListing({
   breadcrumbs,
   isScoped = false,
   hideFeaturedCarousel = false,
+  nearestScopes = [],
 }: Readonly<Props>) {
   const router = useRouter();
   const pathname = usePathname();
@@ -854,6 +859,25 @@ export default function SchoolListing({
                 >
                   {lockedScope ? "Reset filters" : "Reset all filters"}
                 </button>
+                {nearestScopes.length > 0 && (
+                  <div className="mt-6 w-full max-w-lg border-t border-slate-100 pt-5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Explore nearby options
+                    </p>
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                      {nearestScopes.map((ns) => (
+                        <Link
+                          key={ns.query}
+                          href={buildScopedUrl(ns.scope)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/70 px-3.5 py-1.5 text-xs font-semibold text-[#1d4ed8] transition hover:bg-[#1d4ed8] hover:text-white"
+                        >
+                          <span>{ns.label}</span>
+                          <span className="opacity-80">({ns.total})</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             : <div
                 className={`space-y-5 transition-opacity duration-200 ${loading ? "opacity-50" : "opacity-100"}`}
