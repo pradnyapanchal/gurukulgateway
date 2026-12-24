@@ -2,11 +2,13 @@ from django.core.management.base import BaseCommand
 from django.db.models import Q
 
 from core.models import (
+    CounsellingRequest,
+    Enquiry,
     Institution,
-    LandingPage,
     Lead,
     Notification,
     School,
+    SchoolOwner,
     SchoolPlan,
     SchoolRegistration,
     User,
@@ -41,18 +43,27 @@ class Command(BaseCommand):
         lead_del, _ = Lead.objects.filter(
             Q(school_id__in=school_ids) | _email_q('email')
         ).delete()
+        enq_del, _ = Enquiry.objects.filter(
+            Q(school_id__in=school_ids) | _email_q('email')
+        ).delete()
+        cr_del, _ = CounsellingRequest.objects.filter(_email_q('email')).delete()
         reg_del, _ = SchoolRegistration.objects.filter(
             Q(owner_id__in=user_ids) | _email_q('owner_email') | _email_q('school_email')
         ).delete()
         notif_del, _ = Notification.objects.filter(user_id__in=user_ids).delete()
+        so_del, _ = SchoolOwner.objects.filter(user_id__in=user_ids).delete()
         school_del, _ = test_schools.delete()
         inst_del, _ = Institution.objects.filter(owner_id__in=user_ids).delete()
         plan_del, _ = SchoolPlan.objects.filter(code='pro_test_wf').delete()
-        lp_del, _ = LandingPage.objects.filter(url_path__in=['demo-boarding-mumbai', 'demo-cbse-delhi']).delete()
         user_del, _ = test_users.delete()
 
+        remaining_users = list(User.objects.values_list('email', 'role', 'status').order_by('created_at'))
+        remaining_regs = list(SchoolRegistration.objects.values_list('school_name', 'owner_email', 'status').order_by('created_at'))
+
         self.stdout.write(self.style.SUCCESS(
-            f'GG Cleanup done — users:{user_del} regs:{reg_del} insts:{inst_del} '
-            f'schools:{school_del} leads:{lead_del} plans:{plan_del} landing_pages:{lp_del} notifs:{notif_del} | '
-            f'remaining_users:{User.objects.count()} remaining_regs:{SchoolRegistration.objects.count()}'
+            f'GG Cleanup done — users:{user_del} owners:{so_del} regs:{reg_del} insts:{inst_del} '
+            f'schools:{school_del} leads:{lead_del} enqs:{enq_del} cr:{cr_del} plans:{plan_del} notifs:{notif_del} | '
+            f'remaining_users:{len(remaining_users)} remaining_regs:{len(remaining_regs)}'
         ))
+        self.stdout.write(f'GG remaining_users: {remaining_users}')
+        self.stdout.write(f'GG remaining_regs: {remaining_regs}')
