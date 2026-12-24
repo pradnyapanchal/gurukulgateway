@@ -12,10 +12,11 @@ export function Spinner({ className = '' }: Readonly<{ className?: string }>) {
 /** Branded Gurukul Gateway full-scene animated loader matching the graduation-cap, glowing open book, globe, pencil & striped progress bar design. */
 export function PageLoader({
   label = 'Getting things ready',
-  minHeight = 'calc(100vh - 140px)',
+  minHeight = '115vh',
 }: Readonly<{ label?: string; minHeight?: string; blocks?: boolean }>) {
   return (
     <div
+      data-gg-loading="1"
       className="gg-loader relative flex w-full flex-col items-center justify-center overflow-hidden px-4 py-12"
       style={{
         minHeight,

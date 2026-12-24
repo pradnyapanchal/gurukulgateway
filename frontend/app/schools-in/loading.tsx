@@ -5,5 +5,5 @@ import PageLoader from '@/components/ui/Loading'
  * Fills the screen to ensure the footer is never prematurely revealed during route transitions.
  */
 export default function SchoolsInLoading() {
-  return <PageLoader label="Exploring schools" minHeight="calc(100vh - 140px)" />
+  return <PageLoader label="Exploring schools" minHeight="115vh" />
 }

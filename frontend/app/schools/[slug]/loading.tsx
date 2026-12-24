@@ -8,7 +8,7 @@ import { WRAP } from '@/components/profile/ui'
  */
 export default function SchoolProfileLoading() {
   return (
-    <div className="min-h-screen bg-[#f6f8fc]" role="status" aria-label="Loading school profile">
+    <div data-gg-loading="1" className="min-h-[115vh] bg-[#f6f8fc]" role="status" aria-label="Loading school profile">
       {/* Hero Section Skeleton */}
       <section className="relative isolate overflow-hidden bg-slate-800 text-white pb-6 pt-5">
         <div className="absolute inset-0 -z-10 bg-linear-to-br from-slate-900 via-slate-800 to-slate-700 opacity-90" />

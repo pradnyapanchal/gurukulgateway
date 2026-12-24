@@ -469,3 +469,6 @@ aside *::-webkit-scrollbar-thumb:hover,
 .gg-pct-num::after {
   content: counter(ggpct) '%';
 }
+body:has([data-gg-loading]) footer#footer {
+  display: none !important;
+}

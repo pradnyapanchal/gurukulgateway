@@ -27,8 +27,9 @@ function ScrollRestorationManager() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // Prevent browser native scrollRestoration from jumping straight onto Footer while streaming skeletons mount.
     if ("scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "auto";
+      window.history.scrollRestoration = "manual";
     }
     const onPop = () => {
       isPopRef.current = true;
@@ -69,20 +70,30 @@ function ScrollRestorationManager() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let cancelTimer = 0;
     const restoreSaved = () => {
       if (window.location.hash) return;
       try {
         const saved = Number(sessionStorage.getItem(routeKey) || "0");
-        if (saved > 0) {
-          restoringRef.current = true;
-          const jump = () => window.scrollTo({ top: saved, left: 0, behavior: "auto" });
-          jump();
-          window.requestAnimationFrame(jump);
-          window.setTimeout(() => {
-            jump();
+        if (saved <= 0) return;
+        restoringRef.current = true;
+        let attempts = 0;
+        const tryRestore = () => {
+          attempts += 1;
+          const isLoading = Boolean(document.querySelector('[data-gg-loading]'));
+          const maxScrollable = document.documentElement.scrollHeight - window.innerHeight;
+          if (!isLoading && maxScrollable >= saved - 40) {
+            window.scrollTo({ top: saved, left: 0, behavior: "auto" });
             restoringRef.current = false;
-          }, 140);
-        }
+            return;
+          }
+          if (attempts < 15) {
+            cancelTimer = window.setTimeout(tryRestore, 70);
+          } else {
+            restoringRef.current = false;
+          }
+        };
+        cancelTimer = window.setTimeout(tryRestore, 40);
       } catch {
         restoringRef.current = false;
       }
@@ -94,13 +105,18 @@ function ScrollRestorationManager() {
       if (navEntry?.type === "reload" || navEntry?.type === "back_forward") {
         restoreSaved();
       }
-      return;
+      return () => {
+        if (cancelTimer) window.clearTimeout(cancelTimer);
+      };
     }
 
     if (isPopRef.current) {
       isPopRef.current = false;
       restoreSaved();
     }
+    return () => {
+      if (cancelTimer) window.clearTimeout(cancelTimer);
+    };
   }, [routeKey]);
 
   return null;
@@ -145,7 +161,7 @@ export default function SiteChrome({
         <ScrollRestorationManager />
       </Suspense>
       {top}
-      <main className="flex-1 min-h-screen">{children}</main>
+      <main className="flex-1 min-h-[115vh]">{children}</main>
       {bottom}
     </>
   );

@@ -75,23 +75,13 @@ export default function FloatingButtons() {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Go to top"
           title="Go to top"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#0e1a3d] ring-1 ring-[#0e1a3d]/15 shadow-[0_8px_22px_rgba(8,20,55,.22)] backdrop-blur-sm transform-gpu will-change-transform transition-transform duration-150 ease-out hover:scale-105 hover:bg-[#0e1a3d] hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 cursor-pointer sm:h-11 sm:w-11"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-b from-[#1e3a8a] via-[#132968] to-[#0a1840] text-white ring-1 ring-white/25 shadow-[0_8px_24px_rgba(8,20,55,0.38)] backdrop-blur-sm transform-gpu will-change-transform transition-transform duration-150 ease-out hover:scale-105 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 cursor-pointer sm:h-[3.25rem] sm:w-[3.25rem]"
         >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-            <path d="M12 19V5m0 0-6 6m6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+            <path d="M12 18V6m0 0-5.5 5.5M12 6l5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
       </div>
-      <FloatButton
-        href="/home"
-        label="Home"
-        tone="bg-linear-to-b from-[#1b2f6e] to-[#0b1a45] text-white ring-1 ring-white/20"
-        tooltipTone="bg-[#0b1a45] text-white ring-1 ring-white/15"
-      >
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </FloatButton>
       <FloatButton
         href="/counselling"
         label="Free Counselling"
