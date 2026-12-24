@@ -16,31 +16,38 @@ export function SchoolsProvider({ schools: initialSchools, children }: Readonly<
       return
     }
 
-    // Client-side fallback: If server-rendered static cache had 0 schools, fetch live schools from API!
+    // Client-side fallback: If SSR returned 0 schools, load all light pages via same-origin /api rewrite!
+    let cancelled = false
     const fetchSchools = async () => {
       try {
-        const res = await fetch('/api/schools?limit=300&sort=name')
-        if (res.ok) {
-          const body = await res.json()
-          if (Array.isArray(body?.data) && body.data.length > 0) {
-            setSchools(body.data.map(normalizeSchool))
-            return
+        const res = await fetch('/api/schools?light=1&limit=300&sort=name&page=1')
+        if (!res.ok) return
+        const first = await res.json()
+        if (!Array.isArray(first?.data) || first.data.length === 0) return
+        const all = first.data.map(normalizeSchool)
+        const pages = Math.min(Number(first?.meta?.pages ?? 1), 40)
+        if (pages > 1) {
+          const rest = await Promise.allSettled(
+            Array.from({ length: pages - 1 }, (_, i) =>
+              fetch(`/api/schools?light=1&limit=300&sort=name&page=${i + 2}`).then((r) => (r.ok ? r.json() : null)),
+            ),
+          )
+          for (const r of rest) {
+            if (r.status === 'fulfilled' && Array.isArray(r.value?.data)) {
+              all.push(...r.value.data.map(normalizeSchool))
+            }
           }
         }
-      } catch {}
-
-      try {
-        const directRes = await fetch('https://gurukul-backend-tgj8.onrender.com/api/schools?limit=300&sort=name')
-        if (directRes.ok) {
-          const directBody = await directRes.json()
-          if (Array.isArray(directBody?.data) && directBody.data.length > 0) {
-            setSchools(directBody.data.map(normalizeSchool))
-          }
+        if (!cancelled && all.length > 0) {
+          setSchools(all)
         }
       } catch {}
     }
 
     fetchSchools()
+    return () => {
+      cancelled = true
+    }
   }, [initialSchools])
 
   return <SchoolsContext.Provider value={schools}>{children}</SchoolsContext.Provider>

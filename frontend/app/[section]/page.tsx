@@ -30,14 +30,10 @@ const MAIN_DIR_TYPE_MAP: Record<string, "Boarding School" | "Day School" | "Play
   "play-schools": "Play School",
 };
 
-// Allow homepage section slugs, DB-created custom landing pages, AND automatic root-level SEO listing URLs
+// Render homepage section routes (/featured, /why-us, /boards, etc.) and SEO pages dynamically on demand so live school counts are never stale 0s.
 export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 export const revalidate = 0;
-
-export function generateStaticParams() {
-  return SECTION_SLUGS.map((section) => ({ section }));
-}
 
 type Params = Promise<{ section: string }>;
 type Query = Promise<Record<string, string | string[] | undefined>>;
