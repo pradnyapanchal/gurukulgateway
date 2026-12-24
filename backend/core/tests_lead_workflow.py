@@ -19,7 +19,7 @@ class GurukulGatewayLeadWorkflowTests(TestCase):
         self.school_b = School.objects.create(id=999102, slug='test-school-b-wf', name='School B', city='Delhi', state='Delhi', owner=self.owner_b, status='approved')
         self.pro_plan = SchoolPlan.objects.create(
             code='pro_test_wf', name='Pro Test', price=5000, duration_days=365,
-            limits={'leads_per_month': 5}, features={'see_contacts': True, 'csv_export': True}, is_active=True
+            limits={'leads_per_month': 5}, features={'see_contacts': True, 'csv_export': True}, active=True
         )
 
     def _login_user(self, user):
