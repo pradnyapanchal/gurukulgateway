@@ -260,9 +260,9 @@ export default function Hero({ initialBrand }: { initialBrand?: HeroBrand } = {}
       <HeroGroundLandscape />
       <div className="container-x relative z-10 grid grid-cols-1 items-center pb-12 pt-10 md:pt-12 lg:grid-cols-2 lg:pb-36">
         <div className="relative z-30">
-          <p className="mb-5 flex items-center gap-4 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-gold max-w-full truncate">
-            <span className="h-[2px] w-9 shrink-0 bg-linear-to-r from-red-500 to-orange-400" />
-            {city ? `Verified School Guide · ${city}` : (brand.heroBadge || 'A smarter way to choose a school').slice(0, 45)}
+          <p className="mb-5 flex flex-wrap items-center gap-3 text-[0.68rem] sm:text-[0.72rem] font-bold uppercase tracking-[0.14em] sm:tracking-[0.2em] text-gold max-w-full leading-relaxed">
+            <span className="h-[2px] w-7 sm:w-9 shrink-0 bg-linear-to-r from-red-500 to-orange-400" />
+            <span>{city ? `Verified School Guide · ${city}` : (brand.heroBadge || 'A smarter way to choose a school').slice(0, 45)}</span>
           </p>
 
           <h1 className="max-w-[640px] text-display font-bold line-clamp-2">

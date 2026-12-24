@@ -70,7 +70,7 @@ export default function CategoryContactBar({
 
   if (placement === 'mobile_sticky') {
     return (
-      <div className="fixed bottom-[88px] right-4 md:bottom-[96px] md:right-6 z-40">
+      <div className="md:hidden fixed bottom-[188px] right-4 z-40">
         <a
           href={`tel:${cleanTel}`}
           aria-label={`Call ${data.phone}`}
@@ -79,15 +79,14 @@ export default function CategoryContactBar({
           title={data.label ? `${data.label}: ${data.phone}` : `Call ${data.phone}`}
         >
           <span aria-hidden="true">📞</span>
-          <span className="hidden sm:inline">{data.label ? `${data.label}: ` : ''}{data.phone}</span>
-          <span className="sm:hidden">{data.phone}</span>
+          <span>{data.phone}</span>
         </a>
       </div>
     )
   }
 
   return (
-    <div className="fixed bottom-[88px] right-4 md:bottom-[96px] md:right-6 z-40">
+    <div className={`${placement === 'listing' ? 'hidden md:block' : ''} fixed bottom-[188px] right-4 md:bottom-[204px] md:right-6 z-40`}>
       <a
         href={`tel:${cleanTel}`}
         style={{ color: '#ffffff' }}

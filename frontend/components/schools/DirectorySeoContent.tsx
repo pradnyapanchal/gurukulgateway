@@ -610,7 +610,7 @@ export default function DirectorySeoContent({
 
   return (
     <section
-      className="mt-14 space-y-12 border-t border-slate-200/90 pt-10 text-slate-800"
+      className="mt-14 space-y-12 border-t border-slate-200/90 pt-10 text-slate-800 min-w-0 max-w-full overflow-x-hidden"
       aria-label={`${pageTitle} Complete Guide, Fee Tables, FAQs & Parent Reviews`}
     >
       {/* Structured FAQ JSON-LD for Google Rich Results */}
@@ -823,8 +823,8 @@ export default function DirectorySeoContent({
       </div>
 
       {/* 4. Quick Facts */}
-      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-6 space-y-3">
-        <h2 className="text-lg sm:text-xl font-extrabold text-[#0e1f4d]">
+      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 sm:p-6 space-y-3 min-w-0 max-w-full overflow-hidden">
+        <h2 className="text-lg sm:text-xl font-extrabold text-[#0e1f4d] break-words">
           Quick Facts about {pageTitle} (2027-28)
         </h2>
         <ul className="list-disc pl-5 space-y-2 text-sm text-slate-700">
