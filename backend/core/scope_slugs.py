@@ -28,7 +28,8 @@ MASTER_CITIES = [
 ]
 # Same city, two spellings. If the database uses one, the scope is rewritten to it so the count is right.
 CITY_ALIASES = [('Bengaluru', 'Bangalore'), ('Gurugram', 'Gurgaon'), ('Mysuru', 'Mysore'), ('Mangaluru', 'Mangalore'),
-                ('Thiruvananthapuram', 'Trivandrum'), ('Kochi', 'Cochin'), ('Visakhapatnam', 'Vizag'), ('Kolkata', 'Calcutta')]
+                ('Thiruvananthapuram', 'Trivandrum'), ('Kochi', 'Cochin'), ('Visakhapatnam', 'Vizag'), ('Kolkata', 'Calcutta'),
+                ('Delhi', 'Delhi Ncr', 'New Delhi')]
 
 
 def slugify(value: str) -> str:

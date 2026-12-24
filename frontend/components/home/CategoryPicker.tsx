@@ -1,6 +1,6 @@
 "use client";
 import { buildScopedUrl } from "@/lib/scope";
-import { inferStateFromSchool, isCityName, normalizeState } from "@/lib/india";
+import { cleanPlace, inferStateFromSchool, isCityName, normalizeState } from "@/lib/india";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -43,9 +43,20 @@ export default function CategoryPicker({
     return m;
   }, [schools]);
 
+  const normalizeCityLabel = (raw: string | null | undefined): string => {
+    const c = cleanPlace(raw);
+    if (!c) return "";
+    if (/^(delhi\s*ncr|new\s*delhi)$/i.test(c)) return "Delhi";
+    return c;
+  };
+
   const effectiveStateOf = useMemo(
-    () => (s: (typeof schools)[number]) =>
-      inferStateFromSchool(s.city, s.state, cityToStateMap),
+    () => (s: (typeof schools)[number]) => {
+      const resolved = inferStateFromSchool(s.city, s.state, cityToStateMap);
+      if (resolved) return resolved;
+      if ((s.state || "").trim().toLowerCase() === "india") return "All India";
+      return "";
+    },
     [cityToStateMap],
   );
 
@@ -59,39 +70,39 @@ export default function CategoryPicker({
     [schools, type],
   );
   const states = useMemo(
-    () =>
-      [
+    () => {
+      const list = [
         ...new Set(ofType.map((s) => effectiveStateOf(s)).filter(Boolean)),
-      ].sort(byName),
+      ];
+      return list.sort((a, b) => {
+        if (a === "All India") return 1;
+        if (b === "All India") return -1;
+        return a.localeCompare(b);
+      });
+    },
     [ofType, effectiveStateOf],
   );
   const cities = useMemo(() => {
-    const cleanCityList = (list: typeof schools) =>
-      [
-        ...new Set(
-          list
-            .filter((s) => {
-              const raw = (s.city || "").trim();
-              if (!raw) return false;
-              if (/^delhi\s*ncr$/i.test(raw)) return false;
-              return isCityName(raw);
-            })
-            .map((s) => s.city.trim()),
-        ),
-      ].sort(byName);
-
-    return cleanCityList(
-      ofType.filter((s) => effectiveStateOf(s) === state),
-    );
+    if (!state || state === "All India") return [];
+    const out = new Set<string>();
+    for (const s of ofType) {
+      if (effectiveStateOf(s) !== state) continue;
+      const c = normalizeCityLabel(s.city);
+      if (!c || c.toLowerCase() === "india") continue;
+      if (isCityName(c)) out.add(c);
+    }
+    return [...out].sort(byName);
   }, [ofType, state, effectiveStateOf]);
   const hasCities = cities.length > 0;
   const countIn = (pred: (s: (typeof ofType)[number]) => boolean) =>
     ofType.filter(pred).length;
 
   useEffect(() => {
-    const only = cities[0];
-    if (needsCity && state && cities.length === 1 && only && !city) {
-      setCity(only);
+    if (!needsCity || !state) return;
+    if (state === "All India" || cities.length === 0) {
+      setCity("__ALL__");
+    } else if (cities.length === 1 && cities[0] && !city) {
+      setCity(cities[0]);
     }
   }, [needsCity, state, cities, city]);
 
@@ -115,11 +126,14 @@ export default function CategoryPicker({
     if (!state) return setError("Please select a state to continue");
     if (needsCity && hasCities && !city)
       return setError("Please select a city to continue");
+    const chosenState = state === "All India" ? undefined : state;
+    const chosenCity =
+      needsCity && city && city !== "__ALL__" ? city : undefined;
     router.push(
       buildScopedUrl({
         type,
-        state,
-        ...(needsCity && hasCities && city ? { city } : {}),
+        ...(chosenState ? { state: chosenState } : {}),
+        ...(chosenCity ? { city: chosenCity } : {}),
       }),
     );
   }
@@ -203,35 +217,37 @@ export default function CategoryPicker({
             {needsCity && (
               <label className="block text-sm font-medium text-slate-700">
                 City{" "}
-                {hasCities && (
-                  <span className="text-rose-600" aria-hidden="true">
-                    *
-                  </span>
-                )}
+                <span className="text-rose-600" aria-hidden="true">
+                  *
+                </span>
                 <select
                   value={city}
                   onChange={(e) => {
                     setCity(e.target.value);
                     setError(null);
                   }}
-                  disabled={!state || !hasCities}
+                  disabled={!state}
                   className={SELECT}
-                  required={hasCities}
+                  required
                 >
                   <option value="">
                     {state ? "Select city" : "Select a state first"}
                   </option>
+                  {state && (
+                    <option value="__ALL__">
+                      All Cities in {state} (
+                      {countIn((x) => effectiveStateOf(x) === state)})
+                    </option>
+                  )}
                   {cities.map((c) => {
                     const typedCnt = countIn(
-                      (x) => effectiveStateOf(x) === state && x.city === c,
+                      (x) =>
+                        effectiveStateOf(x) === state &&
+                        normalizeCityLabel(x.city) === c,
                     );
-                    const totalCnt = schools.filter(
-                      (x) => effectiveStateOf(x) === state && x.city === c,
-                    ).length;
-                    const shownCnt = typedCnt > 0 ? typedCnt : totalCnt;
                     return (
                       <option key={c} value={c}>
-                        {c} ({shownCnt})
+                        {c} ({typedCnt})
                       </option>
                     );
                   })}

@@ -186,7 +186,7 @@ def school_json(o):
 # Light version for list pages (home, browse): only what a card needs. No about/description/gallery/alumni/results/
 # address/email/phone/owner/review_note..., so each school is ~10x smaller and private fields are never sent.
 LIGHT_SCHOOL_FIELDS = [
-    'id', 'slug', 'name', 'initials', 'city', 'state', 'area', 'type', 'boards', 'classes', 'gender', 'hostel',
+    'id', 'slug', 'name', 'initials', 'city', 'state', 'area', 'type', 'boarding_type', 'boards', 'classes', 'gender', 'hostel',
     'rating', 'reviews', 'fee_min', 'fee_max', 'fee_label', 'pin_recommended', 'admissions_open', 'international',
     'partner', 'categories', 'image', 'logo', 'views', 'parent_rating', 'highlights',
 ]
