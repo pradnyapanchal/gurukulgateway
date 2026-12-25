@@ -76,7 +76,9 @@ class GurukulGatewayOtpSecurityTests(TestCase):
             sent_bodies.append((to, text))
             return {'sent': True, 'mode': 'sent', 'provider': 'smtp', 'error': ''}
 
-        with patch('core.mail.send_mail_detailed', side_effect=fake_mail):
+        with patch('core.views_superadmin.check_email_domain', return_value=(True, '')), patch(
+            'core.mail.send_mail_detailed', side_effect=fake_mail
+        ):
             req = self.client.post(
                 '/api/super-admin/account/email/request',
                 data=json.dumps({'currentPassword': 'AdminPass@12345!', 'newEmail': 'sa_new_gg@gg.test'}),
