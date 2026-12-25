@@ -225,6 +225,24 @@ def compute_facets(base_qs, f, ranked_ids):
                 if day_cum_extra:
                     type_map['Day School'] = type_map.get('Day School', 0) + day_cum_extra
                 groups[g] = sorted([[k, v] for k, v in type_map.items()], key=lambda x: (-x[1], x[0]))
+            elif g == 'city':
+                from collections import Counter
+                from .states import normalize_city_label
+                c_counts: Counter[str] = Counter()
+                for r in rows:
+                    cl = normalize_city_label(r[col])
+                    if cl:
+                        c_counts[cl] += r['n']
+                groups[g] = sorted([[k, v] for k, v in c_counts.items()], key=lambda x: (-x[1], x[0]))
+            elif g == 'state':
+                from collections import Counter
+                from .states import normalize_state
+                s_counts: Counter[str] = Counter()
+                for r in rows:
+                    st = normalize_state(r[col]) or ''
+                    if st:
+                        s_counts[st] += r['n']
+                groups[g] = sorted([[k, v] for k, v in s_counts.items()], key=lambda x: (-x[1], x[0]))
             else:
                 groups[g] = [[r[col], r['n']] for r in rows if r[col]]
         elif kind == 'array':
@@ -626,4 +644,74 @@ def affiliated_summary(request):
         'cities': cities_out,
     })
     resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
+def location_facets(request):
+    """GET /api/schools/location-facets?type=Day+School — live State -> City counts from DB for CategoryPicker."""
+    if request.method != 'GET':
+        raise ApiError(405, 'Method not allowed')
+    from collections import Counter, defaultdict
+    from .states import BUILTIN_CITY_TO_STATE, infer_state, normalize_city_label, normalize_state
+
+    type_param = (request.GET.get('type') or '').strip()
+    idx = search.get_index()
+    cache_key = f'locfacets:{idx.version}:{type_param.lower()}'
+    cached = cache.get(cache_key)
+    if cached is not None:
+        resp = ok(cached)
+        resp['Cache-Control'] = 'public, max-age=30'
+        return resp
+
+    qs = published()
+    if type_param and type_param.lower() not in ('all', '*'):
+        if type_param == 'Day School':
+            qs = qs.filter(Q(type='Day School') | Q(boarding_type__icontains='Day'))
+        else:
+            qs = qs.filter(type=type_param)
+
+    raw_rows = list(qs.values('state', 'city').annotate(n=Count('id')))
+    city_to_state = dict(BUILTIN_CITY_TO_STATE)
+    for r in raw_rows:
+        st = normalize_state(r.get('state'))
+        ct = normalize_city_label(r.get('city'))
+        if st and ct:
+            city_to_state.setdefault(ct.casefold(), st)
+
+    state_totals: Counter[str] = Counter()
+    state_cities: dict[str, Counter[str]] = defaultdict(Counter)
+    total = 0
+
+    for r in raw_rows:
+        n = int(r.get('n') or 0)
+        if not n:
+            continue
+        total += n
+        raw_st = (r.get('state') or '').strip()
+        raw_ct = (r.get('city') or '').strip()
+        st = normalize_state(raw_st)
+        ct = normalize_city_label(raw_ct)
+        if not st:
+            inf_st, inf_ct = infer_state(raw_st, raw_ct, city_to_state)
+            st = inf_st or ('All India' if raw_st.casefold() == 'india' else '')
+            if inf_ct and not ct:
+                ct = normalize_city_label(inf_ct)
+        if not st:
+            continue
+        state_totals[st] += n
+        if ct and st != 'All India':
+            state_cities[st][ct] += n
+
+    states_out = []
+    for st in sorted(state_totals.keys(), key=lambda x: ('zzz' if x == 'All India' else x.casefold())):
+        cities_list = [
+            {'name': c, 'count': cnt}
+            for c, cnt in sorted(state_cities[st].items(), key=lambda kv: kv[0].casefold())
+        ]
+        states_out.append({'name': st, 'count': state_totals[st], 'cities': cities_list})
+
+    payload = {'type': type_param or 'All', 'total': total, 'states': states_out}
+    cache.set(cache_key, payload, 60)
+    resp = ok(payload)
+    resp['Cache-Control'] = 'public, max-age=30'
     return resp

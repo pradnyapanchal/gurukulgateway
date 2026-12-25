@@ -207,43 +207,96 @@ _DISTRICT_KEYS = {'darjeeling', 'kalimpong', 'west godavari', 'junagadh', 'bharu
 BUILTIN_CITY_TO_STATE = {
     'agra': 'Uttar Pradesh', 'ahmedabad': 'Gujarat', 'ahmednagar': 'Maharashtra', 'ajmer': 'Rajasthan',
     'aligarh': 'Uttar Pradesh', 'almora': 'Uttarakhand', 'alwar': 'Rajasthan', 'ambala': 'Haryana',
-    'amritsar': 'Punjab', 'anand': 'Gujarat', 'aurangabad': 'Maharashtra', 'bangalore': 'Karnataka',
-    'bengaluru': 'Karnataka', 'bareilly': 'Uttar Pradesh', 'belgaum': 'Karnataka', 'belagavi': 'Karnataka',
-    'bharuch': 'Gujarat', 'bhiwani': 'Haryana', 'bhopal': 'Madhya Pradesh', 'bhubaneswar': 'Odisha',
-    'bilaspur': 'Chhattisgarh', 'calcutta': 'West Bengal', 'kolkata': 'West Bengal', 'calicut': 'Kerala',
-    'kozhikode': 'Kerala', 'chandigarh': 'Chandigarh', 'chennai': 'Tamil Nadu', 'coimbatore': 'Tamil Nadu',
-    'coonoor': 'Tamil Nadu', 'cuttack': 'Odisha', 'dalhousie': 'Himachal Pradesh', 'darjeeling': 'West Bengal',
-    'davangere': 'Karnataka', 'dehradun': 'Uttarakhand', 'delhi': 'Delhi', 'delhi ncr': 'Delhi',
-    'new delhi': 'Delhi', 'dhanbad': 'Jharkhand', 'dharwad': 'Karnataka', 'durgapur': 'West Bengal',
-    'ernakulam': 'Kerala', 'erode': 'Tamil Nadu', 'faridabad': 'Haryana', 'firozabad': 'Uttar Pradesh',
-    'gandhinagar': 'Gujarat', 'gangtok': 'Sikkim', 'ghaziabad': 'Uttar Pradesh', 'goa': 'Goa',
-    'gorakhpur': 'Uttar Pradesh', 'guntur': 'Andhra Pradesh', 'gurgaon': 'Haryana', 'gurugram': 'Haryana',
-    'guwahati': 'Assam', 'gwalior': 'Madhya Pradesh', 'haldwani': 'Uttarakhand', 'haridwar': 'Uttarakhand',
-    'haveri': 'Karnataka', 'hisar': 'Haryana', 'hosur': 'Tamil Nadu', 'hubballi': 'Karnataka',
-    'hubli': 'Karnataka', 'hyderabad': 'Telangana', 'indore': 'Madhya Pradesh', 'itanagar': 'Arunachal Pradesh',
-    'jabalpur': 'Madhya Pradesh', 'jaipur': 'Rajasthan', 'jalandhar': 'Punjab', 'jammu': 'Jammu and Kashmir',
-    'jamshedpur': 'Jharkhand', 'jhunjhunu': 'Rajasthan', 'jodhpur': 'Rajasthan', 'kalimpong': 'West Bengal',
-    'kanpur': 'Uttar Pradesh', 'karnal': 'Haryana', 'kochi': 'Kerala', 'kodaikanal': 'Tamil Nadu',
-    'kolhapur': 'Maharashtra', 'kota': 'Rajasthan', 'kottayam': 'Kerala', 'lucknow': 'Uttar Pradesh',
-    'ludhiana': 'Punjab', 'madurai': 'Tamil Nadu', 'mangalore': 'Karnataka', 'mangaluru': 'Karnataka',
-    'mathura': 'Uttar Pradesh', 'meerut': 'Uttar Pradesh', 'mohali': 'Punjab', 'mount abu': 'Rajasthan',
-    'mumbai': 'Maharashtra', 'mussoorie': 'Uttarakhand', 'mysore': 'Karnataka', 'mysuru': 'Karnataka',
-    'nagpur': 'Maharashtra', 'nainital': 'Uttarakhand', 'nashik': 'Maharashtra', 'navi mumbai': 'Maharashtra',
-    'noida': 'Uttar Pradesh', 'ooty': 'Tamil Nadu', 'palakkad': 'Kerala', 'panchgani': 'Maharashtra',
-    'panchkula': 'Haryana', 'patna': 'Bihar', 'pilani': 'Rajasthan', 'pondicherry': 'Puducherry',
-    'puducherry': 'Puducherry', 'prayagraj': 'Uttar Pradesh', 'pune': 'Maharashtra', 'raipur': 'Chhattisgarh',
-    'rajkot': 'Gujarat', 'ranchi': 'Jharkhand', 'rishikesh': 'Uttarakhand', 'rohtak': 'Haryana',
-    'shimla': 'Himachal Pradesh', 'shillong': 'Meghalaya', 'sikar': 'Rajasthan', 'siliguri': 'West Bengal',
-    'solan': 'Himachal Pradesh', 'sonipat': 'Haryana', 'surat': 'Gujarat', 'thane': 'Maharashtra',
-    'thiruvananthapuram': 'Kerala', 'trivandrum': 'Kerala', 'tiruchirappalli': 'Tamil Nadu', 'tirupati': 'Andhra Pradesh',
-    'udaipur': 'Rajasthan', 'udupi': 'Karnataka', 'vadodara': 'Gujarat', 'varanasi': 'Uttar Pradesh',
-    'vijayawada': 'Andhra Pradesh', 'visakhapatnam': 'Andhra Pradesh', 'yamuna nagar': 'Haryana',
+    'amritsar': 'Punjab', 'anand': 'Gujarat', 'anantapur': 'Andhra Pradesh', 'asansol': 'West Bengal',
+    'aurangabad': 'Maharashtra', 'baddi': 'Himachal Pradesh', 'badlapur': 'Maharashtra', 'bahadurgarh': 'Haryana',
+    'bangalore': 'Karnataka', 'bengaluru': 'Karnataka', 'bardhaman': 'West Bengal', 'bareilly': 'Uttar Pradesh',
+    'bathinda': 'Punjab', 'belgaum': 'Karnataka', 'belagavi': 'Karnataka', 'berhampur': 'Odisha',
+    'bhagalpur': 'Bihar', 'bharuch': 'Gujarat', 'bhavnagar': 'Gujarat', 'bhayandar': 'Maharashtra',
+    'bhilai': 'Chhattisgarh', 'bhilwara': 'Rajasthan', 'bhimtal': 'Uttarakhand', 'bhiwandi': 'Maharashtra',
+    'bhiwani': 'Haryana', 'bhopal': 'Madhya Pradesh', 'bhubaneswar': 'Odisha', 'bikaner': 'Rajasthan',
+    'bilaspur': 'Chhattisgarh', 'bokaro': 'Jharkhand', 'burhanpur': 'Madhya Pradesh', 'calcutta': 'West Bengal',
+    'kolkata': 'West Bengal', 'calicut': 'Kerala', 'kozhikode': 'Kerala', 'chandigarh': 'Chandigarh',
+    'chamba': 'Himachal Pradesh', 'chennai': 'Tamil Nadu', 'chittorgarh': 'Rajasthan', 'coimbatore': 'Tamil Nadu',
+    'coonoor': 'Tamil Nadu', 'cuttack': 'Odisha', 'dalhousie': 'Himachal Pradesh', 'darbhanga': 'Bihar',
+    'darjeeling': 'West Bengal', 'davangere': 'Karnataka', 'dehradun': 'Uttarakhand', 'delhi': 'Delhi',
+    'delhi ncr': 'Delhi', 'new delhi': 'Delhi', 'deoghar': 'Jharkhand', 'dewas': 'Madhya Pradesh',
+    'dhanbad': 'Jharkhand', 'dharamshala': 'Himachal Pradesh', 'dharwad': 'Karnataka', 'dibrugarh': 'Assam',
+    'dimapur': 'Nagaland', 'dindigul': 'Tamil Nadu', 'durg': 'Chhattisgarh', 'durgapur': 'West Bengal',
+    'eluru': 'Andhra Pradesh', 'ernakulam': 'Kerala', 'erode': 'Tamil Nadu', 'faridabad': 'Haryana',
+    'firozabad': 'Uttar Pradesh', 'gandhidham': 'Gujarat', 'gandhinagar': 'Gujarat', 'gangtok': 'Sikkim',
+    'gaya': 'Bihar', 'ghaziabad': 'Uttar Pradesh', 'goa': 'Goa', 'gorakhpur': 'Uttar Pradesh',
+    'greater noida': 'Uttar Pradesh', 'greater noida west': 'Uttar Pradesh', 'guntur': 'Andhra Pradesh',
+    'gurgaon': 'Haryana', 'gurugram': 'Haryana', 'guwahati': 'Assam', 'gwalior': 'Madhya Pradesh',
+    'haldwani': 'Uttarakhand', 'hamirpur': 'Himachal Pradesh', 'haridwar': 'Uttarakhand', 'haveri': 'Karnataka',
+    'hazaribagh': 'Jharkhand', 'hisar': 'Haryana', 'hosur': 'Tamil Nadu', 'howrah': 'West Bengal',
+    'hubballi': 'Karnataka', 'hubli': 'Karnataka', 'hyderabad': 'Telangana', 'idukki': 'Kerala',
+    'imphal': 'Manipur', 'indore': 'Madhya Pradesh', 'itanagar': 'Arunachal Pradesh', 'jabalpur': 'Madhya Pradesh',
+    'jagdalpur': 'Chhattisgarh', 'jaipur': 'Rajasthan', 'jalandhar': 'Punjab', 'jalpaiguri': 'West Bengal',
+    'jammu': 'Jammu and Kashmir', 'jamnagar': 'Gujarat', 'jamshedpur': 'Jharkhand', 'jhajjar': 'Haryana',
+    'jhansi': 'Uttar Pradesh', 'jhunjhunu': 'Rajasthan', 'jind': 'Haryana', 'jodhpur': 'Rajasthan',
+    'jorhat': 'Assam', 'junagadh': 'Gujarat', 'kadapa': 'Andhra Pradesh', 'kakinada': 'Andhra Pradesh',
+    'kalimpong': 'West Bengal', 'kalyan': 'Maharashtra', 'kangra': 'Himachal Pradesh', 'kannur': 'Kerala',
+    'kanpur': 'Uttar Pradesh', 'karimnagar': 'Telangana', 'karnal': 'Haryana', 'kasauli': 'Himachal Pradesh',
+    'kashipur': 'Uttarakhand', 'katra': 'Jammu and Kashmir', 'khammam': 'Telangana', 'khandwa': 'Madhya Pradesh',
+    'kharagpur': 'West Bengal', 'kharar': 'Punjab', 'kochi': 'Kerala', 'kochi (cochin)': 'Kerala',
+    'kodaikanal': 'Tamil Nadu', 'kohima': 'Nagaland', 'kolhapur': 'Maharashtra', 'kollam': 'Kerala',
+    'korba': 'Chhattisgarh', 'kota': 'Rajasthan', 'kottayam': 'Kerala', 'kullu': 'Himachal Pradesh',
+    'kumbakonam': 'Tamil Nadu', 'kurnool': 'Andhra Pradesh', 'kurseong': 'West Bengal', 'kurukshetra': 'Haryana',
+    'lucknow': 'Uttar Pradesh', 'ludhiana': 'Punjab', 'madurai': 'Tamil Nadu', 'malappuram': 'Kerala',
+    'manali': 'Himachal Pradesh', 'mandi': 'Himachal Pradesh', 'manesar': 'Haryana', 'mangalore': 'Karnataka',
+    'mangaluru': 'Karnataka', 'mapusa': 'Goa', 'margao': 'Goa', 'mathura': 'Uttar Pradesh',
+    'meerut': 'Uttar Pradesh', 'mehsana': 'Gujarat', 'mohali': 'Punjab', 'moradabad': 'Uttar Pradesh',
+    'mount abu': 'Rajasthan', 'mumbai': 'Maharashtra', 'mumbra': 'Maharashtra', 'mussoorie': 'Uttarakhand',
+    'muzaffarpur': 'Bihar', 'mysore': 'Karnataka', 'mysuru': 'Karnataka', 'nagercoil': 'Tamil Nadu',
+    'nagpur': 'Maharashtra', 'nahan': 'Himachal Pradesh', 'nainital': 'Uttarakhand', 'nashik': 'Maharashtra',
+    'navi mumbai': 'Maharashtra', 'navsari': 'Gujarat', 'nellore': 'Andhra Pradesh', 'nerul': 'Maharashtra',
+    'nizamabad': 'Telangana', 'noida': 'Uttar Pradesh', 'ooty': 'Tamil Nadu', 'palakkad': 'Kerala',
+    'palampur': 'Himachal Pradesh', 'palghar': 'Maharashtra', 'pali': 'Rajasthan', 'palwal': 'Haryana',
+    'panchgani': 'Maharashtra', 'panchkula': 'Haryana', 'panipat': 'Haryana', 'panaji': 'Goa',
+    'panvel': 'Maharashtra', 'pathanamthitta': 'Kerala', 'pathankot': 'Punjab', 'patiala': 'Punjab',
+    'patna': 'Bihar', 'phagwara': 'Punjab', 'pilani': 'Rajasthan', 'pondicherry': 'Puducherry',
+    'port blair': 'Andaman and Nicobar Islands', 'prayagraj': 'Uttar Pradesh', 'puducherry': 'Puducherry',
+    'pune': 'Maharashtra', 'puri': 'Odisha', 'purnia': 'Bihar', 'raigarh': 'Chhattisgarh',
+    'raipur': 'Chhattisgarh', 'rajahmundry': 'Andhra Pradesh', 'rajkot': 'Gujarat', 'ranchi': 'Jharkhand',
+    'ranikhet': 'Uttarakhand', 'ratlam': 'Madhya Pradesh', 'rewa': 'Madhya Pradesh', 'rewari': 'Haryana',
+    'rishikesh': 'Uttarakhand', 'rohtak': 'Haryana', 'roorkee': 'Uttarakhand', 'rourkela': 'Odisha',
+    'rudrapur': 'Uttarakhand', 'sagar': 'Madhya Pradesh', 'salem': 'Tamil Nadu', 'sambalpur': 'Odisha',
+    'sangli': 'Maharashtra', 'satna': 'Madhya Pradesh', 'secunderabad': 'Telangana', 'shillong': 'Meghalaya',
+    'shimla': 'Himachal Pradesh', 'shimoga': 'Karnataka', 'shivamogga': 'Karnataka', 'sikar': 'Rajasthan',
+    'silchar': 'Assam', 'siliguri': 'West Bengal', 'silvassa': 'Dadra and Nagar Haveli and Daman and Diu',
+    'sirsa': 'Haryana', 'solan': 'Himachal Pradesh', 'sonipat': 'Haryana', 'srikakulam': 'Andhra Pradesh',
+    'srinagar': 'Jammu and Kashmir', 'surat': 'Gujarat', 'thane': 'Maharashtra', 'thanjavur': 'Tamil Nadu',
+    'thiruvananthapuram': 'Kerala', 'thoothukudi': 'Tamil Nadu', 'thrissur': 'Kerala', 'tiruchirappalli': 'Tamil Nadu',
+    'tirunelveli': 'Tamil Nadu', 'tirupati': 'Andhra Pradesh', 'tiruppur': 'Tamil Nadu', 'trivandrum': 'Kerala',
+    'tumkur': 'Karnataka', 'tumakuru': 'Karnataka', 'udaipur': 'Rajasthan', 'udhampur': 'Jammu and Kashmir',
+    'udupi': 'Karnataka', 'ujjain': 'Madhya Pradesh', 'una': 'Himachal Pradesh', 'vadodara': 'Gujarat',
+    'vadodara (baroda)': 'Gujarat', 'valsad': 'Gujarat', 'vapi': 'Gujarat', 'varanasi': 'Uttar Pradesh',
+    'vashi': 'Maharashtra', 'vellore': 'Tamil Nadu', 'vijayawada': 'Andhra Pradesh', 'visakhapatnam': 'Andhra Pradesh',
+    'visakhapatnam (vizag)': 'Andhra Pradesh', 'warangal': 'Telangana', 'wayanad': 'Kerala',
+    'yamuna nagar': 'Haryana', 'zirakpur': 'Punjab',
 }
+
+
+def normalize_city_label(raw) -> str:
+    """Clean city label and strip state names / 'India' placeholders."""
+    c = clean_text(raw)
+    if not c:
+        return ''
+    low = c.casefold()
+    if low == 'india':
+        return ''
+    if low in ('delhi ncr', 'new delhi'):
+        return 'Delhi'
+    if low == 'greater noida west':
+        return 'Greater Noida'
+    return c if is_city_name(c) else ''
 
 
 def is_city_name(raw) -> bool:
     c = clean_text(raw)
-    return bool(c) and (not is_state_name(c) or c.casefold() in CITY_THAT_IS_ALSO_STATE)
+    if not c or c.casefold() == 'india':
+        return False
+    return not is_state_name(c) or c.casefold() in CITY_THAT_IS_ALSO_STATE
 
 
 def infer_state(state_raw, city_raw, city_to_state: dict) -> tuple[str | None, str | None]:

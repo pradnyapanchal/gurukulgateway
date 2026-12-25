@@ -5,6 +5,11 @@ import { scopeCrumbs, scopePath, scopeSeo } from "@/lib/scope";
 import { loadScope, type ScopeInfo } from "@/lib/scope.server";
 import { resolveLandingPageBySlug } from "@/lib/landing-cms";
 import { SITE_URL } from "@/lib/seo";
+import {
+  buildGurukulListingJsonLd,
+  getSchoolDirectoryContent,
+  type JsonLdSchoolInput,
+} from "@/lib/gurukul-seo-helpers";
 import { browseSchools, type BrowseResult } from "@/lib/search";
 import SchoolListing from "./SchoolListing";
 import {
@@ -90,21 +95,41 @@ export default async function ScopedListing({
   const subject = (locked.type ?? "school").toLowerCase();
   const defaultIntro = `Choosing the best ${subject} is a big decision for any parent, especially as the definition of "best" varies by family needs. To help parents out, we have curated this verified directory of ${seo.h1.replace(/\s*\(\d+\)\s*$/, "")}, evaluated on academic excellence, infrastructure, safety, verified fees, parent ratings, and reviews. Scroll down to compare schools, inspect fee structures, read authentic parent reviews, and connect directly with schools via GurukulGateway.`;
 
+  const dirKind = (locked.type as "Boarding School" | "Day School" | "Play School") || "Boarding School";
+  const dirContent = getSchoolDirectoryContent(dirKind, locked.city || locked.state || "India");
+  const jsonLd = buildGurukulListingJsonLd({
+    canonicalUrl: seo.canonical,
+    title: cmsPage?.metaTitle || seo.title,
+    description: cmsPage?.metaDescription || seo.description,
+    breadcrumbs: crumbs.map((c) => ({
+      name: c.label,
+      ...(c.href ? { item: `${SITE_URL.replace(/\/+$/, "")}${c.href}` } : {}),
+    })),
+    schools: (initial?.schools || []) as unknown as JsonLdSchoolInput[],
+    faqs: dirContent.faqs,
+  });
+
   return (
-    <Suspense fallback={<PageLoader label="Searching schools" />}>
-      <SchoolListing
-        initial={initial}
-        initialKey={initialKey}
-        lockedScope={lockedSchoolIds ? undefined : locked}
-        lockedSchoolIds={lockedSchoolIds}
-        cmsContent={cmsPage}
-        pageTitle={cmsPage?.h1 || seo.h1}
-        pageIntro={cmsPage?.introText || defaultIntro}
-        seoTitle={cmsPage?.breadcrumbLabel || seo.h1.replace(/\s*\(\d+\)\s*$/, "")}
-        breadcrumbs={crumbs}
-        isScoped={true}
-        nearestScopes={info.nearest_scopes}
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
-    </Suspense>
+      <Suspense fallback={<PageLoader label="Searching schools" />}>
+        <SchoolListing
+          initial={initial}
+          initialKey={initialKey}
+          lockedScope={lockedSchoolIds ? undefined : locked}
+          lockedSchoolIds={lockedSchoolIds}
+          cmsContent={cmsPage}
+          pageTitle={cmsPage?.h1 || seo.h1}
+          pageIntro={cmsPage?.introText || defaultIntro}
+          seoTitle={cmsPage?.breadcrumbLabel || seo.h1.replace(/\s*\(\d+\)\s*$/, "")}
+          breadcrumbs={crumbs}
+          isScoped={true}
+          nearestScopes={info.nearest_scopes}
+        />
+      </Suspense>
+    </>
   );
 }

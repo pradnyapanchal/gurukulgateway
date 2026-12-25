@@ -135,6 +135,17 @@ export function buildGurukulOrganizationAndWebsiteJsonLd() {
   };
 }
 
+export type JsonLdSchoolInput = {
+  name?: string;
+  slug?: string;
+  city?: string;
+  state?: string;
+  image?: string;
+  rating?: number;
+  reviews?: number;
+  type?: string;
+};
+
 export function buildGurukulListingJsonLd({
   canonicalUrl,
   title,
@@ -147,14 +158,14 @@ export function buildGurukulListingJsonLd({
   title: string;
   description?: string;
   breadcrumbs: { name: string; item?: string }[];
-  schools?: { name?: string; slug?: string }[];
+  schools?: JsonLdSchoolInput[];
   faqs?: { q: string; a: string }[];
 }) {
   const base = SITE_URL.replace(/\/+$/, '');
   const graph: Record<string, unknown>[] = [
     ...buildGurukulOrganizationAndWebsiteJsonLd()['@graph'],
     {
-      '@type': 'WebPage',
+      '@type': ['WebPage', 'CollectionPage'],
       '@id': `${canonicalUrl}#webpage`,
       name: title,
       ...(description ? { description } : {}),
@@ -181,11 +192,45 @@ export function buildGurukulListingJsonLd({
       numberOfItems: validSchools.length,
       itemListElement: validSchools.map((s, idx) => {
         const sUrl = `${base}/schools/${encodeURIComponent(s.slug!)}`;
+        const ratingVal = Number(s.rating || 0);
+        const revVal = Number(s.reviews || 0);
+        const imgAbs =
+          s.image && s.image.startsWith('http')
+            ? s.image
+            : s.image && s.image.startsWith('/')
+              ? `${base}${s.image}`
+              : undefined;
         return {
           '@type': 'ListItem',
           position: idx + 1,
-          name: s.name,
           url: sUrl,
+          item: {
+            '@type': 'School',
+            name: s.name,
+            url: sUrl,
+            ...(imgAbs ? { image: imgAbs } : {}),
+            ...(s.city || s.state
+              ? {
+                  address: {
+                    '@type': 'PostalAddress',
+                    ...(s.city ? { addressLocality: s.city } : {}),
+                    ...(s.state ? { addressRegion: s.state } : {}),
+                    addressCountry: 'IN',
+                  },
+                }
+              : {}),
+            ...(ratingVal > 0 && revVal > 0
+              ? {
+                  aggregateRating: {
+                    '@type': 'AggregateRating',
+                    ratingValue: Number(ratingVal.toFixed(1)),
+                    reviewCount: Math.max(1, Math.round(revVal)),
+                    bestRating: 5,
+                    worstRating: 1,
+                  },
+                }
+              : {}),
+          },
         };
       }),
     });
@@ -209,5 +254,61 @@ export function buildGurukulListingJsonLd({
   return safeJsonLd({
     '@context': 'https://schema.org',
     '@graph': graph,
+  });
+}
+
+export function buildGurukulCategoriesJsonLd(section: string) {
+  const base = SITE_URL.replace(/\/+$/, '');
+  const url = `${base}/${encodeURIComponent(section)}`;
+  const categories = [
+    {
+      name: 'Boarding Schools in India',
+      url: `${base}/boarding-schools-in-india`,
+      description: 'Compare residential and day-cum-boarding schools across India with verified fees and reviews.',
+    },
+    {
+      name: 'Day Schools in India',
+      url: `${base}/day-schools-in-india`,
+      description: 'Explore top CBSE, ICSE, IB, IGCSE, and State Board day schools by state and city.',
+    },
+    {
+      name: 'Play Schools & Preschools in India',
+      url: `${base}/play-schools-in-india`,
+      description: 'Find trusted preschools, Montessori, and playway early learning centres near you.',
+    },
+  ];
+  return safeJsonLd({
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...buildGurukulOrganizationAndWebsiteJsonLd()['@graph'],
+      {
+        '@type': ['WebPage', 'CollectionPage'],
+        '@id': `${url}#webpage`,
+        name: 'Explore School Categories in India | Gurukul Gateway',
+        description:
+          'Browse Boarding Schools, Day Schools, and Play Schools across Indian states and cities on Gurukul Gateway.',
+        url,
+        isPartOf: { '@id': `${base}/#website` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${base}/home` },
+          { '@type': 'ListItem', position: 2, name: section === 'categories' ? 'School Categories' : section, item: url },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: 'School Categories on Gurukul Gateway',
+        numberOfItems: categories.length,
+        itemListElement: categories.map((c, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          url: c.url,
+          name: c.name,
+          description: c.description,
+        })),
+      },
+    ],
   });
 }

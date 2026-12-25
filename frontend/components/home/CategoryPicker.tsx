@@ -32,6 +32,25 @@ export default function CategoryPicker({
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [remoteStates, setRemoteStates] = useState<
+    readonly { name: string; count: number; cities: readonly { name: string; count: number }[] }[] | null
+  >(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/schools/location-facets?type=${encodeURIComponent(type)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const list = json?.data?.states;
+        if (active && Array.isArray(list) && list.length > 0) {
+          setRemoteStates(list);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [type]);
 
   const cityToStateMap = useMemo(() => {
     const m = new Map<string, string>();
@@ -47,6 +66,7 @@ export default function CategoryPicker({
     const c = cleanPlace(raw);
     if (!c) return "";
     if (/^(delhi\s*ncr|new\s*delhi)$/i.test(c)) return "Delhi";
+    if (/^greater\s*noida\s*west$/i.test(c)) return "Greater Noida";
     return c;
   };
 
@@ -71,6 +91,9 @@ export default function CategoryPicker({
   );
   const states = useMemo(
     () => {
+      if (remoteStates && remoteStates.length > 0) {
+        return remoteStates.map((r) => r.name);
+      }
       const list = [
         ...new Set(ofType.map((s) => effectiveStateOf(s)).filter(Boolean)),
       ];
@@ -80,10 +103,19 @@ export default function CategoryPicker({
         return a.localeCompare(b);
       });
     },
-    [ofType, effectiveStateOf],
+    [remoteStates, ofType, effectiveStateOf],
   );
   const cities = useMemo(() => {
     if (!state || state === "All India") return [];
+    if (remoteStates && remoteStates.length > 0) {
+      const found = remoteStates.find((r) => r.name === state);
+      if (found) {
+        return found.cities
+          .map((c) => c.name)
+          .filter((c) => c && isCityName(c))
+          .sort(byName);
+      }
+    }
     const out = new Set<string>();
     for (const s of ofType) {
       if (effectiveStateOf(s) !== state) continue;
@@ -92,10 +124,28 @@ export default function CategoryPicker({
       if (isCityName(c)) out.add(c);
     }
     return [...out].sort(byName);
-  }, [ofType, state, effectiveStateOf]);
+  }, [remoteStates, ofType, state, effectiveStateOf]);
   const hasCities = cities.length > 0;
   const countIn = (pred: (s: (typeof ofType)[number]) => boolean) =>
     ofType.filter(pred).length;
+  const stateCountFor = (sName: string) => {
+    if (remoteStates && remoteStates.length > 0) {
+      const found = remoteStates.find((r) => r.name === sName);
+      if (found) return found.count;
+    }
+    return countIn((x) => effectiveStateOf(x) === sName);
+  };
+  const cityCountFor = (sName: string, cName: string) => {
+    if (remoteStates && remoteStates.length > 0) {
+      const found = remoteStates.find((r) => r.name === sName);
+      const cf = found?.cities.find((c) => c.name === cName);
+      if (cf) return cf.count;
+    }
+    return countIn(
+      (x) =>
+        effectiveStateOf(x) === sName && normalizeCityLabel(x.city) === cName,
+    );
+  };
 
   useEffect(() => {
     if (!needsCity || !state) return;
@@ -209,7 +259,7 @@ export default function CategoryPicker({
                 <option value="">Select state</option>
                 {states.map((s) => (
                   <option key={s} value={s}>
-                    {s} ({countIn((x) => effectiveStateOf(x) === s)})
+                    {s} ({stateCountFor(s)})
                   </option>
                 ))}
               </select>
@@ -236,15 +286,11 @@ export default function CategoryPicker({
                   {state && (
                     <option value="__ALL__">
                       All Cities in {state} (
-                      {countIn((x) => effectiveStateOf(x) === state)})
+                      {stateCountFor(state)})
                     </option>
                   )}
                   {cities.map((c) => {
-                    const typedCnt = countIn(
-                      (x) =>
-                        effectiveStateOf(x) === state &&
-                        normalizeCityLabel(x.city) === c,
-                    );
+                    const typedCnt = cityCountFor(state, c);
                     return (
                       <option key={c} value={c}>
                         {c} ({typedCnt})

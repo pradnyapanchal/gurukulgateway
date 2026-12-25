@@ -187,6 +187,15 @@ const STATE_NAME_ALIASES: Record<string, string> = {
   pondicherry: "Puducherry",
   "new delhi": "Delhi",
   "nct of delhi": "Delhi",
+  "delhi ncr": "Delhi",
+  tamilnadu: "Tamil Nadu",
+  telengana: "Telangana",
+  "jammu & kashmir": "Jammu and Kashmir",
+  "j&k": "Jammu and Kashmir",
+  "andaman & nicobar": "Andaman and Nicobar Islands",
+  "andaman & nicobar islands": "Andaman and Nicobar Islands",
+  chattisgarh: "Chhattisgarh",
+  chhatisgarh: "Chhattisgarh",
 };
 /** District / city names that were typed into the state column -> the state they belong to. */
 const DISTRICT_TO_STATE: Record<string, string> = {
@@ -282,6 +291,8 @@ export const BUILTIN_CITY_TO_STATE: Record<string, string> = {
   ghaziabad: "Uttar Pradesh",
   goa: "Goa",
   gorakhpur: "Uttar Pradesh",
+  "greater noida": "Uttar Pradesh",
+  "greater noida west": "Uttar Pradesh",
   guntur: "Andhra Pradesh",
   gurgaon: "Haryana",
   gurugram: "Haryana",

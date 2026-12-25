@@ -237,13 +237,14 @@ export function schoolJsonLd(
   const reviewsNum = Number(school["reviews"] ?? 0);
   const org: Record<string, unknown> = {
     "@context": "https://schema.org",
-    "@type": "School",
+    "@type": ["School", "EducationalOrganization"],
     "@id": `${url}#school`,
     name,
     url,
     image: imgUrl,
     logo: logoUrl,
     ...(desc ? { description: desc.slice(0, 500) } : {}),
+    ...(text(school["founded"]) ? { foundingDate: String(school["founded"]) } : {}),
     ...(text(school["phone"]) ? { telephone: text(school["phone"]) } : {}),
     ...(text(school["email"]) ? { email: text(school["email"]) } : {}),
     ...(absUrl(school["website"]) ? { sameAs: [absUrl(school["website"])] } : {}),

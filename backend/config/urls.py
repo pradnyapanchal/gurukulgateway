@@ -351,6 +351,7 @@ urlpatterns = [
     re_path(r'^(?:api/)?seo/scopes' + OPT, vscope.seo_scopes_view),
     re_path(r'^(?:api/)?search/suggest' + OPT, views_search.suggest),      # smart search box
     re_path(r'^(?:api/)?schools/seo-digest' + OPT, views_search.seo_digest),  # live SEO tables, highlights & scoped reviews
+    re_path(r'^(?:api/)?schools/location-facets' + OPT, views_search.location_facets),
     re_path(r'^(?:api/)?schools/browse' + OPT, views_search.browse),       # paginated listing (MUST stay above api/schools/<key>)
     re_path(r'^(?:api/)?boarding-schools/affiliated-summary' + OPT, views_search.affiliated_summary),
     re_path(r'^(?:api/)?schools/affiliated-summary' + OPT, views_search.affiliated_summary),
@@ -435,5 +436,6 @@ urlpatterns = [
 from django.conf import settings as _dj_settings
 from django.views.static import serve as _static_serve
 urlpatterns += [
+    re_path(r'^media/schools_extracted/(?P<path>.*)$', _static_serve, {'document_root': str(_dj_settings.MEDIA_ROOT / 'schools_extracted')}),
     re_path(r'^media/schools/(?P<path>.*)$', _static_serve, {'document_root': str(_dj_settings.MEDIA_ROOT / 'schools')}),
 ]

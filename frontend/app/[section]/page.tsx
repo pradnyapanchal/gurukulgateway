@@ -19,9 +19,11 @@ import { SECTION_SLUGS, type SectionSlug } from "@/lib/sections";
 import { parseSeoListingSlug } from "@/lib/seo-slug-parser";
 import { SITE_URL } from "@/lib/seo";
 import {
+  buildGurukulCategoriesJsonLd,
   buildGurukulListingJsonLd,
   findGurukulLegacySeo,
   getSchoolDirectoryContent,
+  type JsonLdSchoolInput,
 } from "@/lib/gurukul-seo-helpers";
 
 const MAIN_DIR_TYPE_MAP: Record<string, "Boarding School" | "Day School" | "Play School"> = {
@@ -109,8 +111,13 @@ export default async function SectionOrSeoListingPage({
 
   // 1. Existing homepage anchor sections (/search, /rankings, /budget, /faq, ...)
   if ((SECTION_SLUGS as readonly string[]).includes(section)) {
+    const sectionJsonLd = buildGurukulCategoriesJsonLd(section);
     return (
       <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: sectionJsonLd }}
+        />
         <HomePage />
         <ScrollToSection id={section as SectionSlug} />
       </>
@@ -217,7 +224,7 @@ export default async function SectionOrSeoListingPage({
       { name: "Home", item: `${SITE_URL.replace(/\/+$/, "")}/home` },
       { name: breadcrumbLabel, item: canonicalUrl },
     ],
-    schools: (initial?.schools || []) as { name?: string; slug?: string }[],
+    schools: (initial?.schools || []) as unknown as JsonLdSchoolInput[],
     faqs: dirContent.faqs,
   });
 

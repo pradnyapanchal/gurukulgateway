@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fixMediaUrl } from "@/lib/api";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import type { ListedType } from "@/components/schools/types";
@@ -41,12 +41,35 @@ export default function CategoryCards() {
   const [open, setOpen] = useState<(typeof CATEGORY_CARDS)[number] | null>(
     null,
   );
+  const [facetTypeCounts, setFacetTypeCounts] = useState<Map<ListedType, number> | null>(null);
   const close = useCallback(() => setOpen(null), []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/schools/browse?facets=1&limit=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const rows = json?.facets?.groups?.type;
+        if (active && Array.isArray(rows) && rows.length > 0) {
+          const m = new Map<ListedType, number>();
+          for (const [k, n] of rows) {
+            if (k && typeof n === "number") m.set(k as ListedType, n);
+          }
+          setFacetTypeCounts(m);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const counts = useMemo(() => {
+    if (facetTypeCounts && facetTypeCounts.size > 0) return facetTypeCounts;
     const m = new Map<ListedType, number>();
     for (const s of schools) m.set(s.type, (m.get(s.type) ?? 0) + 1);
     return m;
-  }, [schools]);
+  }, [facetTypeCounts, schools]);
 
   const visibleCards = useMemo(
     () => CATEGORY_CARDS.filter((c) => (counts.get(c.type) ?? 0) > 0),

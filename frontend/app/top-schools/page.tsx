@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { TOP_LISTS } from '@/lib/top-schools-data'
 import TopSchoolsListClient from './TopSchoolsListClient'
 import SmartBackButton from '@/components/ui/SmartBackButton'
+import { SITE_URL, safeJsonLd } from '@/lib/seo'
+import { buildGurukulOrganizationAndWebsiteJsonLd } from '@/lib/gurukul-seo-helpers'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -13,8 +15,48 @@ export const metadata: Metadata = {
 }
 
 export default function TopSchoolsIndexPage() {
+  const base = SITE_URL.replace(/\/+$/, '')
+  const canonicalUrl = `${base}/top-schools`
+  const jsonLd = safeJsonLd({
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...buildGurukulOrganizationAndWebsiteJsonLd()['@graph'],
+      {
+        '@type': ['WebPage', 'CollectionPage'],
+        '@id': `${canonicalUrl}#webpage`,
+        name: 'Top Schools in India 2027-28 | GurukulGateway Rankings',
+        description:
+          'Explore curated Top 20 and Top 10 school lists across India: boarding, day, CBSE, ICSE, international, and budget-friendly schools.',
+        url: canonicalUrl,
+        isPartOf: { '@id': `${base}/#website` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${base}/home` },
+          { '@type': 'ListItem', position: 2, name: 'Top Ranked Schools', item: canonicalUrl },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Top Ranked School Collections in India',
+        numberOfItems: TOP_LISTS.length,
+        itemListElement: TOP_LISTS.slice(0, 25).map((item, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: item.title,
+          url: `${base}/top-schools/${encodeURIComponent(item.slug)}`,
+        })),
+      },
+    ],
+  })
+
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-24">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       {/* Hero Banner with Educational Campus Wallpaper Overlay & Full Width Alignment */}
       <section className="relative overflow-hidden bg-[linear-gradient(to_bottom,rgba(11,26,66,0.90),rgba(8,18,48,0.96)),url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center pt-8 pb-14 text-white md:pt-10 md:pb-20 w-full shadow-md">
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16">
