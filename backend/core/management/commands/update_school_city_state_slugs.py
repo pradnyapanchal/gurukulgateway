@@ -1,8 +1,9 @@
+from django.core.cache import cache
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from core.helpers import slug_for
 from core.models import School, SlugRedirect
-from core.views import clear_schools_cache
+from core.serializers import clear_request_display_cache
 
 
 class Command(BaseCommand):
@@ -28,7 +29,8 @@ class Command(BaseCommand):
                     SlugRedirect.objects.update_or_create(old_slug=old_slug, defaults={'school_id': s.pk})
                     redirects += 1
                 updated += 1
-        clear_schools_cache()
+        clear_request_display_cache()
+        cache.clear()
         self.stdout.write(
             self.style.SUCCESS(f'GurukulGateway city+state slugs updated: {updated} schools, {redirects} redirects.')
         )
