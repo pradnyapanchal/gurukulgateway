@@ -5,12 +5,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.db.models import Max
 
-from core import search
 from core.models import Photo, School, SeoSetting, SlugRedirect
 from core.states import BUILTIN_CITY_TO_STATE, infer_state, normalize_city_label, normalize_state
 
@@ -309,4 +309,4 @@ class Command(BaseCommand):
             )
         )
         call_command("compute_scope_stats")
-        search.invalidate()
+        cache.clear()
