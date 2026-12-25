@@ -39,6 +39,7 @@ interface ProviderStatus {
   active_provider: string
   provider_mode?: string
   sender_email: string
+  reply_to_email?: string
   sender_name: string
   smtp_host?: string
   smtp_port?: number
@@ -200,7 +201,8 @@ export default function EmailTemplatesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
-  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'history' | 'logs' | 'smtp'>('edit')
+  const [audienceFolder, setAudienceFolder] = useState<'all' | 'students' | 'owners' | 'admin' | 'custom'>('all')
+  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'history' | 'logs' | 'smtp' | 'inbox' | 'infra'>('edit')
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [focusedTarget, setFocusedTarget] = useState<'subject' | 'body'>('body')
   const [smtpForm, setSmtpForm] = useState({
@@ -211,9 +213,15 @@ export default function EmailTemplatesPage() {
     smtp_pass: '',
     pop3_host: 'pop.gmail.com',
     pop3_port: 995,
-    sender_email: '',
+    sender_email: 'info@gurukulgateway.com',
+    reply_to_email: 'info@gurukulgateway.com',
     sender_name: 'Gurukul Gateway',
   })
+  const [directMail, setDirectMail] = useState({ to_email: '', subject: '', reply_to: '', message: '' })
+  const [inboxData, setInboxData] = useState<any>({ configured: false, messages: [], hint: '' })
+  const [dnsDomain, setDnsDomain] = useState('gurukulgateway.com')
+  const [dnsHealth, setDnsHealth] = useState<any>(null)
+  const [dbCleanup, setDbCleanup] = useState<any>(null)
   const [showSmtpPass, setShowSmtpPass] = useState(false)
   const [savingSmtp, setSavingSmtp] = useState(false)
   const [quickTestEmail, setQuickTestEmail] = useState('')
@@ -304,7 +312,8 @@ export default function EmailTemplatesPage() {
           smtp_pass: '',
           pop3_host: ps.pop3_host || prev.pop3_host,
           pop3_port: ps.pop3_port || prev.pop3_port,
-          sender_email: ps.sender_email || prev.sender_email,
+          sender_email: ps.sender_email || prev.sender_email || 'info@gurukulgateway.com',
+          reply_to_email: ps.reply_to_email || prev.reply_to_email || ps.sender_email || 'info@gurukulgateway.com',
           sender_name: ps.sender_name || prev.sender_name,
         }))
       }
@@ -348,6 +357,7 @@ export default function EmailTemplatesPage() {
         pop3_host: smtpForm.pop3_host.trim() || 'pop.gmail.com',
         pop3_port: Number(smtpForm.pop3_port) || 995,
         sender_email: smtpForm.sender_email.trim() || smtpForm.smtp_user.trim(),
+        reply_to_email: smtpForm.reply_to_email.trim() || smtpForm.sender_email.trim(),
         sender_name: smtpForm.sender_name.trim() || 'Gurukul Gateway',
       }
       if (smtpForm.smtp_pass.trim()) {
@@ -409,6 +419,18 @@ export default function EmailTemplatesPage() {
 
   const filteredTemplates = useMemo(() => {
     return templates.filter((t) => {
+      if (audienceFolder === 'students') {
+        const st = `${t.send_to} ${t.category} ${t.key}`.toLowerCase()
+        if (!st.includes('student') && !st.includes('parent') && !st.includes('counsel')) return false
+      } else if (audienceFolder === 'owners') {
+        const st = `${t.send_to} ${t.key}`.toLowerCase()
+        if (!st.includes('owner') && !st.includes('school_live') && !st.includes('photo')) return false
+      } else if (audienceFolder === 'admin') {
+        const st = `${t.send_to} ${t.key}`.toLowerCase()
+        if (!st.includes('admin') && !st.includes('otp') && !st.includes('security')) return false
+      } else if (audienceFolder === 'custom') {
+        if (t.locked) return false
+      }
       if (categoryFilter !== 'All' && t.category !== categoryFilter) return false
       if (search.trim()) {
         const q = search.toLowerCase()
@@ -416,7 +438,63 @@ export default function EmailTemplatesPage() {
       }
       return true
     })
-  }, [templates, categoryFilter, search])
+  }, [templates, audienceFolder, categoryFilter, search])
+
+  const loadInboxPreview = async () => {
+    try {
+      const raw = await api<any>('/super-admin/email-inbox-preview')
+      const res = unwrapApi<any>(raw)
+      setInboxData(res || { configured: false, messages: [] })
+    } catch {
+      setInboxData({ configured: false, messages: [], hint: 'Could not read POP3 inbox headers.' })
+    }
+  }
+
+  const handleDirectSend = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setNotice(null)
+    try {
+      const raw = await api<any>('/super-admin/email-direct-send', 'POST', directMail)
+      const res = unwrapApi<any>(raw)
+      setNotice({ ok: true, msg: `Sent from ${res?.sender_email || smtpForm.sender_email} via ${String(res?.provider || 'gmail').toUpperCase()}!` })
+      setDirectMail({ to_email: '', subject: '', reply_to: '', message: '' })
+      await loadData(selectedId || undefined)
+    } catch (err: any) {
+      setNotice({ ok: false, msg: err?.message || 'Direct email send failed.' })
+    }
+  }
+
+  const loadDnsHealth = async (dom = dnsDomain) => {
+    try {
+      const raw = await api<any>(`/super-admin/email-dns-check?domain=${encodeURIComponent(dom)}`)
+      setDnsHealth(unwrapApi<any>(raw))
+    } catch {
+      setNotice({ ok: false, msg: 'Failed to check DNS records.' })
+    }
+  }
+
+  const loadDbCleanup = async () => {
+    try {
+      const raw = await api<any>('/super-admin/email-db-cleanup')
+      setDbCleanup(unwrapApi<any>(raw))
+    } catch {}
+  }
+
+  const handleDbCleanupAction = async (cleanNow: boolean) => {
+    try {
+      const raw = await api<any>('/super-admin/email-db-cleanup', 'POST', { ...(dbCleanup?.policy || {}), clean_now: cleanNow })
+      const res = unwrapApi<any>(raw)
+      setDbCleanup(res)
+      setNotice({
+        ok: true,
+        msg: cleanNow
+          ? `DB cleanup complete! Removed ${res?.freed?.total_deleted ?? 0} stale rows.`
+          : 'Database retention cleanup policy saved.',
+      })
+    } catch {
+      setNotice({ ok: false, msg: 'Database cleanup failed.' })
+    }
+  }
 
   const exec = (cmd: string, val?: string) => {
     if (editorRef.current) {
@@ -720,12 +798,30 @@ export default function EmailTemplatesPage() {
     <div className="space-y-4">
       <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold text-slate-900">Email Template Manager &amp; Live Dispatch</h1>
+          <h1 className="text-lg font-bold text-slate-900">Email Studio — Templates, Gmail SMTP &amp; Live Dispatch</h1>
           <p className="text-xs text-slate-500">
-            Database-backed templates wired to Verification Approvals, Changes Needed, Counselling Enquiries &amp; OTPs.
+            DB-backed templates powered strictly by Free Gmail App Password (smtp.gmail.com + pop.gmail.com) or Custom Free SMTP.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('edit')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+              !['smtp', 'logs', 'inbox', 'infra'].includes(activeTab) ? 'bg-[#0d2152] text-white border-[#0d2152]' : 'bg-white text-slate-700 border-slate-300'
+            }`}
+          >
+            Templates Studio
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('inbox'); void loadInboxPreview() }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+              activeTab === 'inbox' ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-300'
+            }`}
+          >
+            Inbox &amp; Direct Reply
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab((prev) => (prev === 'smtp' ? 'edit' : 'smtp'))}
@@ -733,7 +829,16 @@ export default function EmailTemplatesPage() {
               activeTab === 'smtp' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'
             }`}
           >
-            {activeTab === 'smtp' ? '← Back to Templates' : 'Gmail / SMTP Setup'}
+            Gmail / SMTP Setup
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('infra'); void loadDnsHealth(); void loadDbCleanup() }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+              activeTab === 'infra' ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-700 border-slate-300'
+            }`}
+          >
+            DNS Auth &amp; DB Cleanup
           </button>
           <button
             type="button"
@@ -742,7 +847,7 @@ export default function EmailTemplatesPage() {
               activeTab === 'logs' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300'
             }`}
           >
-            Send Logs ({logs.length})
+            Dispatch Logs ({logs.length})
           </button>
           <button
             type="button"
@@ -804,9 +909,9 @@ export default function EmailTemplatesPage() {
         <form onSubmit={handleSaveSmtp} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Gmail App Password &amp; Custom SMTP Setup</h2>
+              <h2 className="text-sm font-bold text-slate-900">Free Gmail App Password &amp; SMTP / POP3 Setup (No Hostinger, Brevo, or Cloudflare)</h2>
               <p className="text-xs text-slate-500">
-                Change sender email &amp; 16-character Gmail App Password live from Super Admin (overrides Brevo / env defaults).
+                Configure a dedicated Free Gmail account (smtp.gmail.com:587 + pop.gmail.com:995 + 16-char App Password) so your primary personal Gmail stays unloaded.
               </p>
             </div>
             <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${providerStatus?.has_smtp_password ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
@@ -895,17 +1000,27 @@ export default function EmailTemplatesPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">From Email (Sender)</label>
+              <label className="block font-semibold text-slate-700 mb-1">From Email (Business Sender)</label>
               <input
                 type="email"
                 value={smtpForm.sender_email}
                 onChange={(e) => setSmtpForm({ ...smtpForm, sender_email: e.target.value })}
-                placeholder="noreply@gurukulgateway.com"
+                placeholder="info@gurukulgateway.com"
                 className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">POP3 Host (Optional)</label>
+              <label className="block font-semibold text-slate-700 mb-1">Default Reply-To Email</label>
+              <input
+                type="email"
+                value={smtpForm.reply_to_email}
+                onChange={(e) => setSmtpForm({ ...smtpForm, reply_to_email: e.target.value })}
+                placeholder="info@gurukulgateway.com"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">POP3 Host (Live Header Inbox)</label>
               <input
                 value={smtpForm.pop3_host}
                 onChange={(e) => setSmtpForm({ ...smtpForm, pop3_host: e.target.value })}
@@ -951,6 +1066,107 @@ export default function EmailTemplatesPage() {
             </div>
           </div>
         </form>
+      ) : activeTab === 'inbox' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <form onSubmit={handleDirectSend} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Direct Compose / Reply as {smtpForm.sender_email || 'info@gurukulgateway.com'}</h2>
+              <p className="text-[11px] text-slate-500">Sends via Free Gmail SMTP without storing body blobs in PostgreSQL.</p>
+            </div>
+            <input type="email" required value={directMail.to_email} onChange={(e) => setDirectMail({ ...directMail, to_email: e.target.value })} placeholder="Recipient email (e.g. parent@example.com)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input required value={directMail.subject} onChange={(e) => setDirectMail({ ...directMail, subject: e.target.value })} placeholder="Subject line" className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              <input type="email" value={directMail.reply_to} onChange={(e) => setDirectMail({ ...directMail, reply_to: e.target.value })} placeholder={`Reply-To (${smtpForm.reply_to_email || 'info@gurukulgateway.com'})`} className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            </div>
+            <textarea rows={6} required value={directMail.message} onChange={(e) => setDirectMail({ ...directMail, message: e.target.value })} placeholder="Type your reply..." className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#0d2152] text-white text-xs font-bold cursor-pointer">Send Reply</button>
+          </form>
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Live POP3 Header Inbox (Zero DB Storage)</h2>
+                <p className="text-[11px] text-slate-500">Reads latest 15 message headers on demand from POP3.</p>
+              </div>
+              <button type="button" onClick={() => void loadInboxPreview()} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Refresh Inbox</button>
+            </div>
+            {inboxData?.hint && <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-900">{inboxData.hint}</div>}
+            <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+              {(inboxData?.messages || []).map((m: any) => (
+                <div key={m.id} className="py-2 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 truncate">{m.subject}</div>
+                    <div className="text-[11px] text-slate-600 truncate">From: {m.from}</div>
+                    <div className="text-[10px] text-slate-400">{m.date}</div>
+                  </div>
+                  {m.from_email && (
+                    <button type="button" onClick={() => setDirectMail({ to_email: m.from_email, subject: m.subject?.startsWith('Re:') ? m.subject : `Re: ${m.subject || ''}`, reply_to: smtpForm.sender_email || 'info@gurukulgateway.com', message: '' })} className="px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-[11px] font-semibold cursor-pointer">Reply</button>
+                  )}
+                </div>
+              ))}
+              {(!inboxData?.messages || inboxData.messages.length === 0) && (
+                <div className="py-8 text-center text-xs text-slate-400">Incoming emails forwarded from your registrar arrive directly in your Gmail inbox with zero database bloat.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : activeTab === 'infra' ? (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Live DNS (MX / SPF / DKIM / DMARC) &amp; SMTP Checker</h2>
+                <p className="text-[11px] text-slate-500">Checks domain email auth records for Pure Gmail + Registrar Forwarding (no Brevo/Cloudflare/Hostinger).</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input value={dnsDomain} onChange={(e) => setDnsDomain(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48" />
+                <button type="button" onClick={() => void loadDnsHealth(dnsDomain)} className="px-3 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-semibold cursor-pointer">Verify DNS</button>
+              </div>
+            </div>
+            {dnsHealth?.checks && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { label: 'MX Routing', ok: dnsHealth.checks.mx?.ok, rec: (dnsHealth.checks.mx?.records || [])[0] || 'Missing MX' },
+                  { label: 'SPF (TXT)', ok: dnsHealth.checks.spf?.ok, rec: (dnsHealth.checks.spf?.records || [])[0] || 'Missing v=spf1' },
+                  { label: 'DKIM Signing', ok: dnsHealth.checks.dkim?.ok, rec: dnsHealth.checks.dkim?.selectors?.[0]?.selector ? `Selector: ${dnsHealth.checks.dkim.selectors[0].selector}` : 'Optional with Gmail SMTP' },
+                  { label: 'DMARC Policy', ok: dnsHealth.checks.dmarc?.ok, rec: (dnsHealth.checks.dmarc?.records || [])[0] || 'Missing _dmarc record' },
+                ].map((c) => (
+                  <div key={c.label} className={`p-3 rounded-xl border ${c.ok ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span>{c.label}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] text-white ${c.ok ? 'bg-emerald-600' : 'bg-amber-600'}`}>{c.ok ? 'PASS' : 'INFO'}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] font-mono break-all text-slate-700">{c.rec}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Application PostgreSQL Retention &amp; Time-to-Time Cleanup</h2>
+                <p className="text-[11px] text-slate-500">Purges stale EmailSendLog &amp; completed Broadcast rows; preserves schools, leads, users &amp; templates.</p>
+              </div>
+              <button type="button" onClick={() => void handleDbCleanupAction(true)} className="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Clean Up Old DB Logs Now</button>
+            </div>
+            {dbCleanup?.counts && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  ['Email Send Logs', dbCleanup.counts.email_send_logs, dbCleanup.stale?.email_send_logs],
+                  ['Broadcast Recipients', dbCleanup.counts.broadcast_recipients, dbCleanup.stale?.broadcast_recipients],
+                  ['Broadcast Campaigns', dbCleanup.counts.broadcast_campaigns, dbCleanup.stale?.broadcast_campaigns],
+                  ['Audit Logs', dbCleanup.counts.audit_logs, dbCleanup.stale?.audit_logs],
+                ].map(([lbl, tot, stale]) => (
+                  <div key={String(lbl)} className="p-3 rounded-lg border border-slate-200">
+                    <div className="text-[10px] text-slate-500 font-semibold">{lbl}</div>
+                    <div className="text-base font-extrabold text-slate-900">{tot ?? 0}</div>
+                    <div className="text-[10px] text-amber-700 font-semibold">{stale ?? 0} stale ready</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       ) : activeTab === 'logs' ? (
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1084,6 +1300,24 @@ export default function EmailTemplatesPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-3 space-y-3 h-fit">
+            <div className="flex flex-wrap gap-1">
+              {([
+                ['all', 'All Folders'],
+                ['students', 'Students & Parents'],
+                ['owners', 'School Profile Owners'],
+                ['admin', 'Super Admin & Security'],
+                ['custom', 'Custom Templates'],
+              ] as const).map(([fId, fLbl]) => (
+                <button
+                  key={fId}
+                  type="button"
+                  onClick={() => setAudienceFolder(fId)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${audienceFolder === fId ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                >
+                  {fLbl}
+                </button>
+              ))}
+            </div>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -1190,8 +1424,8 @@ export default function EmailTemplatesPage() {
                     <select value={sendTo} onChange={(e) => setSendTo(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
                       <option value="Parent">Parent</option>
                       <option value="Student">Student</option>
-                      <option value="Owner">Owner</option>
-                      <option value="College owner">School Owner</option>
+                      <option value="Owner">School Profile Owner</option>
+                      <option value="College owner">School Profile Owner (Primary)</option>
                       <option value="Super Admin">Super Admin</option>
                       <option value="Lead">Lead</option>
                       <option value="Anyone">Anyone</option>
@@ -1382,14 +1616,14 @@ export default function EmailTemplatesPage() {
                   <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
                     <div>
                       <h4 className="text-xs font-bold text-slate-900">Bulk Email Campaign — Filter by State, City, Locality &amp; Category</h4>
-                      <p className="text-[11px] text-slate-500">Target Parents, School Owners, Enquiry Leads, BDM Leads, or Schools using live database filters.</p>
+                      <p className="text-[11px] text-slate-500">Target Parents, School Profile Owners, Enquiry Leads, BDM Leads, or Schools using live database filters.</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
                       <select value={campAudience} onChange={(e) => setCampAudience(e.target.value as any)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
                         <option value="all">All Audiences</option>
                         <option value="parents">Parents / Students</option>
                         <option value="leads">Parent Enquiries</option>
-                        <option value="owners">School Owners</option>
+                        <option value="owners">School Profile Owners</option>
                         <option value="schools">All Schools</option>
                         <option value="bdm">BDM Leads</option>
                       </select>
@@ -1557,7 +1791,7 @@ export default function EmailTemplatesPage() {
               <select value={newForm.send_to} onChange={(e) => setNewForm({ ...newForm, send_to: e.target.value })} className="border rounded-lg px-3 py-2 text-xs">
                 <option value="Anyone">Anyone</option>
                 <option value="Student">Student</option>
-                <option value="College owner">College owner</option>
+                <option value="College owner">School Profile Owner</option>
                 <option value="Admin">Admin</option>
               </select>
             </div>

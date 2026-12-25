@@ -1326,11 +1326,13 @@ def public_lead_submit(request):
                 owner_recipients(school),
                 f"New Admission Enquiry: {school.name}",
                 f"Hello,\n\nYou have received a new admission enquiry on GurukulGateway.\n\n{n_body}\nMessage: {message or 'N/A'}\n\nView it in your Owner Panel: /owner/leads\n\n- GurukulGateway",
+                reply_to=(email or '').strip() or None,
             )
         send_all(
             admin_emails(),
             f"New Lead / Enquiry: {s_label}",
             f"New lead received on GurukulGateway:\n\n{n_body}\nEmail: {email or 'N/A'}\nMessage: {message or 'N/A'}\n\nReview in Super Admin: /super-admin/leads",
+            reply_to=(email or '').strip() or None,
         )
     except Exception:
         pass

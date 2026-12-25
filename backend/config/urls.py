@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp, views_broadcast as vbc
+from core import email_infra_views as eiv, field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp, views_broadcast as vbc
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -394,6 +394,10 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/bulk-send' + OPT, sa_ext.sa_email_template_bulk_send),
     re_path(r'^(?:api/)?super-admin/email-controls' + OPT, sa_ext.sa_email_controls),
     re_path(r'^(?:api/)?super-admin/email-smtp/test' + OPT, sa_ext.sa_email_smtp_test),
+    re_path(r'^(?:api/)?super-admin/email-dns-check' + OPT, eiv.sa_email_dns_check),
+    re_path(r'^(?:api/)?super-admin/email-direct-send' + OPT, eiv.sa_email_direct_send),
+    re_path(r'^(?:api/)?super-admin/email-inbox-preview' + OPT, eiv.sa_email_inbox_preview),
+    re_path(r'^(?:api/)?super-admin/email-db-cleanup' + OPT, eiv.sa_email_db_cleanup),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/(?P<action>duplicate|archive|restore|test-send|toggle)' + OPT, sa_ext.sa_email_template_action),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)' + OPT, sa_ext.sa_email_template_detail),
     re_path(r'^(?:api/)?super-admin/email-templates' + OPT, sa_ext.sa_email_templates),

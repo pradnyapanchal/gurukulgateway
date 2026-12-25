@@ -81,8 +81,8 @@ export default function SuperAdminBroadcastPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Email Broadcasts & Rate Limiter"
-        subtitle="Send owner announcements with configurable batch throttling (default: 15 emails every 5 minutes)."
+        title="School Profile Owner Campaigns & Rate Limiter"
+        subtitle="Send announcements to verified School Profile Owners with configurable batch throttling (default: 15 emails every 5 minutes)."
       />
 
       {msg && (

@@ -1246,7 +1246,7 @@ def sa_email_controls(request):
             for k in (
                 'provider_mode', 'smtp_host', 'smtp_port', 'smtp_user',
                 'smtp_pass', 'clear_smtp_pass', 'pop3_host', 'pop3_port',
-                'sender_email', 'sender_name',
+                'sender_email', 'reply_to_email', 'sender_name',
             )
         ):
             save_smtp_settings(b)
