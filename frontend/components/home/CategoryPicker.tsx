@@ -65,7 +65,7 @@ export default function CategoryPicker({
   const normalizeCityLabel = (raw: string | null | undefined): string => {
     const c = cleanPlace(raw);
     if (!c) return "";
-    if (/^(delhi\s*ncr|new\s*delhi)$/i.test(c)) return "Delhi";
+    if (/^delhi\s*ncr$/i.test(c)) return "Delhi";
     if (/^greater\s*noida\s*west$/i.test(c)) return "Greater Noida";
     return c;
   };
@@ -92,10 +92,17 @@ export default function CategoryPicker({
   const states = useMemo(
     () => {
       if (remoteStates && remoteStates.length > 0) {
-        return remoteStates.map((r) => r.name);
+        return remoteStates
+          .filter((r) => !needsCity || r.cities.length > 0)
+          .map((r) => r.name);
       }
       const list = [
-        ...new Set(ofType.map((s) => effectiveStateOf(s)).filter(Boolean)),
+        ...new Set(
+          ofType
+            .filter((s) => !needsCity || isCityName(normalizeCityLabel(s.city)))
+            .map((s) => effectiveStateOf(s))
+            .filter(Boolean),
+        ),
       ];
       return list.sort((a, b) => {
         if (a === "All India") return 1;
@@ -103,7 +110,7 @@ export default function CategoryPicker({
         return a.localeCompare(b);
       });
     },
-    [remoteStates, ofType, effectiveStateOf],
+    [remoteStates, ofType, effectiveStateOf, needsCity],
   );
   const cities = useMemo(() => {
     if (!state || state === "All India") return [];
@@ -149,9 +156,7 @@ export default function CategoryPicker({
 
   useEffect(() => {
     if (!needsCity || !state) return;
-    if (state === "All India" || cities.length === 0) {
-      setCity("__ALL__");
-    } else if (cities.length === 1 && cities[0] && !city) {
+    if (cities.length === 1 && cities[0] && !city) {
       setCity(cities[0]);
     }
   }, [needsCity, state, cities, city]);
@@ -283,12 +288,6 @@ export default function CategoryPicker({
                   <option value="">
                     {state ? "Select city" : "Select a state first"}
                   </option>
-                  {state && (
-                    <option value="__ALL__">
-                      All Cities in {state} (
-                      {stateCountFor(state)})
-                    </option>
-                  )}
                   {cities.map((c) => {
                     const typedCnt = cityCountFor(state, c);
                     return (

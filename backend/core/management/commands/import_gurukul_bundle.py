@@ -17,6 +17,46 @@ from core.states import BUILTIN_CITY_TO_STATE, infer_state, normalize_city_label
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
+DELHI_DISTRICTS = (
+    "North West Delhi", "South West Delhi", "North East Delhi", "South East Delhi",
+    "Central Delhi", "East Delhi", "West Delhi", "South Delhi", "North Delhi",
+    "New Delhi", "Shahdara",
+)
+
+DELHI_AREA_TO_DISTRICT = {
+    "dwarka": "South West Delhi", "vasant vihar": "South West Delhi", "vasant kunj": "South West Delhi",
+    "najafgarh": "South West Delhi", "naraina": "South West Delhi", "kapashera": "South West Delhi",
+    "janakpuri": "West Delhi", "paschim vihar": "West Delhi", "punjabi bagh": "West Delhi",
+    "vikaspuri": "West Delhi", "vikas puri": "West Delhi", "uttam nagar": "West Delhi", "rajouri garden": "West Delhi",
+    "pitampura": "North West Delhi", "rohini": "North West Delhi", "shalimar bagh": "North West Delhi",
+    "ashok vihar": "North West Delhi", "narela": "North West Delhi", "alipur": "North West Delhi",
+    "model town": "North Delhi", "civil lines": "Central Delhi", "burari": "Central Delhi",
+    "sant nagar": "Central Delhi", "karol bagh": "Central Delhi", "chandni chowk": "Central Delhi",
+    "mayur vihar": "East Delhi", "patparganj": "East Delhi", "preet vihar": "East Delhi",
+    "geeta colony": "East Delhi", "vivek vihar": "East Delhi", "laxmi nagar": "East Delhi",
+    "vasundhara enclave": "East Delhi", "anand vihar": "East Delhi",
+    "dilshad garden": "Shahdara", "shahdara": "Shahdara",
+    "saket": "South Delhi", "chattarpur": "South Delhi", "mehrauli": "South Delhi",
+    "hauz khas": "South Delhi", "greater kailash": "South Delhi", "defence colony": "South Delhi",
+    "sangam vihar": "South Delhi", "lajpat nagar": "South East Delhi", "kalkaji": "South East Delhi",
+    "sarita vihar": "South East Delhi", "jasola": "South East Delhi", "okhla": "South East Delhi",
+    "connaught place": "New Delhi", "chanakyapuri": "New Delhi", "gole market": "New Delhi",
+    "rk puram": "New Delhi", "r k puram": "New Delhi",
+}
+
+
+def _infer_delhi_district(*texts: str) -> str:
+    combined = " ".join((t or "") for t in texts).replace("-", " ").lower()
+    if not combined.strip():
+        return ""
+    for dist in DELHI_DISTRICTS:
+        if dist.lower() in combined:
+            return dist
+    for key, dist in DELHI_AREA_TO_DISTRICT.items():
+        if re.search(r"\b" + re.escape(key) + r"\b", combined):
+            return dist
+    return ""
+
 
 def _norm_key(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
@@ -254,19 +294,29 @@ class Command(BaseCommand):
 
             for s in School.objects.all().iterator():
                 dirty = []
-                new_ct = normalize_city_label(s.city)
-                new_st = normalize_state(s.state)
-                if not new_st:
-                    inf_st, inf_ct = infer_state(s.state, new_ct or s.city, BUILTIN_CITY_TO_STATE)
-                    new_st = inf_st or ""
-                    if inf_ct and not new_ct:
-                        new_ct = normalize_city_label(inf_ct)
-                if new_ct != (s.city or ""):
-                    s.city = new_ct[:150]
-                    dirty.append("city")
-                if new_st and new_st != (s.state or ""):
-                    s.state = new_st[:150]
-                    dirty.append("state")
+                # Fix Junior Delhi School Sector 51 Noida accidentally placed in Delhi
+                if "noida" in (s.name or "").lower() and "greater noida" not in (s.name or "").lower() and s.state == "Delhi":
+                    s.city = "Noida"
+                    s.state = "Uttar Pradesh"
+                    dirty.extend(["city", "state"])
+                else:
+                    new_ct = normalize_city_label(s.city)
+                    new_st = normalize_state(s.state)
+                    if not new_st:
+                        inf_st, inf_ct = infer_state(s.state, new_ct or s.city, BUILTIN_CITY_TO_STATE)
+                        new_st = inf_st or ""
+                        if inf_ct and not new_ct:
+                            new_ct = normalize_city_label(inf_ct)
+                    if (new_st or s.state) == "Delhi" and (not new_ct or new_ct == "Delhi"):
+                        dist = _infer_delhi_district(s.address or "", s.area or "", s.source_url or "", s.name or "", s.slug or "")
+                        if dist:
+                            new_ct = dist
+                    if new_ct != (s.city or ""):
+                        s.city = new_ct[:150]
+                        dirty.append("city")
+                    if new_st and new_st != (s.state or ""):
+                        s.state = new_st[:150]
+                        dirty.append("state")
                 if (not s.image or "zvyadfox" in str(s.image)) and s.id in good_photos:
                     s.image = good_photos[s.id][:500]
                     dirty.append("image")

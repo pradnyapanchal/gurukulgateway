@@ -53,7 +53,7 @@ class GurukulLocationFacetsAndStateTests(TestCase):
             name="Play Delhi Ncr Test School",
             type="Play School",
             boarding_type="Play School",
-            city="Delhi Ncr",
+            city="South West Delhi",
             state="Delhi Ncr",
             status="approved",
         )
@@ -61,6 +61,7 @@ class GurukulLocationFacetsAndStateTests(TestCase):
     def test_state_names_never_leak_into_city_facet_or_location_facets(self):
         self.assertEqual(normalize_city_label("Haryana"), "")
         self.assertEqual(normalize_city_label("India"), "")
+        self.assertEqual(normalize_city_label("New Delhi"), "New Delhi")
         self.assertEqual(normalize_city_label("Delhi Ncr"), "Delhi")
         self.assertEqual(normalize_state("Delhi Ncr"), "Delhi")
 
@@ -83,4 +84,4 @@ class GurukulLocationFacetsAndStateTests(TestCase):
         self.assertIn("Maharashtra", by_name)
         self.assertIn("Mumbai", [c["name"] for c in by_name["Maharashtra"]["cities"]])
         self.assertIn("Delhi", by_name)
-        self.assertIn("Delhi", [c["name"] for c in by_name["Delhi"]["cities"]])
+        self.assertIn("South West Delhi", [c["name"] for c in by_name["Delhi"]["cities"]])
