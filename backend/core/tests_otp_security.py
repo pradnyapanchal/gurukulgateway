@@ -11,7 +11,7 @@ from core.models import RefreshSession, SignupVerification, User
 
 class GurukulGatewayOtpSecurityTests(TestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = Client(HTTP_X_REQUESTED_WITH='gurukul')
         self.admin = User.objects.create(
             first_name='SA',
             last_name='Test',
