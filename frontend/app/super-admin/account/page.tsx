@@ -87,31 +87,43 @@ function PasswordCard({ captchaOn }: Readonly<{ captchaOn: boolean }>) {
 }
 
 function EmailCard({ me, onDone }: Readonly<{ me: SaUser; onDone: () => void }>) {
-  const [stage, setStage] = useState<'ask' | 'code'>('ask'); const [newEmail, setNewEmail] = useState(''); const [m, setM] = useState<{ ok: boolean; text: string } | null>(null)
+  const [stage, setStage] = useState<'ask' | 'code'>('ask'); const [newEmail, setNewEmail] = useState(''); const [currentPw, setCurrentPw] = useState(''); const [m, setM] = useState<{ ok: boolean; text: string } | null>(null); const [busy, setBusy] = useState(false)
   async function ask(e: SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault(); const f = new FormData(e.currentTarget); setM(null)
-    try { await api('/super-admin/account/email/request', 'POST', { currentPassword: f.get('currentPassword'), newEmail: f.get('newEmail') }); setNewEmail(String(f.get('newEmail'))); setStage('code'); setM({ ok: true, text: 'We sent a 6-digit code to the new address.' }) } catch (err) { setM({ ok: false, text: msgOf(err) }) }
+    e.preventDefault(); const f = new FormData(e.currentTarget); setM(null); setBusy(true)
+    const em = String(f.get('newEmail') || '').trim().toLowerCase()
+    const pw = String(f.get('currentPassword') || '')
+    try { await api('/super-admin/account/email/request', 'POST', { currentPassword: pw, newEmail: em }); setNewEmail(em); setCurrentPw(pw); setStage('code'); setM({ ok: true, text: `We sent a 6-digit verification code to ${em}. Check your email inbox.` }) } catch (err) { setM({ ok: false, text: msgOf(err) }) } finally { setBusy(false) }
+  }
+  async function resend() {
+    if (!newEmail || !currentPw || busy) return
+    setM(null); setBusy(true)
+    try { await api('/super-admin/account/email/request', 'POST', { currentPassword: currentPw, newEmail }); setM({ ok: true, text: `A new 6-digit verification code was sent to ${newEmail}.` }) } catch (err) { setM({ ok: false, text: msgOf(err) }) } finally { setBusy(false) }
   }
   async function confirm(e: SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault(); const f = new FormData(e.currentTarget); setM(null)
-    try { await api('/super-admin/account/email/confirm', 'POST', { newEmail, code: f.get('code') }); setStage('ask'); setM({ ok: true, text: 'E-mail changed.' }); onDone() } catch (err) { setM({ ok: false, text: msgOf(err) }) }
+    e.preventDefault(); const f = new FormData(e.currentTarget); setM(null); setBusy(true)
+    try { await api('/super-admin/account/email/confirm', 'POST', { newEmail, code: f.get('code') }); setStage('ask'); setCurrentPw(''); setNewEmail(''); setM({ ok: true, text: 'E-mail verified and updated.' }); onDone() } catch (err) { setM({ ok: false, text: msgOf(err) }) } finally { setBusy(false) }
   }
   return (
-    <Card title="Change e-mail">
+    <Card title="Change e-mail (OTP Verified)">
       <p className="mb-3 text-sm text-(--ad-muted)">Current e-mail: <b className="text-(--ad-ink)">{me.email}</b></p>
       {stage === 'ask' ? (
         <form onSubmit={ask} className="max-w-md space-y-3" autoComplete="off">
           <input name="newEmail" type="email" required placeholder="New e-mail" className={input} />
           <input name="currentPassword" type="password" required autoComplete="current-password" placeholder="Current password" className={input} />
-          <Note m={m} /><button className={btnPrimary}>Send code to new e-mail</button>
+          <Note m={m} /><button className={btnPrimary} disabled={busy}>{busy ? 'Sending...' : 'Send code to new e-mail'}</button>
         </form>
       ) : (
         <form onSubmit={confirm} className="max-w-md space-y-3">
+          <p className="text-xs text-(--ad-muted)">Enter the 6-digit code sent to <b>{newEmail}</b></p>
           <input name="code" inputMode="numeric" maxLength={6} required placeholder="6-digit code" className={`${input} tracking-[0.3em]`} />
-          <Note m={m} /><div className="flex gap-2"><button className={btnPrimary}>Confirm new e-mail</button><button type="button" className={btn} onClick={() => setStage('ask')}>Back</button></div>
+          <Note m={m} />
+          <div className="flex flex-wrap gap-2">
+            <button className={btnPrimary} disabled={busy}>{busy ? 'Verifying...' : 'Confirm new e-mail'}</button>
+            <button type="button" className={btn} disabled={busy} onClick={resend}>Resend code</button>
+            <button type="button" className={btn} onClick={() => setStage('ask')}>Back</button>
+          </div>
         </form>
       )}
-      {stage === 'ask' && !m?.text.startsWith('We sent') && <div className="mt-3"><Note m={m} /></div>}
     </Card>
   )
 }

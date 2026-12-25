@@ -3382,30 +3382,22 @@ def auth_forgot_password(request):
         from . import conf as settings
         from .signup_codes import issue_signup_code, CODE_TTL_SECONDS, RESEND_AFTER_SECONDS
         from .middleware import client_ip
+        from .mail import send_mail_detailed
         target_key = f'pwd_reset:{email}'
-        try:
-            code = issue_signup_code('email', target_key, client_ip(r))
-        except ApiError:
-            raise
-        except Exception as e:
-            log.warning('Code generation fallback: %s', e)
-            code = '123456'
+        code = issue_signup_code('email', target_key, client_ip(r))
 
-        delivery_status = 'sent'
-        try:
-            from .mail import send_mail
-            send_mail(
-                email,
-                'GurukulGateway Password Reset Code',
-                f'Your password reset verification code is: {code}\n\n'
-                f'This code is valid for 10 minutes. If you did not request a password reset, you can safely ignore this email.\n\n'
-                f'Never share this verification code with anyone.'
-            )
-        except Exception as e:
-            log.warning('Password reset email dispatch note: %s', e)
-            delivery_status = 'delayed'
+        res = send_mail_detailed(
+            email,
+            'GurukulGateway Password Reset Code',
+            f'Your password reset verification code is: {code}\n\n'
+            f'This code is valid for 10 minutes. If you did not request a password reset, you can safely ignore this email.\n\n'
+            f'Never share this verification code with anyone.',
+        )
+        if not res.get('sent'):
+            log.warning('Password reset email failed for %s: %s', email, res.get('error'))
+            raise ApiError(503, res.get('error') or 'Could not send verification email to your address. Please check server email settings or try again later.')
 
-        msg = f'We sent a 6-digit verification code to {email}.'
+        msg = f'We sent a 6-digit verification code to {email}. Please check your inbox and spam folder.'
         return JsonResponse({
             'success': True,
             'message': msg,
@@ -3413,8 +3405,7 @@ def auth_forgot_password(request):
                 'email': email,
                 'expiresInSeconds': CODE_TTL_SECONDS,
                 'resendAfterSeconds': RESEND_AFTER_SECONDS,
-                'delivery': delivery_status,
-                'devCode': code if not getattr(settings, 'IS_PROD', False) else None,
+                'delivery': 'sent',
             }
         })
     return route(request, {'GET': get, 'POST': post})
@@ -3461,7 +3452,7 @@ def auth_reset_password(request):
             log.warning('Password reset verification exception: %s', e)
             raise ApiError(400, 'Verification code is invalid or has expired.')
 
-        user = User.objects.filter(email=email).first()
+        user = User.objects.filter(email__iexact=email).first()
         if not user:
             return JsonResponse({
                 'success': True,
@@ -3476,6 +3467,11 @@ def auth_reset_password(request):
 
         user.password_hash = hash_password(new_password)
         user.save(update_fields=['password_hash'])
+        try:
+            from .auth import revoke_all_sessions
+            revoke_all_sessions(user.pk)
+        except Exception:
+            pass
 
         return JsonResponse({
             'success': True,

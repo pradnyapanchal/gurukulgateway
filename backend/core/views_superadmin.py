@@ -245,9 +245,15 @@ def _read_challenge(token) -> User:
 
 
 def _send_code(user: User, request) -> None:
+    from .mail import send_mail_detailed
     code = issue_signup_code('email', f'sa-login:{user.email}', client_ip(request))
-    send_mail(user.email, 'Your GurukulGateway super-admin sign-in code',
-              f'Your sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, change your password.')
+    res = send_mail_detailed(
+        user.email,
+        'Your GurukulGateway super-admin sign-in code',
+        f'Your sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, change your password.',
+    )
+    if not res.get('sent'):
+        raise ApiError(503, res.get('error') or 'Could not send super-admin sign-in verification email.')
 
 
 # ------------------------------------------------------------------ public: config, captcha, login
@@ -484,22 +490,29 @@ def sa_change_password(request):
 @sa_view
 def sa_email_request(request):
     def post(r):
+        from .mail import send_mail_detailed
         b = json_body(r)
         _need_password(r.me, b.get('currentPassword'))
         new = str(b.get('newEmail') or '').strip().lower()[:254]
         if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', new):
             raise ApiError(400, 'Enter a valid e-mail address')
-        if new == r.me.email:
+        if new == (r.me.email or '').strip().lower():
             raise ApiError(400, 'That is already your e-mail')
-        if User.objects.filter(email=new).exists():
+        if User.objects.filter(email__iexact=new).exists():
             raise ApiError(409, 'This e-mail is already used by another account')
         usable, why = check_email_domain(new)
         if not usable:
             raise ApiError(400, why)
         code = issue_signup_code('email', f'sa-change:{new}', client_ip(r))
-        send_mail(new, 'Confirm your new GurukulGateway super-admin e-mail', f'Your confirmation code is {code}. It works for 10 minutes.')
+        res = send_mail_detailed(
+            new,
+            'Confirm your new GurukulGateway super-admin e-mail',
+            f'Your confirmation code is {code}. It works for 10 minutes. Never share this code with anyone.',
+        )
+        if not res.get('sent'):
+            raise ApiError(503, res.get('error') or 'Could not send confirmation code email to the new address. Check SMTP/email settings.')
         audit(r.me, 'sa.email.request', 'User', r.me.id, {'to': new}, r)
-        return done({'sent': True})
+        return done({'sent': True, 'message': f'We sent a 6-digit verification code to {new}.'})
     return by_method(request, POST=post)
 
 
@@ -509,7 +522,7 @@ def sa_email_confirm(request):
         b = json_body(r)
         new = str(b.get('newEmail') or '').strip().lower()[:254]
         verify_signup_code('email', f'sa-change:{new}', str(b.get('code') or '').strip()[:10])
-        if User.objects.filter(email=new).exclude(pk=r.me.pk).exists():
+        if User.objects.filter(email__iexact=new).exclude(pk=r.me.pk).exists():
             raise ApiError(409, 'This e-mail is already used by another account')
         old = r.me.email
         r.me.email = new

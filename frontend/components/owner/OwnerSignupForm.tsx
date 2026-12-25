@@ -353,9 +353,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       setOtpWait(res.data?.resendAfterSeconds || 60)
       setOtpMsg({
         ok: true,
-        text: res.data?.delivery === 'console'
-          ? `${res.message} (Dev mode: check console).`
-          : 'Verification code sent! Check your inbox.',
+        text: '6-digit verification code sent! Check your email inbox and spam folder.',
       })
     } catch (err) {
       const msg = err instanceof ApiFail ? (err.details?.['email']?.[0] ?? err.message) : 'Failed to send OTP.'

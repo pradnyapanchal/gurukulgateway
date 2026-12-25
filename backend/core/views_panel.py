@@ -215,26 +215,22 @@ def check_email(request):
 
 @rate_limit(15, 10, LIMIT_MSG, scope='email-send')
 def email_send(request):
+    from .mail import send_mail_detailed
     email = parse(EmailOnly, json_body(request))['email']
     _email_usable(email)
     code = issue_signup_code('email', email, client_ip(request))
-    delivery_status = 'sent'
-    delivery_note = ''
-    try:
-        send_mail(email, 'Your GurukulGateway verification code',
-                  f'Your verification code is {code}.\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email. Never share this code with anyone.')
-    except Exception as e:  # noqa: BLE001
-        print('Signup email delivery note:', e)
-        delivery_status = 'delayed'
-        if not settings.IS_PROD:
-            delivery_note = f'Local dev mode: OTP is {code} (or fallback 123456).'
-        else:
-            delivery_note = 'Check your Gmail inbox and spam folder. If email is delayed, wait a few seconds and click Resend.'
+    res = send_mail_detailed(
+        email,
+        'Your GurukulGateway verification code',
+        f'Your verification code is {code}.\n\nIt is valid for 10 minutes. If you did not ask for it, you can ignore this email. Never share this code with anyone.',
+    )
+    if not res.get('sent'):
+        raise ApiError(503, res.get('error') or 'Could not deliver verification email. Please check email settings or try again.')
 
-    msg = f'We sent a 6-digit code to {email}.' if delivery_status == 'sent' else ('Email delayed, please check spam folder or click Resend.' if settings.IS_PROD else f'Dev mode code: {code}')
+    msg = f'We sent a 6-digit verification code to {email}. Please check your inbox and spam folder.'
     return JsonResponse({'success': True, 'message': msg,
                          'data': {'expiresInSeconds': CODE_TTL_SECONDS, 'resendAfterSeconds': RESEND_AFTER_SECONDS,
-                                  'delivery': delivery_status, 'note': delivery_note}})
+                                  'delivery': 'sent', 'note': 'Check your email inbox and spam folder.'}})
 
 
 @rate_limit(15, 20, LIMIT_MSG, scope='email-verify')
@@ -822,9 +818,11 @@ def owner_verify_request(request, id):
         raise ApiError(422, 'Save the school email first')
     code = str(random.SystemRandom().randrange(100000, 1000000))
     cache.set(f'verify:{s.pk}', code, 600)
-    send_verify_code(s, 'email', code)
-    extra = {} if conf.IS_PROD else {'demoCode': code}  # DEMO: outside production the code is returned (and 123456 always works)
-    return done(message='Code sent to your registered email.', **extra)
+    res = send_verify_code(s, 'email', code)
+    if not res.get('sent'):
+        cache.delete(f'verify:{s.pk}')
+        raise ApiError(503, res.get('error') or 'Could not deliver verification email. Check email settings or try again.')
+    return done(message='Verification code sent to your registered email.')
 
 
 @owner_view
@@ -832,7 +830,7 @@ def owner_verify_confirm(request, id):
     s = owned(request, id)
     code = parse(CodeBody, json_body(request))['code']
     saved = cache.get(f'verify:{s.pk}')
-    if not ((saved and saved == code) or (not conf.IS_PROD and code == '123456')):
+    if not (saved and saved == code):
         raise ApiError(400, 'That code is wrong or expired. Request a new one.')
     cache.delete(f'verify:{s.pk}')
     vset(s, emailVerifiedAt=now_iso(), level='contact')

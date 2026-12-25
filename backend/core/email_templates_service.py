@@ -416,7 +416,7 @@ def send_templated_email(
             provider='none',
             error='All outgoing emails are paused by Super Admin global switch.',
             is_test=False,
-            context_preview={k: str(v)[:160] for k, v in (context or {}).items()},
+            context_preview={k: ('******' if k == 'otp' else str(v)[:160]) for k, v in (context or {}).items()},
             sent_by=sent_by,
         )
         return {'sent': False, 'mode': 'disabled_global', 'error': 'All outgoing emails are paused by Super Admin.'}
@@ -431,7 +431,7 @@ def send_templated_email(
             provider='none',
             error=f'Email template "{tpl.name}" is disabled or not active (status={tpl.status}).',
             is_test=False,
-            context_preview={k: str(v)[:160] for k, v in (context or {}).items()},
+            context_preview={k: ('******' if k == 'otp' else str(v)[:160]) for k, v in (context or {}).items()},
             sent_by=sent_by,
         )
         return {'sent': False, 'mode': 'skipped_disabled', 'error': f'Template "{tpl.name}" is disabled.'}
@@ -459,7 +459,7 @@ def send_templated_email(
         provider=prov,
         error=err,
         is_test=is_test,
-        context_preview={k: str(v)[:160] for k, v in (context or {}).items()},
+        context_preview={k: ('******' if k == 'otp' else str(v)[:160]) for k, v in (context or {}).items()},
         sent_by=sent_by,
     )
 
@@ -477,7 +477,7 @@ def send_templated_email(
                 provider=str(cc_res.get('provider') or 'none'),
                 error=str(cc_res.get('error') or ''),
                 is_test=False,
-                context_preview={k: str(v)[:160] for k, v in (context or {}).items()},
+                context_preview={k: ('******' if k == 'otp' else str(v)[:160]) for k, v in (context or {}).items()},
                 sent_by=sent_by,
             )
 

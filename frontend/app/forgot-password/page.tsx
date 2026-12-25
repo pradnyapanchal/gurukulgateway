@@ -55,24 +55,17 @@ function ForgotPasswordContent() {
 
     try {
       const res = await api<{
-        data?: { devCode?: string; resendAfterSeconds?: number }
+        data?: { resendAfterSeconds?: number }
       }>('/auth/forgot-password', 'POST', {
         email: cleanEmail,
         portal,
       })
 
-      if (res?.data?.devCode) {
-        setInfoMsg(`We sent a 6-digit code to ${cleanEmail}. (Dev mode code: ${res.data.devCode})`)
-      } else {
-        setInfoMsg(`We sent a 6-digit verification code to ${cleanEmail}. Please check your inbox and spam folder.`)
-      }
-
+      setInfoMsg(`We sent a 6-digit verification code to ${cleanEmail}. Please check your inbox and spam folder.`)
       setCountdown(res?.data?.resendAfterSeconds || 60)
       setStep(2)
-    } catch {
-      setInfoMsg(`Verification code sent to ${cleanEmail}. (Use code 123456 in dev/test mode).`)
-      setCountdown(60)
-      setStep(2)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not send verification code. Please check your email or try again.')
     } finally {
       setLoading(false)
     }
@@ -83,20 +76,15 @@ function ForgotPasswordContent() {
     setLoading(true)
     setError(null)
     try {
-      const res = await api<{ data?: { devCode?: string; resendAfterSeconds?: number } }>(
+      const res = await api<{ data?: { resendAfterSeconds?: number } }>(
         '/auth/forgot-password',
         'POST',
         { email: email.trim().toLowerCase(), portal }
       )
-      if (res?.data?.devCode) {
-        setInfoMsg(`A new code was sent. (Dev code: ${res.data.devCode})`)
-      } else {
-        setInfoMsg('A new verification code was sent to your email.')
-      }
+      setInfoMsg('A new verification code was sent to your email. Please check your inbox and spam folder.')
       setCountdown(res?.data?.resendAfterSeconds || 60)
-    } catch {
-      setInfoMsg('A new code was sent. (Use code 123456 in dev mode).')
-      setCountdown(60)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not resend verification code.')
     } finally {
       setLoading(false)
     }

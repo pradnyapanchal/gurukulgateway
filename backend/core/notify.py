@@ -297,14 +297,26 @@ def notify_photo_decision(s, role: str, decision: str, note: str | None = None) 
     notify(s.owner_id, "photo.approved" if decision == "approved" else "photo.rejected", f"Photo {decision}", f"{role} · {label(s)}{': ' + note if note else ''}", "/owner/dashboard")
 
 
-def send_verify_code(s, channel: str, code: str) -> None:
+def send_verify_code(s, channel: str, code: str) -> dict:
     from .email_templates_service import send_templated_email
+    from .mail import send_mail_detailed
+    last_res = {'sent': False, 'error': 'No recipient email found.'}
     for addr in owner_recipients(s):
         try:
-            send_templated_email(
+            res = send_templated_email(
                 key='otp',
                 to_email=addr,
                 context={'otp': code, 'college_name': label(s)},
             )
-        except Exception:
-            pass
+            if not res.get('sent'):
+                res = send_mail_detailed(
+                    addr,
+                    f'{code} is your GurukulGateway verification code',
+                    f'Your 6-digit verification code is {code}. It expires in 10 minutes. Never share this code with anyone.',
+                )
+            last_res = res
+            if res.get('sent'):
+                return res
+        except Exception as exc:
+            last_res = {'sent': False, 'error': str(exc)}
+    return last_res

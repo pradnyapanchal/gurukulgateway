@@ -48,7 +48,7 @@ export default function OwnerDashboard() {
   const [q, setQ] = useState(''); const [fs, setFs] = useState('')
   const [branchOf, setBranchOf] = useState<OwnerSchool | null>(null); const [br, setBr] = useState({ branchName: '', city: '', state: '', area: '', address: '' })
   const [photosFor, setPhotosFor] = useState<number | null>(null)
-  const [codeFor, setCodeFor] = useState<{ id: number; demo?: string } | null>(null); const [code, setCode] = useState('')
+  const [codeFor, setCodeFor] = useState<{ id: number } | null>(null); const [code, setCode] = useState('')
   const [instEdit, setInstEdit] = useState(false); const [inst, setInst] = useState({ name: '', trustName: '', website: '', description: '' })
   const dash = useLoad(() => api<{ data: { schools: number; pendingPhotos: number; openEnquiries: number; totalEnquiries?: number; unreadNotifications: number; todo: string[]; openLeads?: number; contactedLeads?: number; visitPlannedLeads?: number; appliedLeads?: number; followupsToday?: number; admittedLeads?: number; totalLeads?: number; totalAdmissions?: number; confirmedAdmissions?: number; pendingAdmissions?: number; waitlistedAdmissions?: number; totalVisits?: number; totalReviews?: number; avgRating?: number; conversionRate?: string; isPaidPlan?: boolean; activePlan?: { name?: string; code?: string; status?: string }; leadEntitlement?: { planName?: string; leadLimit?: number | null; isUnlimited?: boolean; leadsUsed?: number; leadsRemaining?: number | null; leadsReceived?: number; limitReached?: boolean }; generatedAt?: string } }>('/owner/dashboard'), [owner?.id], 30_000)
   const instQ = useLoad(() => api<{ data: Institution }>('/owner/institution'), [owner?.id])
@@ -110,7 +110,7 @@ export default function OwnerDashboard() {
   }, 'Changes saved.')
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value })
 
-  const requestCode = (s: OwnerSchool) => run(async () => { const r = await api<{ demoCode?: string }>(`/owner/schools/${s.id}/verify/request`, 'POST'); setCodeFor({ id: s.id, ...(r.demoCode ? { demo: r.demoCode } : {}) }); setCode('') }, `Code emailed to ${owner?.email}.`)
+  const requestCode = (s: OwnerSchool) => run(async () => { await api(`/owner/schools/${s.id}/verify/request`, 'POST'); setCodeFor({ id: s.id }); setCode('') }, `Code emailed to ${s.email || owner?.email}.`)
   const confirmCode = () => codeFor && run(async () => { await api(`/owner/schools/${codeFor.id}/verify/confirm`, 'POST', { code }); setCodeFor(null) }, 'Verified.')
   const saveInst = () => run(async () => { await api('/owner/institution', 'PUT', Object.fromEntries(Object.entries(inst).filter(([, v]) => v))); setInstEdit(false); instQ.reload() }, 'Institution saved.')
 
@@ -413,7 +413,7 @@ export default function OwnerDashboard() {
                   </div>
                   {codeFor?.id === s.id && (
                     <div className="mt-2 flex flex-wrap items-center gap-2"><input className={`${input} w-32`} inputMode="numeric" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} /><button className={btnPrimary} disabled={busy} onClick={confirmCode}>{busy ? 'Verifying...' : 'Confirm'}</button>
-                      <span className="text-xs text-slate-500">Demo mode: use code {codeFor.demo ?? '123456'} (also emailed to {owner.email}).</span></div>)}
+                      <span className="text-xs text-slate-500">Enter the 6-digit verification code emailed to your registered address.</span></div>)}
                 </div>)}
               <div className="mt-3 flex flex-wrap gap-2">
                 {editable && <Link href={`/owner/schools/new?id=${s.id}`} className={btnPrimary}>Continue in wizard</Link>}

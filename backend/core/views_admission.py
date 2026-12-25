@@ -101,12 +101,16 @@ def admission_json(a: Admission, *, school: School | None = None, detail: bool =
 @user_view
 @rate_limit(15, 5, 'Too many codes requested. Please wait a few minutes.', scope='me-email-send')
 def email_send_me(request):
+    from .mail import send_mail_detailed
     me = request.me
-    if conf.IS_PROD and not mail_configured():
-        raise ApiError(503, 'Email delivery is not set up on the server yet.')
     code = issue_signup_code('email', me.email, client_ip(request))
-    send_mail(me.email, 'Your GurukulGateway verification code',
-              f'Your verification code is {code}.\n\nIt is valid for 10 minutes. If you did not ask for it, ignore this email.')
+    res = send_mail_detailed(
+        me.email,
+        'Your GurukulGateway verification code',
+        f'Your verification code is {code}.\n\nIt is valid for 10 minutes. If you did not ask for it, ignore this email.',
+    )
+    if not res.get('sent'):
+        raise ApiError(503, res.get('error') or 'Could not deliver verification email. Check server email settings.')
     return done(message=f'We sent a 6-digit code to {me.email}')
 
 

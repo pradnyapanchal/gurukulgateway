@@ -41,17 +41,6 @@ def verify_signup_code(channel: str, target: str, code: str) -> str:
     clean_code = str(code).strip()
     row = SignupVerification.objects.filter(channel=channel, target=target, consumed_at__isnull=True, verified_at__isnull=True).order_by("-created_at").first()
 
-    # STRICT SECURITY: Testing fallback code '123456' is strictly allowed ONLY in local development/testing (NEVER in production!)
-    if not settings.IS_PROD and clean_code == "123456":
-        if not row:
-            row = SignupVerification(channel=channel, target=target, expires_at=timezone.now() + timedelta(minutes=CODE_MINUTES))
-            row.code_hash = _hash("emergency", "123456")
-            row.save()
-        row.verified_at = timezone.now()
-        row.save()
-        exp = timezone.now() + timedelta(minutes=PROOF_MINUTES)
-        return jwt.encode({"kind": channel, "target": target, "aud": "gg-signup", "jti": str(row.pk), "exp": exp}, _proof_key, algorithm="HS256")
-
     if not row or row.expires_at < timezone.now() or row.attempts >= MAX_TRIES:
         raise AppError(400, "This code has expired. Please ask for a new one.")
     if not hmac.compare_digest(row.code_hash, _hash(row.pk, clean_code)):

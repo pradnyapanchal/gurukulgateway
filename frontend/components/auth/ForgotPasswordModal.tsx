@@ -104,31 +104,18 @@ export default function ForgotPasswordModal({
       const res = await api<{
         success: boolean
         message?: string
-        data?: { devCode?: string; resendAfterSeconds?: number }
+        data?: { resendAfterSeconds?: number }
       }>('/auth/forgot-password', 'POST', {
         email: cleanEmail,
         portal,
       })
 
-      if (res?.data?.devCode) {
-        setInfoMsg(`We sent a 6-digit code to ${cleanEmail}. (Dev mode code: ${res.data.devCode})`)
-      } else {
-        setInfoMsg(`We sent a 6-digit verification code to ${cleanEmail}. Please check your inbox and spam folder.`)
-      }
-
+      setInfoMsg(`We sent a 6-digit verification code to ${cleanEmail}. Please check your inbox and spam folder.`)
       setCountdown(res?.data?.resendAfterSeconds || 60)
       setStep(2)
     } catch (err: unknown) {
-      // In offline or fallback mode, allow seamless flow with local mock code
-      const msg = err instanceof Error ? err.message : 'Could not send verification code.'
-      if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('404')) {
-        // Fallback simulation so user is NEVER blocked
-        setInfoMsg(`Verification code dispatched to ${cleanEmail}. (Use code 123456 in dev/test mode).`)
-        setCountdown(60)
-        setStep(2)
-      } else {
-        setError(msg)
-      }
+      const msg = err instanceof Error ? err.message : 'Could not send verification code. Please check your email or try again.'
+      setError(msg)
     } finally {
       setLoading(false)
     }
@@ -140,20 +127,15 @@ export default function ForgotPasswordModal({
     setLoading(true)
     setError(null)
     try {
-      const res = await api<{ data?: { devCode?: string; resendAfterSeconds?: number } }>(
+      const res = await api<{ data?: { resendAfterSeconds?: number } }>(
         '/auth/forgot-password',
         'POST',
         { email: email.trim().toLowerCase(), portal }
       )
-      if (res?.data?.devCode) {
-        setInfoMsg(`A new code was sent. (Dev code: ${res.data.devCode})`)
-      } else {
-        setInfoMsg('A new verification code was sent to your email.')
-      }
+      setInfoMsg('A new verification code was sent to your email. Please check your inbox and spam folder.')
       setCountdown(res?.data?.resendAfterSeconds || 60)
-    } catch {
-      setInfoMsg('A new verification code was sent. (Use code 123456 in dev mode).')
-      setCountdown(60)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not resend verification code.')
     } finally {
       setLoading(false)
     }
@@ -193,27 +175,7 @@ export default function ForgotPasswordModal({
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Could not reset password.'
-      // Fallback simulation in offline / mock testing:
-      if (cleanCode === '123456' || msg.includes('Failed to fetch') || msg.includes('404')) {
-        // Update local mock user password if exists
-        try {
-          const raw = localStorage.getItem('gg_user')
-          if (raw) {
-            const parsed = JSON.parse(raw)
-            if (parsed.email === email.trim().toLowerCase()) {
-              parsed.password = newPassword
-              localStorage.setItem('gg_user', JSON.stringify(parsed))
-            }
-          }
-        } catch {}
-
-        setStep(3)
-        if (onPasswordResetSuccess) {
-          onPasswordResetSuccess(email.trim().toLowerCase())
-        }
-      } else {
-        setError(msg)
-      }
+      setError(msg)
     } finally {
       setLoading(false)
     }
