@@ -45,6 +45,25 @@ DELHI_AREA_TO_DISTRICT = {
 }
 
 
+DELHI_NAME_FALLBACK = {
+    "Shanti Gyan International": "South West Delhi",
+    "Ryan International Group Of Institutions": "South West Delhi",
+    "Vidya Bharti Siksha Sansthan": "North West Delhi",
+}
+
+DELHI_PRESCHOOL_NAMES = {
+    "euro kids play school(ekps)",
+    "sapphire preschool(sis)",
+    "shadley's buzz world pre school (bwps)",
+    "mother's mount pre school(mmpv)",
+    "golden bells pre school(gbps)",
+    "little planet pre school(lps)",
+    "the mom's lap pre school",
+    "dav nursery school(davns)",
+    "little noddy international play school",
+}
+
+
 def _infer_delhi_district(*texts: str) -> str:
     combined = " ".join((t or "") for t in texts).replace("-", " ").lower()
     if not combined.strip():
@@ -315,8 +334,12 @@ class Command(BaseCommand):
                             new_ct = normalize_city_label(inf_ct)
                     if (new_st or s.state) == "Delhi" and (not new_ct or new_ct == "Delhi"):
                         dist = _infer_delhi_district(s.address or "", s.area or "", s.source_url or "", s.name or "", s.slug or "")
-                        if dist:
-                            new_ct = dist
+                        if not dist and (s.name or "").strip() in DELHI_NAME_FALLBACK:
+                            dist = DELHI_NAME_FALLBACK[(s.name or "").strip()]
+                        new_ct = dist  # clear literal 'Delhi' so only Delhi district cities appear
+                    if (s.name or "").strip().lower() in DELHI_PRESCHOOL_NAMES and s.type != "Play School":
+                        s.type = "Play School"
+                        dirty.append("type")
                     if new_ct != (s.city or ""):
                         s.city = new_ct[:150]
                         dirty.append("city")

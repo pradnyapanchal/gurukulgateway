@@ -142,17 +142,6 @@ export default function CategoryPicker({
     }
     return countIn((x) => effectiveStateOf(x) === sName);
   };
-  const cityCountFor = (sName: string, cName: string) => {
-    if (remoteStates && remoteStates.length > 0) {
-      const found = remoteStates.find((r) => r.name === sName);
-      const cf = found?.cities.find((c) => c.name === cName);
-      if (cf) return cf.count;
-    }
-    return countIn(
-      (x) =>
-        effectiveStateOf(x) === sName && normalizeCityLabel(x.city) === cName,
-    );
-  };
 
   useEffect(() => {
     if (!needsCity || !state) return;
@@ -288,14 +277,11 @@ export default function CategoryPicker({
                   <option value="">
                     {state ? "Select city" : "Select a state first"}
                   </option>
-                  {cities.map((c) => {
-                    const typedCnt = cityCountFor(state, c);
-                    return (
-                      <option key={c} value={c}>
-                        {c} ({typedCnt})
-                      </option>
-                    );
-                  })}
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}

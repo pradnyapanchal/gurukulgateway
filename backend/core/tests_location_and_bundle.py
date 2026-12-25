@@ -84,4 +84,6 @@ class GurukulLocationFacetsAndStateTests(TestCase):
         self.assertIn("Maharashtra", by_name)
         self.assertIn("Mumbai", [c["name"] for c in by_name["Maharashtra"]["cities"]])
         self.assertIn("Delhi", by_name)
-        self.assertIn("South West Delhi", [c["name"] for c in by_name["Delhi"]["cities"]])
+        delhi_cities = [c["name"] for c in by_name["Delhi"]["cities"]]
+        self.assertIn("South West Delhi", delhi_cities)
+        self.assertNotIn("Delhi", delhi_cities)

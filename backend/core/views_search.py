@@ -699,7 +699,7 @@ def location_facets(request):
         if not st:
             continue
         state_totals[st] += n
-        if ct and st != 'All India':
+        if ct and st != 'All India' and not (st == 'Delhi' and ct == 'Delhi'):
             state_cities[st][ct] += n
 
     states_out = []
