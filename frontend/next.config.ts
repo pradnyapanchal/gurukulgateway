@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   experimental: {
     agentUpgrade: "security",
+    inlineCss: true,
   },
 
   // The home page lives at /home. Redirect legacy admin routes to the super-admin panel.
