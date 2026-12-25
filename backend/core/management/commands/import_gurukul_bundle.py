@@ -151,19 +151,25 @@ class Command(BaseCommand):
                     existing.type = "Play School"
                     changed.append("type")
                 cur_ct = normalize_city_label(existing.city)
-                if not cur_ct and city:
+                cur_st = normalize_state(existing.state) or ""
+                if (not cur_ct or (cur_st == "Delhi" and cur_ct == "Delhi")) and city and city != "Delhi":
                     existing.city = city
                     changed.append("city")
                 elif cur_ct != (existing.city or "").strip():
                     existing.city = cur_ct
                     changed.append("city")
-                cur_st = normalize_state(existing.state) or ""
-                if (not cur_st or cur_st == "India") and state and state != "India":
+                if (not cur_st or cur_st == "India" or (state == "Uttar Pradesh" and city == "Noida" and "noida" in (existing.name or "").lower())) and state and state != "India":
                     existing.state = state
-                    changed.append("state")
+                    if "state" not in changed:
+                        changed.append("state")
+                    if city and existing.city != city:
+                        existing.city = city
+                        if "city" not in changed:
+                            changed.append("city")
                 elif cur_st and cur_st != existing.state:
                     existing.state = cur_st
-                    changed.append("state")
+                    if "state" not in changed:
+                        changed.append("state")
                 row_img = (row.get("image") or "").strip()
                 if row_img and (not existing.image or "zvyadfox" in str(existing.image)):
                     existing.image = row_img[:500]

@@ -215,13 +215,13 @@ BUILTIN_CITY_TO_STATE = {
     'bhilai': 'Chhattisgarh', 'bhilwara': 'Rajasthan', 'bhimtal': 'Uttarakhand', 'bhiwandi': 'Maharashtra',
     'bhiwani': 'Haryana', 'bhopal': 'Madhya Pradesh', 'bhubaneswar': 'Odisha', 'bikaner': 'Rajasthan',
     'bilaspur': 'Chhattisgarh', 'bokaro': 'Jharkhand', 'burhanpur': 'Madhya Pradesh', 'calcutta': 'West Bengal',
-    'kolkata': 'West Bengal', 'calicut': 'Kerala', 'kozhikode': 'Kerala', 'chandigarh': 'Chandigarh',
+    'kolkata': 'West Bengal', 'calicut': 'Kerala', 'kozhikode': 'Kerala', 'central delhi': 'Delhi', 'chandigarh': 'Chandigarh',
     'chamba': 'Himachal Pradesh', 'chennai': 'Tamil Nadu', 'chittorgarh': 'Rajasthan', 'coimbatore': 'Tamil Nadu',
     'coonoor': 'Tamil Nadu', 'cuttack': 'Odisha', 'dalhousie': 'Himachal Pradesh', 'darbhanga': 'Bihar',
     'darjeeling': 'West Bengal', 'davangere': 'Karnataka', 'dehradun': 'Uttarakhand', 'delhi': 'Delhi',
     'delhi ncr': 'Delhi', 'new delhi': 'Delhi', 'deoghar': 'Jharkhand', 'dewas': 'Madhya Pradesh',
     'dhanbad': 'Jharkhand', 'dharamshala': 'Himachal Pradesh', 'dharwad': 'Karnataka', 'dibrugarh': 'Assam',
-    'dimapur': 'Nagaland', 'dindigul': 'Tamil Nadu', 'durg': 'Chhattisgarh', 'durgapur': 'West Bengal',
+    'dimapur': 'Nagaland', 'dindigul': 'Tamil Nadu', 'durg': 'Chhattisgarh', 'durgapur': 'West Bengal', 'east delhi': 'Delhi',
     'eluru': 'Andhra Pradesh', 'ernakulam': 'Kerala', 'erode': 'Tamil Nadu', 'faridabad': 'Haryana',
     'firozabad': 'Uttar Pradesh', 'gandhidham': 'Gujarat', 'gandhinagar': 'Gujarat', 'gangtok': 'Sikkim',
     'gaya': 'Bihar', 'ghaziabad': 'Uttar Pradesh', 'goa': 'Goa', 'gorakhpur': 'Uttar Pradesh',
@@ -261,10 +261,13 @@ BUILTIN_CITY_TO_STATE = {
     'ranikhet': 'Uttarakhand', 'ratlam': 'Madhya Pradesh', 'rewa': 'Madhya Pradesh', 'rewari': 'Haryana',
     'rishikesh': 'Uttarakhand', 'rohtak': 'Haryana', 'roorkee': 'Uttarakhand', 'rourkela': 'Odisha',
     'rudrapur': 'Uttarakhand', 'sagar': 'Madhya Pradesh', 'salem': 'Tamil Nadu', 'sambalpur': 'Odisha',
-    'sangli': 'Maharashtra', 'satna': 'Madhya Pradesh', 'secunderabad': 'Telangana', 'shillong': 'Meghalaya',
+    'sangli': 'Maharashtra', 'satna': 'Madhya Pradesh', 'secunderabad': 'Telangana',
+    'north delhi': 'Delhi', 'north east delhi': 'Delhi', 'north west delhi': 'Delhi',
+    'shahdara': 'Delhi', 'shillong': 'Meghalaya',
     'shimla': 'Himachal Pradesh', 'shimoga': 'Karnataka', 'shivamogga': 'Karnataka', 'sikar': 'Rajasthan',
     'silchar': 'Assam', 'siliguri': 'West Bengal', 'silvassa': 'Dadra and Nagar Haveli and Daman and Diu',
-    'sirsa': 'Haryana', 'solan': 'Himachal Pradesh', 'sonipat': 'Haryana', 'srikakulam': 'Andhra Pradesh',
+    'sirsa': 'Haryana', 'solan': 'Himachal Pradesh', 'sonipat': 'Haryana',
+    'south delhi': 'Delhi', 'south east delhi': 'Delhi', 'south west delhi': 'Delhi', 'srikakulam': 'Andhra Pradesh',
     'srinagar': 'Jammu and Kashmir', 'surat': 'Gujarat', 'thane': 'Maharashtra', 'thanjavur': 'Tamil Nadu',
     'thiruvananthapuram': 'Kerala', 'thoothukudi': 'Tamil Nadu', 'thrissur': 'Kerala', 'tiruchirappalli': 'Tamil Nadu',
     'tirunelveli': 'Tamil Nadu', 'tirupati': 'Andhra Pradesh', 'tiruppur': 'Tamil Nadu', 'trivandrum': 'Kerala',
@@ -273,7 +276,7 @@ BUILTIN_CITY_TO_STATE = {
     'vadodara (baroda)': 'Gujarat', 'valsad': 'Gujarat', 'vapi': 'Gujarat', 'varanasi': 'Uttar Pradesh',
     'vashi': 'Maharashtra', 'vellore': 'Tamil Nadu', 'vijayawada': 'Andhra Pradesh', 'visakhapatnam': 'Andhra Pradesh',
     'visakhapatnam (vizag)': 'Andhra Pradesh', 'warangal': 'Telangana', 'wayanad': 'Kerala',
-    'yamuna nagar': 'Haryana', 'zirakpur': 'Punjab',
+    'yamuna nagar': 'Haryana', 'west delhi': 'Delhi', 'zirakpur': 'Punjab',
 }
 
 
@@ -285,7 +288,7 @@ def normalize_city_label(raw) -> str:
     low = c.casefold()
     if low == 'india':
         return ''
-    if low in ('delhi ncr', 'new delhi'):
+    if low == 'delhi ncr':
         return 'Delhi'
     if low == 'greater noida west':
         return 'Greater Noida'

@@ -61,7 +61,7 @@
     {
       "name": "Tagore Modern Public School , Shalimar Bagh , Delhi : Fee Structure",
       "slug": "tagore-modern-public-school-shalimar-bagh-delhi-fee-structure",
-      "city": "Delhi",
+      "city": "North West Delhi",
       "type": "Play School",
       "boarding_type": "Day School",
       "classes": "Nursery - UKG",
@@ -91,7 +91,7 @@
     {
       "name": "Shri Ram Global Pre-School , Janakpuri , Delhi",
       "slug": "shri-ram-global-pre-school-janakpuri-delhi",
-      "city": "Delhi",
+      "city": "West Delhi",
       "type": "Play School",
       "boarding_type": "Day School",
       "classes": "Pre Nursery - UKG",
@@ -119,7 +119,7 @@
     {
       "name": "Pragati Toddlers, Feeder School of Pragati Public school , Sector 13 , Dwarka , Delhi",
       "slug": "pragati-toddlers-feeder-school-of-pragati-public-school-sector-13-dwarka-delhi",
-      "city": "Delhi",
+      "city": "South West Delhi",
       "type": "Play School",
       "boarding_type": "Day School",
       "classes": "Nursery",
@@ -344,7 +344,7 @@
     {
       "name": "Aravali Public School Naraina Delhi",
       "slug": "aravali-public-school-naraina-delhi",
-      "city": "Delhi",
+      "city": "South West Delhi",
       "type": "Play School",
       "classes": "Toddler - UKG",
       "gender": "Co-ed",
@@ -364,12 +364,12 @@
     {
       "name": "Junior Delhi School Sector 51 Noida",
       "slug": "junior-delhi-school-sector-51-noida-fee-structure",
-      "city": "Delhi",
+      "city": "Noida",
       "type": "Play School",
       "classes": "Toddler - UKG",
       "gender": "Co-ed",
       "description": "Explore Junior Delhi School Sector 51 Noida for 2027-28. Check fees structure, admission dates, facilities & photos on GurukulGateway.",
-      "state": "Delhi",
+      "state": "Uttar Pradesh",
       "logo": "/media/schools_extracted/junior-delhi-school-sector-51-noida-fee-structure/logo_1.webp"
     },
     {
@@ -1060,7 +1060,7 @@
     {
       "slug": "army-public-school-delhi-ncr",
       "name": "Army Public School",
-      "city": "Delhi",
+      "city": "South West Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1070,7 +1070,7 @@
     {
       "slug": "bgs-international-public-school-delhi-ncr",
       "name": "BGS International Public School",
-      "city": "Delhi",
+      "city": "South West Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1080,7 +1080,7 @@
     {
       "slug": "col-satsangis-akiran-memorial-delhi-ncr",
       "name": "Col Satsangis AKiran Memorial",
-      "city": "",
+      "city": "South Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1090,7 +1090,7 @@
     {
       "slug": "colonel-satsangis-kiran-memorial-public-school-delhi-ncr",
       "name": "Colonel Satsangis Kiran Memorial Public School",
-      "city": "Delhi",
+      "city": "South Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1110,7 +1110,7 @@
     {
       "slug": "ganga-international-school-delhi-ncr",
       "name": "Ganga International School",
-      "city": "Delhi",
+      "city": "North West Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1120,7 +1120,7 @@
     {
       "slug": "hamdard-public-school-delhi-ncr",
       "name": "Hamdard Public School",
-      "city": "Delhi",
+      "city": "South Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1130,7 +1130,7 @@
     {
       "slug": "laxman-public-school-delhi-ncr",
       "name": "Laxman Public School",
-      "city": "Delhi",
+      "city": "South West Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1170,7 +1170,7 @@
     {
       "slug": "shiksha-bharati-global-school-delhi-ncr",
       "name": "Shiksha Bharati Global School",
-      "city": "Delhi",
+      "city": "South West Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1180,7 +1180,7 @@
     {
       "slug": "sneh-international-school-delhi-ncr",
       "name": "Sneh International School",
-      "city": "Delhi",
+      "city": "East Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1190,7 +1190,7 @@
     {
       "slug": "tagore-international-school-delhi-ncr",
       "name": "Tagore International School",
-      "city": "Delhi",
+      "city": "South Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
@@ -1200,7 +1200,7 @@
     {
       "slug": "the-mann-school-delhi-ncr",
       "name": "The Mann School",
-      "city": "Delhi",
+      "city": "North West Delhi",
       "state": "Delhi",
       "type": "Day School",
       "classes": "Nursery - 12",
