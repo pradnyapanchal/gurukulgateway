@@ -37,8 +37,15 @@ interface EmailTemplateItem {
 interface ProviderStatus {
   configured: boolean
   active_provider: string
+  provider_mode?: string
   sender_email: string
   sender_name: string
+  smtp_host?: string
+  smtp_port?: number
+  smtp_user?: string
+  has_smtp_password?: boolean
+  pop3_host?: string
+  pop3_port?: number
   hint: string
 }
 
@@ -193,9 +200,24 @@ export default function EmailTemplatesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
-  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'history' | 'logs'>('edit')
+  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'history' | 'logs' | 'smtp'>('edit')
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [focusedTarget, setFocusedTarget] = useState<'subject' | 'body'>('body')
+  const [smtpForm, setSmtpForm] = useState({
+    provider_mode: 'gmail',
+    smtp_host: 'smtp.gmail.com',
+    smtp_port: 587,
+    smtp_user: '',
+    smtp_pass: '',
+    pop3_host: 'pop.gmail.com',
+    pop3_port: 995,
+    sender_email: '',
+    sender_name: 'Gurukul Gateway',
+  })
+  const [showSmtpPass, setShowSmtpPass] = useState(false)
+  const [savingSmtp, setSavingSmtp] = useState(false)
+  const [quickTestEmail, setQuickTestEmail] = useState('')
+  const [testingQuickSmtp, setTestingQuickSmtp] = useState(false)
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [bulkCat, setBulkCat] = useState('Promotional')
@@ -270,7 +292,22 @@ export default function EmailTemplatesPage() {
       const list = tplRes?.items || []
       setTemplates(list)
       setLogs(logRes?.items || [])
-      if (ctrlRes?.provider_status) setProviderStatus(ctrlRes.provider_status)
+      if (ctrlRes?.provider_status) {
+        const ps = ctrlRes.provider_status
+        setProviderStatus(ps)
+        setSmtpForm((prev) => ({
+          ...prev,
+          provider_mode: ps.provider_mode || prev.provider_mode,
+          smtp_host: ps.smtp_host || prev.smtp_host,
+          smtp_port: ps.smtp_port || prev.smtp_port,
+          smtp_user: ps.smtp_user || prev.smtp_user,
+          smtp_pass: '',
+          pop3_host: ps.pop3_host || prev.pop3_host,
+          pop3_port: ps.pop3_port || prev.pop3_port,
+          sender_email: ps.sender_email || prev.sender_email,
+          sender_name: ps.sender_name || prev.sender_name,
+        }))
+      }
       if (ctrlRes?.controls) {
         setGlobalEnabled(ctrlRes.controls.global_enabled !== false)
         setAdminCcEmails((ctrlRes.controls.super_admin_emails || []).join(', '))
@@ -291,6 +328,70 @@ export default function EmailTemplatesPage() {
     void loadData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (notice?.ok) {
+      pushPanelNotification('Email Studio', notice.msg, '/super-admin/email-templates')
+    }
+  }, [notice])
+
+  const handleSaveSmtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    setSavingSmtp(true)
+    setNotice(null)
+    try {
+      const payload: Record<string, any> = {
+        provider_mode: smtpForm.provider_mode,
+        smtp_host: smtpForm.smtp_host.trim() || (smtpForm.provider_mode === 'gmail' ? 'smtp.gmail.com' : ''),
+        smtp_port: Number(smtpForm.smtp_port) || 587,
+        smtp_user: smtpForm.smtp_user.trim(),
+        pop3_host: smtpForm.pop3_host.trim() || 'pop.gmail.com',
+        pop3_port: Number(smtpForm.pop3_port) || 995,
+        sender_email: smtpForm.sender_email.trim() || smtpForm.smtp_user.trim(),
+        sender_name: smtpForm.sender_name.trim() || 'Gurukul Gateway',
+      }
+      if (smtpForm.smtp_pass.trim()) {
+        payload.smtp_pass = smtpForm.smtp_pass.trim()
+      }
+      const raw = await api<any>('/super-admin/email-controls', 'PATCH', payload)
+      const res = unwrapApi<{ provider_status?: ProviderStatus }>(raw)
+      if (res?.provider_status) setProviderStatus(res.provider_status)
+      setSmtpForm((prev) => ({ ...prev, smtp_pass: '' }))
+      setNotice({ ok: true, msg: 'Gmail App Password / SMTP settings saved and active!' })
+      await loadData(selectedId || undefined)
+    } catch (err: any) {
+      setNotice({ ok: false, msg: err?.message || 'Failed to save Gmail / SMTP settings.' })
+    } finally {
+      setSavingSmtp(false)
+    }
+  }
+
+  const handleQuickSmtpTest = async () => {
+    const target = quickTestEmail.trim() || smtpForm.smtp_user.trim()
+    if (!target || !target.includes('@')) {
+      setNotice({ ok: false, msg: 'Enter a valid recipient email for the SMTP connection test.' })
+      return
+    }
+    setTestingQuickSmtp(true)
+    setNotice(null)
+    try {
+      const raw = await api<any>('/super-admin/email-smtp/test', 'POST', { to_email: target })
+      const res = unwrapApi<{ ok?: boolean; result?: { sent?: boolean; provider?: string; error?: string }; provider_status?: ProviderStatus }>(raw)
+      if (res?.provider_status) setProviderStatus(res.provider_status)
+      const ok = Boolean(res?.ok || res?.result?.sent)
+      setNotice({
+        ok,
+        msg: ok
+          ? `Test email delivered to ${target} via ${String(res?.result?.provider || 'smtp').toUpperCase()}!`
+          : `SMTP test failed: ${res?.result?.error || 'Check Gmail App Password & 2-Step Verification.'}`,
+      })
+      await loadData(selectedId || undefined)
+    } catch (err: any) {
+      setNotice({ ok: false, msg: err?.message || 'SMTP connection test failed.' })
+    } finally {
+      setTestingQuickSmtp(false)
+    }
+  }
 
   useEffect(() => {
     if (activeTab === 'edit' && editorRef.current && editorRef.current.innerHTML !== bodyHtml) {
@@ -536,7 +637,7 @@ export default function EmailTemplatesPage() {
         ok: sent,
         msg: sent
           ? `Test email delivered to ${target} via ${String(r.provider || r.mode || 'provider').toUpperCase()}!`
-          : `Test email NOT delivered (${r.mode || 'failed'}): ${r.error || 'Verify BREVO_API_KEY, RESEND_API_KEY, or SMTP_* env vars.'}`,
+          : `Test email NOT delivered (${r.mode || 'failed'}): ${r.error || 'Open Gmail / SMTP Setup tab to configure your Gmail App Password.'}`,
       })
       await loadData(selected.id)
     } catch (e: any) {
@@ -624,7 +725,16 @@ export default function EmailTemplatesPage() {
             Database-backed templates wired to Verification Approvals, Changes Needed, Counselling Enquiries &amp; OTPs.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab((prev) => (prev === 'smtp' ? 'edit' : 'smtp'))}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+              activeTab === 'smtp' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'
+            }`}
+          >
+            {activeTab === 'smtp' ? '← Back to Templates' : 'Gmail / SMTP Setup'}
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab('logs')}
@@ -680,14 +790,168 @@ export default function EmailTemplatesPage() {
         </div>
       </div>
 
-      {notice && notice.ok && (() => { pushPanelNotification('Email Templates', notice.msg, '/super-admin/email-templates'); setNotice(null); return null; })()}
-      {notice && !notice.ok && (
-        <div className="px-4 py-2.5 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-800">
+      {notice && (
+        <div
+          className={`px-4 py-2.5 rounded-xl text-xs font-medium border ${
+            notice.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
           {notice.msg}
         </div>
       )}
 
-      {activeTab === 'logs' ? (
+      {activeTab === 'smtp' ? (
+        <form onSubmit={handleSaveSmtp} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Gmail App Password &amp; Custom SMTP Setup</h2>
+              <p className="text-xs text-slate-500">
+                Change sender email &amp; 16-character Gmail App Password live from Super Admin (overrides Brevo / env defaults).
+              </p>
+            </div>
+            <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${providerStatus?.has_smtp_password ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+              {providerStatus?.has_smtp_password ? 'App Password Saved' : 'App Password Not Set'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Provider Mode</label>
+              <select
+                value={smtpForm.provider_mode}
+                onChange={(e) => {
+                  const m = e.target.value
+                  setSmtpForm({
+                    ...smtpForm,
+                    provider_mode: m,
+                    smtp_host: m === 'gmail' ? 'smtp.gmail.com' : smtpForm.smtp_host,
+                    smtp_port: m === 'gmail' ? 587 : smtpForm.smtp_port,
+                    pop3_host: m === 'gmail' ? 'pop.gmail.com' : smtpForm.pop3_host,
+                    pop3_port: m === 'gmail' ? 995 : smtpForm.pop3_port,
+                  })
+                }}
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white"
+              >
+                <option value="gmail">Free Gmail (smtp.gmail.com + App Password)</option>
+                <option value="smtp">Custom SMTP Server</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">SMTP Host</label>
+              <input
+                value={smtpForm.smtp_host}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_host: e.target.value })}
+                placeholder="smtp.gmail.com"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">SMTP Port</label>
+              <input
+                type="number"
+                value={smtpForm.smtp_port}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_port: Number(e.target.value) || 587 })}
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Gmail Address / SMTP User</label>
+              <input
+                type="email"
+                value={smtpForm.smtp_user}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_user: e.target.value })}
+                placeholder="youraccount@gmail.com"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Gmail App Password (16 chars)</label>
+              <div className="flex gap-1.5">
+                <input
+                  type={showSmtpPass ? 'text' : 'password'}
+                  value={smtpForm.smtp_pass}
+                  onChange={(e) => setSmtpForm({ ...smtpForm, smtp_pass: e.target.value })}
+                  placeholder={providerStatus?.has_smtp_password ? '•••••••• (saved — leave blank to keep)' : 'Enter 16-char Gmail App Password'}
+                  className="flex-1 border border-slate-300 rounded-lg px-2.5 py-2"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowSmtpPass((v) => !v)}
+                  className="px-2.5 py-2 rounded-lg border border-slate-300 text-[11px] font-semibold bg-slate-50 cursor-pointer"
+                >
+                  {showSmtpPass ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Sender Display Name</label>
+              <input
+                value={smtpForm.sender_name}
+                onChange={(e) => setSmtpForm({ ...smtpForm, sender_name: e.target.value })}
+                placeholder="Gurukul Gateway"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">From Email (Sender)</label>
+              <input
+                type="email"
+                value={smtpForm.sender_email}
+                onChange={(e) => setSmtpForm({ ...smtpForm, sender_email: e.target.value })}
+                placeholder="noreply@gurukulgateway.com"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">POP3 Host (Optional)</label>
+              <input
+                value={smtpForm.pop3_host}
+                onChange={(e) => setSmtpForm({ ...smtpForm, pop3_host: e.target.value })}
+                placeholder="pop.gmail.com"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">POP3 Port</label>
+              <input
+                type="number"
+                value={smtpForm.pop3_port}
+                onChange={(e) => setSmtpForm({ ...smtpForm, pop3_port: Number(e.target.value) || 995 })}
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-2"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+            <button
+              type="submit"
+              disabled={savingSmtp}
+              className="px-4 py-2 rounded-lg bg-[#0d2152] hover:bg-[#16347a] text-white text-xs font-bold cursor-pointer"
+            >
+              {savingSmtp ? 'Saving...' : 'Save Gmail / SMTP Settings'}
+            </button>
+            <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
+              <input
+                type="email"
+                value={quickTestEmail}
+                onChange={(e) => setQuickTestEmail(e.target.value)}
+                placeholder="Recipient for quick SMTP test..."
+                className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-64"
+              />
+              <button
+                type="button"
+                disabled={testingQuickSmtp}
+                onClick={handleQuickSmtpTest}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                {testingQuickSmtp ? 'Sending...' : 'Send Quick Test Email'}
+              </button>
+            </div>
+          </div>
+        </form>
+      ) : activeTab === 'logs' ? (
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

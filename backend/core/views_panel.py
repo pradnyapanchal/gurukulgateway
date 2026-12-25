@@ -1294,7 +1294,7 @@ def admin_schools(request):
     def post(r):
         raw = json_body(r)
         b = parse(AdminCreateSchool, raw)
-        s = School(status=b.get('status', 'approved'), slug=b.get('slug') or unique_slug(b['name'], b.get('area') or '', b['city']))
+        s = School(status=b.get('status', 'approved'), slug=b.get('slug') or unique_slug(b['name'], b.get('area') or '', b['city'], b.get('state') or ''))
         apply_school(s, b)
         s.save()
         try:

@@ -1,0 +1,25 @@
+# GurukulGateway
+
+> Verified discovery and admissions comparison platform for Boarding Schools, Day Schools, and Play Schools across India.
+
+## Public Directory Pages
+- Home: /home
+- Explore All Schools: /explore-schools
+- Boarding Schools: /boarding-schools
+- Day Schools: /day-schools
+- Play Schools: /play-schools
+- Affiliation Boards: /boards
+- Top Ranked Schools: /top-schools
+- School Comparison Tool: /compare
+- Free Counselling: /counselling
+- School Profile URL Format: /schools/<school-name>-<city>-<state>
+
+## Public Read APIs
+- /api/schools — Paginated directory of approved schools with board, state, city, fee, and rating filters
+- /api/schools/facets — Live facet counts by state, city, affiliation board, and category
+- /api/seo/sitemap — Live school sitemap feed
+
+## Machine-Readable Discovery
+- ARD Manifest: /.well-known/ard.json
+- AI Catalog: /.well-known/ai-catalog.json
+- Sitemap: /sitemap.xml

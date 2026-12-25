@@ -316,7 +316,7 @@ def analyse(records):
             warns.append('No fee range or class fees: the profile will show "On request".')
         dup = None
         if d.get('name') and d.get('city'):
-            slug = slug_for(d['name'], d.get('area'), d['city'])
+            slug = slug_for(d['name'], d.get('area'), d['city'], d.get('state') or '')
             hit = by_slug.get(slug) or by_namecity.get((squash(d['name']), squash(d['city'])))
             if hit:
                 dup = {'kind': 'exact', 'id': hit['id'], 'name': hit['name'], 'why': 'same name + city / slug'}

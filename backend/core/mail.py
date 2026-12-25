@@ -1,4 +1,5 @@
-"""Multi-provider email delivery (Brevo, Resend, Webhook, EmailJS, SMTP) with diagnostics and templated lifecycle events."""
+"""Multi-provider email delivery prioritizing DB-configured Gmail App Password / SMTP with Resend, Webhook, EmailJS, and Brevo fallbacks."""
+import json
 import logging
 import os
 import re
@@ -18,7 +19,74 @@ def _is_valid_email(addr: str) -> bool:
     return bool(re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', (addr or '').strip()))
 
 
+def get_smtp_settings() -> Dict[str, Any]:
+    """Read DB-backed Gmail / Custom SMTP configuration from SiteSetting('smtp_settings_v1')."""
+    raw: Dict[str, Any] = {}
+    try:
+        from .models import SiteSetting
+        row = SiteSetting.objects.filter(pk='smtp_settings_v1').first()
+        if row and row.value:
+            parsed = json.loads(row.value)
+            if isinstance(parsed, dict):
+                raw = parsed
+    except Exception:
+        raw = {}
+    return {
+        "provider_mode": str(raw.get("provider_mode") or "gmail").strip().lower(),
+        "smtp_host": str(raw.get("smtp_host") or "").strip(),
+        "smtp_port": int(raw.get("smtp_port") or 587),
+        "smtp_user": str(raw.get("smtp_user") or "").strip(),
+        "smtp_pass": str(raw.get("smtp_pass") or "").replace(" ", "").strip(),
+        "pop3_host": str(raw.get("pop3_host") or "pop.gmail.com").strip(),
+        "pop3_port": int(raw.get("pop3_port") or 995),
+        "sender_email": str(raw.get("sender_email") or "").strip(),
+        "sender_name": str(raw.get("sender_name") or "Gurukul Gateway").strip(),
+    }
+
+
+def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Persist Super Admin Gmail App Password / SMTP configuration in SiteSetting."""
+    from .models import SiteSetting
+    cur = get_smtp_settings()
+    if "provider_mode" in data:
+        pm = str(data.get("provider_mode") or "gmail").strip().lower()
+        if pm in ("gmail", "smtp"):
+            cur["provider_mode"] = pm
+            if pm == "gmail" and not str(data.get("smtp_host") or "").strip():
+                cur["smtp_host"] = "smtp.gmail.com"
+                cur["smtp_port"] = 587
+                cur["pop3_host"] = "pop.gmail.com"
+                cur["pop3_port"] = 995
+    for k in ("smtp_host", "smtp_user", "pop3_host", "sender_email", "sender_name"):
+        if k in data:
+            cur[k] = str(data.get(k) or "").strip()
+    if "smtp_port" in data:
+        try:
+            cur["smtp_port"] = max(1, min(65535, int(data["smtp_port"] or 587)))
+        except (TypeError, ValueError):
+            pass
+    if "pop3_port" in data:
+        try:
+            cur["pop3_port"] = max(1, min(65535, int(data["pop3_port"] or 995)))
+        except (TypeError, ValueError):
+            pass
+    raw_pass = str(data.get("smtp_pass") or "").strip()
+    if raw_pass and raw_pass != "********":
+        cur["smtp_pass"] = raw_pass.replace(" ", "").strip()
+    elif data.get("clear_smtp_pass"):
+        cur["smtp_pass"] = ""
+    SiteSetting.objects.update_or_create(
+        key="smtp_settings_v1",
+        defaults={
+            "value": json.dumps(cur),
+            "note": "Super Admin Gmail App Password & SMTP mail configuration",
+        },
+    )
+    return cur
+
+
 def _resolve_mail_cfg() -> Dict[str, Any]:
+    db_smtp = get_smtp_settings()
     brevo_key = (
         os.environ.get("BREVO_API_KEY")
         or M.get("BREVO_API_KEY")
@@ -27,7 +95,8 @@ def _resolve_mail_cfg() -> Dict[str, Any]:
         or ""
     ).strip()
     smtp_pass_raw = (
-        os.environ.get("SMTP_PASS")
+        db_smtp["smtp_pass"]
+        or os.environ.get("SMTP_PASS")
         or os.environ.get("SMTP_PASSWORD")
         or os.environ.get("EMAIL_HOST_PASSWORD")
         or M.get("SMTP_PASS")
@@ -46,27 +115,43 @@ def _resolve_mail_cfg() -> Dict[str, Any]:
         and M.get("EMAILJS_PRIVATE_KEY")
     )
 
-    smtp_host = (os.environ.get("SMTP_HOST") or os.environ.get("EMAIL_HOST") or M.get("SMTP_HOST") or "").strip()
-    smtp_port = int(os.environ.get("SMTP_PORT") or os.environ.get("EMAIL_PORT") or M.get("SMTP_PORT") or 587)
-    smtp_user = (os.environ.get("SMTP_USER") or os.environ.get("EMAIL_HOST_USER") or M.get("SMTP_USER") or "").strip()
-    smtp_pass = smtp_pass_raw.replace(" ", "").strip()
+    smtp_user = (
+        db_smtp["smtp_user"]
+        or os.environ.get("SMTP_USER")
+        or os.environ.get("EMAIL_HOST_USER")
+        or M.get("SMTP_USER")
+        or ""
+    ).strip()
+    smtp_host = (
+        db_smtp["smtp_host"]
+        or os.environ.get("SMTP_HOST")
+        or os.environ.get("EMAIL_HOST")
+        or M.get("SMTP_HOST")
+        or ""
+    ).strip()
+    if not smtp_host and db_smtp["provider_mode"] == "gmail" and smtp_user:
+        smtp_host = "smtp.gmail.com"
+    smtp_port = int(db_smtp["smtp_port"] or os.environ.get("SMTP_PORT") or os.environ.get("EMAIL_PORT") or M.get("SMTP_PORT") or 587)
+    smtp_pass = "" if smtp_pass_raw.startswith("xkeysib-") else smtp_pass_raw.replace(" ", "").strip()
 
     raw_from = (
-        os.environ.get("BREVO_SENDER_EMAIL")
+        db_smtp["sender_email"]
+        or smtp_user
         or os.environ.get("MAIL_FROM")
         or M.get("MAIL_FROM")
-        or smtp_user
+        or os.environ.get("BREVO_SENDER_EMAIL")
         or "noreply@gurukulgateway.com"
     ).strip()
-    sender_name = (os.environ.get("BREVO_SENDER_NAME") or "Gurukul Gateway").strip()
+    sender_name = (db_smtp["sender_name"] or os.environ.get("MAIL_FROM_NAME") or os.environ.get("BREVO_SENDER_NAME") or "Gurukul Gateway").strip()
     sender_email = raw_from
     if "<" in sender_email and ">" in sender_email:
         sender_name = sender_email.split("<")[0].strip() or sender_name
         sender_email = sender_email.split("<")[1].split(">")[0].strip()
 
-    reply_to = (os.environ.get("MAIL_REPLY_TO") or M.get("MAIL_REPLY_TO") or smtp_user or "support@gurukulgateway.com").strip()
+    reply_to = (os.environ.get("MAIL_REPLY_TO") or M.get("MAIL_REPLY_TO") or sender_email or smtp_user or "support@gurukulgateway.com").strip()
 
     return {
+        "provider_mode": db_smtp["provider_mode"],
         "brevo_key": brevo_key,
         "resend_key": resend_key,
         "webhook_url": webhook_url,
@@ -76,6 +161,8 @@ def _resolve_mail_cfg() -> Dict[str, Any]:
         "smtp_port": smtp_port,
         "smtp_user": smtp_user,
         "smtp_pass": smtp_pass,
+        "pop3_host": db_smtp["pop3_host"],
+        "pop3_port": db_smtp["pop3_port"],
         "sender_name": sender_name,
         "sender_email": sender_email,
         "from_header": f"{sender_name} <{sender_email}>",
@@ -92,36 +179,47 @@ def get_mail_provider_status() -> Dict[str, Any]:
     has_emailjs = bool(cfg["emailjs_ok"])
     has_smtp = bool(cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_pass"])
     active = (
-        "brevo"
-        if has_brevo
+        "smtp"
+        if has_smtp
         else "resend"
         if has_resend
         else "webhook"
         if has_webhook
         else "emailjs"
         if has_emailjs
-        else "smtp"
-        if has_smtp
+        else "brevo"
+        if has_brevo
         else "none"
     )
     configured = active != "none"
     hint = (
-        f'Active provider: {active.upper()} (Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>)'
-        if configured
-        else "No email provider configured. Set BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS in server environment variables."
+        f'Active provider: {cfg["provider_mode"].upper()} / SMTP ({cfg["smtp_host"]}:{cfg["smtp_port"]}) — Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>'
+        if has_smtp
+        else (
+            f'Active provider: {active.upper()} (Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>)'
+            if configured
+            else "Configure Gmail App Password or Custom SMTP below (smtp.gmail.com:587)."
+        )
     )
     return {
         "configured": configured,
         "active_provider": active,
+        "provider_mode": cfg["provider_mode"],
         "sender_email": cfg["sender_email"],
         "sender_name": cfg["sender_name"],
-        "smtp_host": cfg["smtp_host"] if has_smtp else "",
+        "smtp_host": cfg["smtp_host"],
+        "smtp_port": cfg["smtp_port"],
+        "smtp_user": cfg["smtp_user"],
+        "has_smtp_password": bool(cfg["smtp_pass"]),
+        "pop3_host": cfg["pop3_host"],
+        "pop3_port": cfg["pop3_port"],
         "providers": {
-            "brevo": has_brevo,
-            "resend": has_resend,
             "smtp": has_smtp,
+            "gmail": has_smtp and "gmail" in (cfg["smtp_host"] or "").lower(),
+            "resend": has_resend,
             "webhook": has_webhook,
             "emailjs": has_emailjs,
+            "brevo": has_brevo,
         },
         "hint": hint,
     }
@@ -169,98 +267,7 @@ def _send_mail_detailed_impl(
     errors = []
     attempted_provider = "none"
 
-    # 1. Brevo API
-    if cfg["brevo_key"]:
-        attempted_provider = "brevo"
-        payload: Dict[str, Any] = {
-            "sender": {"name": cfg["sender_name"], "email": cfg["sender_email"]},
-            "to": [{"email": recipient}],
-            "subject": subject,
-            "textContent": text,
-        }
-        if html:
-            payload["htmlContent"] = html
-        if rep:
-            payload["replyTo"] = {"email": rep[0]}
-        try:
-            r = requests.post(
-                "https://api.brevo.com/v3/smtp/email",
-                timeout=15,
-                headers={"api-key": cfg["brevo_key"], "Content-Type": "application/json", "Accept": "application/json"},
-                json=payload,
-            )
-            if r.ok:
-                return {"sent": True, "mode": "sent", "provider": "brevo", "status": r.status_code, "error": ""}
-            detail = r.text[:300]
-            try:
-                j = r.json()
-                detail = j.get("message") or j.get("code") or detail
-            except Exception:
-                pass
-            errors.append(f"Brevo HTTP {r.status_code}: {detail}")
-        except Exception as exc:
-            errors.append(f"Brevo error: {exc}")
-
-    # 2. Resend API
-    if cfg["resend_key"]:
-        attempted_provider = "resend"
-        payload = {"from": cfg["from_header"], "to": [recipient], "subject": subject, "text": text}
-        if html:
-            payload["html"] = html
-        if rep:
-            payload["reply_to"] = rep[0]
-        try:
-            r = requests.post(
-                "https://api.resend.com/emails",
-                timeout=15,
-                headers={"Authorization": f'Bearer {cfg["resend_key"]}', "Content-Type": "application/json"},
-                json=payload,
-            )
-            if r.ok:
-                return {"sent": True, "mode": "sent", "provider": "resend", "status": r.status_code, "error": ""}
-            errors.append(f"Resend HTTP {r.status_code}: {r.text[:250]}")
-        except Exception as exc:
-            errors.append(f"Resend error: {exc}")
-
-    # 3. Webhook
-    if cfg["webhook_url"]:
-        attempted_provider = "webhook"
-        headers = {"Authorization": f'Bearer {cfg["webhook_token"]}'} if cfg["webhook_token"] else {}
-        try:
-            r = requests.post(
-                cfg["webhook_url"],
-                json={"to": recipient, "subject": subject, "text": text, "html": html or "", "reply_to": rep[0] if rep else ""},
-                headers=headers,
-                timeout=15,
-            )
-            if r.ok:
-                return {"sent": True, "mode": "sent", "provider": "webhook", "status": r.status_code, "error": ""}
-            errors.append(f"Webhook HTTP {r.status_code}: {r.text[:200]}")
-        except Exception as exc:
-            errors.append(f"Webhook error: {exc}")
-
-    # 4. EmailJS
-    if cfg["emailjs_ok"]:
-        attempted_provider = "emailjs"
-        try:
-            r = requests.post(
-                "https://api.emailjs.com/api/v1.0/email/send",
-                timeout=15,
-                json={
-                    "service_id": M["EMAILJS_SERVICE_ID"],
-                    "template_id": M["EMAILJS_TEMPLATE_ID"],
-                    "user_id": M["EMAILJS_PUBLIC_KEY"],
-                    "accessToken": M["EMAILJS_PRIVATE_KEY"],
-                    "template_params": {"to_email": recipient, "subject": subject, "message": text, "reply_to": rep[0] if rep else ""},
-                },
-            )
-            if r.ok:
-                return {"sent": True, "mode": "sent", "provider": "emailjs", "status": r.status_code, "error": ""}
-            errors.append(f"EmailJS HTTP {r.status_code}: {r.text[:200]}")
-        except Exception as exc:
-            errors.append(f"EmailJS error: {exc}")
-
-    # 5. SMTP (try configured port first, then fallback between 587 STARTTLS and 465 SSL)
+    # 1. Gmail App Password / Custom SMTP FIRST (configurable from Super Admin panel)
     if cfg["smtp_host"] and cfg["smtp_user"] and cfg["smtp_pass"]:
         attempted_provider = "smtp"
         primary_port = int(cfg["smtp_port"])
@@ -290,6 +297,97 @@ def _send_mail_detailed_impl(
                 return {"sent": True, "mode": "sent", "provider": "smtp", "status": 250, "error": ""}
             except Exception as exc:
                 errors.append(f'SMTP error ({cfg["smtp_host"]}:{port}): {exc}')
+
+    # 2. Resend API (fallback)
+    if cfg["resend_key"]:
+        attempted_provider = "resend"
+        payload = {"from": cfg["from_header"], "to": [recipient], "subject": subject, "text": text}
+        if html:
+            payload["html"] = html
+        if rep:
+            payload["reply_to"] = rep[0]
+        try:
+            r = requests.post(
+                "https://api.resend.com/emails",
+                timeout=15,
+                headers={"Authorization": f'Bearer {cfg["resend_key"]}', "Content-Type": "application/json"},
+                json=payload,
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "resend", "status": r.status_code, "error": ""}
+            errors.append(f"Resend HTTP {r.status_code}: {r.text[:250]}")
+        except Exception as exc:
+            errors.append(f"Resend error: {exc}")
+
+    # 3. Webhook (fallback)
+    if cfg["webhook_url"]:
+        attempted_provider = "webhook"
+        headers = {"Authorization": f'Bearer {cfg["webhook_token"]}'} if cfg["webhook_token"] else {}
+        try:
+            r = requests.post(
+                cfg["webhook_url"],
+                json={"to": recipient, "subject": subject, "text": text, "html": html or "", "reply_to": rep[0] if rep else ""},
+                headers=headers,
+                timeout=15,
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "webhook", "status": r.status_code, "error": ""}
+            errors.append(f"Webhook HTTP {r.status_code}: {r.text[:200]}")
+        except Exception as exc:
+            errors.append(f"Webhook error: {exc}")
+
+    # 4. EmailJS (fallback)
+    if cfg["emailjs_ok"]:
+        attempted_provider = "emailjs"
+        try:
+            r = requests.post(
+                "https://api.emailjs.com/api/v1.0/email/send",
+                timeout=15,
+                json={
+                    "service_id": M["EMAILJS_SERVICE_ID"],
+                    "template_id": M["EMAILJS_TEMPLATE_ID"],
+                    "user_id": M["EMAILJS_PUBLIC_KEY"],
+                    "accessToken": M["EMAILJS_PRIVATE_KEY"],
+                    "template_params": {"to_email": recipient, "subject": subject, "message": text, "reply_to": rep[0] if rep else ""},
+                },
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "emailjs", "status": r.status_code, "error": ""}
+            errors.append(f"EmailJS HTTP {r.status_code}: {r.text[:200]}")
+        except Exception as exc:
+            errors.append(f"EmailJS error: {exc}")
+
+    # 5. Brevo API (optional legacy fallback)
+    if cfg["brevo_key"]:
+        attempted_provider = "brevo"
+        payload = {
+            "sender": {"name": cfg["sender_name"], "email": cfg["sender_email"]},
+            "to": [{"email": recipient}],
+            "subject": subject,
+            "textContent": text,
+        }
+        if html:
+            payload["htmlContent"] = html
+        if rep:
+            payload["replyTo"] = {"email": rep[0]}
+        try:
+            r = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                timeout=15,
+                headers={"api-key": cfg["brevo_key"], "Content-Type": "application/json", "Accept": "application/json"},
+                json=payload,
+            )
+            if r.ok:
+                return {"sent": True, "mode": "sent", "provider": "brevo", "status": r.status_code, "error": ""}
+            detail = r.text[:300]
+            try:
+                j = r.json()
+                detail = j.get("message") or j.get("code") or detail
+            except Exception:
+                pass
+            errors.append(f"Brevo HTTP {r.status_code}: {detail}")
+        except Exception as exc:
+            errors.append(f"Brevo error: {exc}")
 
     if errors:
         combined = " | ".join(errors)

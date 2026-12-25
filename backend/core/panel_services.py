@@ -79,8 +79,8 @@ def now_iso() -> str:
     return iso(timezone.now())
 
 
-def unique_slug(name: str, area: str, city: str) -> str:
-    base = slug_for(name, area, city)
+def unique_slug(name: str, area: str, city: str, state: str = '') -> str:
+    base = slug_for(name, area, city, state)
     for n in range(1, 200):
         slug = base if n == 1 else f'{base}-{n}'
         if not School.objects.filter(slug=slug).exists():
@@ -216,7 +216,7 @@ def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: s
                     owner_id=reg.owner_id,
                     status='approved',
                     verified=is_owner_verified,
-                    slug=unique_slug(reg.school_name, reg.locality or '', reg.city),
+                    slug=unique_slug(reg.school_name, reg.locality or '', reg.city, reg.state or ''),
                 )
                 school.save()
                 reg.school = school

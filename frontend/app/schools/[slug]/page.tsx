@@ -180,7 +180,7 @@ export async function generateMetadata({
   return {
     title:
       school ?
-        `${school.name} | GurukulGateway`
+        `${school.name}, ${[school.city, school.state].filter(Boolean).join(', ')} | GurukulGateway`
       : "School not found | GurukulGateway",
     description: fallbackDesc,
     alternates: school ? { canonical: `https://gurukulgateway.com/schools/${encodeURIComponent(slug)}` } : undefined,

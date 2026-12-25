@@ -43,9 +43,13 @@ def slugify(text: str) -> str:
     return re.sub(r'^-+|-+$', '', re.sub(r'[^a-z0-9]+', '-', t))
 
 
-def slug_for(name: str, area: str | None, city: str) -> str:
-    a = area if area and area.lower() != city.lower() else ''
-    return slugify(' '.join(p for p in (name, a, city) if p))
+def slug_for(name: str, area: str | None, city: str, state: str = '') -> str:
+    a = area if area and area.lower() != (city or '').lower() else ''
+    base = slugify(' '.join(p for p in (name, a) if p)) or 'school'
+    for tok in (slugify(city or ''), slugify(state or '')):
+        if tok and not re.search(rf'(?:^|-){re.escape(tok)}(?:$|-)', base):
+            base = f'{base}-{tok}'
+    return base[:240].strip('-')
 
 
 def _short(n: float) -> str:

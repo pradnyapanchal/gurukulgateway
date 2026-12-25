@@ -126,6 +126,10 @@ export default async function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" className={`${serif.variable} ${inter.variable}`}>
+      <head>
+        <link rel="ard" type="application/json" href="/.well-known/ard.json" />
+        <link rel="ai-catalog" type="application/json" href="/.well-known/ai-catalog.json" />
+      </head>
       <body className="flex min-h-screen flex-col bg-white text-slate-900 antialiased">
         <DynamicFavicon />
         <ThemeInjector />

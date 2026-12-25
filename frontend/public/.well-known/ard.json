@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agenticresourcediscovery.org/schemas/ard.json",
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:gurukulgateway.com:api:schools",
+      "displayName": "GurukulGateway Schools Directory API",
+      "type": "application/json",
+      "url": "https://gurukulgateway.com/api/schools/",
+      "description": "Search and compare verified Boarding Schools, Day Schools, and Play Schools across India by board (CBSE, ICSE, CISCE, IB, IGCSE), state, city, gender, and annual fees.",
+      "representativeQueries": [
+        "Find top CBSE and IB boarding schools in Dehradun, Mussoorie, or Pune",
+        "Compare verified day schools and play schools in India with fees"
+      ]
+    },
+    {
+      "identifier": "urn:air:gurukulgateway.com:api:facets",
+      "displayName": "GurukulGateway School Facets API",
+      "type": "application/json",
+      "url": "https://gurukulgateway.com/api/schools/facets",
+      "description": "Get live state, city, affiliation board, school type, and fee tier facets across GurukulGateway.",
+      "representativeQueries": [
+        "List cities and states with boarding schools on GurukulGateway",
+        "Show available affiliation boards across GurukulGateway schools"
+      ]
+    },
+    {
+      "identifier": "urn:air:gurukulgateway.com:docs:llms-txt",
+      "displayName": "GurukulGateway LLMs Documentation",
+      "type": "text/plain",
+      "url": "https://gurukulgateway.com/llms.txt",
+      "description": "Structured directory guide for AI assistants and agents navigating GurukulGateway pages and APIs.",
+      "representativeQueries": [
+        "Overview of GurukulGateway boarding, day, and play school directory structure",
+        "How to find GurukulGateway public endpoints and school profiles"
+      ]
+    }
+  ]
+}

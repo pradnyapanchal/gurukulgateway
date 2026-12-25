@@ -392,6 +392,7 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/email-templates/audience-preview' + OPT, sa_ext.sa_email_audience_preview),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/bulk-send' + OPT, sa_ext.sa_email_template_bulk_send),
     re_path(r'^(?:api/)?super-admin/email-controls' + OPT, sa_ext.sa_email_controls),
+    re_path(r'^(?:api/)?super-admin/email-smtp/test' + OPT, sa_ext.sa_email_smtp_test),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/(?P<action>duplicate|archive|restore|test-send|toggle)' + OPT, sa_ext.sa_email_template_action),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)' + OPT, sa_ext.sa_email_template_detail),
     re_path(r'^(?:api/)?super-admin/email-templates' + OPT, sa_ext.sa_email_templates),

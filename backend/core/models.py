@@ -285,7 +285,7 @@ class School(TimestampedModel):
         if self.area:
             self.area = clean_text(self.area)
         if not self.slug:
-            self.slug = slug_for(self.name, self.area, self.city)
+            self.slug = slug_for(self.name, self.area, self.city, self.state)
         if not self.initials:
             self.initials = initials_for(self.name)
         if self._state.adding or self.classes != self._orig[0] or not self.class_levels:

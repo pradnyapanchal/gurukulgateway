@@ -1235,15 +1235,59 @@ def sa_email_template_bulk_send(request, id):
 @sa_view
 def sa_email_controls(request):
     from .email_templates_service import get_email_controls, save_email_controls
-    from .mail import get_mail_provider_status
+    from .mail import get_mail_provider_status, save_smtp_settings
     if request.method == 'GET':
         return _ok({'controls': get_email_controls(), 'provider_status': get_mail_provider_status()})
-    if request.method in ('POST', 'PUT'):
+    if request.method in ('POST', 'PUT', 'PATCH'):
         b = json_body(request)
-        updated = save_email_controls(b if isinstance(b, dict) else {})
+        b = b if isinstance(b, dict) else {}
+        if any(
+            k in b
+            for k in (
+                'provider_mode', 'smtp_host', 'smtp_port', 'smtp_user',
+                'smtp_pass', 'clear_smtp_pass', 'pop3_host', 'pop3_port',
+                'sender_email', 'sender_name',
+            )
+        ):
+            save_smtp_settings(b)
+        updated = save_email_controls(b)
         audit(request.me, 'email_controls.update', 'SiteSetting', 'email_controls_v1', {'global_enabled': updated.get('global_enabled')}, request)
         return _ok({'ok': True, 'controls': updated, 'provider_status': get_mail_provider_status()})
     raise ApiError(405, 'Method not allowed')
+
+
+@sa_view
+def sa_email_smtp_test(request):
+    if request.method != 'POST':
+        raise ApiError(405, 'Method not allowed')
+    from .mail import get_mail_provider_status, send_mail_detailed
+    from .models import EmailSendLog
+    b = json_body(request)
+    to_email = str((b or {}).get('to_email') or getattr(getattr(request, 'me', None), 'email', '') or '').strip()
+    if not to_email or '@' not in to_email:
+        raise ApiError(400, 'Valid recipient email is required.')
+    subject = str((b or {}).get('subject') or 'GurukulGateway Gmail / SMTP Test Email').strip()[:200]
+    body_text = 'This is a live Gmail App Password / SMTP connection test from GurukulGateway Super Admin Panel.'
+    body_html = (
+        '<div style="font-family:Arial,sans-serif;padding:18px;border:1px solid #cbd5e1;border-radius:12px;">'
+        '<h2 style="margin:0 0 8px;color:#0d2152;">GurukulGateway Email Connection Verified</h2>'
+        '<p style="margin:0;color:#334155;">Your Super Admin Gmail App Password / SMTP setup is working and ready to deliver OTPs, leads, and email templates.</p>'
+        '</div>'
+    )
+    res = send_mail_detailed(to=to_email, subject=subject, text=body_text, html=body_html)
+    EmailSendLog.objects.create(
+        template_key='smtp_test',
+        template_name='SMTP Connection Test',
+        to_email=to_email,
+        subject=subject,
+        status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+        provider=str(res.get('provider') or 'smtp'),
+        error=str(res.get('error') or ''),
+        is_test=True,
+        sent_by=getattr(request, 'me', None),
+        context_preview={},
+    )
+    return _ok({'ok': bool(res.get('sent')), 'result': res, 'to_email': to_email, 'provider_status': get_mail_provider_status()})
 
 
 @sa_view
