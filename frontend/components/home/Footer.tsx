@@ -77,8 +77,8 @@ export default function Footer() {
     <footer id="footer" className="bg-linear-to-b from-[#0a1d52] to-[#051238] pb-8 pt-14 text-white md:pt-[4.5rem]">
       <div className="container-x">
         <Reveal>
-        <div className="grid gap-10 lg:grid-cols-[minmax(300px,380px)_1fr] xl:gap-14">
-          <div className="lg:border-r lg:border-white/10 lg:pr-10 flex flex-col items-center sm:items-start text-center sm:text-left">
+        <div className="grid gap-10 lg:grid-cols-[minmax(220px,260px)_1fr] xl:gap-10">
+          <div className="lg:border-r lg:border-white/10 lg:pr-8 flex flex-col items-center sm:items-start text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-3">
               {fixMediaUrl(brand.logoUrl) ? (
                 <img src={fixMediaUrl(brand.logoUrl)} alt={brand.logoName || 'Gurukul Gateway'} className="h-9 w-auto max-w-[160px] object-contain" />
@@ -145,17 +145,17 @@ export default function Footer() {
             </ul>
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4 lg:pl-2">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-6 xl:gap-x-4 lg:pl-1">
             {FOOTER_COLUMNS.map((col) => (
               <div key={col.title} className="min-w-0">
-                <h3 className="text-[0.92rem] sm:text-h4 font-bold tracking-tight">{col.title}</h3>
-                <span className="mt-2.5 sm:mt-3 block h-[2.5px] sm:h-[3px] w-[30px] sm:w-[35px] rounded-full bg-[#3b6cf0]" />
-                <ul className="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3.5">
+                <h3 className="text-[0.75rem] sm:text-[0.78rem] font-extrabold uppercase tracking-wider text-white">{col.title}</h3>
+                <span className="mt-2 block h-[2.5px] w-[28px] rounded-full bg-[#3b6cf0]" />
+                <ul className="mt-3.5 space-y-2 sm:space-y-2.5">
                   {col.links.map((l) => (
                     <li key={l.label}>
-                      <FooterLink href={l.href} className="group flex w-fit max-w-full items-center gap-1.5 sm:gap-2.5 text-[0.76rem] sm:text-[0.8rem] leading-snug sm:leading-6 text-white/90 transition hover:text-gold">
-                        <span className="truncate">{l.label}</span>
-                        <span className="shrink-0 text-white/60 transition-transform duration-200 group-hover:translate-x-1"><ThinArrow /></span>
+                      <FooterLink href={l.href} className="group flex w-fit max-w-full items-start gap-1.5 text-[0.74rem] sm:text-[0.78rem] leading-snug text-white/85 transition hover:text-gold">
+                        <span>{l.label}</span>
+                        <span className="mt-1 shrink-0 text-white/55 transition-transform duration-200 group-hover:translate-x-1"><ThinArrow /></span>
                       </FooterLink>
                     </li>
                   ))}
