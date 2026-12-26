@@ -51,6 +51,7 @@ class GurukulGatewayEmailInfraTests(TestCase):
                 'sender_name': 'Gurukul Gateway',
             }),
             content_type='application/json',
+            HTTP_X_REQUESTED_WITH='gurukul',
         )
         self.assertEqual(res.status_code, 200, res.content)
         ps = (res.json().get('data') or {}).get('provider_status') or {}
@@ -75,6 +76,7 @@ class GurukulGatewayEmailInfraTests(TestCase):
                 'reply_to': 'info@gurukulgateway.com',
             }),
             content_type='application/json',
+            HTTP_X_REQUESTED_WITH='gurukul',
         )
         self.assertEqual(res.status_code, 200, res.content)
         self.assertEqual(mock_send.call_args.kwargs.get('reply_to'), 'info@gurukulgateway.com')
@@ -125,6 +127,7 @@ class GurukulGatewayEmailInfraTests(TestCase):
             '/api/super-admin/email-db-cleanup',
             data=json.dumps({'log_retention_days': 7, 'clean_now': True}),
             content_type='application/json',
+            HTTP_X_REQUESTED_WITH='gurukul',
         )
         self.assertEqual(res.status_code, 200, res.content)
         self.assertFalse(EmailSendLog.objects.filter(pk=old_log.pk).exists())
