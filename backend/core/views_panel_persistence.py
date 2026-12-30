@@ -51,11 +51,20 @@ def admin_submission_decide(request, id):
     if not s:
         raise ApiError(404, 'No pending submission for this school')
     body = json_body(request)
-    decision = str(body.get('decision') or '').strip().lower()
-    if decision not in ('approve', 'reject', 'request_info'):
+    decision_raw = str(body.get('decision') or '').strip().lower()
+    decision_map = {
+        'approve': 'approved',
+        'approved': 'approved',
+        'reject': 'rejected',
+        'rejected': 'rejected',
+        'request_info': 'info_requested',
+        'info_requested': 'info_requested',
+    }
+    decision = decision_map.get(decision_raw)
+    if not decision:
         raise ApiError(400, 'Decision must be approve, reject, or request_info')
     note = str(body.get('note') or '').strip()
-    if decision in ('reject', 'request_info') and not note:
+    if decision in ('rejected', 'info_requested') and not note:
         raise ApiError(400, 'Reason / note is required')
     sent = review_listing(s, decision, request.me, note or None, request)
     bump_cache_epoch()

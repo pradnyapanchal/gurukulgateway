@@ -251,14 +251,19 @@ def decide_registration(reg: SchoolRegistration, decision: str, actor, reason: s
 
 
 def review_listing(school: School, decision: str, actor, note: str | None = None, request=None) -> bool:
-    if school.status != 'pending':
+    if school.status not in ('pending', 'info_requested'):
         raise ApiError(404, 'No pending submission for this school')
-    school.status, school.review_note = decision, note or ''
-    if decision == 'approved' and vget(school, 'emailVerifiedAt'):
+    norm_decision = {
+        'approve': 'approved',
+        'reject': 'rejected',
+        'request_info': 'info_requested',
+    }.get(str(decision or '').strip().lower(), str(decision or '').strip().lower())
+    school.status, school.review_note = norm_decision, note or ''
+    if norm_decision == 'approved' and vget(school, 'emailVerifiedAt'):
         school.verified = True
     school.save()
-    audit(actor, f'school.review.{decision}', 'School', school.pk, {'note': note}, request)
-    return notify_listing_decision(school, decision)
+    audit(actor, f'school.review.{norm_decision}', 'School', school.pk, {'note': note}, request)
+    return notify_listing_decision(school, norm_decision)
 
 
 def review_photo(photo: Photo, decision: str, actor, note: str | None = None, request=None) -> None:
