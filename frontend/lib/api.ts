@@ -1601,15 +1601,12 @@ import { cleanPlace, normalizeState } from "./india";
  * Change the address with NEXT_PUBLIC_API_URL in .env.local.
  */
 const RAW_API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ??
-  (typeof window !== "undefined" && window.location.hostname !== "localhost"
-    ? "https://gurukul-backend-tgj8.onrender.com/api"
-    : process.env.NODE_ENV === "production" || process.env.VERCEL
-      ? "https://gurukul-backend-tgj8.onrender.com/api"
-      : "http://localhost:8000/api")
-)
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
-  .replace(/\/+$/, "");
+  typeof window !== "undefined"
+    ? "/api"
+    : (process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api` : "") ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      "http://127.0.0.1:8005/api"
+).replace(/\/+$/, "");
 
 const API_URL = RAW_API_URL.endsWith("/api") ? RAW_API_URL : `${RAW_API_URL}/api`;
 
@@ -1723,7 +1720,7 @@ export function fixMediaUrl(url?: string | null): string | undefined {
     /^https?:\/\/(?:localhost|127\.0\.0\.1|191\.215\.52\.117)(?::\d+)?(\/(?:api\/)?media\/.+)$/i,
   );
   if (localMatch) return localMatch[1];
-  return trimmed.replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com");
+  return trimmed;
 }
 
 export function normalizeSchool(raw: ApiSchool): ApiSchool {

@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.API_URL ||
-  'https://gurukul-backend-tgj8.onrender.com/api';
+  (process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, '')}/api` : '') ||
+  'http://127.0.0.1:8005/api';
 
 type RedirectRule = { new_path: string; status_code: number };
 let cachedMap: Record<string, RedirectRule> | null = null;

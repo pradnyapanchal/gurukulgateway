@@ -6,6 +6,8 @@ export default function SupportPage() {
   const [ticketSubject, setTicketSubject] = useState('')
   const [ticketMessage, setTicketMessage] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   const faqs = [
     {
@@ -26,10 +28,34 @@ export default function SupportPage() {
     },
   ]
 
-  const handleSubmitTicket = (e: React.FormEvent) => {
+  const handleSubmitTicket = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!ticketSubject || !ticketMessage) return
-    setSubmitted(true)
+    if (!ticketSubject.trim() || !ticketMessage.trim() || submitting) return
+    setSubmitting(true)
+    setErrorMsg('')
+    try {
+      const res = await fetch('/api/owner/support/tickets', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gurukul' },
+        body: JSON.stringify({
+          subject: ticketSubject.trim(),
+          message: ticketMessage.trim(),
+          category: 'Parent Support',
+        }),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => null)
+        throw new Error(body?.message || 'Unable to submit support ticket.')
+      }
+      setSubmitted(true)
+      setTicketSubject('')
+      setTicketMessage('')
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit support ticket.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -68,6 +94,11 @@ export default function SupportPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmitTicket} className="space-y-4">
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {errorMsg}
+              </div>
+            )}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Subject *</label>
               <input
@@ -93,9 +124,10 @@ export default function SupportPage() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition"
+                disabled={submitting}
+                className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer"
               >
-                Submit Ticket →
+                {submitting ? 'Submitting...' : 'Submit Ticket →'}
               </button>
             </div>
           </form>

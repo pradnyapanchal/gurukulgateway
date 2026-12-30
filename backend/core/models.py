@@ -333,7 +333,7 @@ class Review(TimestampedModel):
                 from django.db.models import Max
                 mx = Review.objects.aggregate(m=Max('id')).get('m') or 0
                 nxt = max(nxt, int(mx)) + 1
-                Counter.objects.update_or_create(name='review', defaults={'seq': nxt})
+                Counter.objects.update_or_create(key='review', defaults={'seq': nxt})
             self.id = nxt
         super().save(*args, **kwargs)
 

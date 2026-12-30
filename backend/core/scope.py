@@ -477,7 +477,7 @@ def _db_values(column: str) -> list[str]:
 def _db_boards() -> list[str]:
     with connection.cursor() as cur:
         cur.execute('SELECT DISTINCT b FROM schools s, unnest(s."boards") b '
-                    "WHERE s.status NOT IN ('draft','pending','info_requested','rejected','suspended','archived') AND b <> '' ORDER BY b")
+                    "WHERE s.status NOT IN ('draft','pending','info_requested','rejected','suspended','archived','hidden') AND b <> '' ORDER BY b")
         return [r[0] for r in cur.fetchall()]
 
 

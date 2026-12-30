@@ -1253,7 +1253,19 @@ def _store_blog_upload(file_bytes: bytes, filename: str) -> tuple[str, int, int,
         except Exception:
             pass
 
-    # 2. Return data URL so images NEVER 404 on Vercel or any server
+    # 2. Save optimized image under MEDIA_ROOT/blogs/ and return relative /media/blogs/... URL
+    try:
+        from pathlib import Path
+        blogs_dir = Path(settings.MEDIA_ROOT) / 'blogs'
+        blogs_dir.mkdir(parents=True, exist_ok=True)
+        dest_ext = '.webp' if ext not in ('.png', '.jpg', '.jpeg') else ext
+        fname = f'{uuid.uuid4().hex[:14]}{dest_ext}'
+        (blogs_dir / fname).write_bytes(out_bytes)
+        return f'/media/blogs/{fname}', w, h, len(out_bytes)
+    except Exception:
+        pass
+
+    # 3. Fallback data URL only if filesystem storage is unavailable
     mime_type = 'image/png' if out_ext == '.png' else 'image/jpeg' if out_ext in ('.jpg', '.jpeg') else f'image/{out_ext.lstrip(".")}'
     data_url = f"data:{mime_type};base64,{base64.b64encode(out_bytes).decode('ascii')}"
     return data_url, w, h, len(out_bytes)

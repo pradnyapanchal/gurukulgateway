@@ -6,18 +6,10 @@ import SmartBackButton from '@/components/ui/SmartBackButton'
 import { formatIstDateShort, type BlogCategory, type BlogPost } from '@/lib/blog-types'
 import { getStoredBlogPosts } from '@/lib/blog-client-store'
 
-const RAW_API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ??
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    ? 'https://gurukul-backend-tgj8.onrender.com/api'
-    : process.env.NODE_ENV === 'production'
-      ? 'https://gurukul-backend-tgj8.onrender.com/api'
-      : 'http://localhost:8000/api')
-)
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-  .replace(/\/+$/, '')
-
-const API_URL = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`
+const API_URL =
+  typeof window !== 'undefined'
+    ? '/api'
+    : (process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, '')}/api` : 'http://127.0.0.1:8005/api')
 
 export default function BlogsHomePage() {
   const [posts, setPosts] = useState<BlogPost[]>(() => getStoredBlogPosts())
@@ -81,12 +73,6 @@ export default function BlogsHomePage() {
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <SmartBackButton variant="dark" fallbackHref="/home" />
             <div className="flex items-center gap-2">
-              <Link
-                href="/super-admin/news-desk"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/20 transition"
-              >
-                ⚙️ Manage in Super Admin
-              </Link>
               <Link
                 href="/blogs/rss.xml"
                 className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-amber-200 hover:bg-white/20 transition"

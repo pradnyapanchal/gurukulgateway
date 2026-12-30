@@ -3230,17 +3230,14 @@
 
 "use client";
 
-/** Browser-side API client for auth + admin pages. Cookies are HttpOnly, so no token is ever kept in JS. */
+/** Browser-side API client for auth + admin pages: always same-origin "/api" (Next.js rewrites to Django), SSR falls back to BACKEND_URL. */
 const RAW_DIRECT_API = (
-  process.env.NEXT_PUBLIC_API_URL ??
-  (typeof window !== "undefined" && window.location.hostname !== "localhost"
-    ? "https://gurukul-backend-tgj8.onrender.com/api"
-    : process.env.NODE_ENV === "production" || process.env.VERCEL
-      ? "https://gurukul-backend-tgj8.onrender.com/api"
-      : "http://localhost:8000/api")
-)
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
-  .replace(/\/+$/, "");
+  typeof window !== "undefined"
+    ? "/api"
+    : (process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api` : "") ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      "http://127.0.0.1:8005/api"
+).replace(/\/+$/, "");
 
 const DIRECT_API = RAW_DIRECT_API.endsWith("/api") ? RAW_DIRECT_API : `${RAW_DIRECT_API}/api`;
 
@@ -3510,19 +3507,7 @@ async function raw(
       : {}),
     });
 
-  try {
-    return await doRequest(apiBase());
-  } catch (err) {
-    const base = apiBase();
-    if (base.includes("localhost") || base.includes("127.0.0.1") || base === "/api") {
-      try {
-        return await doRequest("https://gurukul-backend-tgj8.onrender.com/api");
-      } catch {
-        // preserve original error
-      }
-    }
-    throw err;
-  }
+  return await doRequest(apiBase());
 }
 /** Calls the API. On a 401 it tries one silent refresh-token rotation, then repeats the call. */
 export async function api<T = unknown>(

@@ -43,16 +43,7 @@ export default function Captcha({
     setImage(null)
     setFailed(false)
     const loadCaptcha = async () => {
-      try {
-        return await api<CaptchaPayload>('/owner-signup/captcha')
-      } catch {
-        // Direct fallback to live Render backend if local/proxy API is offline
-        const res = await fetch('https://gurukul-backend-tgj8.onrender.com/api/owner-signup/captcha', {
-          headers: { 'X-Requested-With': 'gurukul' },
-        })
-        if (!res.ok) throw new Error('Captcha fetch failed')
-        return (await res.json()) as CaptchaPayload
-      }
+      return await api<CaptchaPayload>(`/owner-signup/captcha?_t=${Date.now()}`)
     }
 
     loadCaptcha()

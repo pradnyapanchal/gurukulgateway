@@ -1,14 +1,11 @@
 import type { NextConfig } from "next";
 
-/** Address of the Django API as seen from the Next.js server (NOT the browser). Set BACKEND_URL on Vercel, e.g. https://gurukul-backend-tgj8.onrender.com */
+/** Address of the Django API as seen from the Next.js server (NOT the browser). */
 const BACKEND_URL = (
   process.env.BACKEND_URL ??
-  (process.env.NODE_ENV === "production" || process.env.VERCEL
-    ? "https://gurukul-backend-tgj8.onrender.com"
-    : "http://localhost:8000")
-)
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
-  .replace(/\/+$/, "");
+  process.env.NEXT_PUBLIC_API_ORIGIN ??
+  "http://127.0.0.1:8005"
+).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

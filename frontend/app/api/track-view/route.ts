@@ -9,20 +9,15 @@ const VID_MAX_AGE = 365 * 24 * 60 * 60 // 1 year
 function pickAbsoluteOrigin(candidate: string | undefined): string {
   const val = (candidate || '').trim()
   if (!val || !/^https?:\/\//i.test(val)) return ''
-  return val
-    .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-    .replace(/\/+$/, '')
+  return val.replace(/\/+$/, '')
 }
 
 function getBackendApiBase(): string {
-  // Prefer server-side BACKEND_API_URL / BACKEND_URL (matches next.config.ts), ignore relative "/api"
   const raw =
     pickAbsoluteOrigin(process.env.BACKEND_API_URL) ||
     pickAbsoluteOrigin(process.env.BACKEND_URL) ||
     pickAbsoluteOrigin(process.env.NEXT_PUBLIC_API_URL) ||
-    (process.env.NODE_ENV === 'production' || process.env.VERCEL
-      ? 'https://gurukul-backend-tgj8.onrender.com/api'
-      : 'http://127.0.0.1:8000/api')
+    'http://127.0.0.1:8005/api'
   return raw.endsWith('/api') ? raw : `${raw}/api`
 }
 

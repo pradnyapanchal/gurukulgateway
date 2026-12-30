@@ -194,6 +194,18 @@ def school_has_full_lead_access(school) -> bool:
     return bool(info.get('is_paid', False))
 
 
+def is_school_owner_free(owner, school=None) -> bool:
+    """Backward-compatible helper: True unless the target school (or any owned school) has an active paid plan."""
+    if school is not None:
+        return not school_has_full_lead_access(school)
+    if not owner:
+        return True
+    owned = list(School.objects.filter(owner=owner)[:10])
+    if not owned:
+        return True
+    return not any(school_has_full_lead_access(s) for s in owned)
+
+
 def get_school_plan(school_or_id) -> dict:
     """
     Returns the single-source-of-truth plan state for a school.

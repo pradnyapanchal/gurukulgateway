@@ -201,7 +201,7 @@ export default function NewSchoolWizardPage() {
   const [newPhotoUrl, setNewPhotoUrl] = useState('')
   const [newPhotoLabel, setNewPhotoLabel] = useState('')
   const [videos, setVideos] = useState<VideoRow[]>([
-    { title: 'Campus Tour & Cadet Training Routine', youtubeId: 'dQw4w9WgXcQ' }
+    { title: 'Campus Tour & Cadet Training Routine', youtubeId: 'ScMzIvxBSi4' }
   ])
   const [newVideoTitle, setNewVideoTitle] = useState('')
   const [newVideoId, setNewVideoId] = useState('')

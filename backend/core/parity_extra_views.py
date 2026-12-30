@@ -610,3 +610,90 @@ def payment_gateway_validate(request, id):
         return _ok({'valid': True, 'message': msg, 'gateway': _gw_json(gw)})
 
     return route(request, {'POST': post}, id)
+
+
+def owner_announcements(request):
+    """DB-backed Owner Announcements stored in SiteSetting ('owner_announcements_v1')."""
+    import uuid
+
+    def _load():
+        row = SiteSetting.objects.filter(key='owner_announcements_v1').first()
+        if not row or not row.value:
+            return []
+        try:
+            parsed = json.loads(row.value)
+            return parsed if isinstance(parsed, list) else []
+        except Exception:
+            return []
+
+    def get(r):
+        u = _owner_or_admin_user(r)
+        items = _load()
+        if u.role != 'admin':
+            items = [it for it in items if str(it.get('ownerId') or '') in ('', str(u.id))]
+        return _ok({'items': items, 'data': items})
+
+    def post(r):
+        u = _owner_or_admin_user(r)
+        b = json_body(r)
+        title = str(b.get('title') or '').strip()[:200]
+        body_txt = str(b.get('body') or b.get('message') or '').strip()
+        if not title or not body_txt:
+            raise ApiError(400, 'Announcement title and message are required')
+        items = _load()
+        entry = {
+            'id': uuid.uuid4().hex[:12],
+            'title': title,
+            'body': body_txt,
+            'audience': str(b.get('audience') or 'parents'),
+            'schoolId': b.get('schoolId') or None,
+            'ownerId': str(u.id),
+            'authorName': f'{u.first_name} {u.last_name}'.strip() or u.email,
+            'createdAt': timezone.now().isoformat(),
+        }
+        items.insert(0, entry)
+        SiteSetting.objects.update_or_create(
+            key='owner_announcements_v1',
+            defaults={'value': json.dumps(items[:200]), 'note': 'Owner announcements'},
+        )
+        return _ok(entry, status=201)
+
+    return route(request, {'GET': get, 'POST': post})
+
+
+PORTAL_STORE_ALLOWED = {
+    'videos', 'admission_dates', 'admission_process', 'register_prompt',
+    'our_story', 'institutions', 'enquiries_config',
+}
+
+
+def sa_portal_store(request, key):
+    """DB-backed JSON store for Super Admin modules via SiteSetting ('portal_mod_<key>')."""
+    clean_key = str(key or '').strip().lower().replace('-', '_')
+    if clean_key not in PORTAL_STORE_ALLOWED:
+        raise ApiError(404, 'Unknown portal store key')
+    setting_key = f'portal_mod_{clean_key}'[:60]
+
+    def get(r):
+        row = SiteSetting.objects.filter(key=setting_key).first()
+        val = None
+        if row and row.value:
+            try:
+                val = json.loads(row.value)
+            except Exception:
+                val = None
+        return _ok({'key': clean_key, 'value': val})
+
+    def post(r):
+        u = r.get_user()
+        if u is None or u.status != 'active' or u.role != 'admin':
+            raise ApiError(403, 'Super Admin access required')
+        b = json_body(r)
+        val = b.get('value') if 'value' in b else b
+        SiteSetting.objects.update_or_create(
+            key=setting_key,
+            defaults={'value': json.dumps(val), 'note': f'Portal module config: {clean_key}'},
+        )
+        return _ok({'key': clean_key, 'value': val, 'saved': True})
+
+    return route(request, {'GET': get, 'POST': post, 'PUT': post}, key)

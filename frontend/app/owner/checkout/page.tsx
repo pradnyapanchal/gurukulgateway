@@ -116,16 +116,8 @@ function CheckoutContent() {
     try {
       const generatedInvoice = `TEST-INV-${Date.now().toString().slice(-6)}`
       if (success) {
-        // Activate subscription immediately in local storage & sync event
+        // Activate subscription in sandbox session cleanly (live activation uses Razorpay verify above)
         setActiveSubscription(primarySchool?.id, planKey, term)
-
-        await api('/owner/subscription/simulate-payment', 'POST', {
-          plan: planKey,
-          term,
-          amount: totalAmount,
-          isTest: true,
-          invoiceNumber: generatedInvoice,
-        }).catch(() => null)
         setInvoiceId(generatedInvoice)
         setStatus('success')
       } else {

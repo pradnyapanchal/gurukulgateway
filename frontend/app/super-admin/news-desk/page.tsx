@@ -619,11 +619,14 @@ export default function SuperAdminBlogsPage() {
           replaceId: replaceId || undefined,
         })
         if (res?.data?.image?.url) {
-          if (res.data.image.url.startsWith('http://') || res.data.image.url.startsWith('https://') || res.data.image.url.startsWith('data:')) {
-            finalUrl = res.data.image.url
+          const u = res.data.image.url
+          if (u.startsWith('http://') || u.startsWith('https://') || u.startsWith('/') || u.startsWith('data:')) {
+            finalUrl = u
           }
         }
-      } catch {}
+      } catch (uploadErr) {
+        if (!file) throw uploadErr
+      }
 
       // Save locally to persistent library images so it NEVER 404s
       if (finalUrl) {

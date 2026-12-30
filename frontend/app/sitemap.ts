@@ -78,45 +78,55 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/compare`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/news`, changeFrequency: 'daily', priority: 0.7 },
     { url: `${SITE_URL}/blogs`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/videos`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${SITE_URL}/stories`, changeFrequency: 'weekly', priority: 0.65 },
+    { url: `${SITE_URL}/faq`, changeFrequency: 'monthly', priority: 0.65 },
+    { url: `${SITE_URL}/careers`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/press`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/enquire`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/privacy`, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${SITE_URL}/refund`, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${SITE_URL}/terms`, changeFrequency: 'yearly', priority: 0.2 },
   ]
 
+  const seen = new Set(entries.map((e) => e.url))
+  const push = (url: string, freq: MetadataRoute.Sitemap[number]['changeFrequency'], prio: number, lm?: string) => {
+    if (!url || seen.has(url)) return
+    seen.add(url)
+    entries.push({ url, ...(lm ? { lastModified: new Date(lm) } : {}), changeFrequency: freq, priority: prio })
+  }
+
   try {
     const res = await fetch(`${SERVER_API_URL}/seo/sitemap`, { cache: 'no-store' })
     if (res.ok) {
-      const body = (await res.json()) as { data?: { schools?: SitemapSchool[] } }
+      const body = (await res.json()) as {
+        data?: {
+          schools?: SitemapSchool[]
+          blogs?: Array<{ slug: string; updatedAt?: string }>
+          landingPages?: Array<{ slug: string; updatedAt?: string }>
+          topLists?: Array<{ slug: string; updatedAt?: string }>
+        }
+      }
       for (const school of body.data?.schools ?? []) {
         if (!school.slug) continue
-        entries.push({
-          url: `${SITE_URL}/schools/${encodeURIComponent(school.slug)}`,
-          ...(school.updatedAt ? { lastModified: new Date(school.updatedAt) } : {}),
-          changeFrequency: 'weekly',
-          priority: 0.7,
-        })
+        push(`${SITE_URL}/schools/${encodeURIComponent(school.slug)}`, 'weekly', 0.7, school.updatedAt)
+      }
+      for (const post of body.data?.blogs ?? []) {
+        if (!post.slug) continue
+        push(`${SITE_URL}/blogs/${encodeURIComponent(post.slug)}`, 'weekly', 0.75, post.updatedAt)
+      }
+      for (const lp of body.data?.landingPages ?? []) {
+        if (!lp.slug) continue
+        push(`${SITE_URL}/${lp.slug.replace(/^\/+/, '')}`, 'weekly', 0.85, lp.updatedAt)
+      }
+      for (const tl of body.data?.topLists ?? []) {
+        if (!tl.slug) continue
+        push(`${SITE_URL}/top-schools/${encodeURIComponent(tl.slug)}`, 'weekly', 0.8, tl.updatedAt)
       }
     }
   } catch (error) {
     console.error('Sitemap: backend not reachable, serving the static pages only.', error)
   }
-
-  // Include ONLY live, indexable blog posts from /api/blogs
-  try {
-    const blogRes = await fetch(`${SERVER_API_URL}/blogs?limit=100`, { cache: 'no-store' })
-    if (blogRes.ok) {
-      const body = (await blogRes.json()) as { data?: Array<{ slug: string; updatedAt?: string; seo?: { noIndex?: boolean } }> }
-      for (const post of body.data ?? []) {
-        if (!post.slug || post.seo?.noIndex) continue
-        entries.push({
-          url: `${SITE_URL}/blogs/${encodeURIComponent(post.slug)}`,
-          ...(post.updatedAt ? { lastModified: new Date(post.updatedAt) } : {}),
-          changeFrequency: 'weekly',
-          priority: 0.75,
-        })
-      }
-    }
-  } catch {}
 
   return entries
 }

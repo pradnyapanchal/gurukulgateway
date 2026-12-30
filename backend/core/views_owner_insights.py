@@ -99,6 +99,14 @@ def owner_reviews(request):
                 cat_sums[k] += base_score
                 cat_counts[k] += 1
 
+        import json as _json
+        from .models import SiteSetting
+        rep_row = SiteSetting.objects.filter(key='review_replies_v1').first()
+        try:
+            rep_map = _json.loads(rep_row.value) if (rep_row and rep_row.value) else {}
+        except Exception:
+            rep_map = {}
+        r_meta = rep_map.get(str(r.id), {}) if isinstance(rep_map, dict) else {}
         items.append({
             'id': r.id,
             'author': r.author or 'Verified Parent',
@@ -111,8 +119,8 @@ def owner_reviews(request):
             'verified': bool(r.verified),
             'status': r.status,
             'categoryRatings': cat_ratings,
-            'reply': getattr(r, 'reply', None) or '',
-            'replyStatus': getattr(r, 'reply_status', None) or 'approved',
+            'reply': r_meta.get('reply', ''),
+            'replyStatus': r_meta.get('status', 'approved'),
         })
 
     cat_averages = {}
@@ -132,6 +140,9 @@ def owner_reviews(request):
 
 def owner_review_reply(request, id):
     """Submit an official school reply to a review."""
+    import json as _json
+    from django.utils import timezone as _tz
+    from .models import SiteSetting
     if request.method != 'POST':
         return fail(405, 'Method not allowed')
 
@@ -145,16 +156,32 @@ def owner_review_reply(request, id):
     if not reply_text:
         raise ApiError(400, 'Reply text is required')
 
-    # Save reply (pending Super Admin approval per policy)
-    review.reply = reply_text
-    review.reply_status = 'pending'
-    review.save(update_fields=['reply', 'reply_status'])
+    row, _ = SiteSetting.objects.get_or_create(key='review_replies_v1', defaults={'value': '{}'})
+    try:
+        rep_map = _json.loads(row.value) if row.value else {}
+    except Exception:
+        rep_map = {}
+    if not isinstance(rep_map, dict):
+        rep_map = {}
+    rep_map[str(review.id)] = {
+        'reply': reply_text,
+        'status': 'pending',
+        'school_id': review.school_id,
+        'owner_id': str(request.me.pk),
+        'updated_at': _tz.now().isoformat(),
+    }
+    row.value = _json.dumps(rep_map)
+    row.save(update_fields=['value'])
 
     return done({'message': 'Reply submitted successfully and queued for approval.'})
 
 
 def owner_review_report(request, id):
     """Report an inappropriate review for moderation."""
+    import json as _json
+    from django.utils import timezone as _tz
+    from .models import SiteSetting
+    from .notify import notify_admins
     if request.method != 'POST':
         return fail(405, 'Method not allowed')
 
@@ -168,8 +195,24 @@ def owner_review_report(request, id):
     if not reason:
         raise ApiError(400, 'Report reason is required')
 
-    review.status = 'flagged'
+    review.status = 'hidden'
     review.save(update_fields=['status'])
+    row, _ = SiteSetting.objects.get_or_create(key='review_reports_v1', defaults={'value': '{}'})
+    try:
+        rep_map = _json.loads(row.value) if row.value else {}
+    except Exception:
+        rep_map = {}
+    if not isinstance(rep_map, dict):
+        rep_map = {}
+    rep_map[str(review.id)] = {
+        'reason': reason,
+        'school_id': review.school_id,
+        'owner_id': str(request.me.pk),
+        'reported_at': _tz.now().isoformat(),
+    }
+    row.value = _json.dumps(rep_map)
+    row.save(update_fields=['value'])
+    notify_admins('review.reported', f'Review #{review.id} reported by owner', reason[:200], '/super-admin/reviews')
 
     return done({'message': 'Report submitted to Super Admin moderation team.'})
 

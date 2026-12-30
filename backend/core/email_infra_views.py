@@ -21,7 +21,11 @@ from .models import (
     AuditLog,
     BroadcastCampaign,
     BroadcastRecipient,
+    Captcha,
     EmailSendLog,
+    PlanAlertLog,
+    RefreshSession,
+    SignupVerification,
     SiteSetting,
 )
 from .panel_services import audit
@@ -130,12 +134,18 @@ def get_db_storage_stats(policy: Dict[str, Any] | None = None) -> Dict[str, Any]
     log_cut = now - timedelta(days=pol['log_retention_days'])
     camp_cut = now - timedelta(days=pol['campaign_retention_days'])
     audit_cut = now - timedelta(days=pol['audit_retention_days'])
+    auth_cut = now - timedelta(days=7)
+    alert_cut = now - timedelta(days=90)
     return {
         'counts': {
             'email_send_logs': EmailSendLog.objects.count(),
             'broadcast_recipients': BroadcastRecipient.objects.count(),
             'broadcast_campaigns': BroadcastCampaign.objects.count(),
             'audit_logs': AuditLog.objects.count(),
+            'signup_verifications': SignupVerification.objects.count(),
+            'captchas': Captcha.objects.count(),
+            'expired_sessions': RefreshSession.objects.filter(expires_at__lt=now).count(),
+            'plan_alert_logs': PlanAlertLog.objects.count(),
         },
         'stale': {
             'email_send_logs': EmailSendLog.objects.filter(created_at__lt=log_cut).count(),
@@ -144,10 +154,14 @@ def get_db_storage_stats(policy: Dict[str, Any] | None = None) -> Dict[str, Any]
                 created_at__lt=log_cut,
             ).count(),
             'broadcast_campaigns': BroadcastCampaign.objects.filter(
-                status__in=('completed', 'cancelled'),
+                status__in=('completed', 'cancelled', 'failed'),
                 created_at__lt=camp_cut,
             ).count(),
             'audit_logs': AuditLog.objects.filter(created_at__lt=audit_cut).count(),
+            'signup_verifications': SignupVerification.objects.filter(created_at__lt=auth_cut).count(),
+            'captchas': Captcha.objects.filter(expires_at__lt=now).count(),
+            'expired_sessions': RefreshSession.objects.filter(expires_at__lt=now).count(),
+            'plan_alert_logs': PlanAlertLog.objects.filter(created_at__lt=alert_cut).count(),
         },
     }
 
@@ -160,6 +174,8 @@ def run_email_db_cleanup(days_override: int | None = None) -> Dict[str, Any]:
     log_cut = now - timedelta(days=pol['log_retention_days'])
     camp_cut = now - timedelta(days=pol['campaign_retention_days'])
     audit_cut = now - timedelta(days=pol['audit_retention_days'])
+    auth_cut = now - timedelta(days=7)
+    alert_cut = now - timedelta(days=90)
 
     with transaction.atomic():
         d_logs, _ = EmailSendLog.objects.filter(created_at__lt=log_cut).delete()
@@ -168,17 +184,25 @@ def run_email_db_cleanup(days_override: int | None = None) -> Dict[str, Any]:
             created_at__lt=log_cut,
         ).delete()
         d_camps, _ = BroadcastCampaign.objects.filter(
-            status__in=('completed', 'cancelled'),
+            status__in=('completed', 'cancelled', 'failed'),
             created_at__lt=camp_cut,
         ).delete()
         d_audit, _ = AuditLog.objects.filter(created_at__lt=audit_cut).delete()
+        d_ver, _ = SignupVerification.objects.filter(created_at__lt=auth_cut).delete()
+        d_cap, _ = Captcha.objects.filter(expires_at__lt=now).delete()
+        d_sess, _ = RefreshSession.objects.filter(expires_at__lt=now).delete()
+        d_alerts, _ = PlanAlertLog.objects.filter(created_at__lt=alert_cut).delete()
 
     freed = {
         'email_send_logs': int(d_logs),
         'broadcast_recipients': int(d_recs),
         'broadcast_campaigns': int(d_camps),
         'audit_logs': int(d_audit),
-        'total_deleted': int(d_logs + d_recs + d_camps + d_audit),
+        'signup_verifications': int(d_ver),
+        'captchas': int(d_cap),
+        'expired_sessions': int(d_sess),
+        'plan_alert_logs': int(d_alerts),
+        'total_deleted': int(d_logs + d_recs + d_camps + d_audit + d_ver + d_cap + d_sess + d_alerts),
     }
     pol['last_cleanup_at'] = now.isoformat()
     pol['last_freed'] = freed

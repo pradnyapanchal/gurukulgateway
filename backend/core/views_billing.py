@@ -1597,13 +1597,33 @@ def owner_razorpay_verify(request):
             notes=f'Razorpay verified ({term})',
         )
     inv_num = generate_next_invoice_number()
+    tax_rate = float(get_plan_setting('tax_rate_percent', 18.0))
+    total_amt = int(pay.amount or 0)
+    subtotal_amt = int(round(total_amt / (1 + (tax_rate / 100.0)))) if total_amt > 0 else 0
+    tax_amt = max(0, total_amt - subtotal_amt)
     SchoolInvoiceRecord.objects.create(
         school=school,
         payment=pay,
         invoice_number=inv_num,
-        amount=pay.amount,
+        billing_name=school.name,
+        billing_address=school.address or f'{school.city}, {school.state}',
+        gstin='',
+        billing_email=school.email or (school.owner.email if school.owner else ''),
+        contact_person=school.owner.first_name if school.owner else 'Admissions Desk',
         plan_name=plan.name,
+        period=f"{now.strftime('%d %b %Y')} to {end_dt.strftime('%d %b %Y')}",
+        subtotal=subtotal_amt,
+        tax_rate=tax_rate,
+        tax_amount=tax_amt,
+        total_amount=total_amt,
+        tax_split={
+            'cgst': round(tax_rate / 2.0, 1),
+            'sgst': round(tax_rate / 2.0, 1),
+            'cgst_amount': tax_amt // 2,
+            'sgst_amount': tax_amt // 2,
+        },
         status='paid',
+        issued_at=now,
     )
     SchoolSubscriptionHistory.objects.create(
         school=school,

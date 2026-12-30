@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useEffect, useMemo, useState } from 'react'
-import { getStoredVideos } from '@/lib/media-content-store'
+import { fetchSiteMediaFromApi, getStoredVideos } from '@/lib/media-content-store'
 import type { VideoItem } from '@/components/home/types'
 
 export default function VideoDetailPage() {
@@ -15,6 +15,11 @@ export default function VideoDetailPage() {
 
   useEffect(() => {
     setVideos(getStoredVideos())
+    fetchSiteMediaFromApi()
+      .then((res) => {
+        if (Array.isArray(res.videos) && res.videos.length > 0) setVideos(res.videos)
+      })
+      .catch(() => {})
   }, [])
 
   const video = useMemo(() => {
@@ -44,7 +49,7 @@ export default function VideoDetailPage() {
     )
   }
 
-  const ytId = video.youtubeId || 'dQw4w9WgXcQ'
+  const ytId = video.youtubeId || 'ScMzIvxBSi4'
   const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1`
   const schoolSlug = video.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
@@ -229,7 +234,7 @@ export default function VideoDetailPage() {
             <div className="mt-6 grid gap-6 sm:grid-cols-3">
               {otherVideos.map((v) => {
                 const vidSlug = v.slug || v.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-                const thumb = v.image || `https://img.youtube.com/vi/${v.youtubeId || 'dQw4w9WgXcQ'}/hqdefault.jpg`
+                const thumb = v.image || (v.youtubeId ? `https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg` : '/gurukullogo.png')
                 return (
                   <Link
                     key={v.name}

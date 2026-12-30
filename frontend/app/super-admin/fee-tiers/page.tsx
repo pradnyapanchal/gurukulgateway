@@ -11,13 +11,12 @@ interface Tier {
   is_active: boolean
 }
 
-const RAW_API = (
-  process.env.NEXT_PUBLIC_API_URL || 'https://gurukul-backend-tgj8.onrender.com/api'
-)
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-  .replace(/\/+$/, '')
-
-const API = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`
+const API =
+  typeof window !== 'undefined'
+    ? '/api'
+    : ((process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, '')}/api` : '') ||
+        process.env.NEXT_PUBLIC_API_URL ||
+        'http://127.0.0.1:8005/api').replace(/\/+$/, '')
 
 const slugify = (v: string) =>
   v

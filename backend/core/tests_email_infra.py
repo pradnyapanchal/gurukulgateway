@@ -133,3 +133,21 @@ class GurukulGatewayEmailInfraTests(TestCase):
         self.assertFalse(EmailSendLog.objects.filter(pk=old_log.pk).exists())
         self.assertTrue(EmailSendLog.objects.filter(pk=fresh_log.pk).exists())
         call_command('cleanup_email_logs', '--days', '7')
+
+    def test_builtin_templates_billing_alias_worker_and_sitemap_shape(self):
+        from core.billing_service import is_school_owner_free
+        from core.email_templates_service import ensure_builtin_templates
+        from core.models import EmailTemplate
+
+        ensure_builtin_templates()
+        for key in ('enquiry_confirmation', 'owner_new_lead', 'enquiry_status_update', 'welcome_registration', 'counseling_booked'):
+            self.assertTrue(EmailTemplate.objects.filter(key=key).exists(), f'Missing builtin template: {key}')
+        self.assertTrue(is_school_owner_free(None))
+
+        call_command('run_broadcast_worker')
+
+        smap = self.client.get('/api/seo/sitemap')
+        self.assertEqual(smap.status_code, 200, smap.content)
+        sdata = smap.json().get('data') or {}
+        for k in ('schools', 'blogs', 'landingPages', 'topLists'):
+            self.assertIn(k, sdata)

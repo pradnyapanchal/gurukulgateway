@@ -27,7 +27,7 @@ class LandingPageView(View):
         if "city" in filter_criteria:
             schools_qs = schools_qs.filter(city=filter_criteria["city"])  # noqa: E501
         if "board" in filter_criteria:
-            schools_qs = schools_qs.filter(boards__contains=[filter_criteria["board"]))
+            schools_qs = schools_qs.filter(boards__contains=[filter_criteria["board"]])
         if "fee_max" in filter_criteria:
             schools_qs = schools_qs.filter(fee_max__lte=filter_criteria["fee_max"])  # noqa: E501
         # Add more filter handling as needed.

@@ -9,7 +9,11 @@ export interface Admission {
   previousSchool?: string; message?: string; status: string; reviewNote?: string; createdAt: string
   feeAmount: number; paymentStatus: 'unpaid' | 'paid' | 'not_required'; paidAt?: string; files?: AdmFile[]; requiredDocs?: string[]; payments?: AdmPayment[]
 }
-export const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api').replace(/\/api\/?$/, '')
+export const API_ORIGIN = (
+  typeof window !== 'undefined'
+    ? ''
+    : process.env.BACKEND_URL || (process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8005/api')
+).replace(/\/api\/?$/, '')
 export const DOC_KINDS = [
   ['student_photo', 'Student photo'],
   ['previous_report_card', 'Previous report card'],

@@ -156,20 +156,19 @@ export type SchoolSeo = {
   readonly redirect?: string;
 };
 
-// Browser: NEXT_PUBLIC_API_URL. Vercel server: BACKEND_URL directly (a site cannot call itself while building).
+// Server-side API origin (Docker/VPS Django on 127.0.0.1:8005 when BACKEND_URL unset)
 const RAW_SERVER_API_URL = (
-  typeof window === "undefined" && process.env.BACKEND_URL ?
-    `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api`
-  : (process.env.NEXT_PUBLIC_API_URL ?? "https://gurukul-backend-tgj8.onrender.com/api")
-)
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
-  .replace(/\/+$/, "");
+  typeof window === "undefined"
+    ? (process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api` : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8005/api"))
+    : "/api"
+).replace(/\/+$/, "");
 
 export const SERVER_API_URL = RAW_SERVER_API_URL.endsWith("/api") ? RAW_SERVER_API_URL : `${RAW_SERVER_API_URL}/api`;
 
-/** Public website address used in canonical URLs, sitemap and robots.txt. Set NEXT_PUBLIC_SITE_URL on Vercel. */
+/** Public website address used in canonical URLs, sitemap and robots.txt. */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.NODE_ENV === "production" ? "https://gurukulgateway.com" : "http://127.0.0.1:3005")
 ).replace(/\/+$/, "");
 
 /** Cached 60 s; the backend also purges it the moment an admin saves (see app/seo-revalidate). null = backend down / unknown school. */

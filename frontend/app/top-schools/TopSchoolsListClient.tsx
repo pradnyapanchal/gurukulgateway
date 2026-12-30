@@ -33,13 +33,12 @@ export interface StoredCuratedList {
   relatedTables?: Array<{ title: string; columns: string[]; rows: string[][] }>
 }
 
-const TOP_API_RAW = (
-  process.env.NEXT_PUBLIC_API_URL || 'https://gurukul-backend-tgj8.onrender.com/api'
-)
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-  .replace(/\/+$/, '')
-
-const TOP_API_URL = TOP_API_RAW.endsWith('/api') ? TOP_API_RAW : `${TOP_API_RAW}/api`
+const TOP_API_URL =
+  typeof window !== 'undefined'
+    ? '/api'
+    : ((process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, '')}/api` : '') ||
+        process.env.NEXT_PUBLIC_API_URL ||
+        'http://127.0.0.1:8005/api').replace(/\/+$/, '')
 
 export async function fetchPublicTopSchoolLists(): Promise<StoredCuratedList[] | null> {
   try {

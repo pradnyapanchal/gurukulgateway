@@ -88,7 +88,7 @@ export default function OwnerMediaPage() {
           { url: 'https://images.unsplash.com/photo-1571260899304-425eee4c7efc?auto=format&fit=crop&w=1200&q=80', caption: 'Senior Computer & Robotics Lab', category: 'Classrooms & Labs' },
         ])
         setVideos([
-          { title: `${primarySchool?.name || 'School'} Campus Tour`, youtubeId: 'dQw4w9WgXcQ' },
+          { title: `${primarySchool?.name || 'School'} Campus Tour`, youtubeId: 'ScMzIvxBSi4' },
         ])
         setResources([
           { title: 'Official Academic Curriculum & Syllabus', url: 'https://example.com/syllabus.pdf', description: 'Curriculum framework across all grades', type: 'Syllabus' },

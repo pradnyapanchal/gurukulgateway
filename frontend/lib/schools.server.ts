@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { ApiSchool } from "./api";
 import { normalizeSchool, getSchoolExtras, type SchoolExtrasData } from "./api";
@@ -25,14 +26,46 @@ export async function loadSchoolExtras(
  * If the backend is off or asleep this now returns [] instead of crashing the build
  * or leaving the page loading forever.
  */
-export async function loadSchools(): Promise<ApiSchool[]> {
+export const loadSchools = cache(async function loadSchools(): Promise<ApiSchool[]> {
   try {
     return await loadSchoolsUnsafe();
   } catch (e) {
     console.error("loadSchools failed, rendering without schools", e);
     return [];
   }
-}
+});
+
+/** Single-request loader for /schools/[slug]: avoids scanning 40 paginated school pages per request. */
+export const loadSchoolBySlug = cache(async function loadSchoolBySlug(
+  slugOrId: string,
+): Promise<{ school: ApiSchool; extras: SchoolExtrasData } | null> {
+  try {
+    const res = await fetch(
+      `${SERVER_API_URL}/schools/${encodeURIComponent(slugOrId)}/profile`,
+      { cache: "no-store", signal: AbortSignal.timeout(8_000) },
+    );
+    if (!res.ok) return null;
+    const body = (await res.json()) as {
+      success?: boolean;
+      data?: SchoolExtrasData & { school?: ApiSchool };
+    };
+    const data = body?.data;
+    if (!body?.success || !data?.school) return null;
+    const school = normalizeSchool(data.school);
+    return {
+      school,
+      extras: {
+        reviews: data.reviews,
+        facilities: data.facilities,
+        photos: data.photos,
+        reviewSummary: data.reviewSummary,
+        school,
+      },
+    };
+  } catch {
+    return null;
+  }
+});
 
 async function loadSchoolsUnsafe(): Promise<ApiSchool[]> {
   let light = true;

@@ -102,12 +102,10 @@ export default function DataActionsBar({
 
   const exportSql = () => {
     if (!sqlScope) return
-    const apiBase = (
-      process.env.NEXT_PUBLIC_API_URL ??
-      (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-        ? 'https://gurukul-backend-tgj8.onrender.com/api'
-        : 'http://localhost:8000/api')
-    ).replace(/\/+$/, '')
+    const apiBase =
+      typeof window !== 'undefined'
+        ? '/api'
+        : (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8005/api').replace(/\/+$/, '')
     window.open(`${apiBase}/super-admin/export-sql?type=${encodeURIComponent(sqlScope)}`, '_blank')
   }
 

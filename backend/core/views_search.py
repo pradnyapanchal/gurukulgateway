@@ -251,7 +251,9 @@ def compute_facets(base_qs, f, ranked_ids):
             n = qs.filter(hostel=True).count()
             groups[g] = [['Hostel', n]] if n else []
     qs = apply_filters(base_qs, f, ranked_ids, skip=('intl', 'partner', 'open', 'rating', 'fee'))
-    agg = {'international': Count('id', filter=Q(international=True)), 'partner': Count('id', filter=Q(partner=True)),
+    extra_featured = _featured_school_ids()
+    partner_cond = Q(partner=True) | Q(pin_recommended=True) | (Q(id__in=extra_featured) if extra_featured else Q(pk__in=[]))
+    agg = {'international': Count('id', filter=Q(international=True)), 'partner': Count('id', filter=partner_cond),
            'admissionsOpen': Count('id', filter=Q(admissions_open=True)),
            'rating45': Count('id', filter=Q(rating__gte=4.5)), 'rating4': Count('id', filter=Q(rating__gte=4)),
            'rating3': Count('id', filter=Q(rating__gte=3)),
@@ -519,7 +521,7 @@ def _slugify_geo(val: str) -> str:
 def affiliated_summary(request):
     """Live State-wise & City-wise counts by affiliation board for /affiliated/<board>/<scope>."""
     if request.method != 'GET':
-        raise ApiError('Method not allowed', 405)
+        raise ApiError(405, 'Method not allowed')
     from collections import Counter, defaultdict
     from .states import BUILTIN_CITY_TO_STATE, infer_state, normalize_state
 

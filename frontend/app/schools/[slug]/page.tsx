@@ -127,9 +127,8 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import SchoolProfilePage from "@/components/profile/SchoolProfilePage";
 import SchoolsGate from "@/components/schools/SchoolsGate";
-import { findSchoolBySlug } from "@/components/schools/profile";
 import { loadSchoolSeo, safeJsonLd, schoolJsonLd } from "@/lib/seo";
-import { loadSchoolExtras, loadSchools } from "@/lib/schools.server";
+import { loadSchoolBySlug } from "@/lib/schools.server";
 
 // Profiles are rendered on request from the backend data, so schools you add or edit show up straight away.
 
@@ -142,7 +141,8 @@ export async function generateMetadata({
   params,
 }: Readonly<{ params: Params }>): Promise<Metadata> {
   const { slug } = await params;
-  const school = findSchoolBySlug(await loadSchools(), slug);
+  const loaded = await loadSchoolBySlug(slug);
+  const school = loaded?.school ?? null;
   const boardStr = school ? (school.boards?.join(', ') || 'CBSE / ICSE') : '';
   const fallbackDesc = school
     ? `${school.name} in ${school.city}, ${school.state} - Admissions open for ${school.session || '2027-28'}, classes ${school.classes || 'Nursery - 12'}, ${boardStr} board. Compare school facilities, fee structures, parent ratings and verified reviews on GurukulGateway.`
@@ -206,17 +206,10 @@ export default async function SchoolProfileRoute({
   const seo = await loadSchoolSeo(slug);
   // The school's slug was changed: send visitors and Google to the new address with a permanent (308) redirect.
   if (seo?.redirect) permanentRedirect(seo.redirect);
-  const school = findSchoolBySlug(await loadSchools(), slug);
-  if (!school) notFound();
-  const extras = await loadSchoolExtras(school.slug ?? school.id);
-  // DEPLOY FIX 6: the list data has no class fees / results / videos / resources. Merge the full record from the /profile
-  // endpoint over it, and ensure deleted image/logo/gallery on extras.school are not overwritten by stale list cache.
-  const mergedBase = extras?.school ? { ...school, ...extras.school } : school;
-  if (extras?.school) {
-    if (!extras.school.image) delete (mergedBase as { image?: string }).image;
-    if (!extras.school.logo && school.logo) (mergedBase as { logo?: string }).logo = school.logo;
-  }
-  const full = mergedBase;
+  const loaded = await loadSchoolBySlug(slug);
+  if (!loaded) notFound();
+  const full = loaded.school;
+  const extras = loaded.extras;
   return (
     <>
       <script

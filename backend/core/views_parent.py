@@ -249,10 +249,11 @@ def auth_guest_enquiry(request):
             from .email_templates_service import send_templated_email
             from django.utils import timezone as dj_tz
             from . import conf as app_conf
-            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             send_templated_email(
                 key='counseling_booked',
                 to_email=email,
+                reply_to=None,
                 context={
                     'student_name': name,
                     'college_name': school.name,
@@ -965,7 +966,7 @@ def parent_enquiries(request):
         try:
             from .email_templates_service import send_templated_email
             from . import conf as app_conf
-            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             send_templated_email(
                 key='enquiry_confirmation',
                 to_email=user.email,
@@ -983,6 +984,7 @@ def parent_enquiries(request):
                 send_templated_email(
                     key='owner_new_lead',
                     to_email=school.owner.email,
+                    reply_to=(user.email or '').strip(),
                     context={
                         'owner_name': f"{school.owner.first_name} {school.owner.last_name}".strip() or school.name,
                         'school_name': school.name,
@@ -1310,7 +1312,7 @@ def parent_counselling(request):
                 from .email_templates_service import send_templated_email
                 from django.utils import timezone as dj_tz
                 from . import conf as app_conf
-                site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+                site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
                 send_templated_email(
                     key='homepage_counseling_success',
                     to_email=user.email,
@@ -1668,7 +1670,7 @@ def parent_profile(request):
                 current_prefs[bkey] = bool(b[bkey])
         SiteSetting.objects.update_or_create(
             key=f'student_profile_prefs:{user.id}',
-            defaults={'value': current_prefs},
+            defaults={'value': json.dumps(current_prefs)},
         )
 
         # Send confirmation email to user's registered email
@@ -1682,7 +1684,7 @@ def parent_profile(request):
                 f"• Phone: {user.phone or 'Not specified'}\n"
                 f"• Location: {user.city or ''} {user.state or ''}\n"
                 f"• Admission & Fee Notifications: {'Enabled' if user.consent_email_updates else 'Disabled'}\n\n"
-                f"You can review your applications, enquiries, and shortlists anytime at: https://gurukulgateway-bay.vercel.app/account\n\n"
+                f"You can review your applications, enquiries, and shortlists anytime at: https://gurukulgateway.com/account\n\n"
                 f"Warm regards,\n"
                 f"GurukulGateway Admissions Desk"
             )

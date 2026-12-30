@@ -1278,7 +1278,7 @@ def public_lead_submit(request):
             has_specific_school = bool(data.get('school_id') or data.get('schoolId') or data.get('school_slug'))
             is_general_counselling = ('counsel' in source.lower()) or (not has_specific_school)
             tpl_key = 'homepage_counseling_success' if is_general_counselling else 'counseling_booked'
-            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             school_label = (
                 school.name if (has_specific_school and school)
                 else (f'School Admissions in {city}' if city else 'Gurukul Gateway School Admissions')

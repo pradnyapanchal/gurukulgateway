@@ -474,11 +474,13 @@ def school_enquiry_create(request, key):
     if e.email:
         try:
             from .email_templates_service import send_templated_email
+            from . import conf as app_conf
             from django.utils import timezone as dj_tz
-            site_url = (settings.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             send_templated_email(
                 key='counseling_booked',
                 to_email=e.email,
+                reply_to=(e.email or '').strip(),
                 context={
                     'student_name': e.parent_name,
                     'college_name': s.name,
@@ -1048,7 +1050,7 @@ def owner_enquiry(request, id):
                 if e.email:
                     from .email_templates_service import send_templated_email
                     from . import conf as app_conf
-                    site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+                    site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
                     send_templated_email(
                         key='enquiry_status_update',
                         to_email=e.email,

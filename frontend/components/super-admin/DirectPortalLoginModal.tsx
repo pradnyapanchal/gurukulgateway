@@ -139,7 +139,7 @@ export default function DirectPortalLoginModal({ isOpen, onClose }: Readonly<Dir
         description: `Direct Super Admin login as Parent: ${target.name} (${target.email}).`,
       })
       onClose()
-      router.push('/account/dashboard')
+      router.push('/account')
     }
   }
 
@@ -187,7 +187,7 @@ export default function DirectPortalLoginModal({ isOpen, onClose }: Readonly<Dir
         if (portalType === 'owner') {
           router.push('/owner/dashboard')
         } else {
-          router.push('/account/dashboard')
+          router.push('/account')
         }
       } else {
         onClose()

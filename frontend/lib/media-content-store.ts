@@ -107,18 +107,12 @@ export function saveStoredMediaSettings(settings: MediaSettings) {
   } catch {}
 }
 
-const RAW_MEDIA_API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ??
-  (typeof window !== "undefined" && window.location.hostname !== "localhost"
-    ? "https://gurukul-backend-tgj8.onrender.com/api"
-    : process.env.NODE_ENV === "production"
-      ? "https://gurukul-backend-tgj8.onrender.com/api"
-      : "http://localhost:8000/api")
-)
-  .replace("gurukul-backend.onrender.com", "gurukul-backend-tgj8.onrender.com")
-  .replace(/\/+$/, "");
-
-const MEDIA_API_URL = RAW_MEDIA_API_URL.endsWith("/api") ? RAW_MEDIA_API_URL : `${RAW_MEDIA_API_URL}/api`;
+const MEDIA_API_URL =
+  typeof window !== "undefined"
+    ? "/api"
+    : ((process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, "")}/api` : "") ||
+        process.env.NEXT_PUBLIC_API_URL ||
+        "http://127.0.0.1:8005/api").replace(/\/+$/, "");
 
 export async function fetchSiteMediaFromApi(): Promise<{
   videos: VideoItem[];

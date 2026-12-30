@@ -123,7 +123,6 @@ def sa_staff_detail(request, id):
 
     if request.method in ('PATCH', 'PUT'):
         b = json_body(request)
-        before_c = _cat_contact_json(c)
         if 'firstName' in b:
             u.first_name = (b['firstName'] or '').strip() or u.first_name
         if 'lastName' in b:
@@ -250,7 +249,6 @@ def sa_bdm_lead_detail(request, id):
 
     if request.method in ('PATCH', 'PUT'):
         b = json_body(request)
-        before_c = _cat_contact_json(c)
         if 'schoolName' in b:
             obj.school_name = (b['schoolName'] or '').strip()[:200] or obj.school_name
         if 'schoolType' in b and b['schoolType'] in SCHOOL_TYPES:
@@ -384,7 +382,6 @@ def sa_counsellor_lead_detail(request, id):
 
     if request.method in ('PATCH', 'PUT'):
         b = json_body(request)
-        before_c = _cat_contact_json(c)
         if 'stage' in b:
             obj.stage = (b['stage'] or 'new').strip()[:40]
         if 'lostReason' in b:
@@ -1117,7 +1114,7 @@ def _resolve_gurukul_recipients(audience: str, state: str, city: str, locality: 
             add_rec(u.email, f'{u.first_name} {u.last_name}'.strip(), 'Parent', u.state, u.city)
 
     if aud in ('all', 'owners'):
-        o_qs = User.objects.filter(role='owner').exclude(status='deleted')
+        o_qs = User.objects.filter(role='school_owner').exclude(status='deleted')
         if st:
             o_qs = o_qs.filter(state__icontains=st)
         if ct:

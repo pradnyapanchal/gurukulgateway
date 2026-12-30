@@ -1111,7 +1111,7 @@ def _ensure_starter_seed():
                 'h1': 'Best Schools in Bengaluru (2027-28) – Fees, Reviews & Admissions',
                 'focusKeyword': 'schools in bengaluru',
                 'secondaryKeywords': 'best schools in bengaluru, boarding schools in bangalore, cbse schools bengaluru fees',
-                'canonicalUrl': 'https://gurukulgateway-bay.vercel.app/explore-schools?city=Bengaluru',
+                'canonicalUrl': 'https://gurukulgateway.com/explore-schools?city=Bengaluru',
                 'noIndex': False,
                 'noFollow': False,
                 'ogTitle': 'Best Schools in Bengaluru (2027-28) – Fees & Reviews',

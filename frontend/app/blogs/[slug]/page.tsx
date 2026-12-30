@@ -424,21 +424,6 @@ export default async function BlogArticlePage({
             </div>
           )}
 
-          {/* Super Admin Quick Manage Card */}
-          <div className="rounded-2xl border border-blue-200/80 bg-linear-to-br from-blue-50/80 to-white p-5 text-xs space-y-2 shadow-xs">
-            <span className="font-bold text-[#3441d6] uppercase tracking-wider text-[10px]">
-              Editor &amp; Admin Tools
-            </span>
-            <p className="text-slate-600 leading-relaxed font-medium">
-              Need to modify this article&apos;s fee tables, FAQs, cover image, or SEO tags?
-            </p>
-            <Link
-              href="/super-admin/news-desk"
-              className="mt-2 block w-full rounded-xl bg-[#3441d6] px-4 py-2.5 text-center font-bold text-white shadow-xs hover:bg-[#2835b0] transition"
-            >
-              Open Super Admin News Desk ↗
-            </Link>
-          </div>
         </aside>
       </main>
     </div>

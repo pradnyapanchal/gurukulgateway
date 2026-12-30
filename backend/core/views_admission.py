@@ -179,7 +179,7 @@ def admission_mine_one(request, id):
         if a.school.owner_id:
             notify(a.school.owner_id, 'admission.withdrawn', 'Application withdrawn', f'{a.student_name} · {_label(a.school)}', '/owner/admissions')
         from core.billing_service import get_school_plan
-        is_free = False if u.role == 'admin' else (not bool(get_school_plan(a.school).get('is_paid', False)))
+        is_free = False if r.me.role == 'admin' else (not bool(get_school_plan(a.school).get('is_paid', False)))
         resp = done(admission_json(a, is_free_owner=is_free))
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp

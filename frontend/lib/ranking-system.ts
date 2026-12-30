@@ -618,13 +618,12 @@ const STORAGE_KEY = 'gg_ranking_pages_builder_v1'
 const SYSTEM_STORAGE_KEY = 'gg_ranking_system_config_v1'
 export const DEFAULT_SESSION = '2027-28'
 
-const RANKING_API_RAW = (
-  process.env.NEXT_PUBLIC_API_URL || 'https://gurukul-backend-tgj8.onrender.com/api'
-)
-  .replace('gurukul-backend.onrender.com', 'gurukul-backend-tgj8.onrender.com')
-  .replace(/\/+$/, '')
-
-const RANKING_API_URL = RANKING_API_RAW.endsWith('/api') ? RANKING_API_RAW : `${RANKING_API_RAW}/api`
+const RANKING_API_URL =
+  typeof window !== 'undefined'
+    ? '/api'
+    : ((process.env.BACKEND_URL ? `${process.env.BACKEND_URL.replace(/\/+$/, '')}/api` : '') ||
+        process.env.NEXT_PUBLIC_API_URL ||
+        'http://127.0.0.1:8005/api').replace(/\/+$/, '')
 
 export function normalizeRankingSystemConfig(raw?: Partial<RankingSystemConfig> | null): RankingSystemConfig {
   return {

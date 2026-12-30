@@ -15,8 +15,8 @@ SAMPLE_VARIABLES: Dict[str, str] = {
     'session_date': '15 Dec 2026',
     'session_time': '11:30 AM IST',
     'meeting_link': 'https://meet.gurukulgateway.com/counseling-demo',
-    'profile_url': 'https://gurukulgateway-bay.vercel.app/owner/dashboard',
-    'dashboard_url': 'https://gurukulgateway-bay.vercel.app/owner/dashboard',
+    'profile_url': 'https://gurukulgateway.com/owner/dashboard',
+    'dashboard_url': 'https://gurukulgateway.com/owner/dashboard',
     'verified_on': '08 Dec 2026',
     'otp': '482910',
     'reason': 'Please upload a valid CBSE affiliation certificate and updated annual fee chart.',
@@ -242,6 +242,77 @@ BUILTIN_TEMPLATES = [
             '<p>Our administration team reviewed the recent profile edits submitted for <strong>{{school_name}}</strong> and was unable to approve them at this time.</p>'
             '<blockquote style="margin:14px 0;padding:12px 16px;background:#fef2f2;border-left:4px solid #dc2626;color:#7f1d1d;">{{reason}}</blockquote>'
             '<p style="margin:24px 0;"><a href="{{profile_url}}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">Review in Owner Dashboard</a></p>'
+        ),
+    },
+    {
+        'key': 'enquiry_confirmation',
+        'name': 'Parent / Student Enquiry Confirmation',
+        'category': 'Booking',
+        'send_to': 'Parent',
+        'status': 'active',
+        'width': '600px',
+        'locked': True,
+        'subject': 'Enquiry received for {{school_name}} — Gurukul Gateway',
+        'body_html': (
+            '<h2 style="margin:0 0 12px;color:#0f172a;">Your School Enquiry Is Submitted</h2>'
+            '<p>Hi <strong>{{student_name}}</strong>,</p>'
+            '<p>We received your admission enquiry for <strong>{{school_name}}</strong> ({{class_applying}}). The school admissions desk will reach out with verified fee &amp; seat availability details.</p>'
+            '<p style="margin:24px 0;"><a href="{{profile_url}}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">Track Enquiry in Parent Portal</a></p>'
+        ),
+    },
+    {
+        'key': 'owner_new_lead',
+        'name': 'New Parent Enquiry Alert to School Owner',
+        'category': 'Booking',
+        'send_to': 'Owner',
+        'status': 'active',
+        'width': '600px',
+        'locked': True,
+        'subject': 'New Admission Enquiry for {{school_name}} — Gurukul Gateway',
+        'body_html': (
+            '<h2 style="margin:0 0 12px;color:#0f172a;">New Student Enquiry Received</h2>'
+            '<p>Dear <strong>{{owner_name}}</strong>,</p>'
+            '<p>A parent/student submitted an enquiry for <strong>{{school_name}}</strong>:</p>'
+            '<ul style="padding-left:18px;line-height:1.7;">'
+            '<li><strong>Student / Parent:</strong> {{student_name}}</li>'
+            '<li><strong>Class Seeking:</strong> {{class_applying}}</li>'
+            '<li><strong>Phone:</strong> {{student_phone}}</li>'
+            '<li><strong>Email:</strong> {{student_email}}</li>'
+            '</ul>'
+            '<p style="margin:24px 0;"><a href="{{profile_url}}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">Open Owner Leads Inbox</a></p>'
+        ),
+    },
+    {
+        'key': 'enquiry_status_update',
+        'name': 'Enquiry Status Update to Parent',
+        'category': 'Booking',
+        'send_to': 'Parent',
+        'status': 'active',
+        'width': '600px',
+        'locked': True,
+        'subject': 'Update on your enquiry with {{school_name}}: {{status}}',
+        'body_html': (
+            '<h2 style="margin:0 0 12px;color:#0f172a;">Enquiry Status Updated</h2>'
+            '<p>Hi <strong>{{student_name}}</strong>,</p>'
+            '<p><strong>{{school_name}}</strong> updated your enquiry status to <strong>{{status}}</strong>.</p>'
+            '<blockquote style="margin:14px 0;padding:12px 16px;background:#eef2ff;border-left:4px solid #4f46e5;color:#1e293b;">{{response_note}}</blockquote>'
+            '<p style="margin:24px 0;"><a href="{{profile_url}}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">View Update in Portal</a></p>'
+        ),
+    },
+    {
+        'key': 'welcome_registration',
+        'name': 'Welcome Verified Account Registration',
+        'category': 'Verification',
+        'send_to': 'Parent',
+        'status': 'active',
+        'width': '600px',
+        'locked': True,
+        'subject': 'Welcome to Gurukul Gateway — Verified Account Ready',
+        'body_html': (
+            '<h2 style="margin:0 0 12px;color:#0f172a;">Welcome to Gurukul Gateway</h2>'
+            '<p>Hello <strong>{{student_name}}</strong>,</p>'
+            '<p>Your verified <strong>{{role}}</strong> account is now active. Compare verified boarding, day, and play schools across India and track every enquiry from your dashboard.</p>'
+            '<p style="margin:24px 0;"><a href="{{profile_url}}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">Open My Portal</a></p>'
         ),
     },
 ]

@@ -2557,7 +2557,7 @@ def build_school_qs(q: dict):
     if q['minFee'] is not None:
         qs = qs.filter(fee_max__gte=q['minFee'], fee_max__gt=0)
     if q['maxFee'] is not None:
-        qs = qs.filter(fee_min__lte=q['maxFee'])
+        qs = qs.filter(fee_max__gt=0, fee_min__lte=q['maxFee'])
     return qs
 
 
@@ -2573,15 +2573,23 @@ def _auto_seed_if_needed():
 
 
 def seed_database_view(request):
-    try:
-        from core.models import School
-        from core.management.commands.seed_schools import Command
-        Command().handle(force=True)
-        count = School.objects.filter(status='approved').count()
-        total_all = School.objects.count()
-        return JsonResponse({'success': True, 'approved_schools': count, 'total_schools': total_all})
-    except Exception as e:
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+    from .views_superadmin import sa_view
+
+    @sa_view
+    def _post(req):
+        if req.method != 'POST':
+            return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+        try:
+            from core.models import School
+            from core.management.commands.seed_schools import Command
+            Command().handle(force=True)
+            count = School.objects.filter(status='approved').count()
+            total_all = School.objects.count()
+            return JsonResponse({'success': True, 'approved_schools': count, 'total_schools': total_all})
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+    return _post(request)
 
 
 def schools_list(request):
@@ -2589,7 +2597,6 @@ def schools_list(request):
 
 
 def _schools_list(request):
-    _auto_seed_if_needed()
     q = school_list_query(request.GET)
     light = request.GET.get('light') == '1'   # ?light=1 -> card fields only, up to 300 per page (home / browse pages)
     if not light:
@@ -2652,7 +2659,6 @@ def _home_sections(request):
 
 
 def _school_detail(request, key):
-    _auto_seed_if_needed()
     school = by_id_or_slug(published(), key).first()
     if not school:
         raise ApiError(404, 'School not found')
@@ -3177,7 +3183,7 @@ def auth_register(request):
             )
             from .email_templates_service import send_templated_email
             from . import conf as app_conf
-            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway-bay.vercel.app').rstrip('/')
+            site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             send_templated_email(
                 key='welcome_registration',
                 to_email=user.email,

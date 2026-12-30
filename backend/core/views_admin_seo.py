@@ -247,10 +247,15 @@ def seo_redirect_map(request):
         if sr.old_slug and sr.school and sr.school.slug:
             mapping[f'/schools/{sr.old_slug}'] = {'new_path': f'/schools/{sr.school.slug}', 'status_code': 301}
     setting = SiteSetting.objects.filter(key='url_redirects_map').first()
-    if setting and isinstance(setting.value, dict):
-        for k, v in setting.value.items():
-            if isinstance(v, dict) and v.get('new_path'):
-                mapping[k] = v
+    if setting and setting.value:
+        try:
+            raw_map = json.loads(setting.value) if isinstance(setting.value, str) else setting.value
+        except Exception:
+            raw_map = {}
+        if isinstance(raw_map, dict):
+            for k, v in raw_map.items():
+                if isinstance(v, dict) and v.get('new_path'):
+                    mapping[k] = v
     payload = {'redirects': mapping, 'count': len(mapping)}
     cache.set('gg_redirect_map_v1', payload, timeout=60)
     return JsonResponse(payload)
@@ -284,8 +289,12 @@ def seo_redirects_bulk_import(request):
             b = json_body(request)
             rows = b.get('rows') if isinstance(b.get('rows'), list) else []
 
-        setting, _ = SiteSetting.objects.get_or_create(key='url_redirects_map', defaults={'value': {}})
-        mapping = dict(setting.value) if isinstance(setting.value, dict) else {}
+        setting, _ = SiteSetting.objects.get_or_create(key='url_redirects_map', defaults={'value': '{}'})
+        try:
+            parsed_existing = json.loads(setting.value) if isinstance(setting.value, str) and setting.value.strip() else setting.value
+        except Exception:
+            parsed_existing = {}
+        mapping = dict(parsed_existing) if isinstance(parsed_existing, dict) else {}
         redirects_saved = 0
         seo_updated = 0
         for raw in rows:
@@ -314,7 +323,7 @@ def seo_redirects_bulk_import(request):
                     seo_obj.save()
                     seo_updated += 1
 
-        setting.value = mapping
+        setting.value = json.dumps(mapping)
         setting.save(update_fields=['value'])
         cache.delete('gg_redirect_map_v1')
         return done({'redirects_saved': redirects_saved, 'seo_updated': seo_updated})

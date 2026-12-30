@@ -55,7 +55,7 @@ def send_application_mails(a) -> None:
     for to in admins:
         try_send(to, f'[Admin] New admission: {a.student_name} -> {a.school.name} ({a.reference})',
                  f'A new admission application was submitted.\n\n{body}\n\nParent account: {a.applicant.first_name} {a.applicant.last_name} <{a.applicant.email}>\n'
-                 f'See all admissions: http://localhost:8000/admin/core/admission/{FOOT}')
+                 f'See all admissions: {FE}/super-admin/admissions{FOOT}')
     notify(a.applicant_id, 'admission.submitted', 'Application submitted', f'{a.student_name} · {label(a.school)} · {a.reference}', '/account/applications')
     if a.school.owner_id:
         notify(a.school.owner_id, 'admission.new', 'New admission application', f'{a.student_name} · class {a.class_applying} · {a.reference}', '/owner/admissions')
