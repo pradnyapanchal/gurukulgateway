@@ -194,7 +194,7 @@ def create_unified_checkout(request):
     if purpose not in ('subscription', 'custom_pay', 'application_fee'):
         purpose = 'custom_pay'
 
-    u = getattr(request, 'me', None)
+    u = request.get_user() if callable(getattr(request, 'get_user', None)) else getattr(request, 'me', None)
     school = None
     plan = None
     term = 'monthly' if str(d.get('term') or '').lower() == 'monthly' else 'yearly'
@@ -208,16 +208,15 @@ def create_unified_checkout(request):
         plan = SchoolPlan.objects.filter(code__iexact=plan_code, active=True).first()
         if not plan:
             return JsonResponse({'error': 'Subscription plan unavailable.'}, status=400)
-        if plan_code == 'free' or int(plan.price or 0) <= 0:
-            if school:
-                SchoolSubscription.objects.filter(school=school, status__in=('active', 'trial', 'expiring_soon')).update(status='cancelled')
-                SchoolSubscription.objects.create(school=school, plan=plan, status='active', start_date=timezone.now(), created_by=u, notes='Switched to Free tier via checkout')
-                _sync_school_featured(school, False)
-            return JsonResponse({'success': True, 'data': {'free_plan': True, 'planCode': plan.code}})
         school_id = d.get('schoolId') or d.get('school_id')
         school = (School.objects.filter(pk=school_id).first() if school_id else None) or School.objects.filter(owner=u).order_by('id').first()
         if not school:
             return JsonResponse({'error': 'Please link or create a school profile first.'}, status=400)
+        if plan_code == 'free' or int(plan.price or 0) <= 0:
+            SchoolSubscription.objects.filter(school=school, status__in=('active', 'trial', 'expiring_soon')).update(status='cancelled')
+            SchoolSubscription.objects.create(school=school, plan=plan, status='active', start_date=timezone.now(), created_by=u, notes='Switched to Free tier via checkout')
+            _sync_school_featured(school, False)
+            return JsonResponse({'success': True, 'data': {'free_plan': True, 'planCode': plan.code}})
         monthly = max(0, int(round((plan.price or 0) / 10))) if int(plan.price or 0) >= 1000 else int(plan.price or 0)
         base_inr = float(plan.price if term == 'yearly' else monthly)
         purpose_label = f'{plan.name} ({term})'
@@ -376,7 +375,8 @@ def verify_unified_payment(request):
         pay.save(update_fields=['status'])
         return JsonResponse({'error': err_msg or 'Payment verification failed.'}, status=400)
 
-    inv, sub = _finalize_paid_payment(pay, ext_id, actor=getattr(request, 'me', None))
+    u_actor = request.get_user() if callable(getattr(request, 'get_user', None)) else getattr(request, 'me', None)
+    inv, sub = _finalize_paid_payment(pay, ext_id, actor=u_actor)
     return JsonResponse({
         'success': True,
         'data': {

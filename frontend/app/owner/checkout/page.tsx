@@ -263,7 +263,7 @@ function CheckoutContent() {
               schoolId={primarySchool?.id}
               amountInr={basePrice}
               description={`${planInfo.name} (${term})`}
-              payerName={owner?.name || primarySchool?.name || 'School Owner'}
+              payerName={owner?.firstName ? `${owner.firstName} ${owner.lastName || ''}`.trim() : (primarySchool?.name || 'School Owner')}
               payerEmail={owner?.email || 'billing@gurukulgateway.com'}
               payerPhone={owner?.phone || '9999999999'}
               returnPath="/owner/checkout"

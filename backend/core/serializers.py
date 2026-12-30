@@ -16,8 +16,8 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(dt_tz.utc).strftime('%Y-%m-%dT%H:%M:%S.') + f'{dt.microsecond // 1000:03d}Z'
 
 
-_MEDIA_URL = re.compile(r'^https?://[^/\s]+(/api/media/[A-Za-z0-9]+)')
-_LEGACY_GG_HOST = re.compile(r'^https?://(?:www\.)?gurukulgateway\.com(/api/media/[A-Za-z0-9]+)', re.I)
+_MEDIA_URL = re.compile(r'^https?://[^/\s]+(/api/media/[A-Za-z0-9_./-]+)')
+_LEGACY_GG_HOST = re.compile(r'^https?://(?:www\.)?gurukulgateway\.com(/api/media/[A-Za-z0-9_./-]+)', re.I)
 _MSO_BLOCK = re.compile(r'<!--\s*\[if[^>]*\]>[\s\S]*?<!\[endif\]-->', re.I)
 _XML_BLOCK = re.compile(r'<xml>[\s\S]*?</xml>', re.I)
 _HTML_COMMENT = re.compile(r'<!--[\s\S]*?-->')
