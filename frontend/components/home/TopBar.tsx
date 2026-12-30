@@ -41,8 +41,8 @@ export default function TopBar() {
             {city ?? 'Select City'}
             <Chevron />
           </button>
-          <span className="hidden md:inline truncate max-w-[360px]">
-            {city ? `Showing top verified schools in ${city}` : (tb.topbarRight || 'Compare verified fee structures, admission dates & top schools across India').slice(0, 60)}
+          <span className="hidden md:inline truncate max-w-[460px]">
+            {city ? `Showing top verified schools in ${city}` : (tb.topbarRight || 'Compare verified fee structures, admission dates & top schools across India').slice(0, 85)}
           </span>
         </div>
       </div>

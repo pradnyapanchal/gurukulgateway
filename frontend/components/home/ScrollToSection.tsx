@@ -9,8 +9,13 @@ export default function ScrollToSection({ id }: Readonly<{ id: string }>) {
     const isReloadOrBack = navEntry?.type === 'reload' || navEntry?.type === 'back_forward'
     if (isReloadOrBack) {
       try {
+        if ((window as unknown as { __ggPreRestored?: boolean }).__ggPreRestored) return
         const key = `gg_scroll_${window.location.pathname}${window.location.search}`
-        if (Number(sessionStorage.getItem(key) || '0') > 0) return
+        const raw = sessionStorage.getItem(key)
+        if (raw) {
+          const st = raw.startsWith('{') ? JSON.parse(raw) : { y: Number(raw) }
+          if ((st?.y || 0) > 0 || st?.secId) return
+        }
       } catch {}
     }
     const go = () => {
