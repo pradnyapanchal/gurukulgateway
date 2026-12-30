@@ -31,9 +31,13 @@ export function getAllLegacyListingSlugs(): string[] {
       item.category === 'main_school_directories' ||
       item.category === 'states_boarding_schools' ||
       item.category === 'cities_boarding_schools' ||
+      item.category === 'cities_engineering_colleges' ||
+      item.category === 'cities_management_colleges' ||
+      item.category === 'states_engineering_colleges' ||
+      item.category === 'states_management_colleges' ||
       item.category.startsWith('board_')
     ) {
-      if (item.slug) out.push(item.slug);
+      if (item.slug && !item.slug.includes('/')) out.push(item.slug);
     }
   }
   return out;

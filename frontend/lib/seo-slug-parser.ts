@@ -132,8 +132,8 @@ export function parseSeoListingSlug(rawSlug: string): ParsedSeoListing | null {
     .trim()
     .replace(/^\/+|\/+$/g, '')
 
-  // Must look like a school listing slug (contains "school" or "schools")
-  if (!slug || !/(^|-)schools?(-|$)/.test(slug)) {
+  // Must look like a school or college listing slug
+  if (!slug || !/(^|-)(schools?|colleges?)(-|$)/.test(slug)) {
     return null
   }
   // Avoid matching single generic words already used by static pages
@@ -221,8 +221,14 @@ export function parseSeoListingSlug(rawSlug: string): ParsedSeoListing | null {
     work = work.replace(/-?(co-ed|coed)/g, '')
   }
 
-  // 6. Detect School Type
-  if (/(boarding|residential)/.test(work)) {
+  // 6. Detect School / College Type
+  if (/(^|-)engineering-colleges?(-|$)/.test(work)) {
+    lockedScope.type = 'Engineering College'
+  } else if (/(^|-)management-colleges?(-|$)/.test(work)) {
+    lockedScope.type = 'Management College'
+  } else if (/(^|-)colleges?(-|$)/.test(work)) {
+    lockedScope.type = 'College'
+  } else if (/(boarding|residential)/.test(work)) {
     lockedScope.type = 'Boarding School'
   } else if (/(^|-)day-schools?(-|$)/.test(work)) {
     lockedScope.type = 'Day School'

@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from .helpers import class_levels_for, fee_label_for, initials_for, slug_for
 # Preserve additional MongoDB fields without losing their original structure.
-SCHOOL_TYPES = ['Day School', 'Boarding School', 'Play School']
+SCHOOL_TYPES = ['Day School', 'Boarding School', 'Play School', 'Engineering College', 'Management College', 'College']
 GENDERS = ['Co-ed', 'Boys', 'Girls']
 SCHOOL_STATUSES = ['draft', 'pending', 'info_requested', 'approved', 'published', 'rejected', 'suspended', 'archived', 'hidden']
 HIDDEN_SCHOOL_STATUSES = ['draft', 'pending', 'info_requested', 'rejected', 'suspended', 'archived', 'hidden']  # everything but approved & published

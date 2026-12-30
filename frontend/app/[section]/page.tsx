@@ -26,10 +26,13 @@ import {
   type JsonLdSchoolInput,
 } from "@/lib/gurukul-seo-helpers";
 
-const MAIN_DIR_TYPE_MAP: Record<string, "Boarding School" | "Day School" | "Play School"> = {
+const MAIN_DIR_TYPE_MAP: Record<string, string> = {
   "boarding-schools": "Boarding School",
   "day-schools": "Day School",
   "play-schools": "Play School",
+  "engineering-colleges": "Engineering College",
+  "management-colleges": "Management College",
+  "colleges": "College",
 };
 
 // Render homepage section routes (/featured, /why-us, /boards, etc.) and SEO pages dynamically on demand so live school counts are never stale 0s.
@@ -59,7 +62,9 @@ export async function generateMetadata({
     return { title: "Page Not Found | GurukulGateway" };
   }
 
-  const dirContent = mainDirType ? getSchoolDirectoryContent(mainDirType) : null;
+  const dirContent = mainDirType && (mainDirType === "Boarding School" || mainDirType === "Day School" || mainDirType === "Play School")
+    ? getSchoolDirectoryContent(mainDirType)
+    : null;
   const slug = cmsPage?.urlPath || parsed?.slug || legacy?.slug || section;
   const title =
     cmsPage?.metaTitle ||

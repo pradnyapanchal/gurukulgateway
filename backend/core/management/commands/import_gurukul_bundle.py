@@ -108,17 +108,21 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         bundle_path = DATA_DIR / "gurukul_play_schools_and_media.json"
         extracted_path = DATA_DIR / "gurukul_extracted_schools.json"
+        colleges_path = DATA_DIR / "gurukul_colleges.json"
         tar_path = DATA_DIR / "extracted_media_pack.tar.gz"
+        colleges_tar_path = DATA_DIR / "colleges_media_pack.tar.gz"
         seo_path = DATA_DIR / "gurukul_seo_import.json"
 
         unpacked = _unpack_extracted_media(tar_path, Path(settings.MEDIA_ROOT) / "schools_extracted")
+        unpacked += _unpack_extracted_media(colleges_tar_path, Path(settings.MEDIA_ROOT) / "colleges")
 
-        if not bundle_path.exists() and not extracted_path.exists():
+        if not bundle_path.exists() and not extracted_path.exists() and not colleges_path.exists():
             self.stderr.write(f"Missing {bundle_path}")
             return
 
         payload = json.loads(bundle_path.read_text(encoding="utf-8")) if bundle_path.exists() else {}
         extracted_payload = json.loads(extracted_path.read_text(encoding="utf-8")) if extracted_path.exists() else {}
+        colleges_rows = json.loads(colleges_path.read_text(encoding="utf-8")) if colleges_path.exists() else []
 
         next_school_id = (School.objects.aggregate(m=Max("id"))["m"] or 2000) + 1
         next_photo_id = (Photo.objects.aggregate(m=Max("id"))["m"] or 20000) + 1
@@ -155,7 +159,7 @@ class Command(BaseCommand):
 
             city, state = clean_loc(row.get("city"), row.get("state"))
             stype = row.get("type") or default_type
-            if stype not in ("Day School", "Boarding School", "Play School"):
+            if stype not in ("Day School", "Boarding School", "Play School", "Engineering College", "Management College", "College"):
                 stype = default_type
 
             existing = schools_by_slug.get(slug)
@@ -255,6 +259,20 @@ class Command(BaseCommand):
                 upsert_school(row, "Day School")
             for row in extracted_payload.get("extracted_schools", []):
                 upsert_school(row, row.get("type") or "Day School")
+            for row in colleges_rows:
+                s_col = upsert_school(row, row.get("type") or "Engineering College")
+                if s_col and (row.get("seo_title") or row.get("seo_description")):
+                    SeoSetting.objects.update_or_create(
+                        school=s_col,
+                        defaults={
+                            "title_override_enabled": bool(row.get("seo_title")),
+                            "title_override": (row.get("seo_title") or "")[:300],
+                            "description_override_enabled": bool(row.get("seo_description")),
+                            "description_override": row.get("seo_description") or "",
+                            "canonical_override": (row.get("canonical") or "")[:500],
+                            "updated_by": "import_gurukul_bundle",
+                        },
+                    )
 
             # Repair broken/missing dump images
             for rep in extracted_payload.get("dump_repairs", []):
