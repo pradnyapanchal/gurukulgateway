@@ -137,13 +137,13 @@ export default function BoardSchools() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0e1f4d]/15 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#0e1f4d]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#f4c430]" />
-              Boarding School Boards
+              {activeType} Boards
             </span>
             <h3 className="mt-2 font-serif text-lg sm:text-2xl font-bold text-[#0e1f4d]">
-              Explore Boarding Schools by Affiliation Board
+              Explore {activeType}s by Affiliation Board
             </h3>
             <p className="mt-1 text-xs sm:text-sm text-slate-600">
-              Select any curriculum board to explore State Wise &amp; City Wise verified residential campuses across India.
+              Select any curriculum board to explore State Wise &amp; City Wise verified {activeType.toLowerCase()}s across India.
             </p>
           </div>
           <Link
@@ -202,11 +202,11 @@ export default function BoardSchools() {
                         }}
                         className="hover:text-[#1d4ed8] transition-colors"
                       >
-                        {b.name} Boarding Schools
+                        {b.name} {activeType}s
                       </Link>
                     </h4>
                     <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs leading-relaxed text-slate-500">
-                      State-wise &amp; city-wise {b.name} residential &amp; day-cum-boarding campuses.
+                      State-wise &amp; city-wise {b.name} {activeType.toLowerCase()} campuses across India.
                     </p>
                   </div>
 

@@ -17,17 +17,40 @@ def iso(dt: datetime) -> str:
 
 
 _MEDIA_URL = re.compile(r'^https?://[^/\s]+(/api/media/[A-Za-z0-9]+)')
+_LEGACY_GG_HOST = re.compile(r'^https?://(?:www\.)?gurukulgateway\.com(/api/media/[A-Za-z0-9]+)', re.I)
+_MSO_BLOCK = re.compile(r'<!--\s*\[if[^>]*\]>[\s\S]*?<!\[endif\]-->', re.I)
+_XML_BLOCK = re.compile(r'<xml>[\s\S]*?</xml>', re.I)
+_HTML_COMMENT = re.compile(r'<!--[\s\S]*?-->')
+_MSO_TAG = re.compile(r'\[if\s+gte\s+mso[^\]]*\][\s\S]*?(?=<div|<p|\n\n|$)', re.I)
+_HTML_TAG = re.compile(r'<[^>]+>')
+
+
+def _sanitize_prose(text: str) -> str:
+    if not text or not isinstance(text, str):
+        return text or ''
+    if '[if ' not in text and '<xml' not in text and '<!--' not in text and '<style' not in text.lower():
+        return text
+    s = _MSO_BLOCK.sub(' ', text)
+    s = _XML_BLOCK.sub(' ', s)
+    s = _MSO_TAG.sub(' ', s)
+    s = _HTML_COMMENT.sub(' ', s)
+    s = _HTML_TAG.sub(' ', s)
+    return ' '.join(s.split()).strip()
 
 
 def _media(v):
-    """Uploaded photos are saved with the address that was current at upload time (e.g. http://localhost:8000/api/media/<id>).
-    Always emit relative /api/media/<id> unless PUBLIC_API_URL is configured to a non-localhost public host."""
+    """Uploaded photos are saved with the address that was current at upload time.
+    Always rewrite legacy gurukulgateway.com or localhost /api/media/<id> to same-origin relative /api/media/<id>
+    unless a distinct PUBLIC_API_URL is configured."""
     if isinstance(v, str):
+        lg = _LEGACY_GG_HOST.match(v.strip())
+        if lg:
+            return lg.group(1)
         m = _MEDIA_URL.match(v)
         if not m:
             return v
         pub = (conf.PUBLIC_API_URL or '').strip().rstrip('/')
-        if not pub or 'localhost' in pub or '127.0.0.1' in pub:
+        if not pub or 'localhost' in pub or '127.0.0.1' in pub or 'gurukulgateway.com' in pub:
             return m.group(1)
         return pub + m.group(1)
     if isinstance(v, list):
@@ -51,6 +74,8 @@ def serialize(obj, fields: list[str], drop_empty_dict: tuple[str, ...] = ()) -> 
         v = getattr(obj, f)
         if v is None or (f in drop_empty_dict and not v):
             continue
+        if f in ('description', 'about') and isinstance(v, str):
+            v = _sanitize_prose(v)
         out[camel(f)] = _clean(_media(v))
     return out
 
@@ -201,6 +226,23 @@ def school_light_json(o):
     d = serialize(o, LIGHT_SCHOOL_FIELDS)
     if d.get('highlights'):
         d['highlights'] = d['highlights'][:1]  # cards show only the first highlight
+    return _apply_display_counts(d, o)
+
+
+BROWSE_SCHOOL_FIELDS = [
+    'id', 'slug', 'name', 'initials', 'city', 'state', 'area', 'locality', 'pincode', 'type', 'boarding_type',
+    'boards', 'classes', 'gender', 'session', 'hostel', 'rating', 'reviews', 'fee_min', 'fee_max', 'fee_label',
+    'pin_recommended', 'admissions_open', 'international', 'partner', 'verified', 'owner_id',
+    'categories', 'image', 'logo', 'views', 'parent_rating', 'description', 'about',
+]
+
+
+def school_browse_json(o):
+    """Slim serializer for /api/schools/browse cards — omits heavy gallery/results/alumni/pending_changes."""
+    d = serialize(o, BROWSE_SCHOOL_FIELDS)
+    for k in ('description', 'about'):
+        if isinstance(d.get(k), str) and len(d[k]) > 360:
+            d[k] = d[k][:357].rstrip() + '...'
     return _apply_display_counts(d, o)
 def review_json(o): return serialize(o, REVIEW_FIELDS, drop_empty_dict=('ratings',))
 def facility_json(o): return serialize(o, FACILITY_FIELDS)

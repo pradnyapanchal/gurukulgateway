@@ -2600,23 +2600,19 @@ def schools_list(request):
     return route(request, {'GET': _schools_list})
 
 
-def _schools_cache_ver() -> int:
-    ver = cache.get('gg_schools_ver')
-    if not ver:
-        ver = 1
-        cache.set('gg_schools_ver', ver, timeout=86400)
-    return int(ver)
+def _schools_cache_ver() -> str:
+    from .cache_epoch import get_cache_epoch
+    return get_cache_epoch()
 
 
 def _bump_schools_cache(**kwargs) -> None:
-    try:
-        cache.incr('gg_schools_ver')
-    except Exception:
-        cache.set('gg_schools_ver', int(cache.get('gg_schools_ver') or 1) + 1, timeout=86400)
-    cache.delete('gg_home_sections_v1')
+    from .cache_epoch import bump_cache_epoch
+    bump_cache_epoch()
 
 
 def _schools_list(request):
+    from .serializers import clear_request_display_cache
+    clear_request_display_cache()
     q = school_list_query(request.GET)
     light = request.GET.get('light') == '1'   # ?light=1 -> card fields only, up to 300 per page (home / browse pages)
     if not light:
@@ -2660,7 +2656,12 @@ def home_sections(request):
 def _home_sections(request):
     """Curated home-page blocks from /admin/ > Home sections. Only live sections with at least one visible school are returned;
     the website falls back to its automatic rules for everything else."""
-    cached = cache.get('gg_home_sections_v1')
+    from .cache_epoch import get_cache_epoch
+    from .serializers import clear_request_display_cache
+    clear_request_display_cache()
+    epoch = get_cache_epoch()
+    hkey = f'gg_home_sections_v2:{epoch}'
+    cached = cache.get(hkey)
     if cached is not None:
         resp = ok(cached)
         resp['Cache-Control'] = 'public, max-age=30, stale-while-revalidate=60'
@@ -2674,7 +2675,7 @@ def _home_sections(request):
         ids = [i.school_id for i in sec.items.all() if i.school_id in visible]
         if ids:
             out.append({'key': sec.key, 'title': sec.title, 'order': sec.sort_order, 'schoolIds': ids})
-    cache.set('gg_home_sections_v1', out, timeout=60)
+    cache.set(hkey, out, timeout=60)
     resp = ok(out)
     resp['Cache-Control'] = 'public, max-age=30, stale-while-revalidate=60'
     return resp

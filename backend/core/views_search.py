@@ -14,9 +14,10 @@ from django.db.models import Case, Count, ExpressionWrapper, F, FloatField, Inte
 from django.db.models.functions import Coalesce
 
 from . import search
+from .cache_epoch import get_cache_epoch
 from .errors import ApiError
 from .models import Review
-from .serializers import school_json
+from .serializers import clear_request_display_cache, school_browse_json, school_json
 from .views import meta, ok, published, route
 
 DEFAULT_LIMIT, MAX_LIMIT = 12, 48
@@ -275,6 +276,7 @@ def browse(request):
 
 
 def _browse(request):
+    clear_request_display_cache()
     p = request.GET
     idx = search.get_index()
     f = parse_filters(p, idx)
@@ -316,15 +318,17 @@ def _browse(request):
         extra['search'] = {'query': f['q'], 'detected': info['detected'], 'didYouMean': info['didYouMean'],
                            'interpreted': info['interpreted'], 'intent': info['intent']}
     if p.get('facets') in ('1', 'true'):
-        key = f'facets:{idx.version}:' + request.META.get('QUERY_STRING', '').split('&page=')[0][:900]
+        epoch = get_cache_epoch()
+        key = f'facets:{epoch}:{idx.version}:' + request.META.get('QUERY_STRING', '').split('&page=')[0][:900]
         key = 'facets:' + hashlib.md5(key.encode()).hexdigest()
         facets = cache.get(key)
         if facets is None:
             facets = compute_facets(base, f, ranked_ids)
-            cache.set(key, facets, 30)
+            cache.set(key, facets, 60)
         extra['facets'] = facets
-    resp = ok([school_json(s) for s in items], meta=meta(total, page, limit), **extra)
-    resp['Cache-Control'] = 'public, max-age=1'
+    serializer_fn = school_json if p.get('full') == '1' else school_browse_json
+    resp = ok([serializer_fn(s) for s in items], meta=meta(total, page, limit), **extra)
+    resp['Cache-Control'] = 'public, max-age=15, stale-while-revalidate=60'
     return resp
 
 
@@ -366,7 +370,15 @@ def seo_digest(request):
 
 
 def _seo_digest(request):
+    clear_request_display_cache()
     p = request.GET
+    epoch = get_cache_epoch()
+    digest_key = 'seo_digest:' + hashlib.md5(f'{epoch}:{request.META.get("QUERY_STRING", "")[:900]}'.encode()).hexdigest()
+    cached_payload = cache.get(digest_key)
+    if cached_payload is not None:
+        resp = ok(cached_payload)
+        resp['Cache-Control'] = 'public, max-age=45, stale-while-revalidate=120'
+        return resp
     idx = search.get_index()
     f = parse_filters(p, idx)
     ranked = idx.rank(f['q']) if f['q'] else None
@@ -507,8 +519,9 @@ def _seo_digest(request):
         'subTables': sub_tables,
         'reviews': reviews,
     }
+    cache.set(digest_key, payload, 45)
     resp = ok(payload)
-    resp['Cache-Control'] = 'public, max-age=30'
+    resp['Cache-Control'] = 'public, max-age=45, stale-while-revalidate=120'
     return resp
 
 
@@ -522,12 +535,21 @@ def affiliated_summary(request):
     """Live State-wise & City-wise counts by affiliation board for /affiliated/<board>/<scope>."""
     if request.method != 'GET':
         raise ApiError(405, 'Method not allowed')
+    clear_request_display_cache()
     from collections import Counter, defaultdict
     from .states import BUILTIN_CITY_TO_STATE, infer_state, normalize_state
 
     board_param = (request.GET.get('board') or '').strip()
     board_norm = board_param.lower().replace('-', ' ').strip()
     type_param = (request.GET.get('type') or 'Boarding School').strip()
+
+    epoch = get_cache_epoch()
+    aff_key = 'aff_summary:' + hashlib.md5(f'{epoch}:{board_norm}:{type_param}'.encode()).hexdigest()
+    cached_aff = cache.get(aff_key)
+    if cached_aff is not None:
+        resp = ok(cached_aff)
+        resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=180'
+        return resp
 
     qs = published()
     if type_param and type_param.lower() not in ('all', '*'):
@@ -638,14 +660,16 @@ def affiliated_summary(request):
             'count': cnt,
         })
 
-    resp = ok({
+    aff_payload = {
         'board': board_param,
         'total_schools': total_matching,
         'boards': boards_list,
         'states': states_out,
         'cities': cities_out,
-    })
-    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    }
+    cache.set(aff_key, aff_payload, 60)
+    resp = ok(aff_payload)
+    resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=180'
     return resp
 
 

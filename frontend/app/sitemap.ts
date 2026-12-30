@@ -43,9 +43,8 @@ import { SERVER_API_URL, SITE_URL } from '@/lib/seo'
 import { TOP_LISTS } from '@/lib/top-schools-data'
 import { getAllLegacyListingSlugs } from '@/lib/gurukul-seo-helpers'
 
-// Built fresh on every request, so new or edited schools show up without a rebuild.
-// (The backend keeps its school list cached for 5 minutes.)
-export const dynamic = 'force-dynamic'
+// Rebuilt at most once every 30 minutes (and purged immediately via /seo-revalidate after admin saves).
+export const revalidate = 1800
 
 type SitemapSchool = { slug: string; updatedAt?: string }
 
@@ -97,7 +96,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const res = await fetch(`${SERVER_API_URL}/seo/sitemap`, { cache: 'no-store' })
+    const res = await fetch(`${SERVER_API_URL}/seo/sitemap`, { next: { revalidate: 1800, tags: ['sitemap', 'schools'] } })
     if (res.ok) {
       const body = (await res.json()) as {
         data?: {

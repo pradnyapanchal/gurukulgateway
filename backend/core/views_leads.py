@@ -387,23 +387,29 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
         # Add manual lead
         body = json_body(request)
         school_id = body.get('schoolId')
-        if not school_id:
-            raise ApiError(400, 'School ID is required')
 
         if is_superadmin:
             _require_admin(request)
+            if not school_id:
+                raise ApiError(400, 'School ID is required')
             school = School.objects.filter(pk=int(school_id)).first()
         else:
             u = _require_owner(request)
-            school = School.objects.filter(pk=int(school_id), owner=u).first()
+            if school_id:
+                school = School.objects.filter(pk=int(school_id), owner=u).first()
+            else:
+                school = School.objects.filter(owner=u).order_by('id').first()
+                if not school:
+                    raise ApiError(400, 'School ID is required')
 
         if not school:
             raise ApiError(404, 'School not found')
 
         parent_name = (body.get('parentName') or '').strip()
         email = (body.get('email') or '').strip().lower()
-        if not parent_name or not email:
-            raise ApiError(400, 'Parent name and email are required')
+        phone = (body.get('phone') or '').strip()
+        if not parent_name or (not email and not phone):
+            raise ApiError(400, 'Parent name and phone number or email are required')
 
         followup_date = None
         if body.get('followUpDate'):
@@ -420,7 +426,7 @@ def handle_leads_list_or_create(request, is_superadmin: bool):
             school=school,
             source=body.get('source') or 'manual',
             parent_name=parent_name,
-            phone=(body.get('phone') or '').strip(),
+            phone=phone,
             email=email,
             child_name=(body.get('childName') or '').strip(),
             class_applying=(body.get('classApplying') or '').strip(),

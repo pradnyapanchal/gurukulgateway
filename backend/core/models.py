@@ -13,6 +13,7 @@ Mongo -> Postgres mapping rules (so nothing is lost):
 import secrets
 
 from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -251,6 +252,11 @@ class School(TimestampedModel):
             models.Index(fields=['fee_min', 'fee_max'], name='school_fee_idx'),
             models.Index(fields=['-rating', '-reviews', 'id'], name='school_rating_sort_idx'),
             models.Index(fields=['owner', 'status'], name='school_owner_status_idx'),
+            models.Index(fields=['status', 'type', 'state', 'city'], name='school_scope_filter_idx'),
+            GinIndex(fields=['boards'], name='school_boards_gin_idx'),
+            GinIndex(fields=['class_levels'], name='school_levels_gin_idx'),
+            GinIndex(fields=['categories'], name='school_cats_gin_idx'),
+            GinIndex(fields=['facilities'], name='school_facs_gin_idx'),
         ]
 
     def __str__(self) -> str:

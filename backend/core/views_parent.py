@@ -16,6 +16,7 @@ from datetime import timedelta
 import json
 import secrets
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 
@@ -1609,7 +1610,17 @@ def parent_reviews(request):
 def _load_student_prefs(user) -> dict:
     from .models import SiteSetting
     row = SiteSetting.objects.filter(key=f'student_profile_prefs:{user.id}').first()
-    val = row.value if (row and isinstance(row.value, dict)) else {}
+    val = {}
+    if row and row.value:
+        if isinstance(row.value, dict):
+            val = row.value
+        elif isinstance(row.value, str):
+            try:
+                parsed = json.loads(row.value)
+                if isinstance(parsed, dict):
+                    val = parsed
+            except Exception:
+                val = {}
     return {
         'currentSchool': val.get('currentSchool', ''),
         'currentClass': val.get('currentClass', ''),
@@ -2130,8 +2141,19 @@ def important_dates_feed(request):
                 })
 
     ss_dates = SiteSetting.objects.filter(key__in=['admission_dates', 'school_admission_dates']).first()
-    if ss_dates and isinstance(ss_dates.value, list):
-        for idx, rec in enumerate(ss_dates.value):
+    ss_dates_list = []
+    if ss_dates and ss_dates.value:
+        if isinstance(ss_dates.value, list):
+            ss_dates_list = ss_dates.value
+        elif isinstance(ss_dates.value, str):
+            try:
+                parsed = json.loads(ss_dates.value)
+                if isinstance(parsed, list):
+                    ss_dates_list = parsed
+            except Exception:
+                ss_dates_list = []
+    if ss_dates_list:
+        for idx, rec in enumerate(ss_dates_list):
             if not isinstance(rec, dict) or not rec.get('schoolName'):
                 continue
             sname = str(rec.get('schoolName')).strip()

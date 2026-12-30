@@ -466,7 +466,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
     if (userRole === 'owner') return true
     if (userRole === 'manager' && g.id === 'billing') return false
     if (userRole === 'staff') return g.id === 'leads'
-    if (userRole === 'viewer') return ['profile', 'insights', 'approvals'].includes(g.id)
+    if (userRole === 'viewer') return ['overview', 'institution'].includes(g.id)
     return true
   })
 
@@ -488,7 +488,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
       {open && (
         <button
           aria-label="Close menu"
-          className="fixed inset-0 z-30 bg-[#0f1b3d]/40 md:hidden"
+          className="fixed inset-0 z-[55] bg-[#0f1b3d]/40 md:hidden"
           onClick={() => setOpen(false)}
         />
       )}
@@ -499,7 +499,7 @@ function OwnerShellContent({ children }: { children: ReactNode }) {
           background: sidebarTheme.background,
           borderColor: sidebarTheme.borderRight,
         }}
-        className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex transform flex-col overflow-hidden text-white transition-all duration-300 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 border-r ${
+        className={`ad-sidebar fixed inset-y-0 left-0 z-[60] flex transform flex-col overflow-hidden text-white transition-all duration-300 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 border-r ${
           open ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'md:w-[72px] p-2.5' : 'md:w-72 p-4'}`}
       >

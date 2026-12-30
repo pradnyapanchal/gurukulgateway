@@ -148,12 +148,14 @@ def sa_support_tickets(request):
                 owner_user = User.objects.filter(email=target.get('userEmail')).first()
             if owner_user:
                 try:
+                    target_role = (target.get('userRole') or getattr(owner_user, 'role', '') or '').lower()
+                    dest_link = '/account/support' if target_role in ('parent', 'student') else '/owner/support'
                     Notification.objects.create(
                         user=owner_user,
                         type='ticket',
                         title=f"Support Ticket Update: {target.get('id')}",
                         body=f"Admin replied: {reply_text[:100]}",
-                        link='/owner/support'
+                        link=dest_link
                     )
                 except Exception:
                     pass

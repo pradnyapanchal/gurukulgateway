@@ -98,6 +98,7 @@ import TopProgressBar from "./TopProgressBar";
 import RegisterPrompt from "./RegisterPrompt";
 import { GlobalEnquiryProvider } from "@/components/common/GlobalEnquiryModal";
 import { GlobalToastProvider } from "@/components/common/GlobalToast";
+import { SiteBrandProvider, type SiteBrandData } from "./SiteBrandContext";
 
 // Serif for the big section headings, Inter for everything else.
 const serif = Source_Serif_4({
@@ -123,30 +124,33 @@ export const metadata: Metadata = {
   },
 };
 
-async function loadSsrThemeCss(): Promise<{ css: string; hasTheme: boolean }> {
+async function loadSsrThemeCss(): Promise<{ css: string; hasTheme: boolean; brand: SiteBrandData | null }> {
   try {
     const res = await fetch(`${SERVER_API_URL}/site-brand`, {
       next: { revalidate: 60, tags: ["site-brand"] },
       signal: AbortSignal.timeout(2_500),
     });
-    if (!res.ok) return { css: "", hasTheme: false };
+    if (!res.ok) return { css: "", hasTheme: false, brand: null };
     const raw = await res.json();
     const data = raw?.data && typeof raw.data === "object" ? raw.data : raw;
-    if (!data?.theme || typeof data.theme !== "object") return { css: "", hasTheme: false };
+    if (!data || typeof data !== "object") return { css: "", hasTheme: false, brand: null };
+    if (!data.theme || typeof data.theme !== "object") {
+      return { css: "", hasTheme: false, brand: data as SiteBrandData };
+    }
     const t: ThemeConfig = { ...DEFAULT_THEME, ...data.theme };
     const safe = (v: unknown, fb: string) =>
       String(v || fb).replace(/[{}<>;"\n\r]/g, "").trim() || fb;
     const css = `:root{--gg-primary:${safe(t.primary, DEFAULT_THEME.primary)};--gg-accent:${safe(t.accent, DEFAULT_THEME.accent)};--gg-hero-bg:${safe(t.heroBg, DEFAULT_THEME.heroBg)};--gg-topbar-bg:${safe(t.topbarBg, DEFAULT_THEME.topbarBg)};--gg-topbar-text:${safe(t.topbarText, DEFAULT_THEME.topbarText)};--gg-header-bg:${safe(t.headerBg, DEFAULT_THEME.headerBg)};--gg-header-text:${safe(t.headerText, DEFAULT_THEME.headerText)};--gg-page-bg:${safe(t.pageBg, DEFAULT_THEME.pageBg)};--gg-card-bg:${safe(t.cardBg, DEFAULT_THEME.cardBg)};--gg-heading-text:${safe(t.headingText, DEFAULT_THEME.headingText)};--gg-body-text:${safe(t.bodyText, DEFAULT_THEME.bodyText)};--gg-footer-bg:${safe(t.footerBg, DEFAULT_THEME.footerBg)};--gg-footer-text:${safe(t.footerText, DEFAULT_THEME.footerText)};--gg-btn-radius:${safe(t.btnRadius, DEFAULT_THEME.btnRadius)};--gg-font-heading:${safe(t.headingFont, DEFAULT_THEME.headingFont)};--gg-font-body:${safe(t.bodyFont, DEFAULT_THEME.bodyFont)};}`;
-    return { css, hasTheme: true };
+    return { css, hasTheme: true, brand: data as SiteBrandData };
   } catch {
-    return { css: "", hasTheme: false };
+    return { css: "", hasTheme: false, brand: null };
   }
 }
 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  const { css: ssrThemeCss, hasTheme: hasSsrTheme } = await loadSsrThemeCss();
+  const { css: ssrThemeCss, hasTheme: hasSsrTheme, brand: ssrBrand } = await loadSsrThemeCss();
   return (
     <html lang="en" className={`${serif.variable} ${inter.variable}`}>
       <head>
@@ -163,7 +167,8 @@ export default async function RootLayout({
         />
         <DynamicFavicon />
         <ThemeInjector hasSsrTheme={hasSsrTheme} />
-        <GlobalToastProvider>
+        <SiteBrandProvider initialBrand={ssrBrand}>
+          <GlobalToastProvider>
           <CityProvider>
             <GlobalEnquiryProvider>
               <TopProgressBar />
@@ -194,6 +199,7 @@ export default async function RootLayout({
             </GlobalEnquiryProvider>
           </CityProvider>
         </GlobalToastProvider>
+        </SiteBrandProvider>
       </body>
     </html>
   );

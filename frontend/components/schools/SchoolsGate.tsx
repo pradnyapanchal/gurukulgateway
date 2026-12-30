@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react'
-import { loadSchools } from '@/lib/schools.server'
+import { loadRelatedSchools, loadSchools } from '@/lib/schools.server'
 import { SchoolsProvider } from './SchoolsContext'
 
 /**
- * Loads the school list only for the pages that really use it (home sections, collections, profile "related schools").
- * The root layout no longer does, so the results page, login, admin... never wait for every school to download.
+ * Loads the school list only for the pages that use it (home sections, profile "related schools").
+ * On profile pages, pass scopedFilter so only up to 48 matching regional schools load instead of the entire catalog.
  */
-export default async function SchoolsGate({ children }: Readonly<{ children: ReactNode }>) {
-  const schools = await loadSchools()
+export default async function SchoolsGate({
+  scopedFilter,
+  children,
+}: Readonly<{ scopedFilter?: { state?: string; type?: string }; children: ReactNode }>) {
+  const schools = scopedFilter
+    ? await loadRelatedSchools(scopedFilter.state, scopedFilter.type)
+    : await loadSchools()
   return <SchoolsProvider schools={schools}>{children}</SchoolsProvider>
 }

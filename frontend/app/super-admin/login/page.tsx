@@ -161,6 +161,7 @@ function Form() {
       lead="Enterprise Core."
       accent="Control & Security."
       badgeText="Platform Security Core"
+      description="Secure administrative portal for school approvals, platform moderation, SEO management, and billing controls."
       points={[
         'Dual-factor authentication & challenge verification',
         'Full audit trail logging & IP security guard',
@@ -267,16 +268,15 @@ function Form() {
                   </button>
                 </div>
 
-                {/* 100% Full-Width Edge-to-Edge CAPTCHA Image Container (NO character cutting off) */}
-                <div className="relative h-11 sm:h-12 w-full overflow-hidden rounded-lg sm:rounded-xl border border-slate-300/90 bg-white shadow-2xs block p-0 m-0">
+                {/* Captcha Image Container */}
+                <div className="relative h-12 sm:h-14 w-full max-w-[300px] mx-auto overflow-hidden rounded-lg sm:rounded-xl border border-slate-300/90 bg-white shadow-2xs block p-0">
                   {cap ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={cap.image}
                       alt="Security verification code"
                       draggable={false}
-                      style={{ width: '100%', height: '100%', minWidth: '100%', maxWidth: '100%', objectFit: 'fill', display: 'block' }}
-                      className="h-full w-full object-fill block m-0 p-0 border-0"
+                      className="h-full w-full object-contain block m-0 p-0 border-0"
                     />
                   ) : capLoading ? (
                     <div className="flex h-full w-full items-center justify-center gap-2 text-center bg-slate-50">

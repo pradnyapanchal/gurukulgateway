@@ -8,8 +8,8 @@ import FooterCities from './FooterCities'
 import FooterLink from './FooterLink'
 import FooterSearches from './FooterSearches'
 import { getFooterContact, type FooterContact } from '@/lib/site-settings-store'
-import { resolveClientApiUrl } from '@/lib/api-origin'
 import { fixMediaUrl } from '@/lib/api'
+import { useSiteBrand } from './SiteBrandContext'
 
 const LEGAL_LINKS = [
   { label: 'Privacy Policy', href: '/privacy' },
@@ -18,7 +18,8 @@ const LEGAL_LINKS = [
 ] as const
 
 export default function Footer() {
-  const [brand, setBrand] = useState<{
+  const ctxBrand = useSiteBrand()
+  const brand = (ctxBrand || {}) as {
     logoUrl?: string
     logoName?: string
     footerDesc?: string
@@ -33,7 +34,7 @@ export default function Footer() {
     socialLinkedin?: string
     socialYoutube?: string
     socialTwitter?: string
-  }>({})
+  }
   const [contact, setContact] = useState<FooterContact>({
     phone: CONTACT.phone,
     email: CONTACT.email,
@@ -48,33 +49,28 @@ export default function Footer() {
   })
 
   useEffect(() => {
-    setContact(getFooterContact())
-    const apiBase = resolveClientApiUrl()
-    const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
-    fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-        if (!d || typeof d !== 'object') return
-        setBrand(d)
-        setContact((prev) => ({
-          ...prev,
-          email: d.supportEmail || prev.email,
-          phone: d.supportPhone || prev.phone,
-          socials: {
-            facebook: d.socialFacebook || prev.socials.facebook,
-            instagram: d.socialInstagram || prev.socials.instagram,
-            youtube: d.socialYoutube || prev.socials.youtube,
-            linkedin: d.socialLinkedin || prev.socials.linkedin,
-            twitter: d.socialTwitter || prev.socials.twitter,
-          },
-        }))
-      })
-      .catch(() => {})
-  }, [])
+    const baseContact = getFooterContact()
+    const d = ctxBrand
+    if (!d || typeof d !== 'object') {
+      setContact(baseContact)
+      return
+    }
+    setContact({
+      ...baseContact,
+      email: d.supportEmail || baseContact.email,
+      phone: d.supportPhone || baseContact.phone,
+      socials: {
+        facebook: d.socialFacebook || baseContact.socials.facebook,
+        instagram: d.socialInstagram || baseContact.socials.instagram,
+        youtube: d.socialYoutube || baseContact.socials.youtube,
+        linkedin: d.socialLinkedin || baseContact.socials.linkedin,
+        twitter: d.socialTwitter || baseContact.socials.twitter,
+      },
+    })
+  }, [ctxBrand])
 
   return (
-    <footer id="footer" className="bg-linear-to-b from-[#0a1d52] to-[#051238] pb-8 pt-14 text-white md:pt-[4.5rem]">
+    <footer id="footer" className="bg-linear-to-b from-[#0a1d52] to-[#051238] pb-20 sm:pb-12 pt-14 text-white md:pt-[4.5rem]">
       <div className="container-x">
         <Reveal>
         <div className="grid gap-10 lg:grid-cols-[minmax(220px,260px)_1fr] xl:gap-10">

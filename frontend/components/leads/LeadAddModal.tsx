@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '@/lib/admin-api'
 
 interface LeadAddModalProps {
@@ -30,6 +30,11 @@ export default function LeadAddModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const [schoolId, setSchoolId] = useState(schoolOptions[0]?.id ? String(schoolOptions[0].id) : '')
+  useEffect(() => {
+    if (!schoolId && schoolOptions[0]?.id) {
+      setSchoolId(String(schoolOptions[0].id))
+    }
+  }, [schoolOptions, schoolId])
   const [source, setSource] = useState('call')
   const [parentName, setParentName] = useState('')
   const [phone, setPhone] = useState('')
@@ -42,8 +47,8 @@ export default function LeadAddModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!parentName.trim() || !phone.trim()) {
-      setErrorMsg('Parent name and phone number are required.')
+    if (!parentName.trim() || (!phone.trim() && !email.trim())) {
+      setErrorMsg('Parent name and phone number or email are required.')
       return
     }
 
@@ -63,28 +68,6 @@ export default function LeadAddModal({
       onCreated()
       onClose()
     } catch (err) {
-      // In offline / fallback mode, save locally so workflow continues seamlessly
-      try {
-        const localKey = 'gurukul_local_leads'
-        const existing = JSON.parse(localStorage.getItem(localKey) || '[]')
-        const newLead = {
-          id: Date.now(),
-          schoolId: schoolId ? Number(schoolId) : 255,
-          source,
-          parentName: parentName.trim(),
-          phone: phone.trim(),
-          email: email.trim().toLowerCase() || 'parent@example.com',
-          childName: childName.trim() || 'Applicant',
-          classApplying,
-          message: message.trim() || '',
-          stage: 'new',
-          createdAt: new Date().toISOString(),
-        }
-        localStorage.setItem(localKey, JSON.stringify([newLead, ...existing]))
-        onCreated()
-        onClose()
-        return
-      } catch {}
       setErrorMsg(err instanceof Error ? err.message : 'Failed to add lead')
     } finally {
       setBusy(false)

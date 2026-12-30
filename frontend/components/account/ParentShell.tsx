@@ -294,6 +294,10 @@ export default function ParentShell({ children }: { children: ReactNode }) {
         { href: '/account/enquiries', label: 'My Enquiries', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
         { href: '/account/counselling', label: 'Admissions Counselling', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
         { href: '/account/applications', label: 'Applications & Offers', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
+        { href: '/account/offers', label: 'My Offers & Acceptance', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+        { href: '/account/visits', label: 'Campus Visits', icon: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z' },
+        { href: '/account/tests', label: 'Entrance Tests & Interviews', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+        { href: '/account/documents', label: 'Document Vault', icon: 'M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z' },
         { href: '/account/basket', label: 'Application Basket', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z', badge: basketCount > 0 ? basketCount : undefined },
       ],
     },
@@ -615,11 +619,11 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                   borderColor: themeConfig.inputBorder,
                   color: themeConfig.fontColor,
                 }}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition hover:opacity-90"
+                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold transition hover:opacity-90 min-w-0"
               >
-                <span className="opacity-70 font-normal">Applying for:</span>
-                <span className="font-bold flex items-center gap-1" style={{ color: themeConfig.accentColor }}>
-                  {activeChild ? activeChild.name : 'Select Student'}
+                <span className="hidden sm:inline opacity-70 font-normal">Applying for:</span>
+                <span className="font-bold flex items-center gap-1 min-w-0">
+                  <span className="max-w-[130px] sm:max-w-none truncate">{activeChild ? activeChild.name : 'Select Student'}</span>
                   <svg className="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>

@@ -134,8 +134,7 @@ import { loadSchoolBySlug } from "@/lib/schools.server";
 
 type Params = Promise<{ slug: string }>;
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,
@@ -220,7 +219,7 @@ export default async function SchoolProfileRoute({
           ),
         }}
       />
-      <SchoolsGate>
+      <SchoolsGate scopedFilter={{ state: full.state, type: full.type }}>
         <SchoolProfilePage school={full} extras={extras} />
       </SchoolsGate>
     </>

@@ -7,6 +7,7 @@ import { api, type AdminSchool } from '@/lib/admin-api'
 
 export interface InstitutionUser {
   id: string
+  schoolId?: number
   institutionName: string
   institutionType: string
   country: string
@@ -122,49 +123,35 @@ export default function InstitutionUsersPage() {
   const [feedback, setFeedback] = useState<string | null>(null)
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('gurukul_superadmin_institution_users')
-      if (stored) {
-        setItems(JSON.parse(stored))
-        return
-      }
-    } catch {}
-
-    api<{ data: AdminSchool[] }>('/admin/schools?limit=20')
+    api<{ data: AdminSchool[] }>('/admin/schools?limit=200')
       .then((res) => {
         if (res.data && res.data.length > 0) {
           const mapped: InstitutionUser[] = res.data.map((s, idx) => {
             const extra = s as any
             return {
               id: `inst-live-${s.id || idx}`,
+              schoolId: Number(s.id) || undefined,
               institutionName: s.name,
               institutionType: s.type || 'Boarding School',
               country: 'India',
-              state: s.state || 'Uttarakhand',
-              city: s.city || 'Dehradun',
-              pinCode: extra.pincode || '248001',
+              state: s.state || 'India',
+              city: s.city || '',
+              pinCode: extra.pincode || '',
               registeredOn: extra.createdAt ? new Date(extra.createdAt).toLocaleDateString('en-IN', {
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
-              }) : 'September 12, 2026 10:00 AM',
-              email: extra.phone ? `admin@${(s.slug || 'school').slice(0, 12)}.edu.in` : 'admissions@gurukulgateway.com',
-              mobile: extra.phone || '+91-9876543210',
-              status: s.status === 'approved' ? 'APPROVED' : s.status === 'suspended' ? 'REJECTED' : 'APPROVED',
+              }) : 'Verified Listing',
+              email: extra.email || extra.official_email || '',
+              mobile: extra.phone || '',
+              status: s.status === 'approved' ? 'APPROVED' : s.status === 'suspended' ? 'SUSPENDED' : s.status === 'rejected' ? 'REJECTED' : 'PENDING',
               avatarUrl: s.image || undefined,
-              slug: s.slug || 'school',
+              slug: s.slug || String(s.id),
             }
           })
-
-          const combined = [...mapped, ...DEFAULT_INSTITUTIONS].filter(
-            (inst, i, arr) => arr.findIndex((x) => x.institutionName === inst.institutionName) === i
-          )
-          setItems(combined)
-          try {
-            localStorage.setItem('gurukul_superadmin_institution_users', JSON.stringify(combined))
-          } catch {}
+          setItems(mapped)
         }
       })
       .catch(() => {})
@@ -177,21 +164,25 @@ export default function InstitutionUsersPage() {
     } catch {}
   }
 
-  const handleUpdateStatus = (id: string, newStatus: 'APPROVED' | 'PENDING' | 'REJECTED' | 'SUSPENDED') => {
-    const updated = items.map((u) => {
-      if (u.id === id) {
-        if (typeof window !== 'undefined') {
-          const isVerified = newStatus === 'APPROVED'
-          localStorage.setItem(`gg_school_verified_${u.slug}`, String(isVerified))
-          localStorage.setItem(`gg_school_verified_${u.id}`, String(isVerified))
-          window.dispatchEvent(new CustomEvent('gg_school_verification_changed', { detail: { slug: u.slug, isVerified } }))
-        }
-        return { ...u, status: newStatus }
+  const handleUpdateStatus = async (id: string, newStatus: 'APPROVED' | 'PENDING' | 'REJECTED' | 'SUSPENDED') => {
+    const target = items.find((u) => u.id === id)
+    if (target?.schoolId) {
+      const apiStatus =
+        newStatus === 'APPROVED' ? 'approved' : newStatus === 'REJECTED' ? 'rejected' : newStatus === 'SUSPENDED' ? 'suspended' : 'pending'
+      try {
+        await api(`/admin/schools/${target.schoolId}/status`, {
+          method: 'PATCH',
+          body: { status: apiStatus, verified: newStatus === 'APPROVED' },
+        })
+      } catch (err: any) {
+        setFeedback(err?.message || 'Could not update institution status in database.')
+        setTimeout(() => setFeedback(null), 4000)
+        return
       }
-      return u
-    })
+    }
+    const updated = items.map((u) => (u.id === id ? { ...u, status: newStatus } : u))
     persist(updated)
-    setFeedback(`Updated status of institution to ${newStatus}`)
+    setFeedback(`Updated status of ${target?.institutionName || 'institution'} to ${newStatus} in PostgreSQL`)
     setTimeout(() => setFeedback(null), 3000)
   }
 

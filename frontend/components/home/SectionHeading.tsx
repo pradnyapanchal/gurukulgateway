@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import Reveal from './Reveal'
 import { resolveClientApiUrl } from '@/lib/api-origin'
+import { useSiteBrand } from './SiteBrandContext'
 
 interface SectionHeadingProps {
   eyebrow: string
@@ -36,9 +37,15 @@ export function HomeSectionsProvider({
   initialSections,
   children,
 }: Readonly<{ initialSections?: SectionMap | null; children: ReactNode }>) {
-  const [sections, setSections] = useState<SectionMap | null>(initialSections ?? null)
+  const ctxBrand = useSiteBrand()
+  const [sections, setSections] = useState<SectionMap | null>(initialSections ?? ctxBrand?.sections ?? null)
 
   useEffect(() => {
+    if (ctxBrand?.sections && typeof ctxBrand.sections === 'object') {
+      setSections(ctxBrand.sections)
+      return
+    }
+    if (initialSections) return
     let alive = true
     void getCachedSectionMap().then((m) => {
       if (alive && m) setSections(m)
@@ -46,7 +53,7 @@ export function HomeSectionsProvider({
     return () => {
       alive = false
     }
-  }, [])
+  }, [initialSections, ctxBrand?.sections])
 
   return <HomeSectionsContext.Provider value={sections}>{children}</HomeSectionsContext.Provider>
 }

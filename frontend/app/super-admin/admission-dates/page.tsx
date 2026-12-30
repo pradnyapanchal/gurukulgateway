@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Badge, Card, PageHeader } from '@/components/admin/ui'
+import { api } from '@/lib/admin-api'
 
 interface AdmissionEventItem {
   id: string
@@ -99,12 +100,28 @@ export default function SuperAdminAdmissionDatesPage() {
   }
 
   const loadPendingRequests = () => {
-    try {
-      const stored = localStorage.getItem('gurukul_pending_date_requests')
-      if (stored) {
-        setPendingOwnerRequests(JSON.parse(stored))
-      }
-    } catch {}
+    api<{ data: { dates?: any[]; pendingRequests?: OwnerDateRequest[] } }>('/super-admin/admission-dates')
+      .then((res) => {
+        if (Array.isArray(res?.data?.pendingRequests)) {
+          setPendingOwnerRequests(res.data.pendingRequests)
+        }
+        if (Array.isArray(res?.data?.dates) && res.data.dates.length > 0) {
+          const mapped = res.data.dates.map((r: any) => ({
+            id: String(r.id || `evt-${Date.now()}`),
+            schoolName: r.schoolName || 'School',
+            city: r.city || 'India',
+            eventType: r.testDate || r.note || 'Admission Deadline',
+            targetClass: r.targetClass || 'Class 1 - 12',
+            eventDate: r.deadline || '30 Nov 2026',
+            sourceType: (r.sourceType === 'school' ? 'school' : 'manual') as 'school' | 'manual',
+            sourceLink: r.note || '',
+            lastVerified: r.lastVerified || 'Verified',
+            status: (r.status === 'closing' ? 'tentative' : 'active') as AdmissionEventItem['status'],
+          }))
+          setEvents(mapped)
+        }
+      })
+      .catch(() => null)
   }
 
   useEffect(() => {
@@ -141,34 +158,50 @@ export default function SuperAdminAdmissionDatesPage() {
     const updated = [item, ...events.filter((ev) => ev.id !== item.id)]
     setEvents(updated)
 
-    // Sync to public admission dates gg_admission_dates_v1
-    try {
-      const records = JSON.parse(localStorage.getItem('gg_admission_dates_v1') || '[]')
-      const rec = {
-        id: `rec-${item.id}`,
-        schoolName: item.schoolName,
-        city: item.city || 'India',
-        state: 'India',
-        board: 'Verified',
-        opensAt: 'Now Open',
-        deadline: item.eventDate,
-        testDate: item.eventType,
-        sessionStarts: '2027-28',
-        status: item.status === 'active' ? 'open' : 'closing',
-        sourceType: item.sourceType,
-        note: item.sourceLink || 'Super Admin verified entry'
-      }
-      localStorage.setItem('gg_admission_dates_v1', JSON.stringify([rec, ...records.filter((r: any) => r.id !== rec.id)]))
-      window.dispatchEvent(new Event('gurukul_school_dates_changed'))
-    } catch {}
+    // Persist directly to PostgreSQL SiteSetting('admission_dates')
+    const toDateRecords = updated.map((ev) => ({
+      id: ev.id.startsWith('rec-') ? ev.id : `rec-${ev.id}`,
+      schoolName: ev.schoolName,
+      city: ev.city || 'India',
+      state: 'India',
+      board: 'Verified',
+      opensAt: 'Now Open',
+      deadline: ev.eventDate,
+      testDate: ev.eventType,
+      targetClass: ev.targetClass,
+      sessionStarts: '2027-28',
+      status: ev.status === 'active' ? 'open' : 'closing',
+      sourceType: ev.sourceType,
+      lastVerified: ev.lastVerified,
+      note: ev.sourceLink || 'Super Admin verified entry',
+    }))
+    api('/super-admin/admission-dates', 'POST', { dates: toDateRecords }).catch(() => null)
 
-    notify(`Saved admission date for ${item.schoolName} successfully! Synced to public dates directory.`)
+    notify(`Saved admission date for ${item.schoolName} to database!`)
     setEditingItem(null)
   }
 
   const handleDelete = (id: string) => {
     if (!confirm('Remove this admission event?')) return
-    setEvents(events.filter((ev) => ev.id !== id))
+    const next = events.filter((ev) => ev.id !== id)
+    setEvents(next)
+    const toDateRecords = next.map((ev) => ({
+      id: ev.id.startsWith('rec-') ? ev.id : `rec-${ev.id}`,
+      schoolName: ev.schoolName,
+      city: ev.city || 'India',
+      state: 'India',
+      board: 'Verified',
+      opensAt: 'Now Open',
+      deadline: ev.eventDate,
+      testDate: ev.eventType,
+      targetClass: ev.targetClass,
+      sessionStarts: '2027-28',
+      status: ev.status === 'active' ? 'open' : 'closing',
+      sourceType: ev.sourceType,
+      lastVerified: ev.lastVerified,
+      note: ev.sourceLink || 'Super Admin verified entry',
+    }))
+    api('/super-admin/admission-dates', 'POST', { dates: toDateRecords }).catch(() => null)
     notify('Admission date record removed.')
   }
 

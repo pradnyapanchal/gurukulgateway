@@ -105,31 +105,37 @@ export default function SuperAdminMediaPage() {
         const foundLogo = dbPhotos.find((p) => p.role === 'logo')
         setSchoolLogo(foundLogo?.url || '')
       })
-      .catch(() => {
-        try {
-          const saved = localStorage.getItem(`school_media_${selectedSchoolId}`)
-          if (saved) {
-            const parsed = JSON.parse(saved)
-            setPhotos(Array.isArray(parsed.photos) ? parsed.photos : [])
-            setVideos(Array.isArray(parsed.videos) ? parsed.videos : [])
-            setResources(Array.isArray(parsed.resources) ? parsed.resources : [])
-          } else {
-            setPhotos([])
-          }
-        } catch {}
+      .catch(() => setPhotos([]))
+    api<{ data?: { videos?: MediaVideo[]; resources?: MediaResource[] } }>(
+      `/owner/media-extras?schoolId=${encodeURIComponent(selectedSchoolId)}`
+    )
+      .then((res) => {
+        if (!live || !res?.data) return
+        setVideos(Array.isArray(res.data.videos) ? res.data.videos : [])
+        setResources(Array.isArray(res.data.resources) ? res.data.resources : [])
       })
+      .catch(() => {})
     return () => {
       live = false
     }
   }, [selectedSchoolId])
 
-  const saveMedia = (newPhotos: MediaPhoto[], newVideos: MediaVideo[], newResources: MediaResource[]) => {
+  const saveMedia = async (newPhotos: MediaPhoto[], newVideos: MediaVideo[], newResources: MediaResource[]) => {
     const payload = { photos: newPhotos, videos: newVideos, resources: newResources }
     try {
       localStorage.setItem(`school_media_${selectedSchoolId}`, JSON.stringify(payload))
-      setMsg('Media saved successfully!')
+      if (selectedSchoolId) {
+        await api('/owner/media-extras', {
+          method: 'POST',
+          body: { schoolId: selectedSchoolId, videos: newVideos, resources: newResources },
+        })
+      }
+      setMsg('Media saved to PostgreSQL database!')
       setTimeout(() => setMsg(''), 3000)
-    } catch {}
+    } catch {
+      setMsg('Failed to persist media extras to database.')
+      setTimeout(() => setMsg(''), 4000)
+    }
   }
 
   const handleAddPhoto = (e: React.FormEvent) => {

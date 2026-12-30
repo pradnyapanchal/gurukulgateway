@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useSiteBrand } from '@/components/home/SiteBrandContext'
 
 function applyFavicon(url: string) {
   if (!url || typeof document === 'undefined') return
@@ -21,19 +22,10 @@ function applyFavicon(url: string) {
 }
 
 export default function DynamicFavicon() {
+  const brand = useSiteBrand()
   useEffect(() => {
-    const apiBase =
-      typeof window !== 'undefined'
-        ? '/api'
-        : (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8005/api').replace(/\/+$/, '')
-    fetch(`${apiBase}/site-brand`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-        if (d?.faviconUrl) applyFavicon(d.faviconUrl)
-      })
-      .catch(() => {})
-  }, [])
+    if (brand?.faviconUrl) applyFavicon(String(brand.faviconUrl))
+  }, [brand?.faviconUrl])
 
   return null
 }

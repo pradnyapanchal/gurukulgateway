@@ -52,11 +52,14 @@ export default function SuperAdminResultsPage() {
     setMsg('Updating school results setting...')
     try {
       await api(`/super-admin/schools/${schoolId}`, 'PATCH', { showResults: next })
-      setMsg('Updated successfully!')
+      setMsg('Updated successfully in database!')
       setTimeout(() => setMsg(''), 3000)
-    } catch {
-      setMsg('Setting updated locally.')
-      setTimeout(() => setMsg(''), 3000)
+    } catch (err) {
+      setSchools((prev) =>
+        prev.map((s) => (s.id === schoolId ? { ...s, showResults: current } : s))
+      )
+      setMsg(err instanceof Error ? err.message : 'Failed to update setting.')
+      setTimeout(() => setMsg(''), 4000)
     }
   }
 

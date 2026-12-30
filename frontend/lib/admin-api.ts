@@ -3509,15 +3509,42 @@ async function raw(
 
   return await doRequest(apiBase());
 }
-/** Calls the API. On a 401 it tries one silent refresh-token rotation, then repeats the call. */
+let _refreshPromise: Promise<Response | null> | null = null;
+let _lastRefreshFailedAt = 0;
+
+function trySharedRefresh(): Promise<Response | null> {
+  if (typeof window !== "undefined" && Date.now() - _lastRefreshFailedAt < 15_000) {
+    return Promise.resolve(null);
+  }
+  if (_refreshPromise) return _refreshPromise;
+  _refreshPromise = raw("/auth/refresh", "POST")
+    .then((r) => {
+      if (!r || !r.ok) _lastRefreshFailedAt = Date.now();
+      else _lastRefreshFailedAt = 0;
+      return r;
+    })
+    .catch(() => {
+      _lastRefreshFailedAt = Date.now();
+      return null;
+    })
+    .finally(() => {
+      _refreshPromise = null;
+    });
+  return _refreshPromise;
+}
+
+/** Calls the API. On a 401 it tries one shared refresh-token rotation, then repeats the call. */
 export async function api<T = unknown>(
   path: string,
   method = "GET",
   body?: unknown,
 ): Promise<T & { meta?: Page<unknown>["meta"] }> {
+  if (path.startsWith("/auth/login") || path.startsWith("/auth/register") || path.startsWith("/auth/otp")) {
+    _lastRefreshFailedAt = 0;
+  }
   let res = await raw(path, method, body);
 
-  // If unauthorized, first attempt silent refresh for existing sessions (unless already on auth endpoints)
+  // If unauthorized, first attempt ONE shared silent refresh for existing sessions
   if (
     res.status === 401 &&
     ![
@@ -3527,7 +3554,7 @@ export async function api<T = unknown>(
       "/auth/logout",
     ].includes(path)
   ) {
-    const refreshRes = await raw("/auth/refresh", "POST").catch(() => null);
+    const refreshRes = await trySharedRefresh();
     if (refreshRes && refreshRes.ok) {
       res = await raw(path, method, body);
     }

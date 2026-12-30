@@ -62,7 +62,7 @@ export default function FloatingButtons() {
   }, [])
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 transform-gpu sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end gap-2 transform-gpu sm:bottom-6 sm:right-6 sm:gap-2.5">
       <div className={`group relative flex items-center justify-end transition-[opacity,transform] duration-200 ease-out ${showTop ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'}`}>
         <span
           aria-hidden="true"

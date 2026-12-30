@@ -35,6 +35,21 @@ export const loadSchools = cache(async function loadSchools(): Promise<ApiSchool
   }
 });
 
+export const loadRelatedSchools = cache(async function loadRelatedSchools(
+  state?: string,
+  type?: string,
+): Promise<ApiSchool[]> {
+  try {
+    const qs = new URLSearchParams({ light: "1", limit: "48", sort: "popularity", page: "1" });
+    if (state) qs.set("state", state);
+    if (type) qs.set("type", type);
+    const first = await get<ApiSchool[]>(`/schools?${qs.toString()}`, 120, ["schools"]);
+    return Array.isArray(first?.data) ? first.data.map(normalizeSchool) : [];
+  } catch {
+    return [];
+  }
+});
+
 /** Single-request loader for /schools/[slug]: avoids scanning 40 paginated school pages per request. */
 export const loadSchoolBySlug = cache(async function loadSchoolBySlug(
   slugOrId: string,
@@ -42,7 +57,7 @@ export const loadSchoolBySlug = cache(async function loadSchoolBySlug(
   try {
     const res = await fetch(
       `${SERVER_API_URL}/schools/${encodeURIComponent(slugOrId)}/profile`,
-      { cache: "no-store", signal: AbortSignal.timeout(8_000) },
+      { next: { revalidate: 120, tags: [`school:${slugOrId}`, "schools"] }, signal: AbortSignal.timeout(8_000) },
     );
     if (!res.ok) return null;
     const body = (await res.json()) as {

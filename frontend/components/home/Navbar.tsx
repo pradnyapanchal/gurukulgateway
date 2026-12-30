@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isHomePath } from '@/lib/sections'
 import { fixMediaUrl } from '@/lib/api'
 import { resolveClientApiUrl } from '@/lib/api-origin'
+import { useSiteBrand } from './SiteBrandContext'
 import { NAV } from './data'
 import { Chevron } from './Icons'
 import JumpBar from './JumpBar'
@@ -167,7 +168,8 @@ export default function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [hasHomeDom, setHasHomeDom] = useState(false)
-  const [brand, setBrand] = useState<{ logoUrl?: string; logoName?: string; logoNameColor?: string; announcementBanner?: string }>({})
+  const ctxBrand = useSiteBrand()
+  const brand = (ctxBrand || {}) as { logoUrl?: string; logoName?: string; logoNameColor?: string; announcementBanner?: string }
   const headerRef = useRef<HTMLElement>(null)
   const topBarRef = useRef<HTMLDivElement>(null)
 
@@ -176,36 +178,6 @@ export default function Navbar() {
   }, [pathname])
 
   const showJumpBar = isHomePath(pathname) || hasHomeDom
-
-  useEffect(() => {
-    const apiBase = resolveClientApiUrl()
-    const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === 'draft'
-    const loadBrand = () => {
-      fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((raw) => {
-          const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-          if (d && typeof d === 'object') setBrand(d)
-        })
-        .catch(() => {})
-    }
-    loadBrand()
-    let ch: BroadcastChannel | null = null
-    try {
-      if (typeof BroadcastChannel !== 'undefined') {
-        ch = new BroadcastChannel('gg_site_brand_sync')
-        ch.onmessage = () => loadBrand()
-      }
-    } catch {}
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === 'gg_site_brand_ts') loadBrand()
-    }
-    window.addEventListener('storage', onStorage)
-    return () => {
-      ch?.close()
-      window.removeEventListener('storage', onStorage)
-    }
-  }, [])
 
   // Measure full sticky header height (including JumpBar when visible) so section jumps never land underneath it
   useEffect(() => {

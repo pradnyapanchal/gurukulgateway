@@ -53,7 +53,7 @@ export default function FooterCities() {
         <div
           role="tablist"
           aria-label="School type"
-          className="flex w-full sm:w-auto items-center gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl sm:rounded-full border border-white/15 bg-white/5 p-1.5 sm:p-[5px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch]"
+          className="grid grid-cols-3 sm:flex w-full sm:w-auto items-center gap-1 sm:gap-2 rounded-2xl sm:rounded-full border border-white/15 bg-white/5 p-1 sm:p-[5px]"
         >
           {CITY_TABS.map((t) => {
             const selected = t.key === tab;
@@ -64,14 +64,16 @@ export default function FooterCities() {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setTab(t.key)}
-                className={`flex flex-1 sm:flex-initial shrink-0 items-center justify-center gap-2 rounded-xl sm:rounded-full px-3.5 py-2 text-[0.8rem] sm:text-[0.88rem] font-semibold transition duration-200 active:scale-95 min-h-[40px] whitespace-nowrap ${
+                className={`flex min-w-0 items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full px-2 sm:px-3.5 py-2 text-[0.7rem] sm:text-[0.88rem] font-semibold transition duration-200 active:scale-95 min-h-[40px] whitespace-nowrap ${
                   selected
                     ? "bg-[#2f63e8] text-white shadow-md shadow-blue-600/30"
                     : "text-white/80 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <TabBadge color={t.color} size={28} />
-                <span>{t.label}</span>
+                <span className="hidden xs:inline-flex sm:inline-flex shrink-0">
+                  <TabBadge color={t.color} size={24} />
+                </span>
+                <span className="truncate">{t.label}</span>
               </button>
             );
           })}

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { IconCheck } from '@/components/admin/icons'
+import { api } from '@/lib/admin-api'
 
 interface OfferItem {
   id: string
@@ -76,19 +77,49 @@ export default function OwnerOffersAndSeatsPage() {
   const [newAcceptDays, setNewAcceptDays] = useState('7')
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('gurukul_owner_admission_offers')
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setOffers(parsed)
+    api<{ data: { offers: Array<{ id: string | number; studentName: string; parentName: string; grade: string; status: string; offerStatus: string; offerAcceptBy?: string | null; updatedAt?: string }> } }>('/owner/selection')
+      .then((res) => {
+        const dbRows = res?.data?.offers || []
+        if (dbRows.length > 0) {
+          setOffers(
+            dbRows.map((r) => ({
+              id: String(r.id),
+              studentName: r.studentName,
+              parentName: r.parentName,
+              classGrade: r.grade || 'Class 1',
+              offerSentDate: r.updatedAt ? r.updatedAt.slice(0, 10) : 'Recent',
+              acceptByDate: r.offerAcceptBy ? r.offerAcceptBy.slice(0, 10) : 'Pending',
+              joiningDate: '2027-28 Session',
+              status: (r.status === 'accepted' || r.offerStatus === 'accepted'
+                ? 'accepted'
+                : r.status === 'waitlisted'
+                  ? 'waitlist'
+                  : 'offer_sent') as OfferItem['status'],
+              seatReserved: r.status === 'offered' || r.status === 'accepted',
+            }))
+          )
+          return
         }
-      }
-    } catch {}
+        try {
+          const saved = localStorage.getItem('gurukul_owner_admission_offers')
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            if (Array.isArray(parsed) && parsed.length > 0) setOffers(parsed)
+          }
+        } catch {}
+      })
+      .catch(() => setOffers([]))
   }, [])
 
-  const persistOffers = (newOffers: OfferItem[]) => {
+  const persistOffers = (newOffers: OfferItem[], changed?: OfferItem) => {
     setOffers(newOffers)
+    if (changed && /^\d+$/.test(changed.id)) {
+      api('/owner/selection', 'PATCH', {
+        admissionId: Number(changed.id),
+        status: changed.status === 'accepted' ? 'accepted' : changed.status === 'waitlist' ? 'waitlisted' : 'offered',
+        offerStatus: changed.status,
+      }).catch(() => null)
+    }
     try {
       localStorage.setItem('gurukul_owner_admission_offers', JSON.stringify(newOffers))
     } catch {}
@@ -101,10 +132,11 @@ export default function OwnerOffersAndSeatsPage() {
 
   const handlePromoteWaitlist = (id: string) => {
     if (busy) return
+    const promoted = offers.find((o) => o.id === id)
     const updated = offers.map((o) =>
       o.id === id ? { ...o, status: 'offer_sent' as const, seatReserved: true, acceptByDate: '22 Nov 2026' } : o
     )
-    persistOffers(updated)
+    persistOffers(updated, promoted ? { ...promoted, status: 'offer_sent' } : undefined)
     notify('Promoted from waitlist! Offer sent with 7-day acceptance deadline.')
   }
 

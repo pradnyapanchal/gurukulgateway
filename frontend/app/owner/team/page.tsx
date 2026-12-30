@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { IconCheck } from '@/components/admin/icons'
+import { api } from '@/lib/admin-api'
 
 interface TeamMember {
   id: string
@@ -51,7 +52,7 @@ const DEFAULT_TEAM: TeamMember[] = [
 
 export default function OwnerTeamPage() {
   const router = useRouter()
-  const [team, setTeam] = useState<TeamMember[]>(DEFAULT_TEAM)
+  const [team, setTeam] = useState<TeamMember[]>([])
   const [showInviteModal, setShowInviteModal] = useState(false)
   const [inviteName, setInviteName] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
@@ -60,32 +61,62 @@ export default function OwnerTeamPage() {
   const [toast, setToast] = useState<string | null>(null)
   const [autoAssign, setAutoAssign] = useState(true)
 
+  useEffect(() => {
+    api<{ data: Array<{ id: string; name: string; email: string; phone?: string; role?: string; active?: boolean; addedAt?: string }> }>('/owner/team')
+      .then((res) => {
+        const rows = Array.isArray(res?.data) ? res.data : []
+        setTeam(
+          rows.map((r) => ({
+            id: String(r.id),
+            name: r.name,
+            email: r.email,
+            phone: r.phone || '',
+            role: (r.role === 'admin' ? 'Admissions Head' : r.role === 'viewer' ? 'Coordinator' : 'Counselor') as TeamMember['role'],
+            assignedLeads: 0,
+            status: r.active === false ? 'pending' : 'active',
+            joinedAt: r.addedAt ? r.addedAt.slice(0, 10) : 'Active',
+          }))
+        )
+      })
+      .catch(() => setTeam([]))
+  }, [])
+
   const showToast = (msg: string) => {
     setToast(msg)
     setTimeout(() => setToast(null), 3000)
   }
 
-  const handleInvite = (e: React.FormEvent) => {
+  const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!inviteName.trim() || !inviteEmail.trim()) return
 
-    const newMember: TeamMember = {
-      id: `team-${Date.now()}`,
-      name: inviteName.trim(),
-      email: inviteEmail.trim(),
-      phone: invitePhone.trim() || '+91 98000 00000',
-      role: inviteRole,
-      assignedLeads: 0,
-      status: 'pending',
-      joinedAt: 'Invited just now',
+    const apiRole = inviteRole === 'Admissions Head' ? 'admin' : inviteRole === 'Coordinator' ? 'viewer' : 'counsellor'
+    try {
+      const res = await api<{ data: { id: string; name: string; email: string; addedAt?: string } }>('/owner/team', 'POST', {
+        name: inviteName.trim(),
+        email: inviteEmail.trim(),
+        phone: invitePhone.trim(),
+        role: apiRole,
+      })
+      const newMember: TeamMember = {
+        id: String(res.data?.id || `team-${Date.now()}`),
+        name: inviteName.trim(),
+        email: inviteEmail.trim(),
+        phone: invitePhone.trim() || '',
+        role: inviteRole,
+        assignedLeads: 0,
+        status: 'active',
+        joinedAt: res.data?.addedAt ? res.data.addedAt.slice(0, 10) : 'Added just now',
+      }
+      setTeam([newMember, ...team])
+      setShowInviteModal(false)
+      setInviteName('')
+      setInviteEmail('')
+      setInvitePhone('')
+      showToast(`Added ${newMember.name} (${newMember.email}) to team.`)
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to add team member')
     }
-
-    setTeam([newMember, ...team])
-    setShowInviteModal(false)
-    setInviteName('')
-    setInviteEmail('')
-    setInvitePhone('')
-    showToast(`Invitation sent to ${newMember.name} (${newMember.email})`)
   }
 
   return (

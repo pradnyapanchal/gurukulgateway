@@ -1,6 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+
+interface TicketRow {
+  id: string
+  subject: string
+  category?: string
+  message: string
+  status: string
+  createdAt?: string
+  replies?: Array<{ id: string; author: string; message: string; createdAt?: string }>
+}
 
 export default function SupportPage() {
   const [ticketSubject, setTicketSubject] = useState('')
@@ -8,6 +18,24 @@ export default function SupportPage() {
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  const [tickets, setTickets] = useState<TicketRow[]>([])
+  const [loadingTickets, setLoadingTickets] = useState(true)
+
+  const loadTickets = useCallback(async () => {
+    setLoadingTickets(true)
+    try {
+      const res = await fetch('/api/owner/support/tickets', { credentials: 'include' })
+      if (res.ok) {
+        const body = await res.json().catch(() => null)
+        if (Array.isArray(body?.data)) setTickets(body.data)
+      }
+    } catch {}
+    setLoadingTickets(false)
+  }, [])
+
+  useEffect(() => {
+    void loadTickets()
+  }, [loadTickets])
 
   const faqs = [
     {
@@ -51,6 +79,7 @@ export default function SupportPage() {
       setSubmitted(true)
       setTicketSubject('')
       setTicketMessage('')
+      void loadTickets()
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to submit support ticket.')
     } finally {
@@ -131,6 +160,54 @@ export default function SupportPage() {
               </button>
             </div>
           </form>
+        )}
+      </div>
+
+      {/* Submitted Tickets & Replies */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 className="text-sm font-bold text-slate-900">My Support Tickets &amp; Replies</h2>
+          {submitted && (
+            <button
+              type="button"
+              onClick={() => setSubmitted(false)}
+              className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+            >
+              + Raise another ticket
+            </button>
+          )}
+        </div>
+        {loadingTickets ? (
+          <p className="text-xs text-slate-400 py-3">Loading your support history...</p>
+        ) : tickets.length === 0 ? (
+          <p className="text-xs text-slate-500 py-3">No support tickets raised yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {tickets.map((t) => (
+              <div key={t.id} className="rounded-2xl border border-slate-200 p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-900">
+                    <span className="text-blue-700 mr-1.5">{t.id}</span>
+                    {t.subject}
+                  </p>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${t.status === 'closed' || t.status === 'resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                    {t.status}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600">{t.message}</p>
+                {Array.isArray(t.replies) && t.replies.length > 0 && (
+                  <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                    {t.replies.map((r) => (
+                      <div key={r.id} className="rounded-xl bg-blue-50/70 px-3 py-2 text-xs text-slate-800">
+                        <span className="font-bold text-blue-800">{r.author}: </span>
+                        <span>{r.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

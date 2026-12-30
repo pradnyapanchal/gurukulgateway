@@ -2,8 +2,51 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { api } from '@/lib/admin-api'
 import { parentApi } from '@/lib/parent-api'
 import { triggerGlobalToast } from './GlobalToast'
+
+interface SavedCacheEntry {
+  at: number
+  authenticated: boolean
+  bySchool: Map<number, string>
+}
+
+let _savedCache: SavedCacheEntry | null = null
+let _savedInFlight: Promise<SavedCacheEntry> | null = null
+
+export function resetSavedSnapshotCache() {
+  _savedCache = null
+}
+
+async function getSavedSnapshot(): Promise<SavedCacheEntry> {
+  if (_savedCache && Date.now() - _savedCache.at < 15_000) {
+    return _savedCache
+  }
+  if (_savedInFlight) return _savedInFlight
+  _savedInFlight = (async () => {
+    try {
+      const me = await api<{ data: { id?: string } | null }>('/auth/me').catch(() => ({ data: null }))
+      if (!me?.data) {
+        _savedCache = { at: Date.now(), authenticated: false, bySchool: new Map() }
+        return _savedCache
+      }
+      const res = await parentApi.getSaved()
+      const map = new Map<number, string>()
+      for (const item of res?.data?.saved || []) {
+        map.set(Number(item.schoolId), item.id)
+      }
+      _savedCache = { at: Date.now(), authenticated: true, bySchool: map }
+      return _savedCache
+    } catch {
+      _savedCache = { at: Date.now(), authenticated: false, bySchool: new Map() }
+      return _savedCache
+    } finally {
+      _savedInFlight = null
+    }
+  })()
+  return _savedInFlight
+}
 
 export interface SaveShareButtonsProps {
   schoolId?: number | string | undefined
@@ -38,33 +81,26 @@ export default function SaveShareButtons({
 
   const numSchoolId = schoolId ? Number(schoolId) : null
 
-  // Sync saved state strictly from authenticated backend API (never allow guest favourites)
+  // Sync saved state from single shared authenticated backend snapshot (0 requests per extra card)
   useEffect(() => {
     if (!numSchoolId) return
-    parentApi
-      .getSaved()
-      .then((res) => {
-        setIsAuthenticated(true)
-        const list = res?.data?.saved || []
-        const match = list.find((s) => Number(s.schoolId) === numSchoolId)
-        if (match) {
-          setSaved(true)
-          setSavedId(match.id)
-        } else {
-          setSaved(false)
-          setSavedId(null)
-        }
-      })
-      .catch(() => {
-        setIsAuthenticated(false)
-        setSaved(false)
-        setSavedId(null)
-      })
+    let alive = true
+    getSavedSnapshot().then((snap) => {
+      if (!alive) return
+      setIsAuthenticated(snap.authenticated)
+      const matchedId = snap.bySchool.get(numSchoolId) || null
+      setSaved(Boolean(matchedId))
+      setSavedId(matchedId)
+    })
+    return () => {
+      alive = false
+    }
   }, [numSchoolId])
 
   useEffect(() => {
     if (!numSchoolId) return
     const handleSync = (e: Event) => {
+      resetSavedSnapshotCache()
       const custom = e as CustomEvent<{ schoolId: number; saved: boolean }>
       if (custom.detail?.schoolId === numSchoolId) {
         setSaved(custom.detail.saved)

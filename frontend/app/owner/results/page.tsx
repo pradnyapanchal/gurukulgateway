@@ -34,24 +34,43 @@ export default function OwnerResultsPage() {
   const [newTopScore, setNewTopScore] = useState('99.2%')
 
   useEffect(() => {
-    try {
-      const savedConfig = localStorage.getItem(`school_results_config_${schoolId}`)
-      if (savedConfig) {
-        const parsed = JSON.parse(savedConfig)
-        setShowResults(Boolean(parsed.showResults))
-        if (Array.isArray(parsed.results)) {
-          setResults(parsed.results)
+    let active = true;
+    const loadResults = async () => {
+      if (primarySchool?.id) {
+        try {
+          const res = await api<{ data?: { showResults?: boolean; results?: ResultRecord[] } }>(
+            `/owner/results?schoolId=${encodeURIComponent(String(primarySchool.id))}`
+          );
+          if (active && res?.data) {
+            setShowResults(Boolean(res.data.showResults));
+            if (Array.isArray(res.data.results) && res.data.results.length > 0) {
+              setResults(res.data.results);
+              return;
+            }
+          }
+        } catch {}
+      }
+      if (!active) return;
+      try {
+        const savedConfig = localStorage.getItem(`school_results_config_${schoolId}`)
+        if (savedConfig) {
+          const parsed = JSON.parse(savedConfig)
+          setShowResults(Boolean(parsed.showResults))
+          if (Array.isArray(parsed.results)) {
+            setResults(parsed.results)
+            return
+          }
         }
-      } else {
-        // Initial defaults if none
         setShowResults(false)
         setResults([
           { year: 2025, board: 'CBSE', level: 'Class 12', passPercent: 99.1, distinction: 68, topScore: '99.4%' },
           { year: 2024, board: 'CBSE', level: 'Class 10', passPercent: 98.4, distinction: 62, topScore: '98.8%' },
         ])
-      }
-    } catch {}
-  }, [schoolId])
+      } catch {}
+    };
+    loadResults();
+    return () => { active = false; };
+  }, [schoolId, primarySchool?.id])
 
   const handleSave = async (updatedShow: boolean, updatedList: ResultRecord[]) => {
     if (saving) return
@@ -71,14 +90,20 @@ export default function OwnerResultsPage() {
         payload
       )
 
-      // Also attempt backend patch if available
       if (primarySchool?.id) {
-        await api(`/owner/schools/${primarySchool.id}`, 'PATCH', {
-          showResults: updatedShow,
-          results: updatedList,
-        }).catch(() => null)
+        await api('/owner/results', {
+          method: 'POST',
+          body: {
+            schoolId: primarySchool.id,
+            showResults: updatedShow,
+            results: updatedList,
+          },
+        });
+        localStorage.setItem(`school_results_config_${schoolId}`, JSON.stringify(payload));
+        setMsg('Results saved to database and submitted for Super Admin review!');
+      } else {
+        setMsg('Changes saved to draft and submitted for Super Admin review!');
       }
-      setMsg('Changes saved to draft and submitted for Super Admin review!')
       setTimeout(() => setMsg(''), 5000)
     } catch (e) {
       setMsg('Saved locally for this session.')

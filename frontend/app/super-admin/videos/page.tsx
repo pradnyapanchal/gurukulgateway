@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Card, PageHeader } from '@/components/admin/ui'
+import { api } from '@/lib/admin-api'
 
 interface SchoolVideoEntry {
   id: string
@@ -81,24 +82,24 @@ export default function SuperAdminVideosPage() {
   const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('gg_admin_school_videos')
-      if (stored) {
-        setVideos(JSON.parse(stored))
-      } else {
+    api<{ data: SchoolVideoEntry[] }>('/super-admin/videos')
+      .then((res) => {
+        if (Array.isArray(res?.data) && res.data.length > 0) {
+          setVideos(res.data)
+        } else {
+          setVideos(DEFAULT_VIDEOS)
+        }
+      })
+      .catch(() => {
         setVideos(DEFAULT_VIDEOS)
-        localStorage.setItem('gg_admin_school_videos', JSON.stringify(DEFAULT_VIDEOS))
-      }
-    } catch {
-      setVideos(DEFAULT_VIDEOS)
-    }
+      })
   }, [])
 
   const persist = (updated: SchoolVideoEntry[]) => {
     setVideos(updated)
-    try {
-      localStorage.setItem('gg_admin_school_videos', JSON.stringify(updated))
-    } catch {}
+    api('/super-admin/videos', 'POST', { items: updated }).catch(() => {
+      showToast('Failed to save changes to database.')
+    })
   }
 
   const showToast = (msg: string) => {

@@ -346,14 +346,7 @@ export default function Reviews({
 
   const checkSession = useCallback(async () => {
     try {
-      let res = await api<{ data: AuthUserLite | null }>('/auth/me')
-      if (!res?.data) {
-        // Attempt one silent cookie refresh so logged-in students/parents are recognized immediately
-        const r = await api('/auth/refresh', 'POST').catch(() => null)
-        if (r) {
-          res = await api<{ data: AuthUserLite | null }>('/auth/me').catch(() => ({ data: null }))
-        }
-      }
+      const res = await api<{ data: AuthUserLite | null }>('/auth/me')
       setCurrentUser(res?.data ?? null)
     } catch {
       setCurrentUser(null)

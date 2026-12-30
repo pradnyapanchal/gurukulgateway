@@ -73,37 +73,46 @@ export default function OwnerMediaPage() {
 
   useEffect(() => {
     if (primarySchool?.logo) setLogoUrl(primarySchool.logo)
-    try {
-      const saved = localStorage.getItem(`school_media_${schoolId}`)
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed.photos)) setPhotos(parsed.photos)
-        if (Array.isArray(parsed.videos)) setVideos(parsed.videos)
-        if (Array.isArray(parsed.resources)) setResources(parsed.resources)
-      } else {
-        // Initial defaults
-        setPhotos([
-          { url: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80', caption: 'Main Campus Quadrangle', category: 'Campus Overview' },
-          { url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80', caption: 'Interactive Learning Classrooms', category: 'Classrooms & Labs' },
-          { url: 'https://images.unsplash.com/photo-1571260899304-425eee4c7efc?auto=format&fit=crop&w=1200&q=80', caption: 'Senior Computer & Robotics Lab', category: 'Classrooms & Labs' },
-        ])
-        setVideos([
-          { title: `${primarySchool?.name || 'School'} Campus Tour`, youtubeId: 'ScMzIvxBSi4' },
-        ])
-        setResources([
-          { title: 'Official Academic Curriculum & Syllabus', url: 'https://example.com/syllabus.pdf', description: 'Curriculum framework across all grades', type: 'Syllabus' },
-          { title: 'Admission Prospectus & Fee Schedule 2027-28', url: 'https://example.com/prospectus.pdf', description: 'Comprehensive guide to admissions and fees', type: 'Prospectus' },
-        ])
+    let active = true;
+    const loadExtras = async () => {
+      if (primarySchool?.id) {
+        try {
+          const res = await api<{ data?: { videos?: MediaVideo[]; resources?: MediaResource[] } }>(
+            `/owner/media-extras?schoolId=${encodeURIComponent(String(primarySchool.id))}`
+          );
+          if (active && res?.data) {
+            if (Array.isArray(res.data.videos)) setVideos(res.data.videos);
+            if (Array.isArray(res.data.resources)) setResources(res.data.resources);
+          }
+        } catch {}
       }
-    } catch {}
-  }, [schoolId, primarySchool?.name])
+      if (!active) return;
+      try {
+        const saved = localStorage.getItem(`school_media_${schoolId}`)
+        if (saved) {
+          const parsed = JSON.parse(saved)
+          if (Array.isArray(parsed.photos)) setPhotos(parsed.photos)
+          if (Array.isArray(parsed.videos) && parsed.videos.length) setVideos((prev) => (prev.length ? prev : parsed.videos))
+          if (Array.isArray(parsed.resources) && parsed.resources.length) setResources((prev) => (prev.length ? prev : parsed.resources))
+        }
+      } catch {}
+    };
+    loadExtras();
+    return () => { active = false; };
+  }, [schoolId, primarySchool?.id, primarySchool?.logo])
 
-  const saveMedia = (newPhotos: MediaPhoto[], newVideos: MediaVideo[], newResources: MediaResource[]) => {
+  const saveMedia = async (newPhotos: MediaPhoto[], newVideos: MediaVideo[], newResources: MediaResource[]) => {
     if (saving) return
     setSaving(true)
     const payload = { photos: newPhotos, videos: newVideos, resources: newResources }
     try {
       localStorage.setItem(`school_media_${schoolId}`, JSON.stringify(payload))
+      if (primarySchool?.id) {
+        await api('/owner/media-extras', {
+          method: 'POST',
+          body: { schoolId: primarySchool.id, videos: newVideos, resources: newResources },
+        })
+      }
       submitOwnerEdit(
         schoolId,
         primarySchool?.name || 'Your School',
@@ -112,7 +121,7 @@ export default function OwnerMediaPage() {
         `Updated media with ${newPhotos.length} gallery photos, ${newVideos.length} YouTube videos, and ${newResources.length} documents.`,
         payload
       )
-      setMsg('Changes submitted for Super Admin review! You can track status in Approval History.')
+      setMsg('Saved to database and submitted for Super Admin review!')
       setTimeout(() => setMsg(''), 5000)
     } catch {
       setMsg('Saved for this session.')

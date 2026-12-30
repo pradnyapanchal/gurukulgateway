@@ -22,6 +22,17 @@ export default function CategoryContactBar({
   placement?: 'listing' | 'mobile_sticky' | 'detail'
 }) {
   const [data, setData] = useState<PublicContactResp | null>(null)
+  const [scrolledPastHeader, setScrolledPastHeader] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 280
+      setScrolledPastHeader((prev) => (prev === next ? prev : next))
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     const apiOrigin = getGgApiOrigin()
@@ -80,7 +91,7 @@ export default function CategoryContactBar({
     }
   }, [category, state, city, placement])
 
-  if (!data || !data.visible || !data.phone) return null
+  if (!data || !data.visible || !data.phone || !scrolledPastHeader) return null
 
   const cleanTel = data.phone.replace(/[^\d+]/g, '')
 

@@ -552,7 +552,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         )}
 
         {/* School Name & Type */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div className="relative">
             <Field label="School name" name="schoolName" errors={errors} locked={isClaimMode}>
               <BuildingIcon />
@@ -601,7 +601,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 value={f.schoolType}
                 onChange={(e) => set('schoolType')(e.target.value)}
                 disabled={isClaimMode}
-                className={`${isClaimMode ? lockedInputClass : fieldInput} pr-7 appearance-none truncate`}
+                className={`${isClaimMode ? lockedInputClass : fieldInput} pr-8 appearance-none bg-none truncate`}
               >
                 {SCHOOL_TYPES.map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -624,7 +624,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </div>
 
         {/* State & District */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <Field label="State" name="state" errors={errors} locked={isClaimMode}>
             {isClaimMode ? (
               <input
@@ -638,7 +638,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
                 <select
                   value={f.state}
                   onChange={(e) => set('state')(e.target.value)}
-                  className={`${fieldInput} pr-7 appearance-none cursor-pointer truncate`}
+                  className={`${fieldInput} pr-8 appearance-none bg-none cursor-pointer truncate`}
                   aria-invalid={bad('state')}
                 >
                   <option value="">Select state</option>
@@ -663,7 +663,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </div>
 
         {/* City & Locality / Area */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <Field label="City" name="city" errors={errors} locked={isClaimMode}>
             <PinIcon />
             <input
@@ -698,8 +698,8 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
         </div>
 
         {/* Complete Address & Pincode */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-          <div className="col-span-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="sm:col-span-2">
             <Field label="Complete Address" name="address" errors={errors} required={false} locked={isClaimMode}>
               <input
                 value={f.address || (isClaimMode ? '—' : '')}
@@ -738,7 +738,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       )}
 
       {/* Owner Name & Designation */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Field label="Owner full name" name="fullName" errors={errors}>
           <UserIcon />
           <input
@@ -780,7 +780,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       )}
 
       {/* Official Email & Mobile Number */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Field label="Official school email" name="ownerEmail" errors={errors}>
           <MailIcon />
           <input
@@ -834,7 +834,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
       {/* Email OTP Verification Bar */}
       <div className="rounded-xl border border-blue-200/90 bg-gradient-to-r from-blue-50/80 via-indigo-50/40 to-blue-50/80 p-2 sm:p-2.5 shadow-[0_2px_8px_-3px_rgba(37,99,235,0.07)]">
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 shrink-0">
             <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-2xs ${otpVerified ? 'bg-emerald-600' : 'bg-[#2563eb]'}`}>
               {otpVerified ? '✓' : '✉'}
@@ -845,20 +845,20 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
           </div>
 
           {!otpVerified ? (
-            <div className="flex flex-1 items-center gap-2">
+            <div className="flex flex-1 min-w-0 items-center gap-2">
               <input
                 value={otpCode}
                 onChange={(e) => updateOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric"
                 maxLength={6}
-                placeholder="Enter 6-digit OTP code"
-                className="h-8.5 sm:h-9 flex-1 min-w-0 rounded-lg sm:rounded-xl border border-slate-300/90 bg-white px-3 text-center font-mono text-sm sm:text-base font-bold tracking-[0.25em] text-[#0e1f4d] shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition hover:border-slate-400 focus:border-[#2563eb] focus:ring-3 focus:ring-[#2563eb]/15 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400"
+                placeholder="Enter 6-digit OTP"
+                className="h-9 flex-1 min-w-0 rounded-lg sm:rounded-xl border border-slate-300/90 bg-white px-2.5 text-center font-mono text-sm sm:text-base font-bold tracking-[0.2em] text-[#0e1f4d] shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition hover:border-slate-400 focus:border-[#2563eb] focus:ring-3 focus:ring-[#2563eb]/15 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400"
               />
               <button
                 type="button"
                 disabled={otpCode.length !== 6}
                 onClick={() => { void handleVerifyOtp() }}
-                className="inline-flex h-8.5 sm:h-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#2563eb] px-3.5 sm:px-4 text-xs sm:text-[0.82rem] font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.25)] transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none cursor-pointer"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[#2563eb] px-3 sm:px-4 text-xs sm:text-[0.82rem] font-semibold text-white shadow-[0_2px_8px_rgba(37,99,235,0.25)] transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none cursor-pointer whitespace-nowrap"
               >
                 Verify Code
               </button>
@@ -883,7 +883,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       </div>
 
       {/* Security Code CAPTCHA */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5 items-end">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
         <div>
           <Captcha
             nonce={captchaNonce}
@@ -921,7 +921,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
       </div>
 
       {/* Create Password & Confirm Password */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Field label="Create password" name="password" errors={errors}>
           <LockIcon />
           <input
@@ -970,7 +970,7 @@ export default function OwnerSignupForm({ onDone }: Readonly<{ onDone: () => voi
 
         {showOptionalFields && (
           <div className="mt-1.5 space-y-2 pt-1.5 border-t border-slate-100">
-            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <Field label="CBSE / UDISE / Affiliation Ref" name="affiliationRef" errors={errors} required={false}>
                 <input
                   value={f.affiliationRef}

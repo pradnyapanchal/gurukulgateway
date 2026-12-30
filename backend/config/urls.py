@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import email_infra_views as eiv, field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp, views_broadcast as vbc
+from core import email_infra_views as eiv, field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_panel_persistence as vpp, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp, views_broadcast as vbc
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -206,6 +206,11 @@ urlpatterns = [
     re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})/merge' + OPT, vl.owner_lead_merge),
     re_path(r'^(?:api/)?owner/leads/(?P<id>[a-f0-9]{24})' + OPT, vl.owner_lead_detail),
     re_path(r'^(?:api/)?owner/leads' + OPT, vl.owner_leads),
+    re_path(r'^(?:api/)?owner/team/(?P<id>[^/]+)' + OPT, vpp.owner_team_view),
+    re_path(r'^(?:api/)?owner/team' + OPT, vpp.owner_team_view),
+    re_path(r'^(?:api/)?owner/results' + OPT, vpp.owner_results_view),
+    re_path(r'^(?:api/)?owner/media-extras' + OPT, vpp.owner_media_extras_view),
+    re_path(r'^(?:api/)?owner/selection' + OPT, vpp.owner_selection_view),
 
     # --- owner field-level approvals ---
     re_path(r'^(?:api/)?owner/field-approvals/(?P<id>[a-f0-9]{24})/resubmit' + OPT, fa.owner_field_approval_resubmit),
@@ -251,6 +256,7 @@ urlpatterns = [
     re_path(r'^(?:api/)?admin/users/(?P<id>[^/]+)/revoke-sessions' + OPT, p.admin_user_revoke),
     re_path(r'^(?:api/)?admin/users/(?P<id>[^/]+)' + OPT, p.admin_user),
     re_path(r'^(?:api/)?admin/users' + OPT, p.admin_users),
+    re_path(r'^(?:api/)?admin/submissions/(?P<id>[^/]+)/decide' + OPT, vpp.admin_submission_decide),
     re_path(r'^(?:api/)?admin/submissions' + OPT, p.admin_submissions),
     re_path(r'^(?:api/)?super-admin/field-approvals/decide' + OPT, fa.sa_field_approvals_decide),
     re_path(r'^(?:api/)?super-admin/field-approvals' + OPT, fa.sa_field_approvals),
@@ -301,7 +307,14 @@ urlpatterns = [
     re_path(r'^(?:api/)?admin/registrations/(?P<id>[^/]+)/pending' + OPT, p.admin_registration_pending),
     re_path(r'^(?:api/)?admin/registrations' + OPT, p.admin_registrations),
     re_path(r'^(?:api/)?admin/audit-logs' + OPT, p.admin_audit_logs),
+    re_path(r'^(?:api/)?admin/enquiries/(?P<id>[^/]+)' + OPT, vpp.admin_enquiry_detail),
     re_path(r'^(?:api/)?admin/enquiries' + OPT, p.admin_enquiries),
+    re_path(r'^(?:api/)?super-admin/impersonate/exit' + OPT, vpp.sa_impersonate_exit),
+    re_path(r'^(?:api/)?super-admin/impersonate' + OPT, vpp.sa_impersonate_candidates),
+    re_path(r'^(?:api/)?super-admin/videos' + OPT, vpp.sa_videos_view),
+    re_path(r'^(?:api/)?super-admin/admission-dates' + OPT, vpp.sa_admission_dates_view),
+    re_path(r'^(?:api/)?super-admin/results' + OPT, vpp.owner_results_view),
+    re_path(r'^(?:api/)?super-admin/media-extras' + OPT, vpp.owner_media_extras_view),
 
     # --- Dynamic Landing Pages CMS (DB-backed via SiteSetting) ---
     re_path(r'^(?:api/)?landing-pages/resolve' + OPT, vcms.resolve_landing_page),

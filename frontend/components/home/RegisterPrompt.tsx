@@ -29,11 +29,26 @@ export default function RegisterPrompt() {
 
     if (!cfg.enabled) return
 
-    const timer = setTimeout(() => {
-      setVisible(true)
-    }, (cfg.delaySeconds || 5) * 1000)
-
-    return () => clearTimeout(timer)
+    let shown = false
+    const tryShow = () => {
+      if (shown) return
+      // Only show once visitor scrolls past the hero search bar so it never obscures hero controls
+      if (typeof window !== 'undefined' && window.scrollY > 360) {
+        shown = true
+        setVisible(true)
+      }
+    }
+    const timer = setTimeout(tryShow, (cfg.delaySeconds || 5) * 1000)
+    const onScroll = () => {
+      if (!shown && window.scrollY > 420) {
+        tryShow()
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   const dismiss = () => {

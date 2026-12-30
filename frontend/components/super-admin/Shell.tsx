@@ -36,6 +36,61 @@ export type NavGroup = {
   defaultOpen?: boolean
 }
 
+function LiveClockWidget({
+  collapsed,
+  onHover,
+  onLeave,
+}: {
+  collapsed: boolean
+  onHover: (label: string, top: number) => void
+  onLeave: () => void
+}) {
+  const [clockTime, setClockTime] = useState('')
+  const [clockDate, setClockDate] = useState('')
+
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date()
+      setClockTime(now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }))
+      setClockDate(now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))
+    }
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div
+      className="rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-xs flex items-center justify-center cursor-default"
+      title={`${clockTime} — ${clockDate}`}
+      onMouseEnter={(e) => {
+        if (collapsed) {
+          const rect = e.currentTarget.getBoundingClientRect()
+          onHover(`${clockTime} (IST)`, rect.top + rect.height / 2)
+        }
+      }}
+      onMouseLeave={onLeave}
+    >
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white">
+        <IconClock className="h-5 w-5" />
+      </span>
+      {!collapsed && (
+        <div className="min-w-0 flex-1 leading-tight ml-3">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <p className="font-mono text-xs font-bold text-white tabular-nums tracking-wide">
+              {clockTime || '--:--:--'}
+            </p>
+          </div>
+          <p className="truncate text-[0.68rem] text-white/60 mt-0.5">
+            {clockDate || 'Local time'}
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 const GROUPS: ReadonlyArray<NavGroup> = [
   {
     id: 'overview',
@@ -54,9 +109,12 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     items: [
       { href: '/super-admin/enquiries', label: 'All Parent Enquiries', Icon: IconBell, count: 'newEnquiries' },
       { href: '/super-admin/leads', label: 'Profile Counselling Leads (Paid / Unpaid)', Icon: IconUsers },
+      { href: '/super-admin/bdm-leads', label: 'BDM Outreach Leads', Icon: IconUsers },
+      { href: '/super-admin/counsellor-leads', label: 'Counsellor Desk Leads', Icon: IconUsers },
       { href: '/super-admin/users', label: 'Registered Parents & Students', Icon: IconUsers },
       { href: '/super-admin/support', label: 'Support Tickets', Icon: IconInfo },
       { href: '/super-admin/admissions', label: 'Admission Applications', Icon: IconClipboard },
+      { href: '/super-admin/admission-dates', label: 'Admission Dates Directory', Icon: IconClock },
     ],
   },
   {
@@ -98,6 +156,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
     title: 'Plans, Billing & Staff',
     items: [
       { href: '/super-admin/plans', label: 'Subscription Plans', Icon: IconStar },
+      { href: '/super-admin/plan-settings', label: 'Plan Quotas & Feature Rules', Icon: IconSettings },
       { href: '/super-admin/subscriptions', label: 'Active Subscriptions', Icon: IconStar },
       { href: '/super-admin/payments', label: 'Payments & Transactions', Icon: IconClipboard },
       { href: '/super-admin/invoices', label: 'Coupons & Invoices', Icon: IconFileText },
@@ -121,6 +180,8 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/news-desk', label: 'Blogs & News Desk', Icon: IconFileText },
       { href: '/super-admin/our-story', label: 'Our Story & Wallpaper', Icon: IconFileText },
       { href: '/super-admin/why-us', label: 'Videos & Parent Stories', Icon: IconStar },
+      { href: '/super-admin/videos', label: 'School Video Showcase', Icon: IconPhoto },
+      { href: '/super-admin/results', label: 'Board Results Moderator', Icon: IconClipboard },
       { href: '/super-admin/admission-process', label: 'Admission Process Steps', Icon: IconLayers },
       { href: '/super-admin/faqs', label: 'FAQs Manager', Icon: IconClipboard },
       { href: '/super-admin/pages', label: 'Legal Pages (Privacy, Terms & Refund)', Icon: IconFileText },
@@ -139,6 +200,7 @@ const GROUPS: ReadonlyArray<NavGroup> = [
       { href: '/super-admin/media', label: 'Photo Library', Icon: IconPhoto },
       { href: '/super-admin/settings', label: 'Platform Controls & Limits', Icon: IconSettings },
       { href: '/super-admin/home-sections', label: 'Locations & Home Sections', Icon: IconLayers },
+      { href: '/super-admin/register-prompt', label: 'Entry Popup & Register Prompt', Icon: IconBell },
       { href: '/super-admin/security', label: 'Security & Audit', Icon: IconShield },
       { href: '/super-admin/account', label: 'Super Admin Account & System Health', Icon: IconClock },
       { href: '/super-admin/import', label: 'Exports & Imports', Icon: IconUpload },
@@ -214,8 +276,6 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
   const [theme, setTheme] = useState<string>('executive-light')
   const [accent, setAccent] = useState<string>('blue')
-  const [clockTime, setClockTime] = useState<string>('')
-  const [clockDate, setClockDate] = useState<string>('')
   const [showDirectLoginModal, setShowDirectLoginModal] = useState(false)
 
 
@@ -280,31 +340,11 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
       applySavedCustomVars()
     }
 
-
-
-    const tick = () => {
-
-      const now = new Date()
-
-      setClockTime(now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }))
-
-      setClockDate(now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))
-
-    }
-
-    tick()
-
-    const timer = setInterval(tick, 1000)
-
-
-
     window.addEventListener('storage', syncTheme)
 
     window.addEventListener('admin-theme-changed', syncTheme)
 
     return () => {
-
-      clearInterval(timer)
 
       window.removeEventListener('storage', syncTheme)
 
@@ -582,46 +622,11 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
         <div className="mt-auto shrink-0 pt-4 border-t border-white/10">
 
-          <div
-            className="rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-xs flex items-center justify-center cursor-default"
-            title={`${clockTime} — ${clockDate}`}
-            onMouseEnter={(e) => {
-              if (collapsed) {
-                const rect = e.currentTarget.getBoundingClientRect()
-                setHoveredNav({ label: `${clockTime} (IST)`, top: rect.top + rect.height / 2 })
-              }
-            }}
-            onMouseLeave={() => setHoveredNav(null)}
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white">
-              <IconClock className="h-5 w-5" />
-            </span>
-
-            {!collapsed && (
-              <div className="min-w-0 flex-1 leading-tight ml-3">
-
-                <div className="flex items-center gap-1.5">
-
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-
-                  <p className="font-mono text-xs font-bold text-white tabular-nums tracking-wide">
-
-                    {clockTime || '--:--:--'}
-
-                  </p>
-
-                </div>
-
-                <p className="truncate text-[0.68rem] text-white/60 mt-0.5">
-
-                  {clockDate || 'Local time'}
-
-                </p>
-
-              </div>
-            )}
-
-          </div>
+          <LiveClockWidget
+            collapsed={collapsed}
+            onHover={(label, top) => setHoveredNav({ label, top })}
+            onLeave={() => setHoveredNav(null)}
+          />
 
         </div>
 
@@ -641,15 +646,16 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
 
             <button
               type="button"
               onClick={() => setShowDirectLoginModal(true)}
-              className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900 transition shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-amber-900 transition shadow-2xs cursor-pointer whitespace-nowrap"
               title="Sign in directly to any School Owner panel or Parent portal"
             >
-              <span>🔑 Login as Owner / Parent</span>
+              <span className="sm:hidden">🔑 Switch Portal</span>
+              <span className="hidden sm:inline">🔑 Login as Owner / Parent</span>
             </button>
 
             <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-2 text-sm font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98] sm:inline-block">View website ↗</a>

@@ -18,6 +18,7 @@ export default function OwnerLogin() {
       lead="Empower your school."
       accent="Admissions simplified."
       badgeText="School Portal"
+      description="Manage verified admissions leads, parent enquiries, fee structures, and profile approvals from your institutional workspace."
       points={[
         'Verified admission leads directly in your panel',
         'Real-time enquiry inbox with 48-hour alerts',

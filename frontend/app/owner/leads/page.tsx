@@ -195,6 +195,10 @@ export default function OwnerLeadsPage() {
 
   const handleExport = (fmt: 'csv' | 'xlsx' | 'pdf' | 'json') => {
     const params = new URLSearchParams()
+    const activeSchoolId =
+      primarySchool?.id ||
+      (schools && schools.length > 0 ? schools[0]?.id : null)
+    if (activeSchoolId) params.set('schoolId', String(activeSchoolId))
     if (q) params.set('q', q)
     if (stageFilter) params.set('stage', stageFilter)
     if (sourceFilter) params.set('source', sourceFilter)
@@ -698,6 +702,7 @@ export default function OwnerLeadsPage() {
         onClose={() => setShowAddModal(false)}
         onCreated={loadLeads}
         apiPrefix="/api/owner"
+        schoolOptions={(schools || []).map((s: any) => ({ id: Number(s.id), name: s.name }))}
       />
 
       <LeadTemplateModal

@@ -59,7 +59,7 @@ export default function SearchCard() {
   };
 
   const schoolTypeSlot = (
-    <div className="relative shrink-0 hidden sm:block" ref={typeDropdownRef}>
+    <div className="relative shrink-0" ref={typeDropdownRef}>
       <button
         type="button"
         onClick={() => setShowTypeDropdown((v) => !v)}

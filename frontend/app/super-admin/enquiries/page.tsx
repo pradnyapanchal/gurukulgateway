@@ -106,23 +106,46 @@ export default function AdminEnquiries() {
     }
   }, [loadAllEnquiries])
 
-  // Save status update
-  const handleUpdateStatus = (id: string, newStatus: EnquiryRow['status']) => {
-    const updated = enquiries.map((e) => (e.id === id ? { ...e, status: newStatus } : e))
-    setEnquiries(updated)
+  // Save status update in PostgreSQL DB
+  const handleUpdateStatus = async (id: string, newStatus: EnquiryRow['status']) => {
+    setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, status: newStatus } : e)))
     try {
-      localStorage.setItem('gg_local_enquiries_v1', JSON.stringify(updated))
+      if (/^\d+$/.test(id)) {
+        await api(`/admin/enquiries/${id}`, 'PATCH', { status: newStatus })
+      }
+      const raw = localStorage.getItem('gg_local_enquiries_v1')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) {
+          localStorage.setItem(
+            'gg_local_enquiries_v1',
+            JSON.stringify(parsed.map((e: EnquiryRow) => (String(e.id) === id ? { ...e, status: newStatus } : e)))
+          )
+        }
+      }
     } catch {}
   }
 
-  // Save counsellor note
-  const handleSaveNote = (id: string) => {
-    const updated = enquiries.map((e) => (e.id === id ? { ...e, counsellorNote: counsellorNoteInput } : e))
-    setEnquiries(updated)
-    try {
-      localStorage.setItem('gg_local_enquiries_v1', JSON.stringify(updated))
-    } catch {}
+  // Save counsellor note in PostgreSQL DB
+  const handleSaveNote = async (id: string) => {
+    const note = counsellorNoteInput
+    setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, counsellorNote: note } : e)))
     setSelectedEnquiry(null)
+    try {
+      if (/^\d+$/.test(id)) {
+        await api(`/admin/enquiries/${id}`, 'PATCH', { counsellorNote: note })
+      }
+      const raw = localStorage.getItem('gg_local_enquiries_v1')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) {
+          localStorage.setItem(
+            'gg_local_enquiries_v1',
+            JSON.stringify(parsed.map((e: EnquiryRow) => (String(e.id) === id ? { ...e, counsellorNote: note } : e)))
+          )
+        }
+      }
+    } catch {}
   }
 
   // Stats calculation

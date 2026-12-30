@@ -13,7 +13,15 @@ export async function POST(request: Request) {
   const b = Buffer.from(given)
   if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) return NextResponse.json({ ok: false }, { status: 401 })
 
-  const body = (await request.json().catch(() => ({}))) as { all?: boolean; slugs?: unknown }
+  const body = (await request.json().catch(() => ({}))) as { all?: boolean; home?: boolean; brand?: boolean; slugs?: unknown }
+  if (body.brand) {
+    revalidatePath('/', 'layout')
+  }
+  if (body.all || body.home) {
+    revalidatePath('/')
+    revalidatePath('/home')
+    revalidatePath('/explore-schools')
+  }
   if (body.all) {
     revalidatePath('/schools/[slug]', 'page')
   } else if (Array.isArray(body.slugs)) {

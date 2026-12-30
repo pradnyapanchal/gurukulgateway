@@ -74,8 +74,14 @@ export default function FooterChips({
 
       <div className="mt-4 sm:mt-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <p className="text-[0.74rem] sm:text-[0.8rem] text-white/60" aria-live="polite">
-          Showing <b className="text-white/90">{open ? totalCount : Math.min(mobileCutoff, items.length)}</b> of{" "}
-          <b className="text-white/90">{totalCount}</b> {noun}
+          Showing{" "}
+          <b className="text-white/90 sm:hidden">
+            {open ? totalCount : Math.min(mobileCutoff, items.length)}
+          </b>
+          <b className="text-white/90 hidden sm:inline">
+            {open ? totalCount : items.length}
+          </b>{" "}
+          of <b className="text-white/90">{totalCount}</b> {noun}
         </p>
         <button
           type="button"
@@ -84,7 +90,7 @@ export default function FooterChips({
           onClick={() => setOpen((o) => !o)}
           className="flex items-center justify-center gap-2 rounded-full border border-gold/70 px-4 py-2 sm:px-5 sm:py-2.5 text-[0.74rem] sm:text-[0.84rem] font-semibold text-gold transition duration-200 hover:-translate-y-0.5 hover:bg-gold hover:text-[#0e1a3d] active:scale-95 w-full sm:w-auto min-h-[38px] sm:min-h-[42px] cursor-pointer"
         >
-          {open ? `Show fewer ${noun} ↑` : `View all ${noun} (${totalCount} options) ↓`}
+          {open ? `Show fewer ${noun}` : `View all ${noun} (${totalCount} options)`}
           <ThinArrow
             className={`h-3 w-3 sm:h-3.5 sm:w-3.5 transition-transform duration-300 ${open ? "-rotate-90" : "rotate-90"}`}
           />

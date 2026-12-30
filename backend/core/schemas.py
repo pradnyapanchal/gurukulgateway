@@ -264,6 +264,7 @@ _ADMIN_EXTRAS = dict(
     branchName=(Str(0, 100) | None, None), isMainCampus=(bool | None, None), logo=(Str(0, 500) | None, None), reviewNote=(Str(0, 500) | None, None),
     udiseCode=(Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{11}$")] | None, None),
     verificationLevel=(Lit(["none", "contact", "official"]) | None, None),
+    showResults=(bool | None, None),
 )
 AdminCreateSchool = create_model("AdminCreateSchool", __base__=CreateSchool, **_ADMIN_EXTRAS)
 AdminPatchSchool = create_model("AdminPatchSchool", __base__=UpdateSchool, **_ADMIN_EXTRAS)

@@ -1325,26 +1325,53 @@ def admin_schools(request):
 
 @admin_view
 def admin_school(request, id):
+    import json as _json
+    from .models import SiteSetting
+    from .cache_epoch import bump_cache_epoch
     s = get_school(id)
+
+    def _vis_map() -> dict:
+        row = SiteSetting.objects.filter(key='school_results_visibility').first()
+        try:
+            d = _json.loads(row.value) if row and row.value else {}
+            return d if isinstance(d, dict) else {}
+        except Exception:
+            return {}
 
     def get(r):
         owner = User.objects.filter(pk=s.owner_id).first() if s.owner_id else None
         o = {'_id': owner.pk, 'id': owner.pk, 'firstName': owner.first_name, 'lastName': owner.last_name, 'email': owner.email, 'phone': owner.phone} if owner else None
-        return JsonResponse({'success': True, 'data': school_json(s), 'owner': o})
+        data = school_json(s)
+        data['showResults'] = bool(_vis_map().get(str(s.pk), True))
+        return JsonResponse({'success': True, 'data': data, 'owner': o})
 
     def put(r):
-        d = parse_partial(AdminPatchSchool, json_body(r))
+        raw_body = json_body(r)
+        d = parse_partial(AdminPatchSchool, raw_body)
+        show_results = d.pop('showResults', None)
+        if show_results is not None:
+            vmap = _vis_map()
+            vmap[str(s.pk)] = bool(show_results)
+            SiteSetting.objects.update_or_create(
+                key='school_results_visibility',
+                defaults={'value': _json.dumps(vmap), 'note': 'School results visibility toggles'},
+            )
         before = s.status
-        apply_school(s, d)
-        s.save()
-        audit(r.me, 'admin.school.update', 'School', s.pk, {'fields': list(d), 'statusFrom': before}, r)
-        return done(school_json(s))
+        if d:
+            apply_school(s, d)
+            s.save()
+        bump_cache_epoch()
+        audit(r.me, 'admin.school.update', 'School', s.pk, {'fields': list(d) + (['showResults'] if show_results is not None else []), 'statusFrom': before}, r)
+        out = school_json(s)
+        out['showResults'] = bool(_vis_map().get(str(s.pk), True))
+        return done(out)
 
     def delete(r):
         for p in Photo.objects.filter(school=s):
             remove_photo(p)
         name = s.name
         s.delete()
+        bump_cache_epoch()
         audit(r.me, 'admin.school.delete', 'School', id, {'name': name}, r)
         return done()
     return by_method(request, GET=get, PUT=put, PATCH=put, DELETE=delete)
