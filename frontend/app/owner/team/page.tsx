@@ -17,39 +17,6 @@ interface TeamMember {
   joinedAt: string
 }
 
-const DEFAULT_TEAM: TeamMember[] = [
-  {
-    id: 'team-1',
-    name: 'Sanjana Prajapati',
-    email: 'sanjanaprajapati396@gmail.com',
-    phone: '+91 98765 43210',
-    role: 'Admissions Head',
-    assignedLeads: 24,
-    status: 'active',
-    joinedAt: '12 Nov 2026',
-  },
-  {
-    id: 'team-2',
-    name: 'Rohit Kulkarni',
-    email: 'rohit.k@school.edu.in',
-    phone: '+91 98230 45678',
-    role: 'Counselor',
-    assignedLeads: 18,
-    status: 'active',
-    joinedAt: '14 Nov 2026',
-  },
-  {
-    id: 'team-3',
-    name: 'Pooja Deshmukh',
-    email: 'pooja.d@school.edu.in',
-    phone: '+91 98900 11223',
-    role: 'Coordinator',
-    assignedLeads: 8,
-    status: 'pending',
-    joinedAt: 'Invited yesterday',
-  },
-]
-
 export default function OwnerTeamPage() {
   const router = useRouter()
   const [team, setTeam] = useState<TeamMember[]>([])

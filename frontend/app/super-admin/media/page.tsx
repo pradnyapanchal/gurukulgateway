@@ -125,9 +125,10 @@ export default function SuperAdminMediaPage() {
     try {
       localStorage.setItem(`school_media_${selectedSchoolId}`, JSON.stringify(payload))
       if (selectedSchoolId) {
-        await api('/owner/media-extras', {
-          method: 'POST',
-          body: { schoolId: selectedSchoolId, videos: newVideos, resources: newResources },
+        await api('/owner/media-extras', 'POST', {
+          schoolId: selectedSchoolId,
+          videos: newVideos,
+          resources: newResources,
         })
       }
       setMsg('Media saved to PostgreSQL database!')

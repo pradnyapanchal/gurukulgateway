@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { type CSSProperties } from 'react'
 import ExploreTypeLauncher from './ExploreTypeLauncher'
 import { useCity } from './CityContext'
 import { fixMediaUrl } from '@/lib/api'

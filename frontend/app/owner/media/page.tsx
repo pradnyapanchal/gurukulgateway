@@ -108,10 +108,7 @@ export default function OwnerMediaPage() {
     try {
       localStorage.setItem(`school_media_${schoolId}`, JSON.stringify(payload))
       if (primarySchool?.id) {
-        await api('/owner/media-extras', {
-          method: 'POST',
-          body: { schoolId: primarySchool.id, videos: newVideos, resources: newResources },
-        })
+        await api('/owner/media-extras', 'POST', { schoolId: primarySchool.id, videos: newVideos, resources: newResources })
       }
       submitOwnerEdit(
         schoolId,

@@ -91,13 +91,10 @@ export default function OwnerResultsPage() {
       )
 
       if (primarySchool?.id) {
-        await api('/owner/results', {
-          method: 'POST',
-          body: {
-            schoolId: primarySchool.id,
-            showResults: updatedShow,
-            results: updatedList,
-          },
+        await api('/owner/results', 'POST', {
+          schoolId: primarySchool.id,
+          showResults: updatedShow,
+          results: updatedList,
         });
         localStorage.setItem(`school_results_config_${schoolId}`, JSON.stringify(payload));
         setMsg('Results saved to database and submitted for Super Admin review!');

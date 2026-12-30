@@ -7,7 +7,7 @@ import { api, type AdminSchool } from '@/lib/admin-api'
 
 export interface InstitutionUser {
   id: string
-  schoolId?: number
+  schoolId?: number | undefined
   institutionName: string
   institutionType: string
   country: string
@@ -170,9 +170,9 @@ export default function InstitutionUsersPage() {
       const apiStatus =
         newStatus === 'APPROVED' ? 'approved' : newStatus === 'REJECTED' ? 'rejected' : newStatus === 'SUSPENDED' ? 'suspended' : 'pending'
       try {
-        await api(`/admin/schools/${target.schoolId}/status`, {
-          method: 'PATCH',
-          body: { status: apiStatus, verified: newStatus === 'APPROVED' },
+        await api(`/admin/schools/${target.schoolId}/status`, 'PATCH', {
+          status: apiStatus,
+          verified: newStatus === 'APPROVED',
         })
       } catch (err: any) {
         setFeedback(err?.message || 'Could not update institution status in database.')

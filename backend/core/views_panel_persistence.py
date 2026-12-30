@@ -10,8 +10,18 @@ from .cache_epoch import bump_cache_epoch
 from .errors import ApiError
 from .models import Admission, AuditLog, Enquiry, Lead, LeadEvent, Notification, School, SiteSetting, User
 from .serializers import enquiry_json, school_json
-from .validators import json_body, num
+from .validators import json_body
 from .views_panel import admin_view, audit, review_listing
+
+
+def num(val) -> int:
+    try:
+        n = int(val)
+        if n <= 0:
+            raise ValueError('must be positive')
+        return n
+    except (TypeError, ValueError):
+        raise ApiError(400, 'Invalid numeric identifier')
 
 
 def _read_setting_json(key: str, default):
