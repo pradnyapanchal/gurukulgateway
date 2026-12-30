@@ -32,7 +32,7 @@ function captureSectionScroll(): SavedScrollState {
   let bestOffset = 0;
   for (let i = 0; i < sections.length; i += 1) {
     const el = sections[i];
-    if (!el.id) continue;
+    if (!el || !el.id) continue;
     const r = el.getBoundingClientRect();
     if (r.height < 24) continue;
     if (r.top <= probeY && r.bottom > probeY) {
@@ -183,7 +183,7 @@ function ScrollRestorationManager() {
         const targetY = computeTargetY(saved);
         const maxScrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
         const clamped = Math.min(targetY, maxScrollable);
-        if (!isLoading && (maxScrollable >= targetY - 40 || attempts >= 20)) {
+        if ((!isLoading && maxScrollable >= targetY - 40) || attempts >= 38) {
           if (Math.abs(window.scrollY - clamped) > 20) {
             instantScrollTo(clamped);
           }
