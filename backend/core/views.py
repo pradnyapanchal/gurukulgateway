@@ -2600,6 +2600,121 @@ def schools_list(request):
     return route(request, {'GET': _schools_list})
 
 
+def schools_home_showcase(request):
+    return route(request, {'GET': _schools_home_showcase})
+
+
+def _schools_home_showcase(request):
+    """Slim homepage payload (~180 showcase cards + exact DB aggregate counts) so /home SSR stays <350 KB."""
+    from collections import defaultdict
+    from .models import HomeSection
+    from .serializers import clear_request_display_cache
+
+    clear_request_display_cache()
+    ver = _schools_cache_ver()
+    ckey = f'gg_home_showcase_v{ver}'
+    cached = cache.get(ckey)
+    if cached is not None:
+        resp = ok(cached)
+        resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
+        return resp
+
+    qs = published()
+    all_rows = list(
+        qs.values_list(
+            'id', 'type', 'boards', 'city', 'state',
+            'partner', 'pin_recommended', 'admissions_open', 'views', 'rating',
+        )
+    )
+    board_names = ('CBSE', 'ICSE', 'IB', 'Cambridge', 'IGCSE', 'State Board')
+    cities_set = set()
+    states_set = set()
+    boards_set = set()
+    boarding_count = 0
+    featured_count = 0
+    board_counts_by_type = {
+        t: {b: 0 for b in board_names}
+        for t in ('Boarding School', 'Day School', 'Play School')
+    }
+    picked_ids = []
+    seen_ids = set()
+
+    def _add_id(sid):
+        if sid not in seen_ids:
+            seen_ids.add(sid)
+            picked_ids.append(sid)
+
+    # Always include Super Admin HomeSection curated school IDs
+    try:
+        for sec in HomeSection.objects.prefetch_related('items').all():
+            for it in sec.items.all():
+                _add_id(it.school_id)
+    except Exception:
+        pass
+
+    # Bucket candidates by priority so every homepage tab & filter gets populated
+    partner_by_type = defaultdict(list)
+    open_by_type = defaultdict(list)
+    by_type_board = defaultdict(list)
+
+    for sid, stype, sboards, scity, sstate, is_partner, is_pin, is_open, views_cnt, rating_val in all_rows:
+        if scity and str(scity).strip():
+            cities_set.add(str(scity).strip().lower())
+        if sstate and str(sstate).strip():
+            states_set.add(str(sstate).strip().lower())
+        if stype == 'Boarding School':
+            boarding_count += 1
+        if is_partner:
+            featured_count += 1
+        norm_boards = [str(b).strip() for b in (sboards or []) if str(b).strip()]
+        for b in norm_boards:
+            boards_set.add(b)
+        if stype in board_counts_by_type:
+            for bn in board_names:
+                if bn in norm_boards:
+                    board_counts_by_type[stype][bn] += 1
+
+        score = (1 if is_pin else 0, 1 if is_partner else 0, int(views_cnt or 0), float(rating_val or 0))
+        if is_partner:
+            partner_by_type[stype].append((score, sid))
+        if is_open or is_pin:
+            open_by_type[stype].append((score, sid))
+        for bn in board_names:
+            if bn in norm_boards:
+                by_type_board[(stype, bn)].append((score, sid))
+
+    for stype in ('Boarding School', 'Day School', 'Play School'):
+        for _, sid in sorted(partner_by_type[stype], reverse=True)[:14]:
+            _add_id(sid)
+        for _, sid in sorted(open_by_type[stype], reverse=True)[:14]:
+            _add_id(sid)
+        for bn in board_names:
+            for _, sid in sorted(by_type_board[(stype, bn)], reverse=True)[:6]:
+                _add_id(sid)
+
+    showcase_qs = qs.filter(id__in=picked_ids).only(*LIGHT_SCHOOL_FIELDS)
+    school_map = {s.id: school_light_json(s) for s in showcase_qs}
+    ordered_schools = [school_map[sid] for sid in picked_ids if sid in school_map]
+
+    stats_pairs = [
+        [str(len(all_rows)), 'Schools listed'],
+        [str(len(cities_set)), 'Cities covered'],
+        [str(len(states_set)), 'States covered'],
+        [str(boarding_count), 'Boarding schools'],
+        [str(len(boards_set)), 'Boards & curricula'],
+        [str(featured_count), 'Featured schools'],
+    ]
+    payload = {
+        'schools': ordered_schools,
+        'stats': stats_pairs,
+        'boardCountsByType': board_counts_by_type,
+    }
+    cache.set(ckey, payload, timeout=60)
+    resp = ok(payload)
+    resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
+    return resp
+
+
 def _schools_cache_ver() -> str:
     from .cache_epoch import get_cache_epoch
     return get_cache_epoch()

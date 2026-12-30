@@ -208,73 +208,77 @@ export default function SmartSearch({ variant = 'hero', initialValue = '', place
     <div ref={wrap} className="relative w-full">
       {isPill ? (
         <div
-          className={`flex items-center gap-2 sm:gap-3 rounded-full bg-white p-1.5 sm:p-2.5 pl-2.5 sm:pl-4 transition duration-200 shadow-[0_20px_50px_rgba(6,18,59,0.22)] border border-slate-100 ring-2 ring-white/20 hover:shadow-[0_24px_60px_rgba(6,18,59,0.30)] ${
+          className={`flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 rounded-3xl sm:rounded-full bg-white p-2 sm:p-2.5 pl-3 sm:pl-4 transition duration-200 shadow-[0_20px_50px_rgba(6,18,59,0.22)] border border-slate-100 ring-2 ring-white/20 hover:shadow-[0_24px_60px_rgba(6,18,59,0.30)] ${
             open ? 'border-[#2563eb] ring-4 ring-[#2563eb]/15' : ''
           }`}
         >
-          {/* Left circular blue search icon button */}
-          <span className="grid size-9 sm:size-11 shrink-0 place-items-center rounded-full bg-[#2563eb] text-white shadow-xs">
-            <Icon name="search" className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-white" />
-          </span>
-
-          {/* Search input field */}
-          <input
-            ref={input}
-            value={value}
-            onChange={(e) => { setValue(e.target.value); setEmptyWarning(false); setOpen(true) }}
-            onFocus={() => setOpen(true)}
-            onKeyDown={onKeyDown}
-            onCompositionStart={() => { composing.current = true }}
-            onCompositionEnd={(e) => { composing.current = false; setTyped(e.currentTarget.value.trim()) }}
-            role="combobox"
-            aria-expanded={showPanel}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-            aria-label="Search schools by name, locality, city or state"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            placeholder={placeholder ?? 'Search schools, cities or states'}
-            className="min-w-0 flex-1 bg-transparent font-medium text-[#0e1f4d] outline-hidden placeholder:font-normal placeholder:text-slate-400 h-9 sm:h-11 text-xs sm:text-sm md:text-[0.98rem]"
-          />
-
-          {nonEnglish && fresh && (
-            <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-indigo-700 md:inline-flex" title="Detected automatically">
-              <Icon name="sparkle" className="h-3 w-3" />{detected.language}
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {/* Left circular blue search icon button */}
+            <span className="grid size-9 sm:size-11 shrink-0 place-items-center rounded-full bg-[#2563eb] text-white shadow-xs">
+              <Icon name="search" className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-white" />
             </span>
-          )}
 
-          {value && (
+            {/* Search input field */}
+            <input
+              ref={input}
+              value={value}
+              onChange={(e) => { setValue(e.target.value); setEmptyWarning(false); setOpen(true) }}
+              onFocus={() => setOpen(true)}
+              onKeyDown={onKeyDown}
+              onCompositionStart={() => { composing.current = true }}
+              onCompositionEnd={(e) => { composing.current = false; setTyped(e.currentTarget.value.trim()) }}
+              role="combobox"
+              aria-expanded={showPanel}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+              aria-label="Search schools by name, locality, city or state"
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              placeholder={placeholder ?? 'Search schools, cities or states'}
+              className="min-w-0 flex-1 bg-transparent font-medium text-[#0e1f4d] outline-hidden placeholder:font-normal placeholder:text-slate-400 h-9 sm:h-11 text-[13px] sm:text-sm md:text-[0.98rem]"
+            />
+
+            {nonEnglish && fresh && (
+              <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-indigo-700 md:inline-flex" title="Detected automatically">
+                <Icon name="sparkle" className="h-3 w-3" />{detected.language}
+              </span>
+            )}
+
+            {value && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => { setValue(''); setData(null); setTyped(''); input.current?.focus() }}
+                className="grid size-7 sm:size-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <Icon name="x" className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex basis-full sm:basis-auto items-center justify-between sm:justify-end gap-2 pt-1.5 sm:pt-0 border-t border-slate-100 sm:border-t-0 shrink-0">
+            {/* Vertical divider */}
+            {schoolTypeSlot && (
+              <div className="hidden sm:block h-8 w-[1px] bg-slate-200 shrink-0 mx-0.5" />
+            )}
+
+            {/* School type slot */}
+            {schoolTypeSlot}
+
+            {/* Royal blue pill search button with circular white arrow icon */}
             <button
               type="button"
-              aria-label="Clear search"
-              onClick={() => { setValue(''); setData(null); setTyped(''); input.current?.focus() }}
-              className="grid size-7 sm:size-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              onClick={submit}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:from-[#1d4ed8] hover:to-[#1e40af] px-4 sm:px-6 h-9 sm:h-11 font-bold text-white shadow-md transition-all duration-150 active:scale-[0.97] cursor-pointer text-xs sm:text-sm"
             >
-              <Icon name="x" className="h-3.5 w-3.5" />
+              <span>Search</span>
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-white text-[#2563eb] text-xs font-black shadow-xs">
+                →
+              </span>
             </button>
-          )}
-
-          {/* Vertical divider */}
-          {schoolTypeSlot && (
-            <div className="hidden sm:block h-8 w-[1px] bg-slate-200 shrink-0 mx-0.5" />
-          )}
-
-          {/* School type slot */}
-          {schoolTypeSlot}
-
-          {/* Royal blue pill search button with circular white arrow icon */}
-          <button
-            type="button"
-            onClick={submit}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] hover:from-[#1d4ed8] hover:to-[#1e40af] px-4 sm:px-6 h-9 sm:h-11 font-bold text-white shadow-md transition-all duration-150 active:scale-[0.97] cursor-pointer text-xs sm:text-sm"
-          >
-            <span>Search</span>
-            <span className="grid h-5 w-5 place-items-center rounded-full bg-white text-[#2563eb] text-xs font-black shadow-xs">
-              →
-            </span>
-          </button>
+          </div>
         </div>
       ) : (
         <div className={`flex items-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl border bg-white transition duration-200 ${open ? 'border-[#0e1f4d] ring-3 ring-[#0e1f4d]/10' : 'border-slate-200/90 hover:border-slate-300 shadow-xs'} ${hero ? 'p-1.5 sm:p-2 shadow-[0_4px_20px_rgba(14,34,80,.06)]' : 'p-1.5'}`}>

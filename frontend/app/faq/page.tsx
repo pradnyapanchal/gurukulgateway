@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { getStoredFaqs, logUnansweredFaqQuery, type FaqItem } from '@/lib/site-settings-store'
+import { DEFAULT_FAQS, getStoredFaqs, logUnansweredFaqQuery, type FaqItem } from '@/lib/site-settings-store'
+import { getGgApiOrigin } from '@/lib/listing-guide-defaults'
 
 export default function FaqPage() {
-  const [faqs, setFaqs] = useState<FaqItem[]>([])
+  const [faqs, setFaqs] = useState<FaqItem[]>(() => DEFAULT_FAQS)
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<string>('All')
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -13,7 +14,15 @@ export default function FaqPage() {
   const logTimerRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
-    setFaqs(getStoredFaqs())
+    const local = getStoredFaqs()
+    if (local.length > 0) setFaqs(local)
+    fetch(`${getGgApiOrigin()}/api/site/faqs`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const list = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : []
+        if (list.length > 0) setFaqs(list)
+      })
+      .catch(() => {})
   }, [])
 
   const categories = useMemo(() => {

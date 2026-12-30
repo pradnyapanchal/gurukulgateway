@@ -46,7 +46,7 @@ export default function SchoolCard({
       <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
         <div className="flex items-center justify-between w-full z-10">
           <span className="flex w-fit items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-[0.72rem] font-bold text-[#0e1f4d] shadow-md">
-            <span className="text-[#f59e0b]" aria-hidden="true">★</span>{school.badge}
+            <span className="text-[#f59e0b]" aria-hidden="true">★</span>{String(school.badge || '').replace(/^★\s*/, '').trim() || 'Featured'}
           </span>
           <SaveShareButtons
             schoolId={school.id}

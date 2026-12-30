@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSchools } from "@/components/schools/SchoolsContext";
+import { useHomeStats, useSchools } from "@/components/schools/SchoolsContext";
 import { statsOf } from "./live";
 import CountUp from "./CountUp";
 import { Pin } from "./Icons";
@@ -137,7 +137,11 @@ const TYPE_TABS: (SchoolType | "All")[] = [
 
 export default function WhyUs() {
   const listed = useSchools();
-  const STATS = useMemo(() => statsOf(listed), [listed]);
+  const homeStats = useHomeStats();
+  const STATS = useMemo(
+    () => (homeStats?.stats?.length ? homeStats.stats : statsOf(listed)),
+    [homeStats, listed],
+  );
 
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [activeType, setActiveType] = useState<SchoolType | "All">("All");

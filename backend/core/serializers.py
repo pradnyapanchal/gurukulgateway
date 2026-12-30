@@ -23,15 +23,24 @@ _XML_BLOCK = re.compile(r'<xml>[\s\S]*?</xml>', re.I)
 _HTML_COMMENT = re.compile(r'<!--[\s\S]*?-->')
 _MSO_TAG = re.compile(r'\[if\s+gte\s+mso[^\]]*\][\s\S]*?(?=<div|<p|\n\n|$)', re.I)
 _HTML_TAG = re.compile(r'<[^>]+>')
+_FRAG_MARK = re.compile(r'<!--\s*(?:StartFragment|EndFragment)\s*-->|\b(?:StartFragment|EndFragment)\b', re.I)
 
 
 def _sanitize_prose(text: str) -> str:
     if not text or not isinstance(text, str):
         return text or ''
-    if '[if ' not in text and '<xml' not in text and '<!--' not in text and '<style' not in text.lower():
+    if (
+        '[if ' not in text
+        and '<xml' not in text
+        and '<!--' not in text
+        and '<style' not in text.lower()
+        and 'StartFragment' not in text
+        and 'EndFragment' not in text
+    ):
         return text
     s = _MSO_BLOCK.sub(' ', text)
     s = _XML_BLOCK.sub(' ', s)
+    s = _FRAG_MARK.sub(' ', s)
     s = _MSO_TAG.sub(' ', s)
     s = _HTML_COMMENT.sub(' ', s)
     s = _HTML_TAG.sub(' ', s)
@@ -76,6 +85,8 @@ def serialize(obj, fields: list[str], drop_empty_dict: tuple[str, ...] = ()) -> 
             continue
         if f in ('description', 'about') and isinstance(v, str):
             v = _sanitize_prose(v)
+        elif f == 'classes' and isinstance(v, str) and v.strip().lower() in ('01-dec', '1-dec', 'dec-01'):
+            v = '1 - 12'
         out[camel(f)] = _clean(_media(v))
     return out
 

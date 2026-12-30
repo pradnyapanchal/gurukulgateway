@@ -112,7 +112,7 @@ export default async function HomePage() {
   };
 
   return (
-    <SchoolsGate>
+    <SchoolsGate showcase>
       <HomeSectionsProvider initialSections={sections}>
         <Hero initialBrand={initialBrand} />
         <SearchCard />

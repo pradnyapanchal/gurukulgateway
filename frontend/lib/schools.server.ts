@@ -35,6 +35,40 @@ export const loadSchools = cache(async function loadSchools(): Promise<ApiSchool
   }
 });
 
+export interface HomeShowcaseStats {
+  stats: readonly (readonly [string, string])[];
+  boardCountsByType?: Record<string, Record<string, number>> | undefined;
+}
+
+export const loadHomeShowcase = cache(async function loadHomeShowcase(): Promise<{
+  schools: ApiSchool[];
+  homeStats: HomeShowcaseStats | null;
+}> {
+  try {
+    const res = await get<{
+      schools?: ApiSchool[];
+      stats?: [string, string][];
+      boardCountsByType?: Record<string, Record<string, number>>;
+    }>("/schools/home-showcase", 60, ["schools"]);
+    const raw = Array.isArray(res?.data?.schools) ? res.data.schools : [];
+    return {
+      schools: raw.map(normalizeSchool),
+      homeStats:
+        Array.isArray(res?.data?.stats) && res.data.stats.length > 0
+          ? {
+              stats: res.data.stats,
+              ...(res.data.boardCountsByType
+                ? { boardCountsByType: res.data.boardCountsByType }
+                : {}),
+            }
+          : null,
+    };
+  } catch {
+    const schools = await loadSchools();
+    return { schools, homeStats: null };
+  }
+});
+
 export const loadRelatedSchools = cache(async function loadRelatedSchools(
   state?: string,
   type?: string,

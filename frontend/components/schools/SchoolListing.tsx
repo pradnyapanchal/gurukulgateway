@@ -646,7 +646,7 @@ export default function SchoolListing({
             aria-label="Sort schools"
             value={sortValue}
             onChange={(e) => patch({ sort: e.target.value as SortKey })}
-            className="h-[54px] cursor-pointer rounded-2xl border border-slate-200 bg-white px-5 text-[0.86rem] text-[#0e1f4d] outline-hidden focus:border-[#3441d6] sm:w-[274px]"
+            className="h-11 sm:h-[54px] w-full shrink-0 cursor-pointer rounded-2xl border border-slate-200 bg-white px-4 sm:px-5 text-[0.86rem] text-[#0e1f4d] outline-hidden focus:border-[#3441d6] sm:w-[274px]"
           >
             {sortOptions.map((o) => (
               <option key={o.key} value={o.key}>
@@ -771,7 +771,7 @@ export default function SchoolListing({
               type="button"
               onClick={() => setDrawer(true)}
               aria-label="Open filters"
-              className="fixed bottom-5 left-0 z-40 flex items-center gap-1.5 rounded-r-full bg-[#3441d6] py-2.5 pl-3 pr-4 text-[0.78rem] font-semibold text-white shadow-lg shadow-indigo-900/25 transition active:scale-95 lg:hidden cursor-pointer"
+              className="fixed bottom-4 left-3 z-40 flex items-center gap-1.5 rounded-full bg-[#3441d6] py-2.5 px-4 text-[0.78rem] font-semibold text-white shadow-lg shadow-indigo-900/25 transition active:scale-95 lg:hidden cursor-pointer"
             >
               <svg
                 className="h-4 w-4"

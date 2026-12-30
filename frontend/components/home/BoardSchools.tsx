@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useSchools } from "@/components/schools/SchoolsContext";
+import { useHomeStats, useSchools } from "@/components/schools/SchoolsContext";
 import { slugify } from "@/lib/scope";
 import { TYPE_FILTERS } from "./data";
 import { boardCounts } from "./live";
@@ -24,6 +24,7 @@ const keyOf = (
 
 export default function BoardSchools() {
   const listed = useSchools();
+  const homeStats = useHomeStats();
   const SCHOOLS = useHomeSchools();
 
   const availableTypes = useMemo(
@@ -36,13 +37,20 @@ export default function BoardSchools() {
     ? type
     : (availableTypes[0] ?? "Boarding School");
 
-  const BOARDS = useMemo(
-    () =>
-      boardCounts(listed.filter((s) => s.type === activeType)).filter(
-        (b) => b.count > 0,
-      ),
-    [listed, activeType],
-  );
+  const BOARDS = useMemo(() => {
+    const dbMap = homeStats?.boardCountsByType?.[activeType];
+    if (dbMap) {
+      return Object.entries(dbMap)
+        .filter(([, count]) => count > 0)
+        .map(([name, count]) => ({ name, count }))
+        .filter((b) =>
+          SCHOOLS.some((s) => s.type === activeType && s.board.split(", ").includes(b.name)),
+        );
+    }
+    return boardCounts(listed.filter((s) => s.type === activeType)).filter(
+      (b) => b.count > 0,
+    );
+  }, [homeStats, listed, activeType, SCHOOLS]);
 
   const [board, setBoard] = useState<string | null>(null);
   const stateHydratedRef = useRef(false);
@@ -140,10 +148,10 @@ export default function BoardSchools() {
               {activeType} Boards
             </span>
             <h3 className="mt-2 font-serif text-lg sm:text-2xl font-bold text-[#0e1f4d]">
-              Explore {activeType}s by Affiliation Board
+              Explore {activeType.trim()}s by Affiliation Board
             </h3>
             <p className="mt-1 text-xs sm:text-sm text-slate-600">
-              Select any curriculum board to explore State Wise &amp; City Wise verified {activeType.toLowerCase()}s across India.
+              Select any curriculum board to explore State Wise &amp; City Wise verified {activeType.trim().toLowerCase()}s across India.
             </p>
           </div>
           <Link
@@ -202,11 +210,11 @@ export default function BoardSchools() {
                         }}
                         className="hover:text-[#1d4ed8] transition-colors"
                       >
-                        {b.name} {activeType}s
+                        {b.name} {activeType.trim()}s
                       </Link>
                     </h4>
                     <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs leading-relaxed text-slate-500">
-                      State-wise &amp; city-wise {b.name} {activeType.toLowerCase()} campuses across India.
+                      State-wise &amp; city-wise {b.name} {activeType.trim().toLowerCase()} campuses across India.
                     </p>
                   </div>
 
@@ -241,7 +249,7 @@ export default function BoardSchools() {
         </div>
 
         <h3 className="mt-10 text-h4 font-bold text-[#0e1f4d]">
-          {effectiveBoard ? `${effectiveBoard} ${activeType}s` : "Schools"}{" "}
+          {effectiveBoard ? `${effectiveBoard} ${activeType.trim()}s` : "Schools"}{" "}
           <span className="text-[0.84rem] font-medium text-slate-500">
             ({visible.length})
           </span>

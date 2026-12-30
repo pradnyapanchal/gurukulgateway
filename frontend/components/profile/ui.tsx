@@ -6,8 +6,8 @@ export const WRAP = 'w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10
 /** White panel used by each section. */
 export const PANEL = 'rounded-2xl border border-slate-200/80 bg-white p-[clamp(0.9rem,1.5vw,1.25rem)] shadow-[0_4px_20px_rgba(14,34,80,.04)]'
 
-/** Wrapper for each tab's section: leaves room for the sticky tab bar when jumping to it. */
-export const SECTION = `${WRAP} scroll-mt-[3.9rem] pt-4`
+/** Wrapper for each tab's section: leaves room for the sticky header + tab bar when jumping to it. */
+export const SECTION = `${WRAP} scroll-mt-[8.25rem] pt-4`
 
 export function PanelHeading({ icon, title, tint = '#e8f0ff', color = '#3441d6' }: Readonly<{ icon: ReactNode; title: string; tint?: string; color?: string }>) {
   return (
