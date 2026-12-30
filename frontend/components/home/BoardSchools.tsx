@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSchools } from "@/components/schools/SchoolsContext";
 import { slugify } from "@/lib/scope";
 import { TYPE_FILTERS } from "./data";
@@ -45,6 +45,27 @@ export default function BoardSchools() {
   );
 
   const [board, setBoard] = useState<string | null>(null);
+  const stateHydratedRef = useRef(false);
+  const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+  useIsoLayoutEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("gg_home_boards_state_v1");
+      if (raw) {
+        const s = JSON.parse(raw) as { type?: TypeFilter; board?: string | null };
+        if (s.type && TYPE_FILTERS.includes(s.type)) setType(s.type);
+        if (typeof s.board === "string" || s.board === null) setBoard(s.board ?? null);
+      }
+    } catch {}
+    stateHydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!stateHydratedRef.current) return;
+    try {
+      sessionStorage.setItem("gg_home_boards_state_v1", JSON.stringify({ type, board }));
+    } catch {}
+  }, [type, board]);
   const [marqueeHovered, setMarqueeHovered] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
   const marqueeRef = useRef<HTMLDivElement | null>(null);

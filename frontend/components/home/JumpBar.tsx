@@ -92,7 +92,11 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
       if (!IDS.includes(targetId)) return
       try {
         const key = `gg_scroll_${window.location.pathname}${window.location.search}`
-        if (Number(sessionStorage.getItem(key) || '0') > 0) return
+        const raw = sessionStorage.getItem(key)
+        if (raw) {
+          const parsed = raw.startsWith('{') ? JSON.parse(raw) : { y: Number(raw) }
+          if ((parsed?.y || 0) > 0 || parsed?.secId) return
+        }
       } catch {}
       setClicked(targetId)
       scrollToSectionId(targetId, 'smooth')
