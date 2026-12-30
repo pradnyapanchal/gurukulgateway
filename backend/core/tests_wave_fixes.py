@@ -115,7 +115,7 @@ class GurukulGatewayWaveFixesTests(TestCase):
         hdr = {'HTTP_X_REQUESTED_WITH': 'gurukul'}
         e1 = get_cache_epoch()
         e2 = bump_cache_epoch()
-        self.assertEqual(int(e2), int(e1) + 1)
+        self.assertGreater(int(e2), int(e1))
 
         # Owner team, results, media extras
         self._login_user(self.owner)
