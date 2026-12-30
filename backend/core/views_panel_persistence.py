@@ -122,8 +122,8 @@ def sa_impersonate_candidates(request):
             .order_by('-created_at')[:30]
         )
         owner_schools = {
-            s.owner_id: s.name
-            for s in School.objects.filter(owner_id__in=[o.id for o in owners]).only('id', 'owner_id', 'name')
+            s['owner_id']: s['name']
+            for s in School.objects.filter(owner_id__in=[o.id for o in owners]).values('owner_id', 'name')
         }
         parents = list(
             User.objects.filter(role__in=('parent', 'student'), status='active')

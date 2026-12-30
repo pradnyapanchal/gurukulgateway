@@ -264,8 +264,15 @@ class School(TimestampedModel):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._orig = (self.classes, self.fee_min, self.fee_max)
-        self._orig_slug = self.slug
+        # Never access deferred fields inside __init__; doing so triggers
+        # refresh_from_db() -> School.__init__() -> RecursionError.
+        deferred = self.get_deferred_fields()
+        self._orig = (
+            None if 'classes' in deferred else self.classes,
+            None if 'fee_min' in deferred else self.fee_min,
+            None if 'fee_max' in deferred else self.fee_max,
+        )
+        self._orig_slug = None if 'slug' in deferred else self.slug
 
 
     def clean(self):
