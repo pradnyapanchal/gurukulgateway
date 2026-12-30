@@ -405,6 +405,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/email-direct-send' + OPT, eiv.sa_email_direct_send),
     re_path(r'^(?:api/)?super-admin/email-inbox-preview' + OPT, eiv.sa_email_inbox_preview),
     re_path(r'^(?:api/)?super-admin/email-db-cleanup' + OPT, eiv.sa_email_db_cleanup),
+    re_path(r'^(?:api/)?super-admin/email-channels/test' + OPT, eiv.sa_email_channel_test),
+    re_path(r'^(?:api/)?super-admin/email-channels' + OPT, eiv.sa_email_channels),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)/(?P<action>duplicate|archive|restore|test-send|toggle)' + OPT, sa_ext.sa_email_template_action),
     re_path(r'^(?:api/)?super-admin/email-templates/(?P<id>[^/]+)' + OPT, sa_ext.sa_email_template_detail),
     re_path(r'^(?:api/)?super-admin/email-templates' + OPT, sa_ext.sa_email_templates),

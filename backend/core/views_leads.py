@@ -1269,13 +1269,20 @@ def public_lead_submit(request):
             event_type='created',
             payload={'note': f'New admission enquiry submitted from school profile for {school.name if school else "school"}.'},
         )
+    from .mail import get_channel_counsellor_emails, resolve_gg_counselling_channel
+    has_specific_school = bool(data.get('school_id') or data.get('schoolId') or data.get('school_slug'))
+    chan_key = resolve_gg_counselling_channel(
+        school=school,
+        school_type=str(data.get('school_type') or data.get('schoolType') or ''),
+        source_page=source,
+        is_profile=has_specific_school,
+    )
     email_result = None
     if email:
         try:
             from .email_templates_service import send_templated_email
             from django.utils import timezone as dj_tz
             from . import conf as app_conf
-            has_specific_school = bool(data.get('school_id') or data.get('schoolId') or data.get('school_slug'))
             is_general_counselling = ('counsel' in source.lower()) or (not has_specific_school)
             tpl_key = 'homepage_counseling_success' if is_general_counselling else 'counseling_booked'
             site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
@@ -1286,6 +1293,7 @@ def public_lead_submit(request):
             email_result = send_templated_email(
                 key=tpl_key,
                 to_email=email,
+                channel=chan_key,
                 context={
                     'student_name': student_name or parent_name,
                     'college_name': school_label,
@@ -1301,7 +1309,7 @@ def public_lead_submit(request):
             logging.getLogger('gurukul').exception('public_lead_submit email send failed: %s', exc)
             email_result = {'sent': False, 'mode': 'error', 'error': str(exc)}
 
-    # 6b. In-app bell notifications & emails for Super Admin + School Owner
+    # 6b. In-app bell notifications & emails for Super Admin + School Owner + Channel Counsellor Desk
     try:
         from .notify import admin_emails, notify, notify_admins, owner_recipients, send_all
         s_label = school.name if school else 'General Counselling'
@@ -1311,8 +1319,9 @@ def public_lead_submit(request):
             f"New Enquiry: {s_label}",
             n_body,
             '/super-admin/leads',
-            meta={'leadId': lead.id if lead else None, 'schoolId': school.id if school else None},
+            meta={'leadId': lead.id if lead else None, 'schoolId': school.id if school else None, 'channel': chan_key},
         )
+        notified = set()
         if school and getattr(school, 'owner_id', None):
             notify(
                 school.owner_id,
@@ -1322,18 +1331,34 @@ def public_lead_submit(request):
                 '/owner/leads',
                 meta={'leadId': lead.id if lead else None, 'schoolId': school.id},
             )
+            o_recips = owner_recipients(school)
             send_all(
-                owner_recipients(school),
+                o_recips,
                 f"New Admission Enquiry: {school.name}",
                 f"Hello,\n\nYou have received a new admission enquiry on GurukulGateway.\n\n{n_body}\nMessage: {message or 'N/A'}\n\nView it in your Owner Panel: /owner/leads\n\n- GurukulGateway",
                 reply_to=(email or '').strip() or None,
+                channel=chan_key,
             )
+            notified.update(e.strip().lower() for e in o_recips if e)
+        a_recips = [a for a in admin_emails() if a and a.strip().lower() not in notified]
         send_all(
-            admin_emails(),
+            a_recips,
             f"New Lead / Enquiry: {s_label}",
-            f"New lead received on GurukulGateway:\n\n{n_body}\nEmail: {email or 'N/A'}\nMessage: {message or 'N/A'}\n\nReview in Super Admin: /super-admin/leads",
+            f"New lead received on GurukulGateway ({chan_key}):\n\n{n_body}\nEmail: {email or 'N/A'}\nMessage: {message or 'N/A'}\n\nReview in Super Admin: /super-admin/leads",
             reply_to=(email or '').strip() or None,
+            channel=chan_key,
         )
+        notified.update(e.strip().lower() for e in a_recips if e)
+        lead_low = (email or '').strip().lower()
+        c_recips = [c for c in get_channel_counsellor_emails(chan_key) if c.lower() not in notified and c.lower() != lead_low]
+        if c_recips:
+            send_all(
+                c_recips,
+                f"[{chan_key.replace('_', ' ').title()} Desk] New Lead: {s_label}",
+                f"Dedicated Counselling Stream Alert ({chan_key}):\n\n{n_body}\nEmail: {email or 'N/A'}\nMessage: {message or 'N/A'}\n\nReview in Super Admin: /super-admin/leads",
+                reply_to=(email or '').strip() or None,
+                channel=chan_key,
+            )
     except Exception:
         pass
 

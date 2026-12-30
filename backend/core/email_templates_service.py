@@ -449,6 +449,19 @@ def is_template_enabled(tpl: Optional[EmailTemplate], controls: Optional[Dict[st
     return True
 
 
+def _infer_channel_from_key(key: str) -> str:
+    k = (key or '').strip().lower()
+    if not k:
+        return ''
+    if any(tok in k for tok in ('otp', 'forgot_password', 'password_reset', 'email_change', 'verify_email')):
+        return 'otp_auth'
+    if k.startswith(('owner_', 'claim_', 'school_live')) or 'owner_' in k:
+        return 'owners'
+    if 'boarding' in k:
+        return 'boarding'
+    return ''
+
+
 def send_templated_email(
     key: str,
     to_email: str,
@@ -459,6 +472,7 @@ def send_templated_email(
     override_body_html: Optional[str] = None,
     override_width: Optional[str] = None,
     reply_to: str = '',
+    channel: str = '',
 ) -> Dict[str, Any]:
     ensure_builtin_templates()
     controls = get_email_controls()
@@ -517,10 +531,25 @@ def send_templated_email(
     full_html = wrap_email_layout(rendered_inner, width=width)
     plain = html_to_plain_text(rendered_inner)
 
-    res = send_mail_detailed(to=to_email, subject=rendered_subject, text=plain, reply_to=reply_to or None, html=full_html)
+    effective_channel = (channel or '').strip().lower() or _infer_channel_from_key(key)
+    send_kwargs: Dict[str, Any] = {
+        'to': to_email,
+        'subject': rendered_subject,
+        'text': plain,
+        'reply_to': reply_to or None,
+        'html': full_html,
+    }
+    if effective_channel:
+        send_kwargs['channel'] = effective_channel
+    res = send_mail_detailed(**send_kwargs)
     status_val = 'sent' if res.get('sent') else (res.get('mode') or 'failed')
     err = str(res.get('error') or '')
     prov = str(res.get('provider') or 'none')
+    ctx_log = {k: ('******' if k == 'otp' else str(v)[:160]) for k, v in (context or {}).items()}
+    if effective_channel:
+        ctx_log['_channel'] = effective_channel
+    if res.get('sender_email'):
+        ctx_log['_sender_email'] = str(res.get('sender_email'))[:120]
 
     EmailSendLog.objects.create(
         template_key=tpl.key if tpl else key,
@@ -531,7 +560,7 @@ def send_templated_email(
         provider=prov,
         error=err,
         is_test=is_test,
-        context_preview={k: ('******' if k == 'otp' else str(v)[:160]) for k, v in (context or {}).items()},
+        context_preview=ctx_log,
         sent_by=sent_by,
     )
 
@@ -539,7 +568,15 @@ def send_templated_email(
         for admin_email in _resolve_super_admin_emails(controls):
             if admin_email.lower() == to_email.lower():
                 continue
-            cc_res = send_mail_detailed(to=admin_email, subject=f'[Admin Copy] {rendered_subject}', text=plain, html=full_html)
+            cc_kwargs: Dict[str, Any] = {
+                'to': admin_email,
+                'subject': f'[Admin Copy] {rendered_subject}',
+                'text': plain,
+                'html': full_html,
+            }
+            if effective_channel:
+                cc_kwargs['channel'] = effective_channel
+            cc_res = send_mail_detailed(**cc_kwargs)
             EmailSendLog.objects.create(
                 template_key=tpl.key if tpl else key,
                 template_name=f'{tpl.name if tpl else key} (Admin Copy)',
@@ -549,7 +586,7 @@ def send_templated_email(
                 provider=str(cc_res.get('provider') or 'none'),
                 error=str(cc_res.get('error') or ''),
                 is_test=False,
-                context_preview={k: ('******' if k == 'otp' else str(v)[:160]) for k, v in (context or {}).items()},
+                context_preview=ctx_log,
                 sent_by=sent_by,
             )
 

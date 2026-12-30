@@ -39,9 +39,12 @@ def notify_admins(type_: str, title: str, body: str = "", link: str | None = Non
         notify(uid, type_, title, body, link, dedup_key=dedup_key, meta=meta)
 
 
-def try_send(to: str, subject: str, text: str, reply_to: str | None = None) -> bool:
+def try_send(to: str, subject: str, text: str, reply_to: str | None = None, channel: str = "") -> bool:
     try:
-        send_mail(to, subject, text, reply_to=reply_to)
+        kwargs = {"reply_to": reply_to}
+        if channel:
+            kwargs["channel"] = channel
+        send_mail(to, subject, text, **kwargs)
         return True
     except Exception as e:  # noqa: BLE001
         log.error("Email to %s failed: %s", to, e)
@@ -54,9 +57,9 @@ def admin_emails() -> list[str]:
     return list(User.objects.filter(role="admin", status="active").values_list("email", flat=True))
 
 
-def send_all(to: list[str], subject: str, text: str, reply_to: str | None = None) -> None:
+def send_all(to: list[str], subject: str, text: str, reply_to: str | None = None, channel: str = "") -> None:
     for a in to:
-        try_send(a, subject, text, reply_to=reply_to)
+        try_send(a, subject, text, reply_to=reply_to, channel=channel)
 
 
 def label(s) -> str:

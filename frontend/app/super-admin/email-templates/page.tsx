@@ -202,7 +202,7 @@ export default function EmailTemplatesPage() {
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [audienceFolder, setAudienceFolder] = useState<'all' | 'students' | 'owners' | 'admin' | 'custom'>('all')
-  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'history' | 'logs' | 'smtp' | 'inbox' | 'infra'>('edit')
+  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'history' | 'logs' | 'channels' | 'smtp' | 'inbox' | 'infra'>('edit')
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [focusedTarget, setFocusedTarget] = useState<'subject' | 'body'>('body')
   const [smtpForm, setSmtpForm] = useState({
@@ -217,8 +217,14 @@ export default function EmailTemplatesPage() {
     reply_to_email: 'info@gurukulgateway.com',
     sender_name: 'Gurukul Gateway',
   })
-  const [directMail, setDirectMail] = useState({ to_email: '', subject: '', reply_to: '', message: '' })
+  const [directMail, setDirectMail] = useState({ to_email: '', subject: '', reply_to: '', message: '', channel: '' })
+  const [inboxChannel, setInboxChannel] = useState('')
   const [inboxData, setInboxData] = useState<any>({ configured: false, messages: [], hint: '' })
+  const [channels, setChannels] = useState<any[]>([])
+  const [channelTestTo, setChannelTestTo] = useState<Record<string, string>>({})
+  const [newChan, setNewChan] = useState({ key: '', label: '', description: '', sender_email: '', counsellor_emails: '' })
+  const [showNewChanForm, setShowNewChanForm] = useState(false)
+  const [busyChan, setBusyChan] = useState(false)
   const [dnsDomain, setDnsDomain] = useState('gurukulgateway.com')
   const [dnsHealth, setDnsHealth] = useState<any>(null)
   const [dbCleanup, setDbCleanup] = useState<any>(null)
@@ -289,14 +295,25 @@ export default function EmailTemplatesPage() {
   const loadData = async (keepId?: string) => {
     setLoading(true)
     try {
-      const [tplRaw, logRaw, ctrlRaw] = await Promise.all([
+      const [tplRaw, logRaw, ctrlRaw, chanRaw] = await Promise.all([
         api<any>('/super-admin/email-templates'),
         api<any>('/super-admin/email-logs'),
         api<any>('/super-admin/email-controls').catch(() => null),
+        api<any>('/super-admin/email-channels').catch(() => null),
       ])
       const tplRes = unwrapApi<{ items?: EmailTemplateItem[] }>(tplRaw)
       const logRes = unwrapApi<{ items?: EmailSendLogItem[] }>(logRaw)
       const ctrlRes = ctrlRaw ? unwrapApi<{ controls?: { global_enabled?: boolean; super_admin_emails?: string[] }; provider_status?: ProviderStatus }>(ctrlRaw) : null
+      const chanRes = chanRaw ? unwrapApi<{ channels?: any[] }>(chanRaw) : null
+      if (Array.isArray(chanRes?.channels)) {
+        setChannels(
+          chanRes.channels.map((c: any) => ({
+            ...c,
+            counsellor_emails_text: Array.isArray(c.counsellor_emails) ? c.counsellor_emails.join(', ') : '',
+            smtp_pass_input: '',
+          }))
+        )
+      }
       const list = tplRes?.items || []
       setTemplates(list)
       setLogs(logRes?.items || [])
@@ -440,9 +457,10 @@ export default function EmailTemplatesPage() {
     })
   }, [templates, audienceFolder, categoryFilter, search])
 
-  const loadInboxPreview = async () => {
+  const loadInboxPreview = async (chan = inboxChannel) => {
     try {
-      const raw = await api<any>('/super-admin/email-inbox-preview')
+      const q = chan ? `?channel=${encodeURIComponent(chan)}` : ''
+      const raw = await api<any>(`/super-admin/email-inbox-preview${q}`)
       const res = unwrapApi<any>(raw)
       setInboxData(res || { configured: false, messages: [] })
     } catch {
@@ -457,10 +475,161 @@ export default function EmailTemplatesPage() {
       const raw = await api<any>('/super-admin/email-direct-send', 'POST', directMail)
       const res = unwrapApi<any>(raw)
       setNotice({ ok: true, msg: `Sent from ${res?.sender_email || smtpForm.sender_email} via ${String(res?.provider || 'gmail').toUpperCase()}!` })
-      setDirectMail({ to_email: '', subject: '', reply_to: '', message: '' })
+      setDirectMail((prev) => ({ to_email: '', subject: '', reply_to: '', message: '', channel: prev.channel }))
       await loadData(selectedId || undefined)
     } catch (err: any) {
       setNotice({ ok: false, msg: err?.message || 'Direct email send failed.' })
+    }
+  }
+
+  const applyChannelList = (list: any[]) => {
+    setChannels(
+      list.map((c: any) => ({
+        ...c,
+        counsellor_emails_text: Array.isArray(c.counsellor_emails) ? c.counsellor_emails.join(', ') : '',
+        smtp_pass_input: '',
+      }))
+    )
+  }
+
+  const loadChannels = async () => {
+    try {
+      const raw = await api<any>('/super-admin/email-channels')
+      const res = unwrapApi<{ channels?: any[] }>(raw)
+      if (Array.isArray(res?.channels)) applyChannelList(res.channels)
+    } catch {}
+  }
+
+  const saveSingleChannel = async (ch: any) => {
+    setBusyChan(true)
+    setNotice(null)
+    try {
+      const payload: Record<string, any> = {
+        key: ch.key,
+        label: ch.label,
+        description: ch.description || '',
+        enabled: Boolean(ch.enabled),
+        sender_name: ch.sender_name || 'Gurukul Gateway',
+        sender_email: ch.sender_email || '',
+        reply_to_email: ch.reply_to_email || '',
+        counsellor_emails: ch.counsellor_emails_text ?? ch.counsellor_emails ?? '',
+        smtp_mode: ch.smtp_mode || 'inherit',
+        provider_mode: ch.provider_mode || 'gmail',
+        smtp_host: ch.smtp_host || '',
+        smtp_port: Number(ch.smtp_port) || 587,
+        smtp_user: ch.smtp_user || '',
+        pop3_host: ch.pop3_host || '',
+        pop3_port: Number(ch.pop3_port) || 995,
+      }
+      if (ch.smtp_pass_input && ch.smtp_pass_input.trim()) {
+        payload.smtp_pass = ch.smtp_pass_input.trim()
+      }
+      const raw = await api<any>('/super-admin/email-channels', 'POST', { channel: payload })
+      const res = unwrapApi<{ channels?: any[] }>(raw)
+      if (Array.isArray(res?.channels)) applyChannelList(res.channels)
+      setNotice({ ok: true, msg: `Saved "${ch.label}" mailbox & counselling routing!` })
+    } catch (err: any) {
+      setNotice({ ok: false, msg: err?.message || 'Failed to save mailbox channel.' })
+    } finally {
+      setBusyChan(false)
+    }
+  }
+
+  const testSingleChannel = async (chKey: string) => {
+    const toEmail = (channelTestTo[chKey] || '').trim() || smtpForm.sender_email
+    if (!toEmail || !toEmail.includes('@')) {
+      setNotice({ ok: false, msg: 'Enter a valid recipient email for channel test.' })
+      return
+    }
+    setBusyChan(true)
+    setNotice(null)
+    try {
+      const raw = await api<any>('/super-admin/email-channels/test', 'POST', { channel: chKey, to_email: toEmail })
+      const res = unwrapApi<any>(raw)
+      setNotice({
+        ok: Boolean(res?.ok),
+        msg: res?.ok
+          ? `Test delivered from ${res.sender_email} (${chKey}) to ${toEmail}!`
+          : `Test failed (${chKey}): ${res?.result?.error || 'Check SMTP credentials.'}`,
+      })
+    } catch (err: any) {
+      setNotice({ ok: false, msg: err?.message || 'Channel test failed.' })
+    } finally {
+      setBusyChan(false)
+    }
+  }
+
+  const handleCreateCustomChannel = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newChan.label.trim()) return
+    setBusyChan(true)
+    try {
+      const raw = await api<any>('/super-admin/email-channels', 'POST', {
+        channel: {
+          key: (newChan.key || newChan.label).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+          label: newChan.label.trim(),
+          description: newChan.description.trim(),
+          enabled: true,
+          sender_name: `Gurukul Gateway ${newChan.label.trim()}`,
+          sender_email: newChan.sender_email.trim(),
+          reply_to_email: newChan.sender_email.trim(),
+          counsellor_emails: newChan.counsellor_emails,
+          smtp_mode: 'inherit',
+        },
+      })
+      const res = unwrapApi<{ channels?: any[] }>(raw)
+      if (Array.isArray(res?.channels)) applyChannelList(res.channels)
+      setNewChan({ key: '', label: '', description: '', sender_email: '', counsellor_emails: '' })
+      setShowNewChanForm(false)
+      setNotice({ ok: true, msg: 'Added custom counselling mailbox!' })
+    } catch {
+      setNotice({ ok: false, msg: 'Could not add custom mailbox.' })
+    } finally {
+      setBusyChan(false)
+    }
+  }
+
+  const handleDeleteCustomChannel = async (delKey: string) => {
+    if (!window.confirm(`Delete custom mailbox "${delKey}"?`)) return
+    setBusyChan(true)
+    try {
+      const raw = await api<any>('/super-admin/email-channels', 'POST', { delete_key: delKey })
+      const res = unwrapApi<{ channels?: any[] }>(raw)
+      if (Array.isArray(res?.channels)) applyChannelList(res.channels)
+      setNotice({ ok: true, msg: `Deleted custom mailbox "${delKey}".` })
+    } catch {
+      setNotice({ ok: false, msg: 'Could not delete mailbox.' })
+    } finally {
+      setBusyChan(false)
+    }
+  }
+
+  const autoFillDomainEmails = async () => {
+    const defaults: Record<string, string> = {
+      general: 'info@gurukulgateway.com',
+      boarding: 'boarding@gurukulgateway.com',
+      day: 'day@gurukulgateway.com',
+      play: 'play@gurukulgateway.com',
+      profile_counselling: 'admissions@gurukulgateway.com',
+      owners: 'partners@gurukulgateway.com',
+      otp_auth: 'noreply@gurukulgateway.com',
+    }
+    const updated = channels.map((c) => ({
+      ...c,
+      sender_email: c.sender_email || defaults[c.key] || `${c.key}@gurukulgateway.com`,
+      reply_to_email: c.reply_to_email || c.sender_email || defaults[c.key] || `${c.key}@gurukulgateway.com`,
+    }))
+    setChannels(updated)
+    setBusyChan(true)
+    try {
+      const raw = await api<any>('/super-admin/email-channels', 'POST', { channels: updated })
+      const res = unwrapApi<{ channels?: any[] }>(raw)
+      if (Array.isArray(res?.channels)) applyChannelList(res.channels)
+      setNotice({ ok: true, msg: 'Applied @gurukulgateway.com domain addresses across all school counselling streams!' })
+    } catch {
+      setNotice({ ok: false, msg: 'Auto-fill save failed.' })
+    } finally {
+      setBusyChan(false)
     }
   }
 
@@ -808,19 +977,28 @@ export default function EmailTemplatesPage() {
             type="button"
             onClick={() => setActiveTab('edit')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-              !['smtp', 'logs', 'inbox', 'infra'].includes(activeTab) ? 'bg-[#0d2152] text-white border-[#0d2152]' : 'bg-white text-slate-700 border-slate-300'
+              !['smtp', 'channels', 'logs', 'inbox', 'infra'].includes(activeTab) ? 'bg-[#0d2152] text-white border-[#0d2152]' : 'bg-white text-slate-700 border-slate-300'
             }`}
           >
             Templates Studio
           </button>
           <button
             type="button"
-            onClick={() => { setActiveTab('inbox'); void loadInboxPreview() }}
+            onClick={() => { setActiveTab('inbox'); void loadInboxPreview(inboxChannel) }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
               activeTab === 'inbox' ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-300'
             }`}
           >
             Inbox &amp; Direct Reply
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('channels'); void loadChannels() }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+              activeTab === 'channels' ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-300'
+            }`}
+          >
+            Counselling Mailboxes ({channels.length || 7})
           </button>
           <button
             type="button"
@@ -905,14 +1083,144 @@ export default function EmailTemplatesPage() {
         </div>
       )}
 
-      {activeTab === 'smtp' ? (
+      {activeTab === 'channels' ? (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Per-School Counselling Mailboxes &amp; Routing (Gmail App Password / Zoho Free / VPS Mailcow)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Assign distinct From mailboxes (<strong>boarding@</strong>, <strong>day@</strong>, <strong>play@</strong>, <strong>admissions@</strong>) and counsellor desk emails for each school stream. Cached in memory for instant zero-lag page loads.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={autoFillDomainEmails} disabled={busyChan} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
+                  Auto-Fill @gurukulgateway.com Addresses
+                </button>
+                <button type="button" onClick={() => setShowNewChanForm((v) => !v)} className="px-3 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-bold cursor-pointer">
+                  {showNewChanForm ? 'Close' : '+ Add Custom Mailbox'}
+                </button>
+              </div>
+            </div>
+
+            {showNewChanForm && (
+              <form onSubmit={handleCreateCustomChannel} className="p-4 rounded-xl bg-blue-50 border border-blue-200 grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
+                <input required placeholder="Label (e.g. IB Curriculum Desk)" value={newChan.label} onChange={(e) => setNewChan({ ...newChan, label: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                <input placeholder="Key (e.g. ib_schools)" value={newChan.key} onChange={(e) => setNewChan({ ...newChan, key: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                <input type="email" placeholder="Sender Email (e.g. ib@gurukulgateway.com)" value={newChan.sender_email} onChange={(e) => setNewChan({ ...newChan, sender_email: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                <div className="flex gap-2">
+                  <input placeholder="Counsellor Emails (comma-sep)" value={newChan.counsellor_emails} onChange={(e) => setNewChan({ ...newChan, counsellor_emails: e.target.value })} className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+                  <button type="submit" disabled={busyChan} className="px-3 py-2 rounded-lg bg-[#0d2152] text-white font-bold cursor-pointer">Add</button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {channels.map((ch, idx) => {
+              const updateCh = (patch: Record<string, any>) =>
+                setChannels((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)))
+              return (
+                <div key={ch.key} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">{ch.label}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-mono">{ch.key}</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{ch.description || 'Custom counselling stream'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" checked={Boolean(ch.enabled)} onChange={(e) => updateCh({ enabled: e.target.checked })} />
+                        Enabled
+                      </label>
+                      {ch.custom && (
+                        <button type="button" onClick={() => handleDeleteCustomChannel(ch.key)} className="px-2 py-0.5 rounded border border-rose-200 text-rose-600 text-[11px] font-semibold cursor-pointer">Delete</button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Sender Display Name</label>
+                      <input value={ch.sender_name || ''} onChange={(e) => updateCh({ sender_name: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">From Email (Blank = Global Default)</label>
+                      <input type="email" value={ch.sender_email || ''} onChange={(e) => updateCh({ sender_email: e.target.value })} placeholder={`${ch.key}@gurukulgateway.com`} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Reply-To Email</label>
+                      <input type="email" value={ch.reply_to_email || ''} onChange={(e) => updateCh({ reply_to_email: e.target.value })} placeholder={`${ch.key}@gurukulgateway.com`} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">SMTP Credential Mode</label>
+                      <select value={ch.smtp_mode || 'inherit'} onChange={(e) => updateCh({ smtp_mode: e.target.value })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                        <option value="inherit">Inherit Global SMTP (Gmail Send-As / Relay)</option>
+                        <option value="custom">Dedicated Mailbox SMTP / POP3 (Mailcow / Gmail)</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Counsellor Desk Inboxes (Comma-separated lead alerts)</label>
+                      <input value={ch.counsellor_emails_text ?? ''} onChange={(e) => updateCh({ counsellor_emails_text: e.target.value })} placeholder="desk@gmail.com, boarding@gurukulgateway.com" className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200" />
+                    </div>
+                  </div>
+
+                  {ch.smtp_mode === 'custom' && (
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-500 uppercase">Preset:</span>
+                        <button type="button" onClick={() => updateCh({ provider_mode: 'gmail', smtp_host: 'smtp.gmail.com', smtp_port: 587, pop3_host: 'pop.gmail.com', pop3_port: 995 })} className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-semibold cursor-pointer">Gmail App Password</button>
+                        <button type="button" onClick={() => updateCh({ provider_mode: 'smtp', smtp_host: 'mail.gurukulgateway.com', smtp_port: 587, pop3_host: 'mail.gurukulgateway.com', pop3_port: 995 })} className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-semibold cursor-pointer">VPS Mailcow (mail.gurukulgateway.com)</button>
+                        <button type="button" onClick={() => updateCh({ provider_mode: 'smtp', smtp_host: 'smtp.zoho.in', smtp_port: 587, pop3_host: 'pop.zoho.in', pop3_port: 995 })} className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-semibold cursor-pointer">Zoho Mail Free</button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input value={ch.smtp_host || ''} onChange={(e) => updateCh({ smtp_host: e.target.value })} placeholder="SMTP Host (e.g. mail.gurukulgateway.com)" className="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+                        <input type="number" value={ch.smtp_port || 587} onChange={(e) => updateCh({ smtp_port: Number(e.target.value) || 587 })} placeholder="587" className="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+                        <input value={ch.smtp_user || ''} onChange={(e) => updateCh({ smtp_user: e.target.value })} placeholder="SMTP / Mailbox Login" className="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+                        <input type="password" value={ch.smtp_pass_input || ''} onChange={(e) => updateCh({ smtp_pass_input: e.target.value })} placeholder={ch.has_smtp_password ? '•••••••• (saved — blank to keep)' : 'Mailbox / App Password'} className="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+                        <input value={ch.pop3_host || ''} onChange={(e) => updateCh({ pop3_host: e.target.value })} placeholder="POP3 Host (optional)" className="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+                        <input type="number" value={ch.pop3_port || 995} onChange={(e) => updateCh({ pop3_port: Number(e.target.value) || 995 })} placeholder="995" className="px-2.5 py-1.5 rounded border border-slate-300 bg-white" />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onClick={() => saveSingleChannel(ch)} disabled={busyChan} className="px-3 py-1.5 rounded-lg bg-[#0d2152] text-white text-xs font-bold cursor-pointer">Save Mailbox</button>
+                    <div className="flex items-center gap-1.5">
+                      <input type="email" value={channelTestTo[ch.key] || ''} onChange={(e) => setChannelTestTo((p) => ({ ...p, [ch.key]: e.target.value }))} placeholder="test@example.com" className="px-2 py-1 rounded border border-slate-300 text-[11px] w-40" />
+                      <button type="button" onClick={() => testSingleChannel(ch.key)} disabled={busyChan} className="px-2.5 py-1 rounded border border-slate-300 text-[11px] font-semibold cursor-pointer">Test Send</button>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 text-xs text-slate-700">
+            <h3 className="text-sm font-bold text-slate-900">
+              Setup Blueprint: Unlimited Custom Mailboxes + Unified Gmail &ldquo;From&rdquo; Dropdown (Zero Hostinger / Brevo / Cloudflare)
+            </h3>
+            <p><strong>Option A — Zoho Mail Free (5 Mailboxes) or Gmail App Password:</strong> Verify domain via TXT, create <code>boarding@</code> / <code>day@</code> / <code>play@</code> / <code>admissions@</code>, then add each in Gmail &rarr; Settings &rarr; Accounts and Import &rarr; <em>Send mail as</em>.</p>
+            <p><strong>Option B — Self-Hosted VPS Mailcow (Unlimited @gurukulgateway.com Mailboxes + 1 GB Quota):</strong> Add DNS <code>A: mail &rarr; &lt;VPS_IP&gt;</code>, <code>MX: mail.gurukulgateway.com</code>, <code>SPF: v=spf1 mx ip4:&lt;VPS_IP&gt; -all</code>, Mailcow DKIM TXT, <code>DMARC: v=DMARC1; p=none; rua=mailto:info@gurukulgateway.com</code>, and rDNS PTR. Set Quota = 1024 MB in Mailcow Admin + enable auto-expunge cron for clean VPS disk usage.</p>
+          </div>
+        </div>
+      ) : activeTab === 'smtp' ? (
         <form onSubmit={handleSaveSmtp} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Free Gmail App Password &amp; SMTP / POP3 Setup (No Hostinger, Brevo, or Cloudflare)</h2>
+              <h2 className="text-sm font-bold text-slate-900">Global Default Gmail App Password / Zoho / VPS Mailcow &amp; POP3 Setup</h2>
               <p className="text-xs text-slate-500">
-                Configure a dedicated Free Gmail account (smtp.gmail.com:587 + pop.gmail.com:995 + 16-char App Password) so your primary personal Gmail stays unloaded.
+                Fallback SMTP &amp; POP3 used by all channels set to Inherit Global SMTP. Zero Hostinger, Brevo, or Cloudflare dependencies.
               </p>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onClick={() => setSmtpForm((p) => ({ ...p, provider_mode: 'gmail', smtp_host: 'smtp.gmail.com', smtp_port: 587, pop3_host: 'pop.gmail.com', pop3_port: 995 }))} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 border border-slate-200 text-[11px] font-semibold cursor-pointer">Preset: Free Gmail App Password</button>
+                <button type="button" onClick={() => setSmtpForm((p) => ({ ...p, provider_mode: 'smtp', smtp_host: 'mail.gurukulgateway.com', smtp_port: 587, pop3_host: 'mail.gurukulgateway.com', pop3_port: 995 }))} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 border border-slate-200 text-[11px] font-semibold cursor-pointer">Preset: VPS Mailcow (mail.gurukulgateway.com)</button>
+                <button type="button" onClick={() => setSmtpForm((p) => ({ ...p, provider_mode: 'smtp', smtp_host: 'smtp.zoho.in', smtp_port: 587, pop3_host: 'pop.zoho.in', pop3_port: 995 }))} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 border border-slate-200 text-[11px] font-semibold cursor-pointer">Preset: Zoho Mail Free</button>
+              </div>
             </div>
             <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${providerStatus?.has_smtp_password ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
               {providerStatus?.has_smtp_password ? 'App Password Saved' : 'App Password Not Set'}
@@ -1069,9 +1377,23 @@ export default function EmailTemplatesPage() {
       ) : activeTab === 'inbox' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <form onSubmit={handleDirectSend} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Direct Compose / Reply as {smtpForm.sender_email || 'info@gurukulgateway.com'}</h2>
-              <p className="text-[11px] text-slate-500">Sends via Free Gmail SMTP without storing body blobs in PostgreSQL.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Direct Compose / Reply as {channels.find((c) => c.key === directMail.channel)?.effective_sender_email || smtpForm.sender_email || 'info@gurukulgateway.com'}
+                </h2>
+                <p className="text-[11px] text-slate-500">Choose a counselling mailbox or Global default; zero DB message body storage.</p>
+              </div>
+              <select
+                value={directMail.channel}
+                onChange={(e) => setDirectMail({ ...directMail, channel: e.target.value })}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold"
+              >
+                <option value="">Global ({smtpForm.sender_email || 'info@gurukulgateway.com'})</option>
+                {channels.map((c) => (
+                  <option key={c.key} value={c.key}>{c.label} ({c.effective_sender_email || 'inherited'})</option>
+                ))}
+              </select>
             </div>
             <input type="email" required value={directMail.to_email} onChange={(e) => setDirectMail({ ...directMail, to_email: e.target.value })} placeholder="Recipient email (e.g. parent@example.com)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1079,15 +1401,33 @@ export default function EmailTemplatesPage() {
               <input type="email" value={directMail.reply_to} onChange={(e) => setDirectMail({ ...directMail, reply_to: e.target.value })} placeholder={`Reply-To (${smtpForm.reply_to_email || 'info@gurukulgateway.com'})`} className="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
             </div>
             <textarea rows={6} required value={directMail.message} onChange={(e) => setDirectMail({ ...directMail, message: e.target.value })} placeholder="Type your reply..." className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-            <button type="submit" className="px-4 py-2 rounded-lg bg-[#0d2152] text-white text-xs font-bold cursor-pointer">Send Reply</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#0d2152] text-white text-xs font-bold cursor-pointer">
+              Send as {channels.find((c) => c.key === directMail.channel)?.effective_sender_email || smtpForm.sender_email || 'info@gurukulgateway.com'}
+            </button>
           </form>
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Live POP3 Header Inbox (Zero DB Storage)</h2>
-                <p className="text-[11px] text-slate-500">Reads latest 15 message headers on demand from POP3.</p>
+                <p className="text-[11px] text-slate-500">Reads latest 15 message headers on demand from selected channel.</p>
               </div>
-              <button type="button" onClick={() => void loadInboxPreview()} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Refresh Inbox</button>
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={inboxChannel}
+                  onChange={(e) => {
+                    const nextCh = e.target.value
+                    setInboxChannel(nextCh)
+                    void loadInboxPreview(nextCh)
+                  }}
+                  className="px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                >
+                  <option value="">Global POP3</option>
+                  {channels.filter((c) => c.smtp_mode === 'custom').map((c) => (
+                    <option key={c.key} value={c.key}>{c.label}</option>
+                  ))}
+                </select>
+                <button type="button" onClick={() => void loadInboxPreview(inboxChannel)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Refresh Inbox</button>
+              </div>
             </div>
             {inboxData?.hint && <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-900">{inboxData.hint}</div>}
             <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
@@ -1099,7 +1439,7 @@ export default function EmailTemplatesPage() {
                     <div className="text-[10px] text-slate-400">{m.date}</div>
                   </div>
                   {m.from_email && (
-                    <button type="button" onClick={() => setDirectMail({ to_email: m.from_email, subject: m.subject?.startsWith('Re:') ? m.subject : `Re: ${m.subject || ''}`, reply_to: smtpForm.sender_email || 'info@gurukulgateway.com', message: '' })} className="px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-[11px] font-semibold cursor-pointer">Reply</button>
+                    <button type="button" onClick={() => setDirectMail((prev) => ({ ...prev, to_email: m.from_email, subject: m.subject?.startsWith('Re:') ? m.subject : `Re: ${m.subject || ''}`, reply_to: smtpForm.sender_email || 'info@gurukulgateway.com', message: '' }))} className="px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-[11px] font-semibold cursor-pointer">Reply</button>
                   )}
                 </div>
               ))}

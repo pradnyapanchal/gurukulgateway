@@ -474,13 +474,17 @@ def school_enquiry_create(request, key):
     if e.email:
         try:
             from .email_templates_service import send_templated_email
+            from .mail import get_channel_counsellor_emails, resolve_gg_counselling_channel
+            from .notify import send_all
             from . import conf as app_conf
             from django.utils import timezone as dj_tz
+            chan_key = resolve_gg_counselling_channel(school=s, is_profile=True)
             site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             send_templated_email(
                 key='counseling_booked',
                 to_email=e.email,
                 reply_to=(e.email or '').strip(),
+                channel=chan_key,
                 context={
                     'student_name': e.parent_name,
                     'college_name': s.name,
@@ -491,6 +495,15 @@ def school_enquiry_create(request, key):
                     'profile_url': f'{site_url}/schools/{s.slug}',
                 },
             )
+            c_recips = [c for c in get_channel_counsellor_emails(chan_key) if c.lower() != e.email.strip().lower()]
+            if c_recips:
+                send_all(
+                    c_recips,
+                    f"[{chan_key.replace('_', ' ').title()} Desk] School Enquiry: {s.name}",
+                    f"Parent: {e.parent_name} | School: {s.name} | Contact: {e.email}",
+                    reply_to=(e.email or '').strip(),
+                    channel=chan_key,
+                )
         except Exception as exc:
             print('[school_enquiry_create email error]:', exc)
     return done(enquiry_json(e), status=201)

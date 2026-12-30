@@ -151,3 +151,89 @@ class GurukulGatewayEmailInfraTests(TestCase):
         sdata = smap.json().get('data') or {}
         for k in ('schools', 'blogs', 'landingPages', 'topLists'):
             self.assertIn(k, sdata)
+
+    @patch('core.email_infra_views.send_mail_detailed')
+    def test_multi_channel_crud_masking_resolution_and_channel_test(self, mock_send):
+        from types import SimpleNamespace
+        from core.mail import _resolve_mail_cfg, resolve_gg_counselling_channel
+
+        mock_send.return_value = {'sent': True, 'mode': 'sent', 'provider': 'smtp', 'sender_email': 'day@gurukulgateway.com'}
+
+        # 1. Load built-in channels
+        g_res = self.client.get('/api/super-admin/email-channels')
+        self.assertEqual(g_res.status_code, 200, g_res.content)
+        ch_list = (g_res.json().get('data') or {}).get('channels') or []
+        keys = [c['key'] for c in ch_list]
+        for expected in ('general', 'boarding', 'day', 'play', 'profile_counselling', 'owners', 'otp_auth'):
+            self.assertIn(expected, keys)
+
+        # 2. Save custom Mailcow SMTP & counsellor desk inboxes on 'day' channel (mask password)
+        secret_pw = 'MailcowDaySecret88!'
+        p_res = self.client.post(
+            '/api/super-admin/email-channels',
+            data=json.dumps({
+                'channel': {
+                    'key': 'day',
+                    'label': 'Day Schools Counselling',
+                    'enabled': True,
+                    'sender_name': 'GG Day Desk',
+                    'sender_email': 'day@gurukulgateway.com',
+                    'reply_to_email': 'day@gurukulgateway.com',
+                    'counsellor_emails': ['day.desk@gurukulgateway.com'],
+                    'smtp_mode': 'custom',
+                    'provider_mode': 'smtp',
+                    'smtp_host': 'mail.gurukulgateway.com',
+                    'smtp_port': 587,
+                    'smtp_user': 'day@gurukulgateway.com',
+                    'smtp_pass': secret_pw,
+                    'pop3_host': 'mail.gurukulgateway.com',
+                    'pop3_port': 995,
+                }
+            }),
+            content_type='application/json',
+            HTTP_X_REQUESTED_WITH='gurukul',
+        )
+        self.assertEqual(p_res.status_code, 200, p_res.content)
+        self.assertNotIn(secret_pw, str(p_res.content))
+        saved_day = next(c for c in p_res.json()['data']['channels'] if c['key'] == 'day')
+        self.assertTrue(saved_day['has_smtp_password'])
+        self.assertEqual(saved_day['sender_email'], 'day@gurukulgateway.com')
+        self.assertEqual(saved_day['counsellor_emails'], ['day.desk@gurukulgateway.com'])
+
+        # 3. Verify channel config resolution & stream mapping
+        cfg = _resolve_mail_cfg(channel='day')
+        self.assertEqual(cfg['smtp_host'], 'mail.gurukulgateway.com')
+        self.assertEqual(cfg['sender_email'], 'day@gurukulgateway.com')
+        self.assertEqual(resolve_gg_counselling_channel(school=SimpleNamespace(type='Boarding School', name='Doon')), 'boarding')
+        self.assertEqual(resolve_gg_counselling_channel(school=SimpleNamespace(type='Day School', name='DPS')), 'day')
+        self.assertEqual(resolve_gg_counselling_channel(school=SimpleNamespace(type='Play School', name='Kangaroo')), 'play')
+        self.assertEqual(resolve_gg_counselling_channel(school=SimpleNamespace(type='K12', name='City'), is_profile=True), 'profile_counselling')
+        self.assertEqual(resolve_gg_counselling_channel(), 'general')
+
+        # 4. Channel test send
+        t_res = self.client.post(
+            '/api/super-admin/email-channels/test',
+            data=json.dumps({'channel': 'day', 'to_email': 'qa@example.com'}),
+            content_type='application/json',
+            HTTP_X_REQUESTED_WITH='gurukul',
+        )
+        self.assertEqual(t_res.status_code, 200, t_res.content)
+        self.assertEqual(mock_send.call_args.kwargs.get('channel'), 'day')
+
+        # 5. Add & delete custom stream channel
+        add_res = self.client.post(
+            '/api/super-admin/email-channels',
+            data=json.dumps({'channel': {'key': 'ib_schools', 'label': 'IB Curriculum Desk', 'sender_email': 'ib@gurukulgateway.com'}}),
+            content_type='application/json',
+            HTTP_X_REQUESTED_WITH='gurukul',
+        )
+        self.assertEqual(add_res.status_code, 200)
+        self.assertTrue(any(c['key'] == 'ib_schools' for c in add_res.json()['data']['channels']))
+        del_res = self.client.post(
+            '/api/super-admin/email-channels',
+            data=json.dumps({'delete_key': 'ib_schools'}),
+            content_type='application/json',
+            HTTP_X_REQUESTED_WITH='gurukul',
+        )
+        self.assertEqual(del_res.status_code, 200)
+        self.assertFalse(any(c['key'] == 'ib_schools' for c in del_res.json()['data']['channels']))

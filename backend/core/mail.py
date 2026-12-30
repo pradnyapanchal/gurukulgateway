@@ -1,10 +1,11 @@
-"""Free Gmail App Password / Custom Free SMTP + POP3 email delivery (no Brevo, Resend, Webhook, or Hostinger)."""
+"""Free Gmail App Password / VPS Mailcow / Zoho Free SMTP + POP3 email delivery (no Brevo, Resend, or Hostinger)."""
 import json
 import logging
 import os
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
+from django.core.cache import cache
 from django.core.mail import get_connection
 from django.core.mail.message import EmailMessage, EmailMultiAlternatives
 
@@ -13,13 +14,173 @@ from . import conf as settings
 log = logging.getLogger("gurukul")
 M = settings.MAIL
 
+CACHE_KEY_SMTP = "gg_smtp_settings_v1"
+CACHE_KEY_CHANNELS = "gg_mail_channels_v1"
+
+DEFAULT_GG_MAIL_CHANNELS: List[Dict[str, Any]] = [
+    {
+        "key": "general",
+        "label": "General Counselling Desk",
+        "description": "Homepage & general school admissions counselling requests",
+        "enabled": True,
+        "sender_name": "Gurukul Gateway Counselling",
+        "sender_email": "",
+        "reply_to_email": "",
+        "counsellor_emails": [],
+        "smtp_mode": "inherit",
+        "provider_mode": "gmail",
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_user": "",
+        "smtp_pass": "",
+        "pop3_host": "",
+        "pop3_port": 995,
+        "custom": False,
+    },
+    {
+        "key": "boarding",
+        "label": "Boarding Schools Counselling",
+        "description": "Residential & boarding school admission enquiries",
+        "enabled": True,
+        "sender_name": "Gurukul Gateway Boarding Desk",
+        "sender_email": "",
+        "reply_to_email": "",
+        "counsellor_emails": [],
+        "smtp_mode": "inherit",
+        "provider_mode": "gmail",
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_user": "",
+        "smtp_pass": "",
+        "pop3_host": "",
+        "pop3_port": 995,
+        "custom": False,
+    },
+    {
+        "key": "day",
+        "label": "Day Schools Counselling",
+        "description": "City day school enquiries & campus visits",
+        "enabled": True,
+        "sender_name": "Gurukul Gateway Day Schools Desk",
+        "sender_email": "",
+        "reply_to_email": "",
+        "counsellor_emails": [],
+        "smtp_mode": "inherit",
+        "provider_mode": "gmail",
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_user": "",
+        "smtp_pass": "",
+        "pop3_host": "",
+        "pop3_port": 995,
+        "custom": False,
+    },
+    {
+        "key": "play",
+        "label": "Play Schools Counselling",
+        "description": "Playgroup, nursery & early-learning enquiries",
+        "enabled": True,
+        "sender_name": "Gurukul Gateway Play Schools Desk",
+        "sender_email": "",
+        "reply_to_email": "",
+        "counsellor_emails": [],
+        "smtp_mode": "inherit",
+        "provider_mode": "gmail",
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_user": "",
+        "smtp_pass": "",
+        "pop3_host": "",
+        "pop3_port": 995,
+        "custom": False,
+    },
+    {
+        "key": "profile_counselling",
+        "label": "School Profile Counselling",
+        "description": "Direct school profile counselling & admission forms",
+        "enabled": True,
+        "sender_name": "Gurukul Gateway Admissions Desk",
+        "sender_email": "",
+        "reply_to_email": "",
+        "counsellor_emails": [],
+        "smtp_mode": "inherit",
+        "provider_mode": "gmail",
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_user": "",
+        "smtp_pass": "",
+        "pop3_host": "",
+        "pop3_port": 995,
+        "custom": False,
+    },
+    {
+        "key": "owners",
+        "label": "School Owners & Partner Desk",
+        "description": "School owner registrations, approvals & partner broadcasts",
+        "enabled": True,
+        "sender_name": "Gurukul Gateway Partner Desk",
+        "sender_email": "",
+        "reply_to_email": "",
+        "counsellor_emails": [],
+        "smtp_mode": "inherit",
+        "provider_mode": "gmail",
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_user": "",
+        "smtp_pass": "",
+        "pop3_host": "",
+        "pop3_port": 995,
+        "custom": False,
+    },
+    {
+        "key": "otp_auth",
+        "label": "OTP & Account Security",
+        "description": "Verification OTPs, password resets & email security alerts",
+        "enabled": True,
+        "sender_name": "Gurukul Gateway Security",
+        "sender_email": "",
+        "reply_to_email": "",
+        "counsellor_emails": [],
+        "smtp_mode": "inherit",
+        "provider_mode": "gmail",
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_user": "",
+        "smtp_pass": "",
+        "pop3_host": "",
+        "pop3_port": 995,
+        "custom": False,
+    },
+]
+
+
+def _sanitize_email_list(raw: Any) -> List[str]:
+    if isinstance(raw, str):
+        parts = re.split(r"[,;\n\r]+", raw)
+    elif isinstance(raw, list):
+        parts = [str(x or "") for x in raw]
+    else:
+        parts = []
+    out: List[str] = []
+    seen = set()
+    for p in parts:
+        addr = p.strip()
+        low = addr.lower()
+        if _is_valid_email(addr) and low not in seen:
+            seen.add(low)
+            out.append(addr)
+    return out
+
 
 def _is_valid_email(addr: str) -> bool:
     return bool(re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', (addr or '').strip()))
 
 
 def get_smtp_settings() -> Dict[str, Any]:
-    """Read DB-backed Free Gmail App Password / Custom SMTP configuration from SiteSetting('smtp_settings_v1')."""
+    """Read cached DB-backed Free Gmail App Password / Custom SMTP configuration from SiteSetting('smtp_settings_v1')."""
+    cached = cache.get(CACHE_KEY_SMTP)
+    if isinstance(cached, dict) and cached:
+        return dict(cached)
     raw: Dict[str, Any] = {}
     try:
         from .models import SiteSetting
@@ -33,7 +194,7 @@ def get_smtp_settings() -> Dict[str, Any]:
     pm = str(raw.get("provider_mode") or "gmail").strip().lower()
     if pm not in ("gmail", "smtp"):
         pm = "gmail"
-    return {
+    res = {
         "provider_mode": pm,
         "smtp_host": str(raw.get("smtp_host") or ("smtp.gmail.com" if pm == "gmail" else "")).strip(),
         "smtp_port": int(raw.get("smtp_port") or 587),
@@ -45,6 +206,8 @@ def get_smtp_settings() -> Dict[str, Any]:
         "reply_to_email": str(raw.get("reply_to_email") or "").strip(),
         "sender_name": str(raw.get("sender_name") or "Gurukul Gateway").strip(),
     }
+    cache.set(CACHE_KEY_SMTP, res, timeout=120)
+    return dict(res)
 
 
 def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -85,10 +248,213 @@ def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
             "note": "Super Admin Free Gmail App Password & SMTP/POP3 mail configuration",
         },
     )
+    cache.delete(CACHE_KEY_SMTP)
     return cur
 
 
-def _resolve_mail_cfg() -> Dict[str, Any]:
+def _normalize_channel_item(raw: Dict[str, Any], base: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    b = dict(base or {})
+    key = re.sub(r"[^a-z0-9_]+", "_", str(raw.get("key") or b.get("key") or "").strip().lower()).strip("_")
+    pm = str(raw.get("provider_mode") or b.get("provider_mode") or "gmail").strip().lower()
+    if pm not in ("gmail", "smtp"):
+        pm = "gmail"
+    sm = str(raw.get("smtp_mode") or b.get("smtp_mode") or "inherit").strip().lower()
+    if sm not in ("inherit", "custom"):
+        sm = "inherit"
+    try:
+        smtp_port = max(1, min(65535, int(raw.get("smtp_port") if raw.get("smtp_port") not in (None, "") else (b.get("smtp_port") or 587))))
+    except (TypeError, ValueError):
+        smtp_port = 587
+    try:
+        pop3_port = max(1, min(65535, int(raw.get("pop3_port") if raw.get("pop3_port") not in (None, "") else (b.get("pop3_port") or 995))))
+    except (TypeError, ValueError):
+        pop3_port = 995
+    if raw.get("clear_smtp_pass"):
+        smtp_pass = ""
+    elif raw.get("smtp_pass") and str(raw.get("smtp_pass")).strip() not in ("", "********"):
+        smtp_pass = str(raw["smtp_pass"]).replace(" ", "").strip()
+    else:
+        smtp_pass = str(b.get("smtp_pass") or "").replace(" ", "").strip()
+    c_emails = (
+        _sanitize_email_list(raw.get("counsellor_emails"))
+        if "counsellor_emails" in raw
+        else list(b.get("counsellor_emails") or [])
+    )
+    return {
+        "key": key or "custom_channel",
+        "label": str(raw.get("label") or b.get("label") or key or "Custom Channel").strip()[:80],
+        "description": str(raw.get("description") if "description" in raw else (b.get("description") or "")).strip()[:200],
+        "enabled": bool(raw["enabled"]) if "enabled" in raw else bool(b.get("enabled", True)),
+        "sender_name": str(raw.get("sender_name") if "sender_name" in raw else (b.get("sender_name") or "Gurukul Gateway")).strip()[:100],
+        "sender_email": str(raw.get("sender_email") if "sender_email" in raw else (b.get("sender_email") or "")).strip()[:160],
+        "reply_to_email": str(raw.get("reply_to_email") if "reply_to_email" in raw else (b.get("reply_to_email") or "")).strip()[:160],
+        "counsellor_emails": c_emails,
+        "smtp_mode": sm,
+        "provider_mode": pm,
+        "smtp_host": str(raw.get("smtp_host") if "smtp_host" in raw else (b.get("smtp_host") or "")).strip()[:160],
+        "smtp_port": smtp_port,
+        "smtp_user": str(raw.get("smtp_user") if "smtp_user" in raw else (b.get("smtp_user") or "")).strip()[:160],
+        "smtp_pass": smtp_pass,
+        "pop3_host": str(raw.get("pop3_host") if "pop3_host" in raw else (b.get("pop3_host") or "")).strip()[:160],
+        "pop3_port": pop3_port,
+        "custom": bool(b.get("custom", True)) if base else True,
+    }
+
+
+def get_mail_channels() -> List[Dict[str, Any]]:
+    cached = cache.get(CACHE_KEY_CHANNELS)
+    if isinstance(cached, list) and cached:
+        return [dict(item) for item in cached]
+    saved_raw: Any = []
+    try:
+        from .models import SiteSetting
+        row = SiteSetting.objects.filter(pk="mail_channels_v1").first()
+        if row and row.value:
+            parsed = json.loads(row.value)
+            if isinstance(parsed, dict):
+                saved_raw = parsed.get("channels", [])
+            elif isinstance(parsed, list):
+                saved_raw = parsed
+    except Exception:
+        saved_raw = []
+    saved_map: Dict[str, Dict[str, Any]] = {}
+    if isinstance(saved_raw, list):
+        for item in saved_raw:
+            if isinstance(item, dict) and item.get("key"):
+                k = re.sub(r"[^a-z0-9_]+", "_", str(item["key"]).strip().lower()).strip("_")
+                if k:
+                    saved_map[k] = item
+    result: List[Dict[str, Any]] = []
+    seen = set()
+    for d in DEFAULT_GG_MAIL_CHANNELS:
+        k = d["key"]
+        seen.add(k)
+        merged = _normalize_channel_item(saved_map.get(k, {}), base=d)
+        merged["custom"] = False
+        result.append(merged)
+    for k, item in saved_map.items():
+        if k not in seen:
+            norm = _normalize_channel_item(item, base={"key": k, "custom": True})
+            norm["custom"] = True
+            result.append(norm)
+            seen.add(k)
+    cache.set(CACHE_KEY_CHANNELS, result, timeout=120)
+    return [dict(item) for item in result]
+
+
+def save_mail_channels(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+    from .models import SiteSetting
+    current = {c["key"]: c for c in get_mail_channels()}
+    builtin_keys = {d["key"] for d in DEFAULT_GG_MAIL_CHANNELS}
+
+    delete_key = re.sub(r"[^a-z0-9_]+", "_", str(payload.get("delete_key") or "").strip().lower()).strip("_")
+    if delete_key and delete_key in current and delete_key not in builtin_keys:
+        current.pop(delete_key, None)
+    elif isinstance(payload.get("channels"), list):
+        for item in payload["channels"]:
+            if not isinstance(item, dict):
+                continue
+            k = re.sub(r"[^a-z0-9_]+", "_", str(item.get("key") or "").strip().lower()).strip("_")
+            if not k:
+                continue
+            base = current.get(k) or {"key": k, "custom": k not in builtin_keys}
+            norm = _normalize_channel_item(item, base=base)
+            norm["custom"] = k not in builtin_keys
+            current[k] = norm
+    elif isinstance(payload.get("channel"), dict):
+        item = payload["channel"]
+        k = re.sub(r"[^a-z0-9_]+", "_", str(item.get("key") or item.get("label") or "").strip().lower()).strip("_")
+        if k:
+            base = current.get(k) or {"key": k, "custom": k not in builtin_keys}
+            norm = _normalize_channel_item(item, base=base)
+            norm["custom"] = k not in builtin_keys
+            current[k] = norm
+
+    ordered: List[Dict[str, Any]] = []
+    for d in DEFAULT_GG_MAIL_CHANNELS:
+        if d["key"] in current:
+            ordered.append(current[d["key"]])
+    for k, val in current.items():
+        if k not in builtin_keys:
+            ordered.append(val)
+
+    SiteSetting.objects.update_or_create(
+        key="mail_channels_v1",
+        defaults={
+            "value": json.dumps({"channels": ordered}),
+            "note": "Per-counselling stream mailboxes and routing configuration",
+        },
+    )
+    cache.delete(CACHE_KEY_CHANNELS)
+    return ordered
+
+
+def public_mail_channels_list() -> List[Dict[str, Any]]:
+    global_cfg = _resolve_mail_cfg()
+    out: List[Dict[str, Any]] = []
+    for ch in get_mail_channels():
+        eff = _resolve_mail_cfg(channel=ch["key"]) if ch.get("enabled") else global_cfg
+        out.append({
+            "key": ch["key"],
+            "label": ch["label"],
+            "description": ch.get("description") or "",
+            "enabled": bool(ch.get("enabled", True)),
+            "sender_name": ch.get("sender_name") or "",
+            "sender_email": ch.get("sender_email") or "",
+            "reply_to_email": ch.get("reply_to_email") or "",
+            "effective_sender_email": eff.get("sender_email") or global_cfg.get("sender_email") or "",
+            "counsellor_emails": list(ch.get("counsellor_emails") or []),
+            "smtp_mode": ch.get("smtp_mode") or "inherit",
+            "provider_mode": ch.get("provider_mode") or "gmail",
+            "smtp_host": ch.get("smtp_host") or "",
+            "smtp_port": int(ch.get("smtp_port") or 587),
+            "smtp_user": ch.get("smtp_user") or "",
+            "has_smtp_password": bool(ch.get("smtp_pass")),
+            "pop3_host": ch.get("pop3_host") or "",
+            "pop3_port": int(ch.get("pop3_port") or 995),
+            "custom": bool(ch.get("custom", False)),
+            "configured": bool(eff.get("smtp_host") and eff.get("smtp_user") and eff.get("smtp_pass")),
+        })
+    return out
+
+
+def get_channel_counsellor_emails(channel: str = "") -> List[str]:
+    ck = (channel or "").strip().lower()
+    if not ck:
+        return []
+    for ch in get_mail_channels():
+        if ch["key"] == ck and ch.get("enabled"):
+            return list(ch.get("counsellor_emails") or [])
+    return []
+
+
+def resolve_gg_counselling_channel(
+    school=None,
+    school_type: str = "",
+    source_page: str = "",
+    is_profile: bool = False,
+) -> str:
+    hay_parts = [school_type or "", source_page or ""]
+    if school is not None:
+        hay_parts.extend([
+            str(getattr(school, "school_type", "") or ""),
+            str(getattr(school, "type", "") or ""),
+            str(getattr(school, "category", "") or ""),
+            str(getattr(school, "name", "") or ""),
+        ])
+    hay = " ".join(hay_parts).lower()
+    if any(tok in hay for tok in ("play school", "playschool", "pre-school", "preschool", "montessori", "kindergarten")):
+        return "play"
+    if "day school" in hay or (school_type or "").strip().lower() == "day":
+        return "day"
+    if "boarding" in hay or "residential" in hay:
+        return "boarding"
+    if is_profile or school is not None:
+        return "profile_counselling"
+    return "general"
+
+
+def _resolve_mail_cfg(channel: str = "") -> Dict[str, Any]:
     db_smtp = get_smtp_settings()
     smtp_pass = (
         db_smtp["smtp_pass"]
@@ -132,7 +498,7 @@ def _resolve_mail_cfg() -> Dict[str, Any]:
 
     reply_to = (db_smtp["reply_to_email"] or os.environ.get("MAIL_REPLY_TO") or M.get("MAIL_REPLY_TO") or sender_email or smtp_user or "info@gurukulgateway.com").strip()
 
-    return {
+    cfg: Dict[str, Any] = {
         "provider_mode": db_smtp["provider_mode"],
         "smtp_host": smtp_host,
         "smtp_port": smtp_port,
@@ -145,7 +511,43 @@ def _resolve_mail_cfg() -> Dict[str, Any]:
         "reply_to_email": db_smtp["reply_to_email"] or sender_email,
         "from_header": f"{sender_name} <{sender_email}>",
         "reply_to": reply_to,
+        "channel": "",
+        "channel_label": "Global Default",
+        "counsellor_emails": [],
     }
+    chan_key = (channel or "").strip().lower()
+    if chan_key:
+        ch = next((c for c in get_mail_channels() if c["key"] == chan_key and c.get("enabled")), None)
+        if ch:
+            cfg["channel"] = ch["key"]
+            cfg["channel_label"] = ch["label"]
+            cfg["counsellor_emails"] = list(ch.get("counsellor_emails") or [])
+            if ch.get("smtp_mode") == "custom" and ch.get("smtp_host") and ch.get("smtp_user") and ch.get("smtp_pass"):
+                cfg["provider_mode"] = ch.get("provider_mode") or cfg["provider_mode"]
+                cfg["smtp_host"] = ch["smtp_host"]
+                cfg["smtp_port"] = int(ch.get("smtp_port") or 587)
+                cfg["smtp_user"] = ch["smtp_user"]
+                cfg["smtp_pass"] = ch["smtp_pass"]
+                if ch.get("pop3_host"):
+                    cfg["pop3_host"] = ch["pop3_host"]
+                    cfg["pop3_port"] = int(ch.get("pop3_port") or 995)
+            elif ch.get("smtp_mode") == "custom" and ch.get("pop3_host"):
+                cfg["pop3_host"] = ch["pop3_host"]
+                cfg["pop3_port"] = int(ch.get("pop3_port") or 995)
+            if _is_valid_email(ch.get("sender_email") or ""):
+                cfg["sender_email"] = ch["sender_email"].strip()
+            elif ch.get("smtp_mode") == "custom" and _is_valid_email(ch.get("smtp_user") or ""):
+                cfg["sender_email"] = ch["smtp_user"].strip()
+            if (ch.get("sender_name") or "").strip():
+                cfg["sender_name"] = ch["sender_name"].strip()
+            if _is_valid_email(ch.get("reply_to_email") or ""):
+                cfg["reply_to_email"] = ch["reply_to_email"].strip()
+                cfg["reply_to"] = ch["reply_to_email"].strip()
+            elif _is_valid_email(ch.get("sender_email") or ""):
+                cfg["reply_to_email"] = cfg["sender_email"]
+                cfg["reply_to"] = cfg["sender_email"]
+            cfg["from_header"] = f'{cfg["sender_name"]} <{cfg["sender_email"]}>'
+    return cfg
 
 
 def get_mail_provider_status() -> Dict[str, Any]:
@@ -192,8 +594,12 @@ def send_mail_detailed(
     text: str,
     reply_to: Optional[str] = None,
     html: Optional[str] = None,
+    channel: str = "",
 ) -> Dict[str, Any]:
-    res = _send_mail_detailed_impl(to=to, subject=subject, text=text, reply_to=reply_to, html=html)
+    kwargs: Dict[str, Any] = {"to": to, "subject": subject, "text": text, "reply_to": reply_to, "html": html}
+    if channel:
+        kwargs["channel"] = channel
+    res = _send_mail_detailed_impl(**kwargs)
     _notify_mail_event(res, (to or "").strip(), subject)
     return res
 
@@ -204,6 +610,7 @@ def _send_mail_detailed_impl(
     text: str,
     reply_to: Optional[str] = None,
     html: Optional[str] = None,
+    channel: str = "",
 ) -> Dict[str, Any]:
     recipient = (to or "").strip()
     if not _is_valid_email(recipient):
@@ -214,7 +621,7 @@ def _send_mail_detailed_impl(
             "error": f'Invalid recipient email address: "{recipient}"',
         }
 
-    cfg = _resolve_mail_cfg()
+    cfg = _resolve_mail_cfg(channel=channel)
     rep_addr = (reply_to or cfg["reply_to"] or "").strip()
     rep = [rep_addr] if rep_addr and _is_valid_email(rep_addr) else []
 
@@ -249,7 +656,15 @@ def _send_mail_detailed_impl(
                 else:
                     msg = EmailMessage(subject=subject, body=text, from_email=cfg["from_header"], to=[recipient], reply_to=rep or None, connection=conn)
                 msg.send(fail_silently=False)
-                return {"sent": True, "mode": "sent", "provider": provider_label, "status": 250, "error": ""}
+                return {
+                    "sent": True,
+                    "mode": "sent",
+                    "provider": provider_label,
+                    "sender_email": cfg["sender_email"],
+                    "channel": cfg.get("channel") or "global",
+                    "status": 250,
+                    "error": "",
+                }
             except Exception as exc:
                 errors.append(f'SMTP error ({cfg["smtp_host"]}:{port}): {exc}')
 
@@ -287,8 +702,18 @@ def _notify_mail_event(res: Dict[str, Any], recipient: str, subject: str) -> Non
         pass
 
 
-def send_mail(to: str, subject: str, text: str, reply_to: Optional[str] = None, html: Optional[str] = None) -> None:
-    res = send_mail_detailed(to=to, subject=subject, text=text, reply_to=reply_to, html=html)
+def send_mail(
+    to: str,
+    subject: str,
+    text: str,
+    reply_to: Optional[str] = None,
+    html: Optional[str] = None,
+    channel: str = "",
+) -> None:
+    kwargs: Dict[str, Any] = {"to": to, "subject": subject, "text": text, "reply_to": reply_to, "html": html}
+    if channel:
+        kwargs["channel"] = channel
+    res = send_mail_detailed(**kwargs)
     if not res.get("sent") and res.get("mode") == "failed":
         raise RuntimeError(res.get("error") or "Email delivery failed")
 

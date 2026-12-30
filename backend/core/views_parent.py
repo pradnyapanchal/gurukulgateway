@@ -247,13 +247,17 @@ def auth_guest_enquiry(request):
     if email:
         try:
             from .email_templates_service import send_templated_email
+            from .mail import get_channel_counsellor_emails, resolve_gg_counselling_channel
+            from .notify import send_all
             from django.utils import timezone as dj_tz
             from . import conf as app_conf
+            chan_key = resolve_gg_counselling_channel(school=school, is_profile=True)
             site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             send_templated_email(
                 key='counseling_booked',
                 to_email=email,
                 reply_to=None,
+                channel=chan_key,
                 context={
                     'student_name': name,
                     'college_name': school.name,
@@ -264,6 +268,15 @@ def auth_guest_enquiry(request):
                     'profile_url': f'{site_url}/schools/{school.slug}',
                 },
             )
+            c_recips = [c for c in get_channel_counsellor_emails(chan_key) if c.lower() != email.strip().lower()]
+            if c_recips:
+                send_all(
+                    c_recips,
+                    f"[{chan_key.replace('_', ' ').title()} Desk] New Enquiry: {school.name}",
+                    f"Parent: {name} ({email}) asked about {school.name} (Class {class_applying}).",
+                    reply_to=email.strip(),
+                    channel=chan_key,
+                )
         except Exception as exc:
             print('[auth_guest_enquiry email error]:', exc)
     resp = ok({'enquiryId': enquiry.id, 'user': user_json(user)})
@@ -965,11 +978,15 @@ def parent_enquiries(request):
 
         try:
             from .email_templates_service import send_templated_email
+            from .mail import get_channel_counsellor_emails, resolve_gg_counselling_channel
+            from .notify import send_all
             from . import conf as app_conf
+            chan_key = resolve_gg_counselling_channel(school=school, is_profile=True)
             site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
             send_templated_email(
                 key='enquiry_confirmation',
                 to_email=user.email,
+                channel=chan_key,
                 context={
                     'student_name': student_name,
                     'school_name': school.name,
@@ -978,13 +995,15 @@ def parent_enquiries(request):
                     'profile_url': f'{site_url}/account/enquiries',
                 },
             )
-            if school.owner and school.owner.email:
+            owner_addr = (school.owner.email if (school.owner and school.owner.email) else '').strip().lower()
+            if owner_addr:
                 from .billing_service import is_school_owner_free, mask_phone, mask_email
                 owner_free = is_school_owner_free(school.owner, school=school)
                 send_templated_email(
                     key='owner_new_lead',
                     to_email=school.owner.email,
                     reply_to=(user.email or '').strip(),
+                    channel=chan_key,
                     context={
                         'owner_name': f"{school.owner.first_name} {school.owner.last_name}".strip() or school.name,
                         'school_name': school.name,
@@ -994,6 +1013,16 @@ def parent_enquiries(request):
                         'student_email': mask_email(user.email) if owner_free else user.email,
                         'profile_url': f'{site_url}/owner/leads',
                     },
+                )
+            u_low = (user.email or '').strip().lower()
+            c_recips = [c for c in get_channel_counsellor_emails(chan_key) if c.lower() not in (owner_addr, u_low)]
+            if c_recips:
+                send_all(
+                    c_recips,
+                    f"[{chan_key.replace('_', ' ').title()} Desk] New Enquiry: {school.name}",
+                    f"Parent: {student_name} | Class: {class_applying} | Phone: {phone} | School: {school.name}",
+                    reply_to=(user.email or '').strip() or None,
+                    channel=chan_key,
                 )
         except Exception as _mail_err:
             print('[parent_enquiries mail note]:', _mail_err)
@@ -1310,12 +1339,16 @@ def parent_counselling(request):
         if user.email:
             try:
                 from .email_templates_service import send_templated_email
+                from .mail import get_channel_counsellor_emails, resolve_gg_counselling_channel
+                from .notify import send_all
                 from django.utils import timezone as dj_tz
                 from . import conf as app_conf
+                chan_key = resolve_gg_counselling_channel(school=school, source_page=preferred_loc or '', is_profile=bool(school))
                 site_url = (app_conf.FRONTEND_URL or 'https://gurukulgateway.com').rstrip('/')
                 send_templated_email(
                     key='homepage_counseling_success',
                     to_email=user.email,
+                    channel=chan_key,
                     context={
                         'student_name': child_name or parent_name,
                         'college_name': preferred_loc or (school.name if school else 'Gurukul Gateway School Admissions'),
@@ -1326,6 +1359,15 @@ def parent_counselling(request):
                         'profile_url': f'{site_url}/account/counselling',
                     },
                 )
+                c_recips = [c for c in get_channel_counsellor_emails(chan_key) if c.lower() != user.email.strip().lower()]
+                if c_recips:
+                    send_all(
+                        c_recips,
+                        f"[{chan_key.replace('_', ' ').title()} Desk] Counselling Request: {parent_name}",
+                        f"Parent: {parent_name} | Child: {child_name} (Class {class_applying}) | Budget: {budget} | Locations: {preferred_loc} | Phone: {phone}",
+                        reply_to=user.email.strip(),
+                        channel=chan_key,
+                    )
             except Exception as exc:
                 print('[parent_counselling email error]:', exc)
         return ok({'success': True, 'requestId': req.id, 'leadId': lead.id, 'message': 'Counselling request submitted successfully! An expert admissions advisor has been assigned to assist you.'}, status=201)
