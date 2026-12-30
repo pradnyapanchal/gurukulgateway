@@ -16,7 +16,7 @@ export default function ThemeInjector() {
       typeof window !== 'undefined'
         ? '/api'
         : (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8005/api').replace(/\/+$/, '')
-    fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
+    fetch(`${apiBase}/site-brand${preview ? '?preview=draft' : ''}`, preview ? { cache: 'no-store' } : undefined)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => {
         const data = raw?.data && typeof raw.data === 'object' ? raw.data : raw

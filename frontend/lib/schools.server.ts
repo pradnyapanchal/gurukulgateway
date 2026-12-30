@@ -150,7 +150,11 @@ async function get<T>(
     let retryable = true;
     try {
       const res = await fetch(`${SERVER_API_URL}${path}`, {
-        ...(IS_BUILD ? { next: { revalidate, tags } } : { cache: "no-store" as const }),
+        ...(revalidate > 0 && !IS_BUILD
+          ? { next: { revalidate, tags } }
+          : IS_BUILD
+            ? { next: { revalidate, tags } }
+            : { cache: "no-store" as const }),
         signal: AbortSignal.timeout(IS_BUILD ? 4_000 : 8_000),
       });
       if (res.ok) return res.json();

@@ -70,7 +70,7 @@ const DEFAULT_ORDER = [
 
 async function loadInitialBrand() {
   try {
-    const r = await fetch(`${SERVER_API_URL}/site-brand?_t=${Date.now()}`, { cache: "no-store" });
+    const r = await fetch(`${SERVER_API_URL}/site-brand`, { next: { revalidate: 30, tags: ["site-brand"] } });
     if (!r.ok) return undefined;
     const raw = await r.json();
     const d = raw?.data && typeof raw.data === "object" ? raw.data : raw;

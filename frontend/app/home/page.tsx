@@ -6,9 +6,8 @@ import {
 } from "@/lib/gurukul-seo-helpers";
 import { safeJsonLd, SITE_URL } from "@/lib/seo";
 
-// Rebuild in the background so new schools and changes appear quickly without caching stale empty states.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Rebuild in the background every 60s so homepage loads fast while staying fresh.
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const legacy = findGurukulLegacySeo("");
