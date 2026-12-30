@@ -247,7 +247,7 @@
 #         expires_at=timezone.now() + timedelta(days=settings.REFRESH_TOKEN_DAYS),
 #         user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:200] or None, ip=client_ip(request),
 #     )
-#     # DEPLOY FIX 3: samesite was 'Lax'; 'None' (with secure=True) is needed when the site (vercel.app) and the API (onrender.com) are different sites
+#     # DEPLOY FIX 3: samesite='None' (with secure=True) only if frontend and API are on different sites; Lax on same origin
 #     flags = {'httponly': True, 'secure': settings.IS_PROD, 'samesite': settings.COOKIE_SAMESITE}
 #     response.set_cookie(ACCESS_COOKIE, sign_access_token(user), max_age=settings.ACCESS_TOKEN_MINUTES * 60, path='/', **flags)
 #     response.set_cookie(REFRESH_COOKIE, refresh, max_age=settings.REFRESH_TOKEN_DAYS * 86400, path='/api/auth', **flags)
@@ -398,7 +398,7 @@
 #         expires_at=timezone.now() + timedelta(days=settings.REFRESH_TOKEN_DAYS),
 #         user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:200] or None, ip=client_ip(request),
 #     )
-#     # DEPLOY FIX 3: samesite was 'Lax'; 'None' (with secure=True) is needed when the site (vercel.app) and the API (onrender.com) are different sites
+#     # DEPLOY FIX 3: samesite='None' (with secure=True) only if frontend and API are on different sites; Lax on same origin
 #     flags = {'httponly': True, 'secure': settings.IS_PROD, 'samesite': settings.COOKIE_SAMESITE}
 #     response.set_cookie(ACCESS_COOKIE, sign_access_token(user), max_age=settings.ACCESS_TOKEN_MINUTES * 60, path='/', **flags)
 #     response.set_cookie(REFRESH_COOKIE, refresh, max_age=settings.REFRESH_TOKEN_DAYS * 86400, path='/api/auth', **flags)
@@ -652,7 +652,7 @@ def start_session(request, response, user: User, family_id: str | None = None) -
         expires_at=timezone.now() + timedelta(days=settings.REFRESH_TOKEN_DAYS),
         user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:200] or None, ip=client_ip(request),
     )
-    # DEPLOY FIX 3: samesite was 'Lax'; 'None' (with secure=True) is needed when the site (vercel.app) and the API (onrender.com) are different sites
+    # DEPLOY FIX 3: samesite='None' (with secure=True) only if frontend and API are on different sites; Lax on same origin
     flags = {'httponly': True, 'secure': settings.IS_PROD, 'samesite': settings.COOKIE_SAMESITE}
     response.set_cookie(ACCESS_COOKIE, sign_access_token(user), max_age=settings.ACCESS_TOKEN_MINUTES * 60, path='/', **flags)
     response.set_cookie(REFRESH_COOKIE, refresh, max_age=settings.REFRESH_TOKEN_DAYS * 86400, path='/api/auth', **flags)

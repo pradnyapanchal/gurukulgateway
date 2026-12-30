@@ -89,8 +89,6 @@ def _origin_ok(request) -> bool:
     norm = origin.rstrip('/')
     if norm in {a.rstrip('/') for a in allowed} or origin.split('://', 1)[-1] == request.get_host():
         return True
-    if (norm.startswith('https://gurukulgateway') or norm.startswith('https://gurukul-gateway')) and norm.endswith('.vercel.app'):
-        return True
     return False
 
 

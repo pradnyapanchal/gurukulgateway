@@ -1,6 +1,6 @@
 /**
  * Unified API URL helper for both SSR (uses BACKEND_URL directly) and Browser
- * (uses same-origin "/api" rewrite so localhost, VPS IP, and Vercel all hit the configured backend).
+ * (uses same-origin "/api" rewrite so localhost, VPS IP, and production domain all hit the configured backend).
  */
 export function resolveClientApiUrl(): string {
   if (typeof window === 'undefined') {

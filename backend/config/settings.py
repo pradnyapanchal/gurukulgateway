@@ -31,24 +31,24 @@ JWT_ACCESS_SECRET = env('JWT_ACCESS_SECRET', 'dev-only-access-secret-change-me-0
 if IS_PROD and (SECRET_KEY.startswith('dev-only') or JWT_ACCESS_SECRET.startswith('dev-only')):
     raise RuntimeError('Set DJANGO_SECRET_KEY and JWT_ACCESS_SECRET in production')
 
-ALLOWED_HOSTS = list({h.strip() for h in env('ALLOWED_HOSTS', 'localhost,127.0.0.1,.onrender.com').split(',') if h.strip()} | {'localhost', '127.0.0.1', '.onrender.com'})
+ALLOWED_HOSTS = list({h.strip() for h in env('ALLOWED_HOSTS', 'localhost,127.0.0.1,gurukulgateway.com,www.gurukulgateway.com,191.215.52.117').split(',') if h.strip()} | {'localhost', '127.0.0.1', 'gurukulgateway.com', 'www.gurukulgateway.com', '191.215.52.117'})
 DEFAULT_CORS_ORIGINS = {
     'http://localhost:3000',
     'http://127.0.0.1:3000',
-    'https://gurukulgateway.vercel.app',
-    'https://gurukulgateway-bay.vercel.app',
-    'https://gurukulgateway-git-main-pradnya18.vercel.app',
+    'http://localhost:3005',
+    'http://127.0.0.1:3005',
+    'https://gurukulgateway.com',
+    'https://www.gurukulgateway.com',
 }
 CORS_ORIGINS = list({o.strip() for o in env('CORS_ORIGINS', '').split(',') if o.strip()} | DEFAULT_CORS_ORIGINS)
 ACCESS_TOKEN_MINUTES = int(env('ACCESS_TOKEN_MINUTES', '1440'))
 REFRESH_TOKEN_DAYS = int(env('REFRESH_TOKEN_DAYS', '30'))
 ADMIN_IDLE_MINUTES = int(env('ADMIN_IDLE_MINUTES', '480'))
 
-# Login cookies. Frontend (vercel.app) and API (onrender.com) are different sites, so production needs 'None' (requires HTTPS).
-# If both run under ONE domain (www.x.com + api.x.com) set COOKIE_SAMESITE=Lax on Render instead.
+# Login cookies. Frontend and API use same-origin proxy on the VPS; set COOKIE_SAMESITE=Lax when on one domain.
 COOKIE_SAMESITE = env('COOKIE_SAMESITE', 'None' if IS_PROD else 'Lax')
 TRUST_PROXY = True  # same as app.set('trust proxy', 1): client IP comes from X-Forwarded-For
-# How many proxies sit in front of Django. Render alone = 1. Vercel rewrite (/api -> Render) + Render = 2.
+# How many proxies sit in front of Django (e.g. Nginx + Next.js rewrite).
 PROXY_HOPS = max(1, int(env('PROXY_HOPS', '1')))
 # Super-admin cookie. The browser only talks to the Next.js address (Next forwards /api), so Lax is correct and safest.
 SA_COOKIE_SAMESITE = env('SA_COOKIE_SAMESITE', 'Lax')
@@ -96,9 +96,11 @@ SECURE_REFERRER_POLICY = 'same-origin'
 DEFAULT_CSRF_ORIGINS = {
     'http://localhost:8000',
     'http://127.0.0.1:8000',
-    'http://localhost:3000',
-    'https://gurukulgateway-bay.vercel.app',
-    'https://gurukulgateway-git-main-pradnya18.vercel.app',
+    'http://localhost:8005',
+    'http://127.0.0.1:8005',
+    'http://localhost:3005',
+    'https://gurukulgateway.com',
+    'https://www.gurukulgateway.com',
 }
 CSRF_TRUSTED_ORIGINS = list({o.strip() for o in env('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()} | DEFAULT_CSRF_ORIGINS)
 X_FRAME_OPTIONS = 'SAMEORIGIN'
@@ -119,7 +121,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 CSRF_COOKIE_SECURE = IS_PROD
 CSRF_COOKIE_HTTPONLY = True
-if IS_PROD:  # Render terminates HTTPS at a proxy and passes X-Forwarded-Proto
+if IS_PROD:  # Reverse proxy terminates HTTPS and passes X-Forwarded-Proto
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = env('SECURE_SSL_REDIRECT', '1') == '1'
     SECURE_REDIRECT_EXEMPT = [r'^api/health']

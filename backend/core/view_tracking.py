@@ -7,7 +7,7 @@ Rules enforced:
    and is live-configurable (1..1000) by Super Admin via SiteSetting without restarting.
 4. IP addresses are never stored in plaintext — always HMAC-SHA256 hashed with server secret.
 5. Row-level locking (select_for_update) + DB UniqueConstraint prevent race-condition bypasses.
-6. Proxy-aware real IP extraction works behind Vercel, Cloudflare, Nginx, and Render.
+6. Proxy-aware real IP extraction works behind Cloudflare and Nginx.
 7. Known crawler bots and self-previews by Super Admins or the school's owner are ignored.
 """
 from __future__ import annotations
@@ -65,7 +65,7 @@ def _clean_ip_candidate(raw: str) -> str:
 
 
 def extract_client_ip(request: Any) -> str:
-    """Extract the real visitor IP even behind reverse proxies (Cloudflare, Vercel, Render, Nginx)."""
+    """Extract the real visitor IP even behind reverse proxies (Cloudflare, Nginx)."""
     meta = getattr(request, 'META', {}) or {}
     for header in ('HTTP_CF_CONNECTING_IP', 'HTTP_TRUE_CLIENT_IP'):
         ip = _clean_ip_candidate(meta.get(header, ''))

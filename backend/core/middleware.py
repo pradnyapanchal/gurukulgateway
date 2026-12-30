@@ -45,7 +45,7 @@
 
 # #     def __call__(self, request):
 # #         origin = request.META.get('HTTP_ORIGIN')
-# #         allowed = bool(origin) and (origin in settings.CORS_ORIGINS or origin.endswith('.vercel.app'))
+# #         allowed = bool(origin) and (origin in settings.CORS_ORIGINS)
 # #         if request.method == 'OPTIONS' and request.META.get('HTTP_ACCESS_CONTROL_REQUEST_METHOD'):
 # #             response = HttpResponse(status=204)
 # #             if allowed:
@@ -1193,7 +1193,7 @@ def client_ip(request) -> str:
         fwd = request.META.get('HTTP_X_FORWARDED_FOR')
         if fwd:
             parts = [x.strip() for x in fwd.split(',') if x.strip()]
-            if parts:  # PROXY_HOPS = proxies in front of Django (1 = Render only, 2 = Vercel rewrite + Render)
+            if parts:  # PROXY_HOPS = proxies in front of Django (e.g. Nginx + Next.js rewrite)
                 return parts[-min(settings.PROXY_HOPS, len(parts))]
     return request.META.get('REMOTE_ADDR', '')
 
@@ -1211,10 +1211,6 @@ class CorsMiddleware:
             return False
         norm = origin.rstrip('/')
         if any(norm == a.rstrip('/') for a in settings.CORS_ORIGINS):
-            return True
-        if norm in {'https://gurukulgateway-bay.vercel.app', 'https://gurukulgateway-git-main-pradnya18.vercel.app'}:
-            return True
-        if (norm.startswith('https://gurukulgateway') or norm.startswith('https://gurukul-gateway')) and norm.endswith('.vercel.app'):
             return True
         return False
 

@@ -58,12 +58,12 @@
 
 """Photo storage used by every upload (admin panel, owner panel, Django admin, "Import from file").
 
-NOTHING TO CHOOSE: the website uses whichever storage service has its keys set in backend/.env / Render > Environment.
+NOTHING TO CHOOSE: the website uses whichever storage service has its keys set in backend/.env.
 First one found wins, in this order:
     1. any S3-compatible service  (Amazon S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, Supabase...)  S3_BUCKET + S3_ACCESS_KEY + S3_SECRET_KEY + S3_ENDPOINT
     2. Cloudinary                 CLOUDINARY_URL
     3. ImageKit                   IMAGEKIT_PRIVATE_KEY + IMAGEKIT_URL_ENDPOINT
-    4. the Render database        (no keys needed, served at /api/media/<id>)
+    4. the PostgreSQL database    (no keys needed, served at /api/media/<id>)
 So connecting a service = adding its keys; removing the keys sends photos back to the database.
 Optional: IMAGE_STORAGE=s3|cloudinary|imagekit|database forces one of them (an error is shown if its keys are missing).
 Admin > Settings > image_optimize (on/off) shrinks every new photo to at most 1600 px wide (logos 600 px) and saves it as WebP.

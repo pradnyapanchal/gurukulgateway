@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 
 /**
  * Called by the Django backend right after an admin saves SEO settings, so new titles/descriptions show up straight away.
- * Protected by SEO_REVALIDATE_SECRET (same value on Vercel and on the backend).
+ * Protected by SEO_REVALIDATE_SECRET (same value on the Next.js frontend and on the Django backend).
  */
 export async function POST(request: Request) {
   const secret = process.env.SEO_REVALIDATE_SECRET ?? ''

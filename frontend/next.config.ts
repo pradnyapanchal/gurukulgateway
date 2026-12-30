@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
   },
 
   // One browser address: the panel calls "/api/..." on the same host as the page and Next forwards it to Django.
-  // Login cookies therefore stay first-party on localhost:3000, on Vercel and behind Render.
+  // Login cookies therefore stay first-party on localhost and production domains.
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` },

@@ -916,7 +916,7 @@
 //  * Change the address with NEXT_PUBLIC_API_URL in .env.local.
 //  */
 // const API_URL = (
-//   process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" && window.location.hostname !== "localhost" ? "https://gurukul-backend-tgj8.onrender.com/api" : process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-tgj8.onrender.com/api" : "http://localhost:8000/api")
+//   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8005/api"
 // ).replace(/\/+$/, "");
 
 // /** The backend sends a few extra fields (slug, reviews, ...) on top of ListedSchool; they are harmless. */

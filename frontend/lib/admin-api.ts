@@ -2,7 +2,7 @@
 
 // // // // /** Browser-side API client for auth + admin pages. Cookies are HttpOnly, so no token is ever kept in JS. */
 // // // // const API_URL = (
-// // // //   process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" && window.location.hostname !== "localhost" ? "https://gurukul-backend-tgj8.onrender.com/api" : process.env.NODE_ENV === "production" || process.env.VERCEL ? "https://gurukul-backend-tgj8.onrender.com/api" : "http://localhost:8000/api")
+// // // //   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8005/api"
 // // // // ).replace(/\/+$/, "");
 
 // // // // export class ApiFail extends Error {
@@ -1221,7 +1221,7 @@
 // // ).replace(/\/+$/, "");
 
 // // /** Inside /super-admin every call goes to the SAME address as the page ("/api/..."); next.config.ts forwards it to Django.
-// //  *  That keeps the HttpOnly login cookie first-party (works on localhost, Vercel and Render). */
+// //  *  That keeps the HttpOnly login cookie first-party (works on localhost and production VPS). */
 // // const inSuperAdmin = () =>
 // //   typeof window !== "undefined" &&
 // //   window.location.pathname.startsWith("/super-admin");
@@ -2232,7 +2232,7 @@
 // ).replace(/\/+$/, "");
 
 // /** Inside /super-admin every call goes to the SAME address as the page ("/api/..."); next.config.ts forwards it to Django.
-//  *  That keeps the HttpOnly login cookie first-party (works on localhost, Vercel and Render). */
+//  *  That keeps the HttpOnly login cookie first-party (works on localhost and production VPS). */
 // const inSuperAdmin = () =>
 //   typeof window !== "undefined" &&
 //   window.location.pathname.startsWith("/super-admin");
@@ -3242,7 +3242,7 @@ const RAW_DIRECT_API = (
 const DIRECT_API = RAW_DIRECT_API.endsWith("/api") ? RAW_DIRECT_API : `${RAW_DIRECT_API}/api`;
 
 /** Inside /super-admin every call goes to the SAME address as the page ("/api/..."); next.config.ts forwards it to Django.
- *  That keeps the HttpOnly login cookie first-party (works on localhost, Vercel and Render). */
+ *  That keeps the HttpOnly login cookie first-party (works on localhost and production VPS). */
 const inSuperAdmin = () =>
   typeof window !== "undefined" &&
   window.location.pathname.startsWith("/super-admin");
