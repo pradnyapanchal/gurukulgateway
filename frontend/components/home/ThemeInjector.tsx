@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_THEME, type ThemeConfig } from '@/lib/site-studio-defaults'
 
-export default function ThemeInjector() {
+export default function ThemeInjector({ hasSsrTheme = false }: { hasSsrTheme?: boolean } = {}) {
   const [isDraftPreview, setIsDraftPreview] = useState(false)
 
   useEffect(() => {
@@ -11,6 +11,7 @@ export default function ThemeInjector() {
     const params = new URLSearchParams(window.location.search)
     const preview = params.get('preview') === 'draft'
     setIsDraftPreview(preview)
+    if (hasSsrTheme && !preview) return
 
     const apiBase =
       typeof window !== 'undefined'

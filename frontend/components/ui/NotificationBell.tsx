@@ -54,7 +54,7 @@ export function pushPanelNotification(title: string, body = "", link = "") {
   );
 }
 
-/** Bell + chime. Polls every 3s while visible and listens to instant panel change events; plays chime when new notifications arrive. */
+/** Bell + chime. Polls every 15s while visible and listens to instant panel change events; plays chime when new notifications arrive. */
 export default function NotificationBell({ historyHref }: { historyHref?: string } = {}) {
   const router = useRouter();
   const [notes, setNotes] = useState<Note[]>([]);

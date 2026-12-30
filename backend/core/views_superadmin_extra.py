@@ -1386,26 +1386,41 @@ BRAND_CHAR_LIMITS = {
 }
 
 
+CACHE_KEY_SITE_BRAND = 'gg_site_brand_pub_v1'
+
+
 def _read_site_brand(draft: bool = False):
+    from django.core.cache import cache
     from .models import SiteSetting
     import json as _json
+    if not draft:
+        cached = cache.get(CACHE_KEY_SITE_BRAND)
+        if isinstance(cached, dict) and cached:
+            return dict(cached)
     key = 'site_brand_draft' if draft else 'site_brand_config'
     row = SiteSetting.objects.filter(key=key).first()
     if not row and draft:
         row = SiteSetting.objects.filter(key='site_brand_config').first()
     if not row or not row.value:
-        return dict(DEFAULT_SITE_BRAND)
-    try:
-        parsed = _json.loads(row.value)
-        return {**DEFAULT_SITE_BRAND, **(parsed if isinstance(parsed, dict) else {})}
-    except Exception:
-        return dict(DEFAULT_SITE_BRAND)
+        out = dict(DEFAULT_SITE_BRAND)
+    else:
+        try:
+            parsed = _json.loads(row.value)
+            out = {**DEFAULT_SITE_BRAND, **(parsed if isinstance(parsed, dict) else {})}
+        except Exception:
+            out = dict(DEFAULT_SITE_BRAND)
+    if not draft:
+        cache.set(CACHE_KEY_SITE_BRAND, out, timeout=60)
+    return dict(out)
 
 
 def public_site_brand(request):
     is_preview = (request.GET.get('preview') or '').lower() == 'draft'
     resp = _ok(_read_site_brand(draft=is_preview))
-    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    if is_preview:
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    else:
+        resp['Cache-Control'] = 'public, max-age=30, stale-while-revalidate=60'
     return resp
 
 
@@ -1432,6 +1447,8 @@ def sa_site_brand(request):
                 key='site_brand_config',
                 defaults={'value': _json.dumps(dr), 'note': 'Published Site Studio config'},
             )
+            from django.core.cache import cache
+            cache.delete(CACHE_KEY_SITE_BRAND)
             audit(request.me, 'site_brand.publish', 'SiteSetting', 'site_brand_config', {'published': True}, request)
             record_change_and_notify(request.me, 'site_brand', 'site_brand_config', 'Website Studio Publish', 'publish', {**prev_pub, '_published': True}, dr, notify_owners=True)
             return _ok({'brand': dr, 'published': dr, 'hasDraftChanges': False, 'limits': BRAND_CHAR_LIMITS})
@@ -1459,6 +1476,8 @@ def sa_site_brand(request):
                 key='site_brand_config',
                 defaults={'value': _json.dumps(cur), 'note': 'Published Site Studio config'},
             )
+            from django.core.cache import cache
+            cache.delete(CACHE_KEY_SITE_BRAND)
         pub = _read_site_brand(draft=False)
         audit(request.me, 'site_brand.update', 'SiteSetting', 'site_brand_draft', {'publish': bool(b.get('publish', False))}, request)
         from .parity_extra_views import record_change_and_notify

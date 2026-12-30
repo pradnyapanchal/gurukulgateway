@@ -50,7 +50,21 @@ export default function FeaturedListingCarousel({
         if (city) scopedParams.append("city", city);
         if (board) scopedParams.append("board", board);
 
-        const scopedRes = await browseSchools(scopedParams.toString(), ctrl.signal);
+        const needTypeFallback = Boolean(type && (state || city || board));
+        const needAnyFallback = Boolean(type || state || city || board);
+
+        const typeParams = needTypeFallback
+          ? new URLSearchParams({ partner: "1", limit: "12", sort: "popularity", type: type! })
+          : null;
+        const allParams = needAnyFallback
+          ? new URLSearchParams({ partner: "1", limit: "12", sort: "popularity" })
+          : null;
+
+        const [scopedRes, typeRes, allRes] = await Promise.all([
+          browseSchools(scopedParams.toString(), ctrl.signal),
+          typeParams ? browseSchools(typeParams.toString(), ctrl.signal).catch(() => null) : Promise.resolve(null),
+          allParams ? browseSchools(allParams.toString(), ctrl.signal).catch(() => null) : Promise.resolve(null),
+        ]);
         if (!active) return;
 
         if (scopedRes.schools.length > 0) {
@@ -61,34 +75,17 @@ export default function FeaturedListingCarousel({
           return;
         }
 
-        // Fallback 1: featured schools of the same type nationwide
-        if (type && (state || city || board)) {
-          const typeParams = new URLSearchParams({
-            partner: "1",
-            limit: "12",
-            sort: "popularity",
-            type,
-          });
-          const typeRes = await browseSchools(typeParams.toString(), ctrl.signal);
-          if (!active) return;
-          if (typeRes.schools.length > 0) {
-            setSchools(typeRes.schools);
-            setScopeLabel(`featured ${type.toLowerCase()}s across India`);
-            setLoaded(true);
-            return;
-          }
+        if (typeRes && typeRes.schools.length > 0) {
+          setSchools(typeRes.schools);
+          setScopeLabel(`featured ${type!.toLowerCase()}s across India`);
+          setLoaded(true);
+          return;
         }
 
-        // Fallback 2: all featured schools across India
-        const fallbackParams = new URLSearchParams({
-          partner: "1",
-          limit: "12",
-          sort: "popularity",
-        });
-        const allRes = await browseSchools(fallbackParams.toString(), ctrl.signal);
-        if (!active) return;
-        setSchools(allRes.schools);
-        setScopeLabel("across India");
+        if (allRes) {
+          setSchools(allRes.schools);
+          setScopeLabel("across India");
+        }
       } catch {
         // Ignore abort / transient fetch errors so main listing is unaffected
       } finally {

@@ -2473,9 +2473,13 @@
 
 
 """API views for Home, Listing and Profile. Response shapes match the Express controllers exactly."""
+import hashlib
 import math
 
+from django.core.cache import cache
 from django.db.models import Case, IntegerField, When
+from django.db.models.signals import post_delete, post_save
+from django.dispatch import receiver
 from django.db import connection
 from django.http import JsonResponse
 
@@ -2596,17 +2600,45 @@ def schools_list(request):
     return route(request, {'GET': _schools_list})
 
 
+def _schools_cache_ver() -> int:
+    ver = cache.get('gg_schools_ver')
+    if not ver:
+        ver = 1
+        cache.set('gg_schools_ver', ver, timeout=86400)
+    return int(ver)
+
+
+def _bump_schools_cache(**kwargs) -> None:
+    try:
+        cache.incr('gg_schools_ver')
+    except Exception:
+        cache.set('gg_schools_ver', int(cache.get('gg_schools_ver') or 1) + 1, timeout=86400)
+    cache.delete('gg_home_sections_v1')
+
+
 def _schools_list(request):
     q = school_list_query(request.GET)
     light = request.GET.get('light') == '1'   # ?light=1 -> card fields only, up to 300 per page (home / browse pages)
     if not light:
         q['limit'] = min(q['limit'], 100)     # the full record keeps its old cap of 100
+    if light:
+        ver = _schools_cache_ver()
+        qsig = hashlib.md5(request.GET.urlencode().encode('utf-8')).hexdigest()[:16]
+        ckey = f'gg_schools_light_v{ver}:{qsig}'
+        cached = cache.get(ckey)
+        if cached is not None:
+            resp = ok(cached['data'], meta=cached['meta'])
+            resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
+            return resp
     qs = build_school_qs(q).order_by(*SCHOOL_SORTS[q['sort']])
     total = qs.count()
     start = (q['page'] - 1) * q['limit']
     if light:
         items = qs.only(*LIGHT_SCHOOL_FIELDS)[start:start + q['limit']]   # skips the big text/JSON columns in SQL
-        resp = ok([school_light_json(s) for s in items], meta=meta(total, q['page'], q['limit']))
+        rows = [school_light_json(s) for s in items]
+        meta_obj = meta(total, q['page'], q['limit'])
+        cache.set(ckey, {'data': rows, 'meta': meta_obj}, timeout=60)
+        resp = ok(rows, meta=meta_obj)
         resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
         return resp
     items = qs[start:start + q['limit']]
@@ -2628,6 +2660,11 @@ def home_sections(request):
 def _home_sections(request):
     """Curated home-page blocks from /admin/ > Home sections. Only live sections with at least one visible school are returned;
     the website falls back to its automatic rules for everything else."""
+    cached = cache.get('gg_home_sections_v1')
+    if cached is not None:
+        resp = ok(cached)
+        resp['Cache-Control'] = 'public, max-age=30, stale-while-revalidate=60'
+        return resp
     from .models import HomeSection
     visible = set(published().values_list('id', flat=True))
     out = []
@@ -2637,8 +2674,9 @@ def _home_sections(request):
         ids = [i.school_id for i in sec.items.all() if i.school_id in visible]
         if ids:
             out.append({'key': sec.key, 'title': sec.title, 'order': sec.sort_order, 'schoolIds': ids})
+    cache.set('gg_home_sections_v1', out, timeout=60)
     resp = ok(out)
-    resp['Cache-Control'] = 'public, max-age=1'
+    resp['Cache-Control'] = 'public, max-age=30, stale-while-revalidate=60'
     return resp
 
 
@@ -3493,3 +3531,12 @@ def not_found(request, exception=None):
 
 def server_error(request):
     return fail(500, 'Internal server error')
+
+
+try:
+    from .models import HomeSection as _HomeSectionModel, HomeSectionItem as _HomeSectionItemModel
+    for _m in (School, _HomeSectionModel, _HomeSectionItemModel):
+        post_save.connect(_bump_schools_cache, sender=_m, dispatch_uid=f'gg_cache_bump_save_{_m.__name__}')
+        post_delete.connect(_bump_schools_cache, sender=_m, dispatch_uid=f'gg_cache_bump_del_{_m.__name__}')
+except Exception:
+    pass
