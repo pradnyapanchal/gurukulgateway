@@ -295,12 +295,34 @@ export default function SuperAdminPaymentsPage() {
                         {p.method === 'upi' ? '📱 UPI' : p.method === 'bank_transfer' ? '🏦 Bank Wire' : p.method}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-slate-600 font-semibold">{p.reference}</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-slate-600 font-semibold">
+                      <div>{p.reference}</div>
+                      {Boolean((p as any).utrNumber) && (
+                        <div className="text-[10px] text-indigo-700">UTR: {(p as any).utrNumber}</div>
+                      )}
+                    </td>
                     <td className="py-3 px-4">
                       <Badge value={p.status} />
                     </td>
                     <td className="py-3 px-4 text-slate-500 text-[11px]">{p.recordedBy}</td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                      {p.status === 'pending' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api(`/super-admin/payments/${p.id}/approve-upi`, 'POST', { decision: 'approve' })
+                              setMsg(`Payment ${p.reference} approved & invoice issued.`)
+                              loadPayments()
+                            } catch (e: any) {
+                              alert(e?.message || 'Failed to approve UPI payment.')
+                            }
+                          }}
+                          className="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white hover:bg-emerald-700 transition cursor-pointer"
+                        >
+                          Approve UPI
+                        </button>
+                      )}
                       {p.status === 'success' ? (
                         <button
                           type="button"

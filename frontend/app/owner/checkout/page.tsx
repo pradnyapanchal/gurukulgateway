@@ -3,9 +3,11 @@
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useEffect } from 'react'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
 import { setActiveSubscription } from '@/lib/subscription'
+import { UnifiedGatewayCheckout } from '@/components/shared/UnifiedGatewayCheckout'
 
 const PLAN_RATES: Record<string, { name: string; monthly: number; yearly: number }> = {
   free: { name: 'Free Starter', monthly: 0, yearly: 0 },
@@ -30,6 +32,30 @@ function CheckoutContent() {
   const basePrice = term === 'yearly' ? planInfo.yearly : planInfo.monthly
   const gstAmount = Math.round(basePrice * 0.18)
   const totalAmount = basePrice + gstAmount
+
+  const ggRef = searchParams.get('gg_ref') || ''
+  useEffect(() => {
+    if (!ggRef) return
+    const params: Record<string, string> = { order_ref: ggRef }
+    ;['payment_id', 'payment_request_id', 'stripe_session_id', 'cf_order_id', 'txnid', 'status', 'hash', 'mac', 'amount', 'productinfo', 'firstname', 'email', 'mihpayid'].forEach((k) => {
+      const val = searchParams.get(k)
+      if (val) params[k] = val
+    })
+    const call =
+      params.payment_id || params.stripe_session_id || params.cf_order_id || params.hash
+        ? api<any>('/payments/verify', 'POST', params)
+        : api<any>(`/payments/status?ref=${encodeURIComponent(ggRef)}`)
+    call
+      .then((res) => {
+        const d = res?.data || res
+        if (d?.status === 'paid' || d?.status === 'success' || d?.verified) {
+          setActiveSubscription(primarySchool?.id, planKey, term)
+          setInvoiceId(d.invoice_number || d.transaction_id || ggRef)
+          setStatus('success')
+        }
+      })
+      .catch(() => {})
+  }, [ggRef, searchParams, primarySchool?.id, planKey, term])
 
   async function loadRazorpayScript(): Promise<boolean> {
     if (typeof window === 'undefined') return false
@@ -229,14 +255,37 @@ function CheckoutContent() {
             </div>
           )}
 
-          <div className="space-y-3">
+          <div className="space-y-4">
+            <UnifiedGatewayCheckout
+              purpose="subscription"
+              planCode={planKey}
+              term={term}
+              schoolId={primarySchool?.id}
+              amountInr={basePrice}
+              description={`${planInfo.name} (${term})`}
+              payerName={owner?.name || primarySchool?.name || 'School Owner'}
+              payerEmail={owner?.email || 'billing@gurukulgateway.com'}
+              payerPhone={owner?.phone || '9999999999'}
+              returnPath="/owner/checkout"
+              onSuccess={(res) => {
+                setActiveSubscription(primarySchool?.id, planKey, term)
+                setInvoiceId(res.invoice_number || res.transaction_id || res.order_ref)
+                setStatus('success')
+              }}
+              onPendingUpi={(res) => {
+                setInvoiceId(res.order_ref)
+                setCheckoutErr(res.message || 'UPI UTR submitted for Super Admin approval.')
+              }}
+              onError={(e) => setCheckoutErr(e)}
+            />
+
             <button
               type="button"
               disabled={status === 'processing'}
               onClick={handleRazorpayPayment}
-              className="w-full rounded-xl bg-[#1b1f7a] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#141862] transition cursor-pointer disabled:opacity-60"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer disabled:opacity-60"
             >
-              {status === 'processing' ? 'Starting Razorpay...' : `Pay ₹${totalAmount.toLocaleString()} with Razorpay`}
+              {status === 'processing' ? 'Starting Razorpay...' : `Direct Razorpay Fallback (₹${totalAmount.toLocaleString()})`}
             </button>
 
             <span className="block text-[11px] font-bold text-slate-500 pt-2">Or Test Mode Simulation:</span>

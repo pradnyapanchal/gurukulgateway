@@ -1316,6 +1316,7 @@ class CsrfHeaderMiddleware:
         '/api/auth/reset-password',
         '/api/leads/submit',
         '/api/careers/apply',
+        '/api/payments/webhook',
     )
 
     def __init__(self, get_response):

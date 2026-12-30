@@ -10,8 +10,11 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
   const [displayName, setDisplayName] = useState('Razorpay Live / Sandbox')
   const [keyId, setKeyId] = useState('')
   const [keySecret, setKeySecret] = useState('')
+  const [salt, setSalt] = useState('')
+  const [beneficiaryName, setBeneficiaryName] = useState('GurukulGateway')
   const [upiId, setUpiId] = useState('')
   const [isSandbox, setIsSandbox] = useState(true)
+  const [checkoutMode, setCheckoutMode] = useState<'single' | 'multi'>('multi')
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
@@ -19,8 +22,14 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
   const load = async () => {
     setLoading(true)
     try {
-      const res = await api<{ data: { items: any[] } }>('/payment-gateways')
+      const [res, modeRes] = await Promise.all([
+        api<{ data: { items: any[] } }>('/payment-gateways'),
+        api<{ data?: { checkout_mode?: string } }>('/payment-gateways/checkout-mode').catch(() => ({ data: { checkout_mode: 'multi' } })),
+      ])
       setItems(res?.data?.items || [])
+      if (modeRes?.data?.checkout_mode) {
+        setCheckoutMode(modeRes.data.checkout_mode === 'single' ? 'single' : 'multi')
+      }
     } catch {
       setItems([])
     } finally {
@@ -43,6 +52,8 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
         display_name: displayName,
         key_id: keyId,
         key_secret: keySecret,
+        salt,
+        beneficiary_name: beneficiaryName,
         upi_id: upiId,
         is_sandbox: isSandbox,
         is_active: true,
@@ -50,6 +61,7 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
       setMsg('Payment gateway configured & validated.')
       setKeyId('')
       setKeySecret('')
+      setSalt('')
       setUpiId('')
       await load()
     } catch (e: any) {
@@ -84,6 +96,28 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
     }
   }
 
+  const handleSetDefault = async (gw: any) => {
+    setMsg('')
+    setErr('')
+    try {
+      await api(`/payment-gateways/${gw.id}/set-default`, 'POST', {})
+      setMsg(`${gw.display_name} set as Platform Default.`)
+      await load()
+    } catch (e: any) {
+      setErr(e?.message || 'Could not set default gateway.')
+    }
+  }
+
+  const handleCheckoutMode = async (mode: 'single' | 'multi') => {
+    setCheckoutMode(mode)
+    try {
+      await api('/payment-gateways/checkout-mode', 'POST', { checkout_mode: mode })
+      setMsg(`Checkout mode switched to ${mode === 'single' ? 'Single Default Gateway' : 'Multi-Gateway Picker'}.`)
+    } catch (e: any) {
+      setErr(e?.message || 'Could not update checkout mode.')
+    }
+  }
+
   const handleDelete = async (gw: any) => {
     if (!confirm(`Delete payment gateway "${gw.display_name}"?`)) return
     try {
@@ -97,13 +131,35 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-5">
-      <div>
-        <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-          <span>💳</span> {title}
-        </h3>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Configure, validate credentials, and activate/deactivate payment gateways with live status tracking.
-        </p>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <span>💳</span> {title}
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Configure Razorpay, Instamojo (with Private Salt), PayU (with Salt), Cashfree, Stripe, or UPI QR and choose your active checkout mode.
+          </p>
+        </div>
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100 p-1 border border-slate-200 self-start">
+          <button
+            type="button"
+            onClick={() => void handleCheckoutMode('multi')}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+              checkoutMode === 'multi' ? 'bg-[#1b1f7a] text-white' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Multi-Gateway Options
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCheckoutMode('single')}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+              checkoutMode === 'single' ? 'bg-[#1b1f7a] text-white' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Single Default Only
+          </button>
+        </div>
       </div>
 
       {msg && (
@@ -126,10 +182,11 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
             className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
           >
             <option value="razorpay">Razorpay</option>
-            <option value="stripe">Stripe</option>
+            <option value="instamojo">Instamojo (API + Auth + Salt)</option>
+            <option value="payu">PayU (Merchant Key + Salt)</option>
             <option value="cashfree">Cashfree</option>
-            <option value="payu">PayU</option>
-            <option value="upi_manual">Manual UPI</option>
+            <option value="stripe">Stripe</option>
+            <option value="upi">UPI / Direct QR</option>
           </select>
         </div>
         <div>
@@ -142,7 +199,17 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
             required
           />
         </div>
-        {provider === 'upi_manual' ? (
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Beneficiary / Payee Name</label>
+          <input
+            type="text"
+            value={beneficiaryName}
+            onChange={(e) => setBeneficiaryName(e.target.value)}
+            placeholder="GurukulGateway"
+            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+          />
+        </div>
+        {provider === 'upi' || provider === 'upi_manual' ? (
           <div>
             <label className="block text-[11px] font-semibold text-slate-600 mb-1">UPI ID (e.g. school@oksbi)</label>
             <input
@@ -158,7 +225,15 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
           <>
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                {provider === 'razorpay' ? 'Key ID (rzp_test_... / rzp_live_...)' : provider === 'stripe' ? 'Publishable Key (pk_test_...)' : 'Merchant / App ID'}
+                {provider === 'razorpay'
+                  ? 'Key ID (rzp_test_... / rzp_live_...)'
+                  : provider === 'instamojo'
+                    ? 'Instamojo API Key (X-Api-Key)'
+                    : provider === 'payu'
+                      ? 'PayU Merchant Key'
+                      : provider === 'stripe'
+                        ? 'Publishable Key (pk_test_...)'
+                        : 'Merchant / App ID'}
               </label>
               <input
                 type="text"
@@ -170,16 +245,33 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Key Secret / Salt</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                {provider === 'instamojo' ? 'Auth Token (X-Auth-Token)' : provider === 'payu' ? 'Secret / Alt Key (Optional)' : 'Key Secret'}
+              </label>
               <input
                 type="password"
                 value={keySecret}
                 onChange={(e) => setKeySecret(e.target.value)}
-                placeholder="Min 8 characters"
+                placeholder="Enter secret / auth token"
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
-                required
+                required={provider !== 'payu'}
               />
             </div>
+            {(provider === 'instamojo' || provider === 'payu') && (
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  {provider === 'instamojo' ? 'Private Salt (MAC Verification) *' : 'Merchant Salt (v1 / v2) *'}
+                </label>
+                <input
+                  type="password"
+                  value={salt}
+                  onChange={(e) => setSalt(e.target.value)}
+                  placeholder="Enter Private / Merchant Salt"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+                  required
+                />
+              </div>
+            )}
           </>
         )}
         <div className="flex items-end gap-3">
@@ -220,7 +312,15 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
               items.map((gw) => (
                 <tr key={gw.id} className="hover:bg-slate-50/70">
                   <td className="px-3 py-2.5 font-semibold text-slate-900">
-                    {gw.display_name}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>{gw.display_name}</span>
+                      {gw.is_default && (
+                        <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-bold uppercase">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    {gw.salt_masked && <div className="text-[10px] text-slate-500">Salt: {gw.salt_masked}</div>}
                     {gw.last_error && <div className="text-[11px] font-normal text-rose-600">{gw.last_error}</div>}
                   </td>
                   <td className="px-3 py-2.5 uppercase text-slate-600 font-semibold">{gw.provider}</td>
@@ -240,19 +340,28 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway Management' }: { 
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                    {!gw.is_default && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSetDefault(gw)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[11px] font-semibold cursor-pointer"
+                      >
+                        Set Default
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void handleToggle(gw)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${gw.is_active ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'}`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${gw.is_active ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'}`}
                     >
                       <span>⏻</span> {gw.is_active ? 'Deactivate' : 'Activate'}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleValidate(gw)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold cursor-pointer"
                     >
-                      <span>🛡</span> Validate
+                      <span>🛡</span> Test API
                     </button>
                     <button
                       type="button"

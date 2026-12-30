@@ -89,18 +89,30 @@ class GurukulGatewayWaveFixesTests(TestCase):
         self.assertTrue(len(rev_res.json().get('data', [])) >= 1)
 
     def test_support_ticket_notification_link_matches_role(self):
+        hdr = {'HTTP_X_REQUESTED_WITH': 'gurukul'}
         self._login_user(self.parent)
         res = self.client.post(
-            '/api/support',
+            '/api/owner/support/tickets',
             data=json.dumps({'subject': 'Parent help needed', 'message': 'Testing parent link route'}),
             content_type='application/json',
+            **hdr,
         )
-        self.assertEqual(res.status_code, 201)
-        notif = Notification.objects.filter(kind='support.new').order_by('-id').first()
+        self.assertEqual(res.status_code, 200)
+        tid = res.json()['data']['id']
+        self._login_admin(self.admin)
+        rep = self.client.post(
+            '/api/super-admin/support/tickets',
+            data=json.dumps({'action': 'reply', 'ticketId': tid, 'reply': 'We are looking into it.'}),
+            content_type='application/json',
+            **hdr,
+        )
+        self.assertEqual(rep.status_code, 200)
+        notif = Notification.objects.filter(user=self.parent, type='ticket').order_by('-id').first()
         self.assertIsNotNone(notif)
         self.assertEqual(notif.link, '/account/support')
 
     def test_cache_epoch_and_panel_persistence_endpoints(self):
+        hdr = {'HTTP_X_REQUESTED_WITH': 'gurukul'}
         e1 = get_cache_epoch()
         e2 = bump_cache_epoch()
         self.assertEqual(e2, e1 + 1)
@@ -111,12 +123,14 @@ class GurukulGatewayWaveFixesTests(TestCase):
             '/api/owner/team',
             data=json.dumps({'name': 'Counsellor One', 'email': 'c1@gg.test', 'role': 'counsellor'}),
             content_type='application/json',
+            **hdr,
         )
         self.assertEqual(t_res.status_code, 201)
         r_res = self.client.post(
             '/api/owner/results',
             data=json.dumps({'schoolId': self.school.id, 'showResults': True, 'results': [{'year': 2025, 'board': 'CBSE', 'passPercent': 99.0}]}),
             content_type='application/json',
+            **hdr,
         )
         self.assertEqual(r_res.status_code, 200)
         self.assertTrue(r_res.json()['data']['showResults'])
@@ -125,6 +139,7 @@ class GurukulGatewayWaveFixesTests(TestCase):
             '/api/owner/media-extras',
             data=json.dumps({'schoolId': self.school.id, 'videos': [{'title': 'Tour', 'youtubeId': 'abc123'}], 'resources': []}),
             content_type='application/json',
+            **hdr,
         )
         self.assertEqual(m_res.status_code, 200)
         self.assertEqual(len(m_res.json()['data']['videos']), 1)
@@ -135,6 +150,7 @@ class GurukulGatewayWaveFixesTests(TestCase):
             f'/api/admin/submissions/{self.pending_school.id}/decide',
             data=json.dumps({'decision': 'approve', 'note': 'Verified campus docs'}),
             content_type='application/json',
+            **hdr,
         )
         self.assertEqual(dec_res.status_code, 200)
         self.pending_school.refresh_from_db()
@@ -146,7 +162,8 @@ class GurukulGatewayWaveFixesTests(TestCase):
             '/api/super-admin/impersonate',
             data=json.dumps({'userId': self.owner.id}),
             content_type='application/json',
+            **hdr,
         )
         self.assertEqual(imp_start.status_code, 200)
-        imp_exit = self.client.post('/api/super-admin/impersonate/exit')
+        imp_exit = self.client.post('/api/super-admin/impersonate/exit', **hdr)
         self.assertEqual(imp_exit.status_code, 200)

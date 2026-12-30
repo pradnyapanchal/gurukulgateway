@@ -739,23 +739,29 @@ def sa_payments(request):
             response.write('Date,School,Amount,Method,Reference,Status,RecordedBy,Notes\n')
             for p in qs[:500]:
                 actor_email = p.recorded_by.email if p.recorded_by else 'Admin'
-                response.write(f'"{p.paid_at.strftime("%Y-%m-%d %H:%M")}","{p.school.name}",{p.amount},"{p.method}","{p.reference}","{p.status}","{actor_email}","{p.notes}"\n')
+                sname = p.school.name if p.school else (p.payer_name or 'Direct Online Payer')
+                response.write(f'"{p.paid_at.strftime("%Y-%m-%d %H:%M")}","{sname}",{p.amount},"{p.method}","{p.reference}","{p.status}","{actor_email}","{p.notes}"\n')
             return response
 
         payments = list(qs[:150])
         data = [
             {
                 'id': p.id,
-                'schoolId': p.school.id,
-                'schoolName': p.school.name,
+                'schoolId': p.school.id if p.school else 0,
+                'schoolName': p.school.name if p.school else (p.payer_name or 'Direct Online Payer'),
+                'payerName': p.payer_name or (p.school.name if p.school else ''),
+                'payerEmail': p.payer_email or '',
                 'amount': p.amount,
                 'currency': p.currency,
-                'method': p.method,
+                'method': p.gateway_provider or p.method,
+                'utrNumber': p.utr_number or '',
+                'isSandbox': bool(p.is_sandbox),
+                'purpose': p.purpose or 'subscription',
                 'reference': p.reference,
                 'proofFile': p.proof_file,
                 'status': p.status,
                 'paidAt': p.paid_at.isoformat(),
-                'recordedBy': p.recorded_by.email if p.recorded_by else 'Admin',
+                'recordedBy': p.recorded_by.email if p.recorded_by else 'Online',
                 'notes': p.notes,
             }
             for p in payments

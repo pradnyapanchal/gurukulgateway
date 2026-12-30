@@ -11,7 +11,7 @@ from django.urls import path, re_path
 # from core import views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_seo, views_admin_seo as vseo, views_search
 
 
-from core import email_infra_views as eiv, field_approvals as fa, otp_approvals as otpa, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_panel_persistence as vpp, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp, views_broadcast as vbc
+from core import email_infra_views as eiv, field_approvals as fa, otp_approvals as otpa, unified_payment_views as upv, views_superadmin as sa, views_superadmin_extra as sa_ext, parity_extra_views as px, scope as vscope, views, views_admission as adm, views_admission_v2 as adm2, views_admin_editor as ved, views_panel as p, views_panel_persistence as vpp, views_seo, views_admin_seo as vseo, views_search, views_watermark as vwm, views_parent as vp, views_leads as vl, views_billing as vb, views_landing_cms as vcms, views_blogs as vblog, views_site_extras as vext, views_owner_insights as voi, views_support as vsupp, views_broadcast as vbc
 
 handler404 = 'core.views.not_found'
 handler500 = 'core.views.server_error'
@@ -31,7 +31,13 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/subscriptions/(?P<school_id>[0-9]+)/cancel' + OPT, vb.sa_subscription_cancel),
     re_path(r'^(?:api/)?super-admin/subscriptions/(?P<school_id>[0-9]+)' + OPT, vb.sa_subscription_detail),
     re_path(r'^(?:api/)?super-admin/subscriptions' + OPT, vb.sa_subscriptions),
+    re_path(r'^(?:api/)?super-admin/payments/(?P<id>[^/]+)/approve-upi' + OPT, upv.sa_approve_manual_upi),
     re_path(r'^(?:api/)?super-admin/payments/(?P<id>[a-f0-9]{24})/refund' + OPT, vb.sa_payment_refund),
+    re_path(r'^(?:api/)?payments/active-gateways' + OPT, upv.active_gateways_public),
+    re_path(r'^(?:api/)?payments/create-checkout' + OPT, upv.create_unified_checkout),
+    re_path(r'^(?:api/)?payments/verify' + OPT, upv.verify_unified_payment),
+    re_path(r'^(?:api/)?payments/status' + OPT, upv.payment_status_public),
+    re_path(r'^(?:api/)?payments/webhook/(?P<provider>[^/]+)' + OPT, upv.gateway_webhook),
     re_path(r'^(?:api/)?super-admin/payments' + OPT, vb.sa_payments),
     re_path(r'^(?:api/)?super-admin/invoices/(?P<id>[^/]+)' + OPT, vb.sa_invoice_detail),
     re_path(r'^(?:api/)?super-admin/invoices' + OPT, vb.sa_invoices),
@@ -453,6 +459,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?legal-pages' + OPT, sa_ext.public_legal_pages),
     re_path(r'^(?:api/)?super-admin/change-history/(?P<id>[A-Za-z0-9_-]+)/revert' + OPT, px.sa_change_history_revert),
     re_path(r'^(?:api/)?super-admin/change-history' + OPT, px.sa_change_history),
+    re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/checkout-mode' + OPT, px.payment_gateway_checkout_mode),
+    re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)/set-default' + OPT, px.payment_gateway_set_default),
     re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)/toggle' + OPT, px.payment_gateway_toggle),
     re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)/validate' + OPT, px.payment_gateway_validate),
     re_path(r'^(?:api/)?(?:super-admin/|owner/)?payment-gateways/(?P<id>[A-Za-z0-9_-]+)' + OPT, px.payment_gateway_detail),

@@ -33,7 +33,7 @@ def _ok(data=None, status: int = 200, **extra) -> JsonResponse:
 
 def _owner_or_admin_user(request):
     u = request.get_user()
-    if u is None or u.status != 'active' or u.role not in ('admin', 'owner'):
+    if u is None or u.status != 'active' or u.role not in ('admin', 'owner', 'school_owner'):
         raise ApiError(401, 'Please sign in as an Owner or Super Admin')
     return u
 
@@ -387,30 +387,15 @@ def sa_change_history_revert(request, id):
     return resp
 
 
-def validate_gateway_payload(provider: str, key_id: str, key_secret: str, upi_id: str) -> tuple[bool, str]:
-    p = (provider or '').lower()
-    if p == 'razorpay':
-        if not key_id.startswith('rzp_'):
-            return False, 'Razorpay Key ID must start with "rzp_test_" or "rzp_live_".'
-        if len(key_secret.strip()) < 8:
-            return False, 'Razorpay Key Secret must be at least 8 characters.'
-    elif p == 'stripe':
-        if not (key_id.startswith('pk_test_') or key_id.startswith('pk_live_')):
-            return False, 'Stripe Publishable Key must start with "pk_test_" or "pk_live_".'
-        if not (key_secret.startswith('sk_test_') or key_secret.startswith('sk_live_') or key_secret.startswith('rk_')):
-            return False, 'Stripe Secret Key must start with "sk_test_" or "sk_live_".'
-    elif p == 'cashfree':
-        if len(key_id.strip()) < 6 or len(key_secret.strip()) < 8:
-            return False, 'Cashfree App ID and Secret Key are required.'
-    elif p == 'payu':
-        if len(key_id.strip()) < 4 or len(key_secret.strip()) < 6:
-            return False, 'PayU Merchant Key and Salt are required.'
-    elif p == 'upi_manual':
-        if '@' not in upi_id or len(upi_id.strip()) < 5:
-            return False, 'Valid UPI ID (e.g. school@oksbi) is required for Manual UPI.'
-    else:
-        return False, f'Unsupported provider "{provider}".'
-    return True, 'Configuration validated successfully.'
+def validate_gateway_payload(provider: str, key_id: str, key_secret: str, upi_id: str, is_sandbox: bool = True, salt: str = '') -> tuple[bool, str]:
+    from .gateway_adapters import validate_credentials
+    return validate_credentials(provider, key_id, key_secret, salt=salt, upi_id=upi_id, is_sandbox=is_sandbox)
+
+
+def _mask_secret(val: str) -> str:
+    if not val:
+        return ''
+    return ('*' * max(4, min(12, len(val) - 4))) + val[-4:]
 
 
 def _gw_json(gw: PaymentGatewayConfig) -> dict:
@@ -423,11 +408,17 @@ def _gw_json(gw: PaymentGatewayConfig) -> dict:
         'gateway': gw.gateway,
         'display_name': gw.display_name,
         'is_active': gw.is_active,
+        'is_default': bool(getattr(gw, 'is_default', False)),
         'is_sandbox': gw.is_sandbox,
         'key_id': gw.key_id,
+        'key_secret_masked': _mask_secret(gw.key_secret),
+        'salt_masked': _mask_secret(getattr(gw, 'salt', '') or ''),
         'key_secret': '••••••••' if gw.key_secret else '',
+        'salt': '••••••••' if getattr(gw, 'salt', '') else '',
         'webhook_secret': '••••••••' if gw.webhook_secret else '',
         'upi_id': gw.upi_id,
+        'beneficiary_name': getattr(gw, 'beneficiary_name', '') or '',
+        'supported_methods': getattr(gw, 'supported_methods', None) or ['UPI', 'Cards', 'NetBanking'],
         'validation_status': gw.validation_status,
         'last_error': gw.last_error,
         'last_validated_at': gw.last_validated_at.isoformat() if gw.last_validated_at else None,
@@ -440,31 +431,43 @@ def payment_gateways(request):
     def get(r):
         u = _owner_or_admin_user(r)
         qs = PaymentGatewayConfig.objects.select_related('owner').all()
-        if u.role == 'owner':
+        if u.role in ('owner', 'school_owner'):
             qs = qs.filter(Q(owner=u) | Q(owner__isnull=True))
         return _ok({'items': [_gw_json(g) for g in qs]})
 
     def post(r):
         u = _owner_or_admin_user(r)
         b = json_body(r)
-        provider = (b.get('provider') or b.get('gateway') or 'razorpay').strip().lower()
+        from .gateway_adapters import normalize_provider
+        provider = normalize_provider(b.get('provider') or b.get('gateway') or 'razorpay')
         key_id = (b.get('key_id') or '').strip()
         key_secret = (b.get('key_secret') or '').strip()
+        salt = (b.get('salt') or '').strip()
         upi_id = (b.get('upi_id') or '').strip()
-        valid, msg = validate_gateway_payload(provider, key_id, key_secret, upi_id)
+        is_sandbox = bool(b.get('is_sandbox', True))
+        valid, msg = validate_gateway_payload(provider, key_id, key_secret, upi_id, is_sandbox, salt=salt)
         if not valid:
             raise ApiError(400, msg)
 
+        owner_val = None if u.role == 'admin' else u
+        make_default = bool(b.get('is_default')) or not PaymentGatewayConfig.objects.filter(owner=owner_val, is_default=True).exists()
+        if make_default:
+            PaymentGatewayConfig.objects.filter(owner=owner_val, is_default=True).update(is_default=False)
+
         gw = PaymentGatewayConfig.objects.create(
-            owner=None if (u.role == 'admin' and b.get('platform_default')) else u,
+            owner=owner_val,
             gateway=provider,
             display_name=(b.get('display_name') or provider.replace('_', ' ').title()).strip()[:120],
             is_active=bool(b.get('is_active', True)),
-            is_sandbox=bool(b.get('is_sandbox', True)),
+            is_default=make_default,
+            is_sandbox=is_sandbox,
             key_id=key_id,
             key_secret=key_secret,
+            salt=salt,
             webhook_secret=(b.get('webhook_secret') or '').strip(),
             upi_id=upi_id,
+            beneficiary_name=(b.get('beneficiary_name') or '').strip()[:160],
+            supported_methods=b.get('supported_methods') if isinstance(b.get('supported_methods'), list) else ['UPI', 'Cards', 'NetBanking'],
             validation_status='valid',
             last_error='',
             last_validated_at=timezone.now(),
@@ -478,7 +481,7 @@ def payment_gateways(request):
             None,
             _gw_json(gw),
             notify_owners=True,
-            notify_parents=(u.role == 'owner'),
+            notify_parents=(u.role in ('owner', 'school_owner')),
             link='/owner/billing',
         )
         return _ok(_gw_json(gw), status=201)
@@ -562,11 +565,11 @@ def payment_gateway_toggle(request, id):
         gw = PaymentGatewayConfig.objects.filter(id=id).first()
         if not gw:
             raise ApiError(404, 'Payment gateway not found')
-        if u.role == 'owner' and gw.owner_id not in (u.id, None):
+        if u.role in ('owner', 'school_owner') and gw.owner_id not in (u.id, None):
             raise ApiError(403, 'Permission denied')
         before = _gw_json(gw)
         if not gw.is_active:
-            valid, msg = validate_gateway_payload(gw.gateway, gw.key_id, gw.key_secret, gw.upi_id)
+            valid, msg = validate_gateway_payload(gw.gateway, gw.key_id, gw.key_secret, gw.upi_id, gw.is_sandbox, salt=getattr(gw, 'salt', ''))
             if not valid:
                 gw.validation_status = 'invalid'
                 gw.last_error = msg
@@ -584,9 +587,29 @@ def payment_gateway_toggle(request, id):
             before,
             _gw_json(gw),
             notify_owners=True,
-            notify_parents=(u.role == 'owner'),
+            notify_parents=(u.role in ('owner', 'school_owner')),
             link='/owner/billing',
         )
+        return _ok(_gw_json(gw))
+
+    return route(request, {'POST': post}, id)
+
+
+def payment_gateway_set_default(request, id):
+    def post(r, id):
+        u = _owner_or_admin_user(r)
+        gw = PaymentGatewayConfig.objects.filter(id=id).first()
+        if not gw:
+            raise ApiError(404, 'Payment gateway not found')
+        if u.role in ('owner', 'school_owner') and gw.owner_id != u.id:
+            raise ApiError(403, 'Permission denied')
+        valid, msg = validate_gateway_payload(gw.gateway, gw.key_id, gw.key_secret, gw.upi_id, gw.is_sandbox, salt=getattr(gw, 'salt', ''))
+        if not valid:
+            raise ApiError(400, f'Cannot set default: {msg}')
+        PaymentGatewayConfig.objects.filter(owner_id=gw.owner_id, is_default=True).update(is_default=False)
+        gw.is_default = True
+        gw.is_active = True
+        gw.save(update_fields=['is_default', 'is_active'])
         return _ok(_gw_json(gw))
 
     return route(request, {'POST': post}, id)
@@ -598,7 +621,8 @@ def payment_gateway_validate(request, id):
         gw = PaymentGatewayConfig.objects.filter(id=id).first()
         if not gw:
             raise ApiError(404, 'Payment gateway not found')
-        valid, msg = validate_gateway_payload(gw.gateway, gw.key_id, gw.key_secret, gw.upi_id)
+        from .gateway_adapters import test_gateway_connection
+        valid, msg = test_gateway_connection(gw)
         gw.validation_status = 'valid' if valid else 'invalid'
         gw.last_error = '' if valid else msg
         gw.last_validated_at = timezone.now()
@@ -610,6 +634,28 @@ def payment_gateway_validate(request, id):
         return _ok({'valid': True, 'message': msg, 'gateway': _gw_json(gw)})
 
     return route(request, {'POST': post}, id)
+
+
+def payment_gateway_checkout_mode(request):
+    from .billing_service import get_plan_setting, set_plan_setting
+
+    def get(r):
+        _owner_or_admin_user(r)
+        mode = str(get_plan_setting('checkout_mode', 'multi') or 'multi').lower()
+        return _ok({'checkout_mode': mode if mode in ('single', 'multi') else 'multi'})
+
+    def post(r):
+        u = _owner_or_admin_user(r)
+        if u.role != 'admin':
+            raise ApiError(403, 'Super Admin access required')
+        b = json_body(r)
+        mode = str(b.get('checkout_mode') or 'multi').strip().lower()
+        if mode not in ('single', 'multi'):
+            raise ApiError(400, 'Invalid checkout mode')
+        set_plan_setting('checkout_mode', mode)
+        return _ok({'checkout_mode': mode})
+
+    return route(request, {'GET': get, 'POST': post})
 
 
 def owner_announcements(request):

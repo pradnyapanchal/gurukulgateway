@@ -1236,13 +1236,22 @@ class BroadcastRecipient(TimestampedModel):
 
 class SchoolPaymentRecord(TimestampedModel):
     id = models.CharField(max_length=24, primary_key=True, default=new_oid)
-    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='payment_records', db_column='school_id')
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True, blank=True, related_name='payment_records', db_column='school_id')
     subscription = models.ForeignKey(SchoolSubscription, null=True, blank=True, on_delete=models.SET_NULL, related_name='payments', db_column='subscription_id')
     plan = models.ForeignKey(SchoolPlan, null=True, blank=True, on_delete=models.SET_NULL, db_column='plan_id')
     amount = models.IntegerField()
     currency = models.CharField(max_length=10, default='INR')
     method = models.CharField(max_length=40, default='bank_transfer')
+    gateway_provider = models.CharField(max_length=32, blank=True, default='', db_index=True)
+    gateway_order_id = models.CharField(max_length=120, blank=True, default='', db_index=True)
     reference = models.CharField(max_length=100, unique=True, db_index=True)
+    utr_number = models.CharField(max_length=64, blank=True, default='')
+    purpose = models.CharField(max_length=64, default='subscription', db_index=True)
+    payer_name = models.CharField(max_length=160, blank=True, default='')
+    payer_email = models.CharField(max_length=160, blank=True, default='')
+    payer_phone = models.CharField(max_length=40, blank=True, default='')
+    is_sandbox = models.BooleanField(default=True, db_index=True)
+    metadata = models.JSONField(default=dict, blank=True)
     proof_file = models.TextField(blank=True, default='')
     status = models.CharField(max_length=20, default='success', db_index=True)
     paid_at = models.DateTimeField(default=timezone.now)
@@ -1254,14 +1263,15 @@ class SchoolPaymentRecord(TimestampedModel):
         ordering = ['-paid_at']
 
     def __str__(self) -> str:
-        return f'{self.school.name} - ₹{self.amount} ({self.reference})'
+        label = self.school.name if self.school else (self.payer_name or 'Direct Payer')
+        return f'{label} - ₹{self.amount} ({self.reference})'
 
 
 class SchoolInvoiceRecord(TimestampedModel):
     id = models.CharField(max_length=24, primary_key=True, default=new_oid)
     invoice_number = models.CharField(max_length=50, unique=True, db_index=True)
     payment = models.ForeignKey(SchoolPaymentRecord, null=True, blank=True, on_delete=models.SET_NULL, related_name='invoices', db_column='payment_id')
-    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='invoices', db_column='school_id')
+    school = models.ForeignKey(School, on_delete=models.CASCADE, null=True, blank=True, related_name='invoices', db_column='school_id')
     billing_name = models.CharField(max_length=200)
     billing_address = models.TextField()
     gstin = models.CharField(max_length=30, blank=True, default='')
@@ -1429,18 +1439,22 @@ class PaymentGatewayConfig(TimestampedModel):
     gateway = models.CharField(max_length=32, default='razorpay', db_index=True)
     display_name = models.CharField(max_length=120, default='Razorpay Live')
     is_active = models.BooleanField(default=False, db_index=True)
+    is_default = models.BooleanField(default=False, db_index=True)
     is_sandbox = models.BooleanField(default=True)
     key_id = models.CharField(max_length=255, blank=True, default='')
     key_secret = models.CharField(max_length=255, blank=True, default='')
+    salt = models.CharField(max_length=255, blank=True, default='')
     webhook_secret = models.CharField(max_length=255, blank=True, default='')
     upi_id = models.CharField(max_length=120, blank=True, default='')
+    beneficiary_name = models.CharField(max_length=160, blank=True, default='')
+    supported_methods = models.JSONField(default=list, blank=True)
     validation_status = models.CharField(max_length=32, default='unverified')
     last_error = models.TextField(blank=True, default='')
     last_validated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'payment_gateway_configs'
-        ordering = ['-is_active', '-updated_at']
+        ordering = ['-is_default', '-is_active', '-updated_at']
 
 
 FIELD_APPROVAL_STATUSES = ['pending', 'approved', 'rejected', 'revision_requested']
