@@ -66,11 +66,11 @@ function EnquirePageInner() {
     message: string
   } | null>(null)
 
-  // Load real schools from database
+  // Load initial schools quickly with ?light=1 (up to 40) + resolve deep-linked ?school= directly
   useEffect(() => {
     setLoadingSchools(true)
-    api<{ data?: { schools?: SchoolOption[] }; schools?: SchoolOption[] }>('/schools?limit=300')
-      .then((res) => {
+    api<{ data?: { schools?: SchoolOption[] }; schools?: SchoolOption[] }>('/schools?light=1&limit=40')
+      .then(async (res) => {
         const list: SchoolOption[] =
           (res as any)?.data?.schools ||
           (res as any)?.schools ||
@@ -79,12 +79,34 @@ function EnquirePageInner() {
         setSchools(list)
         if (schoolParam) {
           const lower = schoolParam.trim().toLowerCase()
-          const match = list.find(
+          let match = list.find(
             (s) =>
               String(s.id) === lower ||
               (s.slug || '').toLowerCase() === lower ||
               (s.name || '').toLowerCase() === lower
           )
+          if (!match) {
+            try {
+              const qRes = await api<{ data?: { schools?: SchoolOption[] }; schools?: SchoolOption[] }>(
+                `/schools?light=1&limit=12&q=${encodeURIComponent(schoolParam.trim())}`
+              )
+              const qList: SchoolOption[] =
+                (qRes as any)?.data?.schools ||
+                (qRes as any)?.schools ||
+                (Array.isArray((qRes as any)?.data) ? (qRes as any).data : []) ||
+                []
+              match =
+                qList.find(
+                  (s) =>
+                    String(s.id) === lower ||
+                    (s.slug || '').toLowerCase() === lower ||
+                    (s.name || '').toLowerCase() === lower
+                ) || qList[0]
+              if (match) {
+                setSchools((prev) => (prev.some((x) => x.id === match!.id) ? prev : [match!, ...prev]))
+              }
+            } catch {}
+          }
           if (match) {
             setSelectedSchool(match)
             if (match.boards?.[0]) setPreferredBoard(match.boards[0])
@@ -95,6 +117,32 @@ function EnquirePageInner() {
       .catch(() => {})
       .finally(() => setLoadingSchools(false))
   }, [schoolParam])
+
+  // Debounced live DB search so any school across all states is selectable
+  useEffect(() => {
+    const q = schoolSearch.trim()
+    if (q.length < 2) return
+    const timer = setTimeout(() => {
+      api<{ data?: { schools?: SchoolOption[] }; schools?: SchoolOption[] }>(
+        `/schools?light=1&limit=24&q=${encodeURIComponent(q)}`
+      )
+        .then((res) => {
+          const hits: SchoolOption[] =
+            (res as any)?.data?.schools ||
+            (res as any)?.schools ||
+            (Array.isArray((res as any)?.data) ? (res as any).data : []) ||
+            []
+          if (!hits.length) return
+          setSchools((prev) => {
+            const seen = new Set(prev.map((x) => x.id))
+            const extras = hits.filter((x) => !seen.has(x.id))
+            return extras.length ? [...extras, ...prev] : prev
+          })
+        })
+        .catch(() => {})
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [schoolSearch])
 
   // Pre-fill logged-in student profile
   useEffect(() => {

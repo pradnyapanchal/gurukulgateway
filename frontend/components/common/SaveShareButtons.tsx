@@ -188,7 +188,7 @@ export default function SaveShareButtons({
 
   const variantStyles = {
     glass: 'bg-slate-100/90 hover:bg-slate-200/90 text-slate-600 border border-slate-200/80 shadow-2xs',
-    card: 'bg-white/95 hover:bg-white text-slate-700 border border-slate-200/70 shadow-sm backdrop-blur-sm',
+    card: 'bg-white/95 hover:bg-white text-slate-700 border border-slate-200/70 shadow-sm',
     hero: 'bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md',
     minimal: 'bg-transparent hover:bg-slate-100 text-slate-600',
   }[variant]
