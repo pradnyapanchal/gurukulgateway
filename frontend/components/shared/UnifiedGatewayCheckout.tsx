@@ -31,6 +31,7 @@ interface Props {
   planCode?: string | undefined
   term?: 'monthly' | 'yearly' | undefined
   schoolId?: string | number | undefined
+  couponCode?: string | undefined
   description?: string | undefined
   payerName: string
   payerEmail: string
@@ -74,6 +75,7 @@ export function UnifiedGatewayCheckout({
   planCode,
   term = 'yearly',
   schoolId,
+  couponCode,
   description,
   payerName,
   payerEmail,
@@ -154,6 +156,7 @@ export function UnifiedGatewayCheckout({
         planCode,
         term,
         schoolId,
+        coupon_code: couponCode || undefined,
         amount_inr: amountInr,
         description,
         payer_name: payerName,
