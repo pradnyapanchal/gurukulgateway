@@ -98,6 +98,7 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/schools' + OPT, p.admin_schools),
     re_path(r'^(?:api/)?super-admin/portal-store/(?P<key>[^/]+)' + OPT, px.sa_portal_store),
     re_path(r'^(?:api/)?portal-store/(?P<key>[^/]+)' + OPT, px.sa_portal_store),
+    re_path(r'^(?:api/)?super-admin/duplicates' + OPT, px.sa_duplicates_view),
     re_path(r'^(?:api/)?owner/announcements' + OPT, px.owner_announcements),
     re_path(r'^(?:api/)?super-admin/settings' + OPT, sa.sa_settings),
     re_path(r'^(?:api/)?super-admin/view-settings' + OPT, sa.sa_view_settings),

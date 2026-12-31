@@ -495,7 +495,7 @@ def payment_gateway_detail(request, id):
         gw = PaymentGatewayConfig.objects.filter(id=id).first()
         if not gw:
             raise ApiError(404, 'Payment gateway not found')
-        if u.role == 'owner' and gw.owner_id not in (u.id, None):
+        if u.role in ('owner', 'school_owner') and gw.owner_id != u.id:
             raise ApiError(403, 'Permission denied')
         b = json_body(r)
         before = _gw_json(gw)
@@ -504,8 +504,12 @@ def payment_gateway_detail(request, id):
         key_secret = b.get('key_secret', gw.key_secret)
         if key_secret == '••••••••':
             key_secret = gw.key_secret
+        salt_val = b.get('salt', getattr(gw, 'salt', ''))
+        if str(salt_val or '').startswith('••••'):
+            salt_val = getattr(gw, 'salt', '')
         upi_id = b.get('upi_id', gw.upi_id)
-        valid, msg = validate_gateway_payload(provider, key_id, key_secret, upi_id)
+        is_sandbox = bool(b.get('is_sandbox', gw.is_sandbox))
+        valid, msg = validate_gateway_payload(provider, key_id, key_secret, upi_id, is_sandbox, salt=salt_val)
         if not valid:
             gw.validation_status = 'invalid'
             gw.last_error = msg
@@ -522,6 +526,8 @@ def payment_gateway_detail(request, id):
             gw.is_active = bool(b['is_active'])
         gw.key_id = key_id
         gw.key_secret = key_secret
+        if 'salt' in b and not str(b['salt'] or '').startswith('••••'):
+            gw.salt = str(b['salt'] or '').strip()
         if 'webhook_secret' in b and b['webhook_secret'] != '••••••••':
             gw.webhook_secret = b['webhook_secret']
         gw.upi_id = upi_id
@@ -538,7 +544,7 @@ def payment_gateway_detail(request, id):
             before,
             _gw_json(gw),
             notify_owners=True,
-            notify_parents=(u.role == 'owner'),
+            notify_parents=False,
             link='/owner/billing',
         )
         return _ok(_gw_json(gw))
@@ -548,7 +554,7 @@ def payment_gateway_detail(request, id):
         gw = PaymentGatewayConfig.objects.filter(id=id).first()
         if not gw:
             raise ApiError(404, 'Payment gateway not found')
-        if u.role == 'owner' and gw.owner_id not in (u.id, None):
+        if u.role in ('owner', 'school_owner') and gw.owner_id != u.id:
             raise ApiError(403, 'Permission denied')
         before = _gw_json(gw)
         lbl = f'{gw.display_name} ({gw.gateway})'
@@ -565,7 +571,7 @@ def payment_gateway_toggle(request, id):
         gw = PaymentGatewayConfig.objects.filter(id=id).first()
         if not gw:
             raise ApiError(404, 'Payment gateway not found')
-        if u.role in ('owner', 'school_owner') and gw.owner_id not in (u.id, None):
+        if u.role in ('owner', 'school_owner') and gw.owner_id != u.id:
             raise ApiError(403, 'Permission denied')
         before = _gw_json(gw)
         if not gw.is_active:
@@ -709,7 +715,8 @@ def owner_announcements(request):
 
 PORTAL_STORE_ALLOWED = {
     'videos', 'admission_dates', 'admission_process', 'register_prompt',
-    'our_story', 'institutions', 'enquiries_config',
+    'our_story', 'institutions', 'enquiries_config', 'footer_contact',
+    'homepage_images', 'faqs_extra', 'site_limits', 'duplicates_dismissed',
 }
 
 
@@ -740,6 +747,109 @@ def sa_portal_store(request, key):
             key=setting_key,
             defaults={'value': json.dumps(val), 'note': f'Portal module config: {clean_key}'},
         )
+        from .cache_epoch import bump_cache_epoch
+        bump_cache_epoch()
         return _ok({'key': clean_key, 'value': val, 'saved': True})
 
     return route(request, {'GET': get, 'POST': post, 'PUT': post}, key)
+
+
+def sa_duplicates_view(request):
+    """GET/POST /api/super-admin/duplicates — detect and merge or dismiss real DB duplicate schools."""
+    from .models import Admission, CampusVisit, Enquiry, Lead, Photo, Review, School
+
+    def _dismissed_set():
+        row = SiteSetting.objects.filter(key='portal_mod_duplicates_dismissed').first()
+        if not row or not row.value:
+            return set()
+        try:
+            arr = json.loads(row.value)
+            return set(str(x) for x in arr) if isinstance(arr, list) else set()
+        except Exception:
+            return set()
+
+    def get(r):
+        require_admin(r)
+        dismissed = _dismissed_set()
+        buckets: dict[tuple[str, str], list] = {}
+        rows = list(
+            School.objects.exclude(status='archived')
+            .values('id', 'name', 'city', 'state', 'status', 'verified', 'reviews')
+            .order_by('id')[:3000]
+        )
+        for s in rows:
+            nm = ''.join(ch for ch in str(s['name'] or '').lower() if ch.isalnum())
+            ct = str(s['city'] or '').strip().lower()
+            if not nm or not ct:
+                continue
+            buckets.setdefault((nm[:24], ct), []).append(s)
+
+        candidates = []
+        for (_nm, _ct), grp in buckets.items():
+            if len(grp) < 2:
+                continue
+            grp_sorted = sorted(grp, key=lambda x: (not bool(x['verified']), -(x['reviews'] or 0), x['id']))
+            primary = grp_sorted[0]
+            for sec in grp_sorted[1:]:
+                pair_key = f"{min(primary['id'], sec['id'])}:{max(primary['id'], sec['id'])}"
+                if pair_key in dismissed:
+                    continue
+                candidates.append({
+                    'id': pair_key,
+                    'name': primary['name'],
+                    'city': primary['city'],
+                    'matchReason': 'Matching normalized school name and city in directory.',
+                    'primaryId': primary['id'],
+                    'primaryName': f"{primary['name']} ({primary['status']})",
+                    'secondaryId': sec['id'],
+                    'secondaryName': f"{sec['name']} ({sec['status']})",
+                    'similarity': '95%' if primary['name'].lower() == sec['name'].lower() else '88%',
+                })
+                if len(candidates) >= 50:
+                    break
+            if len(candidates) >= 50:
+                break
+        return _ok({'duplicates': candidates})
+
+    def post(r):
+        u = require_admin(r)
+        b = json_body(r)
+        action = str(b.get('action') or '').strip().lower()
+        p_id = int(b.get('primaryId') or 0)
+        s_id = int(b.get('secondaryId') or 0)
+        if p_id <= 0 or s_id <= 0 or p_id == s_id:
+            raise ApiError(400, 'Valid distinct primaryId and secondaryId are required')
+        pair_key = f'{min(p_id, s_id)}:{max(p_id, s_id)}'
+
+        if action == 'dismiss':
+            dismissed = list(_dismissed_set() | {pair_key})
+            SiteSetting.objects.update_or_create(
+                key='portal_mod_duplicates_dismissed',
+                defaults={'value': json.dumps(dismissed[:500]), 'note': 'Dismissed duplicate school pairs'},
+            )
+            return _ok({'dismissed': True, 'pair': pair_key})
+
+        if action == 'merge':
+            primary = School.objects.filter(pk=p_id).first()
+            secondary = School.objects.filter(pk=s_id).first()
+            if not primary or not secondary:
+                raise ApiError(404, 'Primary or secondary school record not found')
+            for ModelCls in (Photo, Review, Lead, Enquiry, Admission, CampusVisit):
+                try:
+                    ModelCls.objects.filter(school=secondary).update(school=primary)
+                except Exception:
+                    pass
+            secondary.status = 'archived'
+            secondary.save(update_fields=['status'])
+            from .cache_epoch import bump_cache_epoch
+            bump_cache_epoch()
+            record_change_and_notify(
+                u, 'school_merge', primary.id,
+                f'Merged #{secondary.id} into #{primary.id}', 'merge',
+                {'secondaryId': secondary.id}, {'primaryId': primary.id},
+            )
+            return _ok({'merged': True, 'primaryId': primary.id, 'archivedId': secondary.id})
+
+        raise ApiError(400, 'action must be dismiss or merge')
+
+    return route(request, {'GET': get, 'POST': post})

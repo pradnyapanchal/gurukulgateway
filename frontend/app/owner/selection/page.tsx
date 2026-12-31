@@ -17,56 +17,11 @@ interface OfferItem {
   seatReserved: boolean
 }
 
-const DEFAULT_OFFERS: OfferItem[] = [
-  {
-    id: 'off-1',
-    studentName: 'Aarav Sharma',
-    parentName: 'Vikram Sharma',
-    classGrade: 'Class 6 (Grade VI)',
-    offerSentDate: '10 Nov 2026',
-    acceptByDate: '17 Nov 2026',
-    joiningDate: '01 Apr 2027',
-    status: 'offer_sent',
-    seatReserved: true,
-  },
-  {
-    id: 'off-2',
-    studentName: 'Ananya Deshpande',
-    parentName: 'Sunil Deshpande',
-    classGrade: 'Class 8 (Grade VIII)',
-    offerSentDate: '08 Nov 2026',
-    acceptByDate: '15 Nov 2026',
-    joiningDate: '01 Apr 2027',
-    status: 'accepted',
-    seatReserved: true,
-  },
-  {
-    id: 'off-3',
-    studentName: 'Kabir Verma',
-    parentName: 'Dr. Meera Verma',
-    classGrade: 'Class 9 (Grade IX)',
-    offerSentDate: '05 Nov 2026',
-    acceptByDate: '12 Nov 2026',
-    joiningDate: '01 Apr 2027',
-    status: 'waitlist',
-    seatReserved: false,
-  },
-  {
-    id: 'off-4',
-    studentName: 'Rhea Sengupta',
-    parentName: 'Aniruddha Sengupta',
-    classGrade: 'Class 7 (Grade VII)',
-    offerSentDate: '09 Nov 2026',
-    acceptByDate: '16 Nov 2026',
-    joiningDate: '01 Apr 2027',
-    status: 'reschedule_requested',
-    seatReserved: true,
-  },
-]
-
 export default function OwnerOffersAndSeatsPage() {
   const router = useRouter()
-  const [offers, setOffers] = useState<OfferItem[]>(DEFAULT_OFFERS)
+  const [offers, setOffers] = useState<OfferItem[]>([])
+  const [sanctionedSeats, setSanctionedSeats] = useState<number>(120)
+  const [confirmedCount, setConfirmedCount] = useState<number>(0)
   const [toast, setToast] = useState<string | null>(null)
   const [showSendModal, setShowSendModal] = useState(false)
   const [editingOffer, setEditingOffer] = useState<OfferItem | null>(null)
@@ -77,36 +32,28 @@ export default function OwnerOffersAndSeatsPage() {
   const [newAcceptDays, setNewAcceptDays] = useState('7')
 
   useEffect(() => {
-    api<{ data: { offers: Array<{ id: string | number; studentName: string; parentName: string; grade: string; status: string; offerStatus: string; offerAcceptBy?: string | null; updatedAt?: string }> } }>('/owner/selection')
+    api<{ data: { sanctionedSeats?: number; confirmedAdmissions?: number; offers: Array<{ id: string | number; studentName: string; parentName: string; grade: string; status: string; offerStatus: string; offerAcceptBy?: string | null; updatedAt?: string }> } }>('/owner/selection')
       .then((res) => {
+        if (typeof res?.data?.sanctionedSeats === 'number') setSanctionedSeats(res.data.sanctionedSeats)
+        if (typeof res?.data?.confirmedAdmissions === 'number') setConfirmedCount(res.data.confirmedAdmissions)
         const dbRows = res?.data?.offers || []
-        if (dbRows.length > 0) {
-          setOffers(
-            dbRows.map((r) => ({
-              id: String(r.id),
-              studentName: r.studentName,
-              parentName: r.parentName,
-              classGrade: r.grade || 'Class 1',
-              offerSentDate: r.updatedAt ? r.updatedAt.slice(0, 10) : 'Recent',
-              acceptByDate: r.offerAcceptBy ? r.offerAcceptBy.slice(0, 10) : 'Pending',
-              joiningDate: '2027-28 Session',
-              status: (r.status === 'accepted' || r.offerStatus === 'accepted'
-                ? 'accepted'
-                : r.status === 'waitlisted'
-                  ? 'waitlist'
-                  : 'offer_sent') as OfferItem['status'],
-              seatReserved: r.status === 'offered' || r.status === 'accepted',
-            }))
-          )
-          return
-        }
-        try {
-          const saved = localStorage.getItem('gurukul_owner_admission_offers')
-          if (saved) {
-            const parsed = JSON.parse(saved)
-            if (Array.isArray(parsed) && parsed.length > 0) setOffers(parsed)
-          }
-        } catch {}
+        setOffers(
+          dbRows.map((r) => ({
+            id: String(r.id),
+            studentName: r.studentName,
+            parentName: r.parentName,
+            classGrade: r.grade || 'Class 1',
+            offerSentDate: r.updatedAt ? r.updatedAt.slice(0, 10) : 'Recent',
+            acceptByDate: r.offerAcceptBy ? r.offerAcceptBy.slice(0, 10) : 'Pending',
+            joiningDate: '2027-28 Session',
+            status: (r.status === 'accepted' || r.offerStatus === 'accepted'
+              ? 'accepted'
+              : r.status === 'waitlisted'
+                ? 'waitlist'
+                : 'offer_sent') as OfferItem['status'],
+            seatReserved: r.status === 'offered' || r.status === 'accepted',
+          }))
+        )
       })
       .catch(() => setOffers([]))
   }, [])
@@ -261,13 +208,13 @@ export default function OwnerOffersAndSeatsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <span className="text-xs font-semibold text-slate-500">Total Sanctioned Seats</span>
-          <p className="mt-1 text-2xl font-bold text-[#0e1f4d]">120</p>
-          <span className="text-[11px] text-slate-400">Class 4 through Class 12</span>
+          <p className="mt-1 text-2xl font-bold text-[#0e1f4d]">{sanctionedSeats}</p>
+          <span className="text-[11px] text-slate-400">Configured Capacity</span>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <span className="text-xs font-semibold text-slate-500">Confirmed Admissions</span>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">74</p>
-          <span className="text-[11px] text-emerald-600">Seats locked with fees</span>
+          <p className="mt-1 text-2xl font-bold text-emerald-600">{confirmedCount || offers.filter((o) => o.status === 'accepted').length}</p>
+          <span className="text-[11px] text-emerald-600">Accepted Offers</span>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <span className="text-xs font-semibold text-slate-500">Pending Offers Sent</span>

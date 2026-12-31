@@ -178,7 +178,9 @@ def _is_valid_email(addr: str) -> bool:
 
 def get_smtp_settings() -> Dict[str, Any]:
     """Read cached DB-backed Free Gmail App Password / Custom SMTP configuration from SiteSetting('smtp_settings_v1')."""
-    cached = cache.get(CACHE_KEY_SMTP)
+    from .cache_epoch import get_cache_epoch
+    ck = f"{CACHE_KEY_SMTP}:{get_cache_epoch()}"
+    cached = cache.get(ck)
     if isinstance(cached, dict) and cached:
         return dict(cached)
     raw: Dict[str, Any] = {}
@@ -206,7 +208,7 @@ def get_smtp_settings() -> Dict[str, Any]:
         "reply_to_email": str(raw.get("reply_to_email") or "").strip(),
         "sender_name": str(raw.get("sender_name") or "Gurukul Gateway").strip(),
     }
-    cache.set(CACHE_KEY_SMTP, res, timeout=120)
+    cache.set(ck, res, timeout=120)
     return dict(res)
 
 
@@ -248,6 +250,8 @@ def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
             "note": "Super Admin Free Gmail App Password & SMTP/POP3 mail configuration",
         },
     )
+    from .cache_epoch import bump_cache_epoch
+    bump_cache_epoch()
     cache.delete(CACHE_KEY_SMTP)
     return cur
 
@@ -302,7 +306,9 @@ def _normalize_channel_item(raw: Dict[str, Any], base: Optional[Dict[str, Any]] 
 
 
 def get_mail_channels() -> List[Dict[str, Any]]:
-    cached = cache.get(CACHE_KEY_CHANNELS)
+    from .cache_epoch import get_cache_epoch
+    ck = f"{CACHE_KEY_CHANNELS}:{get_cache_epoch()}"
+    cached = cache.get(ck)
     if isinstance(cached, list) and cached:
         return [dict(item) for item in cached]
     saved_raw: Any = []
@@ -338,7 +344,7 @@ def get_mail_channels() -> List[Dict[str, Any]]:
             norm["custom"] = True
             result.append(norm)
             seen.add(k)
-    cache.set(CACHE_KEY_CHANNELS, result, timeout=120)
+    cache.set(ck, result, timeout=120)
     return [dict(item) for item in result]
 
 
@@ -385,6 +391,8 @@ def save_mail_channels(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
             "note": "Per-counselling stream mailboxes and routing configuration",
         },
     )
+    from .cache_epoch import bump_cache_epoch
+    bump_cache_epoch()
     cache.delete(CACHE_KEY_CHANNELS)
     return ordered
 

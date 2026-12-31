@@ -687,17 +687,37 @@ def owner_school(request):
 
 @owner_view
 def owner_institution(request):
+    import json as _json
+    from .models import SiteSetting
+    from .schemas import parse_partial
     inst = my_institution(request)
+    cfg_key = f'owner_enquiry_config:{request.me.id}'
+
+    def _with_cfg(base):
+        row = SiteSetting.objects.filter(key=cfg_key).first()
+        if row and row.value:
+            try:
+                base['enquiryConfig'] = _json.loads(row.value)
+            except Exception:
+                pass
+        return base
 
     def put(r):
-        d = parse(InstitutionBody, json_body(r))
+        raw = json_body(r)
+        allowed_fields = {k: raw[k] for k in ('name', 'trustName', 'website', 'description', 'foundedYear') if k in raw}
+        d = parse_partial(InstitutionBody, allowed_fields) if allowed_fields else {}
         for k, a in [('name', 'name'), ('trustName', 'trust_name'), ('website', 'website'), ('description', 'description'), ('foundedYear', 'founded_year')]:
             if k in d:
                 setattr(inst, a, d[k])
         inst.save()
+        if isinstance(raw.get('enquiryConfig'), dict):
+            SiteSetting.objects.update_or_create(
+                key=cfg_key,
+                defaults={'value': _json.dumps(raw['enquiryConfig']), 'note': f'Owner enquiry auto-reply config ({r.me.id})'},
+            )
         audit(r.me, 'owner.institution.update', 'Institution', inst.pk, None, r)
-        return done(institution_json(inst))
-    return by_method(request, GET=lambda r: done(institution_json(inst)), PUT=put)
+        return done(_with_cfg(institution_json(inst)))
+    return by_method(request, GET=lambda r: done(_with_cfg(institution_json(inst))), PUT=put)
 
 
 @owner_view
@@ -932,7 +952,19 @@ def owner_school_photos(request, id):
         return done([photo_json(p) for p in Photo.objects.filter(school=s).order_by('-created_at')])
 
     def post(r):
-        d = parse(PhotoUpload, json_body(r))
+        raw = json_body(r)
+        if (raw.get('url') or raw.get('imageUrl')) and not raw.get('data'):
+            role = str(raw.get('role') or 'gallery').strip().lower()
+            if role not in ('cover', 'logo', 'gallery'):
+                role = 'gallery'
+            d = {
+                'role': role,
+                'url': str(raw.get('url') or raw.get('imageUrl')).strip(),
+                'caption': str(raw.get('caption') or '').strip()[:200],
+                'category': str(raw.get('category') or 'Other').strip()[:60],
+            }
+        else:
+            d = parse(PhotoUpload, raw)
         p = add_photo(s.pk, r.me.pk, d, False)
         audit(r.me, 'owner.photo.upload', 'Photo', p.pk, {'schoolId': s.pk, 'role': p.role}, r)
         notify_photo_submitted(s, p.role)
@@ -1443,6 +1475,7 @@ def admin_school_placement(request, id):
         )
     cache.delete('gg_display_count_overrides')
     cache.delete('gg_featured_school_ids')
+    bump_cache_epoch()
     after_snap = {
         'school_id': s.pk,
         'partner': bool(s.partner),
@@ -1640,7 +1673,20 @@ def admin_school_photos(request, id):
         return done([photo_json(p) for p in Photo.objects.filter(school=s).order_by('-created_at')])
 
     def post(r):
-        p = add_photo(s.pk, r.me.pk, parse(PhotoUpload, json_body(r)), True)  # admin uploads go live at once
+        raw = json_body(r)
+        if (raw.get('url') or raw.get('imageUrl')) and not raw.get('data'):
+            role = str(raw.get('role') or 'gallery').strip().lower()
+            if role not in ('cover', 'logo', 'gallery'):
+                role = 'gallery'
+            d = {
+                'role': role,
+                'url': str(raw.get('url') or raw.get('imageUrl')).strip(),
+                'caption': str(raw.get('caption') or '').strip()[:200],
+                'category': str(raw.get('category') or 'Other').strip()[:60],
+            }
+        else:
+            d = parse(PhotoUpload, raw)
+        p = add_photo(s.pk, r.me.pk, d, True)  # admin uploads go live at once
         audit(r.me, 'admin.photo.upload', 'Photo', p.pk, {'schoolId': s.pk}, r)
         return done(photo_json(p), status=201)
 

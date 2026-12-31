@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { api } from '@/lib/admin-api'
 import { btn, btnPrimary, Card, PageHeader } from '@/components/admin/ui'
 
 interface DuplicateCandidate {
@@ -15,40 +16,70 @@ interface DuplicateCandidate {
   similarity: string
 }
 
-const SAMPLE_DUPLICATES: DuplicateCandidate[] = [
-  {
-    id: 'dup-1',
-    name: 'Delhi Public School, Nashik',
-    city: 'Nashik',
-    matchReason: 'Identical school name, city, and affiliation domain match.',
-    primaryId: 104,
-    primaryName: 'Delhi Public School (Nashik Main Campus)',
-    secondaryId: 108,
-    secondaryName: 'DPS Nashik',
-    similarity: '94%',
-  },
-]
-
 export default function SuperAdminDuplicatesPage() {
-  const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>(SAMPLE_DUPLICATES)
+  const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
-  function handleMerge(dupId: string) {
-    if (!confirm('Merge duplicate record into the primary school? Existing photos and enquiries will be consolidated.')) return
-    setDuplicates((prev) => prev.filter((d) => d.id !== dupId))
-    setMsg('Duplicate records merged successfully. Action logged in the audit ledger.')
+  const load = async () => {
+    setLoading(true)
+    try {
+      const res = await api<{ data?: { duplicates?: DuplicateCandidate[] } }>('/super-admin/duplicates')
+      setDuplicates(res?.data?.duplicates || [])
+    } catch {
+      setDuplicates([])
+    } finally {
+      setLoading(false)
+    }
   }
 
-  function handleDismiss(dupId: string) {
-    setDuplicates((prev) => prev.filter((d) => d.id !== dupId))
-    setMsg('Candidate dismissed. Distinct schools preserved.')
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function handleMerge(dup: DuplicateCandidate) {
+    if (!confirm('Merge duplicate record into the primary school? Photos, leads, enquiries and reviews will be consolidated.')) return
+    setBusyId(dup.id)
+    setMsg(null)
+    try {
+      await api('/super-admin/duplicates', 'POST', {
+        action: 'merge',
+        primaryId: dup.primaryId,
+        secondaryId: dup.secondaryId,
+      })
+      setDuplicates((prev) => prev.filter((d) => d.id !== dup.id))
+      setMsg(`Merged #${dup.secondaryId} into #${dup.primaryId} in PostgreSQL and logged in audit history.`)
+    } catch (e: unknown) {
+      setMsg(e instanceof Error ? e.message : 'Could not merge duplicate school.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleDismiss(dup: DuplicateCandidate) {
+    setBusyId(dup.id)
+    setMsg(null)
+    try {
+      await api('/super-admin/duplicates', 'POST', {
+        action: 'dismiss',
+        primaryId: dup.primaryId,
+        secondaryId: dup.secondaryId,
+      })
+      setDuplicates((prev) => prev.filter((d) => d.id !== dup.id))
+      setMsg('Candidate dismissed in database. Distinct schools preserved.')
+    } catch (e: unknown) {
+      setMsg(e instanceof Error ? e.message : 'Could not dismiss candidate.')
+    } finally {
+      setBusyId(null)
+    }
   }
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Duplicate School Detection & Merge"
-        subtitle="Automatic heuristics flagging potential duplicate school listings by name, affiliation number, locality, and contact details."
+        subtitle="Live database scan flagging potential duplicate school listings by normalized name and city."
       />
 
       {msg && (
@@ -57,10 +88,14 @@ export default function SuperAdminDuplicatesPage() {
         </div>
       )}
 
-      {duplicates.length === 0 ? (
+      {loading ? (
+        <Card title="Scanning School Directory">
+          <div className="py-10 text-center text-xs text-slate-500">Scanning database records for duplicate candidates…</div>
+        </Card>
+      ) : duplicates.length === 0 ? (
         <Card title="Duplicate Queue">
           <div className="py-12 text-center text-xs text-slate-500">
-            ✓ No unresolved duplicate schools detected. The school directory is healthy.
+            ✓ No unresolved duplicate schools detected in the database.
           </div>
         </Card>
       ) : (
@@ -80,7 +115,7 @@ export default function SuperAdminDuplicatesPage() {
                     <p className="text-slate-500">Database ID: #{dup.primaryId}</p>
                   </div>
                   <div className="rounded-xl border border-slate-200 p-4 space-y-1 bg-slate-50">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase">Secondary Record (To be merged)</span>
+                    <span className="text-[10px] font-bold text-slate-500 uppercase">Secondary Record (To be archived)</span>
                     <h4 className="font-bold text-navy text-sm">{dup.secondaryName}</h4>
                     <p className="text-slate-500">Database ID: #{dup.secondaryId}</p>
                   </div>
@@ -89,17 +124,19 @@ export default function SuperAdminDuplicatesPage() {
                 <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                   <button
                     type="button"
-                    onClick={() => handleDismiss(dup.id)}
-                    className={`${btn} text-xs`}
+                    disabled={busyId === dup.id}
+                    onClick={() => handleDismiss(dup)}
+                    className={`${btn} text-xs disabled:opacity-50`}
                   >
                     Keep Separate (False Alarm)
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleMerge(dup.id)}
-                    className={`${btnPrimary} text-xs`}
+                    disabled={busyId === dup.id}
+                    onClick={() => handleMerge(dup)}
+                    className={`${btnPrimary} text-xs disabled:opacity-50`}
                   >
-                    Merge into Primary Record
+                    {busyId === dup.id ? 'Processing…' : 'Merge into Primary Record'}
                   </button>
                 </div>
               </div>

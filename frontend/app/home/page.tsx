@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { absolute: title },
     description,
     keywords: legacy?.focus_keyword || undefined,
-    alternates: { canonical: `${SITE_URL.replace(/\/+$/, "")}/` },
+    alternates: { canonical: `${SITE_URL.replace(/\/+$/, "")}/home` },
     robots: { index: true, follow: true },
   };
 }

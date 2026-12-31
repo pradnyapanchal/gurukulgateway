@@ -148,10 +148,10 @@ export default function BoardSchools() {
               {activeType} Boards
             </span>
             <h3 className="mt-2 font-serif text-lg sm:text-2xl font-bold text-[#0e1f4d]">
-              Explore {activeType.trim()}s by Affiliation Board
+              {`Explore ${activeType.trim()}s by Affiliation Board`}
             </h3>
             <p className="mt-1 text-xs sm:text-sm text-slate-600">
-              Select any curriculum board to explore State Wise &amp; City Wise verified {activeType.trim().toLowerCase()}s across India.
+              {`Select any curriculum board to explore State Wise & City Wise verified ${activeType.trim().toLowerCase()}s across India.`}
             </p>
           </div>
           <Link
@@ -210,7 +210,7 @@ export default function BoardSchools() {
                         }}
                         className="hover:text-[#1d4ed8] transition-colors"
                       >
-                        {b.name} {activeType.trim()}s
+                        {`${b.name} ${activeType.trim()}s`}
                       </Link>
                     </h4>
                     <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs leading-relaxed text-slate-500">
@@ -226,9 +226,9 @@ export default function BoardSchools() {
                         e.stopPropagation();
                         setMarqueePaused(true);
                       }}
-                      className="inline-flex items-center justify-center rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-3 py-2 text-[11px] font-bold text-white transition"
+                      className="inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-2.5 sm:px-3 py-2 text-[10.5px] sm:text-[11px] font-bold text-white transition"
                     >
-                      State Wise →
+                      State Wise &rarr;
                     </Link>
                     <Link
                       href={`/affiliated/${bSlug}/city`}
@@ -237,9 +237,9 @@ export default function BoardSchools() {
                         e.stopPropagation();
                         setMarqueePaused(true);
                       }}
-                      className="inline-flex items-center justify-center rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#f4c430] hover:border-[#f4c430] px-3 py-2 text-[11px] font-bold text-[#0e1f4d] transition"
+                      className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#f4c430] hover:border-[#f4c430] px-2.5 sm:px-3 py-2 text-[10.5px] sm:text-[11px] font-bold text-[#0e1f4d] transition"
                     >
-                      City Wise →
+                      City Wise &rarr;
                     </Link>
                   </div>
                 </div>

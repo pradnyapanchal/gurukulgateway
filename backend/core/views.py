@@ -2521,6 +2521,7 @@ SCHOOL_SORTS = {
     'name': ['name', 'id'], '-name': ['-name', 'id'],
     'newest': ['-created_at', 'id'],
     'recommended': ['-pin_recommended','-rating','-reviews','id'],
+    'popularity': ['-featured', '-rating', '-reviews', 'id'],
     'fee-low': [Case(When(fee_max=0, then=1), default=0, output_field=IntegerField()), 'fee_max', 'id']
 }
 
@@ -3277,16 +3278,32 @@ def health(request):
     return JsonResponse({'success': True, 'status': 'ok', 'db': db})
 
 
-_failed_logins: dict[str, list[float]] = {}  # ip -> timestamps of FAILED sign-ins (successes never count)
-
-
 def _login_throttled(ip: str, record: bool = False) -> bool:
+    """Shared brute-force login throttle using Counter/DB fallback + cache across Gunicorn workers."""
+    import json as _j
     import time
-    now = time.monotonic()
-    hits = [t for t in _failed_logins.get(ip, []) if now - t < 900]
-    if record:
-        hits.append(now)
-    _failed_logins[ip] = hits
+    now = int(time.time())
+    key = f'login_fail:{(ip or "unknown")[:48]}'
+    hits: list[int] = []
+    try:
+        from .models import SiteSetting
+        row = SiteSetting.objects.filter(key=key).first()
+        if row and row.value:
+            parsed = _j.loads(row.value)
+            if isinstance(parsed, list):
+                hits = [int(t) for t in parsed if now - int(t) < 900]
+        if record:
+            hits.append(now)
+            SiteSetting.objects.update_or_create(
+                key=key,
+                defaults={'value': _j.dumps(hits[-20:]), 'note': 'Login brute-force window'},
+            )
+    except Exception:
+        ck = f'gg_{key}'
+        hits = [int(t) for t in (cache.get(ck) or []) if now - int(t) < 900]
+        if record:
+            hits.append(now)
+            cache.set(ck, hits[-20:], timeout=900)
     return len(hits) >= 15
 
 

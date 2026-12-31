@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { SmartBackButton } from '@/components/ui/SmartBackButton'
-import { getOurStoryContent, DEFAULT_OUR_STORY, getAutomaticPlatformStats, type OurStoryContent } from '@/lib/site-settings-store'
+import { getOurStoryContent, fetchPortalStore, DEFAULT_OUR_STORY, getAutomaticPlatformStats, type OurStoryContent } from '@/lib/site-settings-store'
 
 export default function About() {
   const [storyContent, setStoryContent] = useState<OurStoryContent>(DEFAULT_OUR_STORY)
 
   useEffect(() => {
     setStoryContent(getOurStoryContent())
+    fetchPortalStore('our_story', DEFAULT_OUR_STORY).then((remote) => setStoryContent(remote)).catch(() => {})
     const handleUpdate = () => setStoryContent(getOurStoryContent())
     window.addEventListener('gg-our-story-updated', handleUpdate)
     return () => window.removeEventListener('gg-our-story-updated', handleUpdate)

@@ -227,6 +227,7 @@ def owner_team_view(request, id=None):
             'id': f'tm-{int(datetime.now().timestamp() * 1000)}',
             'name': name,
             'email': email,
+            'phone': str(body.get('phone') or '').strip()[:30],
             'role': role,
             'active': True,
             'addedAt': timezone.now().isoformat(),
@@ -412,8 +413,8 @@ def owner_selection_view(request):
                 'schoolId': a.school_id,
                 'schoolName': a.school.name,
                 'studentName': a.student_name,
-                'parentName': a.parent_name,
-                'parentEmail': a.parent_email,
+                'parentName': a.guardian_name or '',
+                'parentEmail': a.email or '',
                 'grade': a.class_applying,
                 'status': a.status,
                 'offerStatus': a.offer_status or ('pending' if a.status in ('offered', 'accepted') else 'none'),
@@ -449,10 +450,10 @@ def owner_selection_view(request):
             if 'offerStatus' in body:
                 a.offer_status = str(body['offerStatus'])
             if 'note' in body:
-                a.decision_note = str(body['note'] or '')
+                a.review_note = str(body['note'] or '')
             a.save()
             try:
-                parent_u = User.objects.filter(pk=a.user_id).first() if a.user_id else None
+                parent_u = User.objects.filter(pk=a.applicant_id).first() if a.applicant_id else None
                 if parent_u:
                     Notification.objects.create(
                         user=parent_u,

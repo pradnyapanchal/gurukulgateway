@@ -1716,6 +1716,7 @@ export function fixMediaUrl(url?: string | null): string | undefined {
   const trimmed = url.trim();
   if (!trimmed) return undefined;
   if (/res\.cloudinary\.com\/zvyadfox\//i.test(trimmed)) return undefined;
+  if (/8cdbb0a3210b09b12da0ab09/i.test(trimmed)) return undefined;
   const localMatch = trimmed.match(
     /^https?:\/\/(?:localhost|127\.0\.0\.1|191\.215\.52\.117)(?::\d+)?(\/(?:api\/)?media\/.+)$/i,
   );

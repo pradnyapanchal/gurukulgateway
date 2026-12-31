@@ -160,10 +160,41 @@ def _finalize_paid_payment(pay: SchoolPaymentRecord, external_txn_id: str, actor
     return inv, sub
 
 
+def _require_panel_billing_user(request):
+    u = request.get_user() if callable(getattr(request, 'get_user', None)) else getattr(request, 'me', None)
+    if not u:
+        raise ApiError(401, 'Please sign in as an Institution Owner or Super Admin to access billing.')
+    if getattr(u, 'role', '') not in ('school_owner', 'owner', 'admin'):
+        raise ApiError(403, 'Online transactions are restricted to Institution Owners and Super Admins.')
+    return u
+
+
+def _safe_return_origin(request, raw_origin: str) -> str:
+    from urllib.parse import urlparse
+    fallback = request.build_absolute_uri('/').rstrip('/')
+    cand = str(raw_origin or '').strip().rstrip('/')
+    if not cand:
+        return fallback
+    try:
+        parsed = urlparse(cand)
+        host = (parsed.hostname or '').lower()
+        req_host = (urlparse(fallback).hostname or '').lower()
+        if parsed.scheme in ('http', 'https') and (
+            host == req_host
+            or host in ('localhost', '127.0.0.1', '191.215.52.117', 'gurukulgateway.com')
+            or host.endswith('.gurukulgateway.com')
+        ):
+            return cand
+    except Exception:
+        pass
+    return fallback
+
+
 def active_gateways_public(request):
-    """GET /api/payments/active-gateways — public safe active gateway options & checkout mode."""
+    """GET /api/payments/active-gateways — active gateway options & checkout mode for Owner / Super Admin billing."""
     if request.method != 'GET':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
+    _require_panel_billing_user(request)
     mode = str(get_plan_setting('checkout_mode', 'multi') or 'multi').lower()
     if mode not in ('single', 'multi'):
         mode = 'multi'
@@ -186,15 +217,16 @@ def active_gateways_public(request):
 
 @csrf_exempt
 def create_unified_checkout(request):
-    """POST /api/payments/create-checkout — creates real payment order/session for any enabled gateway."""
+    """POST /api/payments/create-checkout — creates real payment order/session (Owner & Super Admin only)."""
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
+    u = _require_panel_billing_user(request)
     d = json_body(request)
     purpose = str(d.get('purpose') or 'subscription').strip().lower()
-    if purpose not in ('subscription', 'custom_pay', 'application_fee'):
-        purpose = 'custom_pay'
-
-    u = request.get_user() if callable(getattr(request, 'get_user', None)) else getattr(request, 'me', None)
+    if purpose not in ('subscription', 'custom_pay'):
+        purpose = 'subscription' if u.role != 'admin' else 'custom_pay'
+    if purpose != 'subscription' and u.role != 'admin':
+        return JsonResponse({'error': 'School Owners may only initiate subscription billing transactions.'}, status=403)
     school = None
     plan = None
     term = 'monthly' if str(d.get('term') or '').lower() == 'monthly' else 'yearly'
@@ -254,10 +286,10 @@ def create_unified_checkout(request):
 
     order_ref = f'GG{uuid.uuid4().hex[:12].upper()}'
     origin = request.build_absolute_uri('/').rstrip('/')
-    frontend_origin = str(d.get('return_origin') or '').strip().rstrip('/') or origin
-    return_path = str(d.get('return_path') or '/pay').strip()
+    frontend_origin = _safe_return_origin(request, d.get('return_origin') or '')
+    return_path = str(d.get('return_path') or '/owner/billing').strip()
     if not return_path.startswith('/'):
-        return_path = '/pay'
+        return_path = '/owner/billing'
     sep = '&' if '?' in return_path else '?'
     return_url = f'{frontend_origin}{return_path}{sep}gg_ref={order_ref}&provider={gw.gateway}'
     webhook_url = f'{origin}/api/payments/webhook/{gw.gateway}'
@@ -311,9 +343,10 @@ def create_unified_checkout(request):
 
 @csrf_exempt
 def verify_unified_payment(request):
-    """POST /api/payments/verify — cryptographic & server-side verification for all gateways."""
+    """POST /api/payments/verify — cryptographic & server-side verification (Owner / Super Admin only)."""
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
+    u_actor = _require_panel_billing_user(request)
     d = json_body(request)
     ref = str(d.get('order_ref') or d.get('gg_ref') or d.get('txnid') or '').strip()
     gw_order = str(d.get('gateway_order_id') or d.get('razorpay_order_id') or d.get('payment_request_id') or d.get('cf_order_id') or d.get('stripe_session_id') or '').strip()
@@ -323,6 +356,8 @@ def verify_unified_payment(request):
         pay = SchoolPaymentRecord.objects.select_related('school', 'plan', 'subscription').filter(gateway_order_id=gw_order).order_by('-id').first()
     if not pay:
         return JsonResponse({'error': 'Payment record not found.'}, status=404)
+    if u_actor.role != 'admin' and (not pay.school or pay.school.owner_id != u_actor.id) and pay.recorded_by_id != u_actor.id:
+        return JsonResponse({'error': 'Permission denied for this payment record.'}, status=403)
 
     if pay.status == 'success':
         inv = SchoolInvoiceRecord.objects.filter(payment=pay).first()
@@ -393,13 +428,16 @@ def verify_unified_payment(request):
 
 
 def payment_status_public(request):
-    """GET /api/payments/status?ref=... — public receipt status lookup."""
+    """GET /api/payments/status?ref=... — receipt status lookup (Owner / Super Admin only)."""
+    u = _require_panel_billing_user(request)
     ref = str(request.GET.get('ref') or request.GET.get('order_ref') or '').strip()
     if not ref:
         return JsonResponse({'error': 'Reference is required.'}, status=400)
-    pay = SchoolPaymentRecord.objects.select_related('plan').filter(reference=ref).first() or SchoolPaymentRecord.objects.select_related('plan').filter(gateway_order_id=ref).first()
+    pay = SchoolPaymentRecord.objects.select_related('school', 'plan').filter(reference=ref).first() or SchoolPaymentRecord.objects.select_related('school', 'plan').filter(gateway_order_id=ref).first()
     if not pay:
         return JsonResponse({'error': 'Payment record not found.'}, status=404)
+    if u.role != 'admin' and (not pay.school or pay.school.owner_id != u.id) and pay.recorded_by_id != u.id:
+        return JsonResponse({'error': 'Permission denied.'}, status=403)
     inv = SchoolInvoiceRecord.objects.filter(payment=pay).first()
     return JsonResponse({
         'success': True,
@@ -453,6 +491,18 @@ def gateway_webhook(request, provider: str):
         if not verified:
             return JsonResponse({'error': 'Invalid PayU hash'}, status=400)
         _finalize_paid_payment(pay, ext_id)
+    elif prov == 'razorpay':
+        import hashlib, hmac
+        sig = request.META.get('HTTP_X_RAZORPAY_SIGNATURE', '')
+        sec = gw.webhook_secret or gw.key_secret
+        if not sig or not sec:
+            return JsonResponse({'error': 'Missing Razorpay signature or webhook secret'}, status=400)
+        exp = hmac.new(sec.encode(), request.body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(exp, sig):
+            return JsonResponse({'error': 'Invalid Razorpay signature'}, status=400)
+        if d.get('event') == 'payment.captured':
+            pid = ((d.get('payload') or {}).get('payment') or {}).get('entity', {}).get('id', gw_order)
+            _finalize_paid_payment(pay, str(pid))
     else:
         verified, _, ext_id, _ = verify_provider_payment(gw, {'gateway_order_id': gw_order, 'cf_order_id': gw_order, 'stripe_session_id': gw_order})
         if verified:

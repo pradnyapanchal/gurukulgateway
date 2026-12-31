@@ -137,23 +137,6 @@ function CheckoutContent() {
     }
   }
 
-  async function handleSimulatedPayment(success: boolean) {
-    setStatus('processing')
-    try {
-      const generatedInvoice = `TEST-INV-${Date.now().toString().slice(-6)}`
-      if (success) {
-        // Activate subscription in sandbox session cleanly (live activation uses Razorpay verify above)
-        setActiveSubscription(primarySchool?.id, planKey, term)
-        setInvoiceId(generatedInvoice)
-        setStatus('success')
-      } else {
-        setStatus('failed')
-      }
-    } catch {
-      setStatus('failed')
-    }
-  }
-
   if (!owner) return null
 
   return (
@@ -285,28 +268,9 @@ function CheckoutContent() {
               onClick={handleRazorpayPayment}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer disabled:opacity-60"
             >
-              {status === 'processing' ? 'Starting Razorpay...' : `Direct Razorpay Fallback (₹${totalAmount.toLocaleString()})`}
+              {status === 'processing' ? 'Starting Razorpay...' : `Direct Razorpay Checkout (₹${totalAmount.toLocaleString()})`}
             </button>
 
-            <span className="block text-[11px] font-bold text-slate-500 pt-2">Or Test Mode Simulation:</span>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={status === 'processing'}
-                onClick={() => handleSimulatedPayment(true)}
-                className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer"
-              >
-                {status === 'processing' ? 'Processing...' : '✓ Pay Successfully (Test)'}
-              </button>
-              <button
-                type="button"
-                disabled={status === 'processing'}
-                onClick={() => handleSimulatedPayment(false)}
-                className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
-              >
-                ✕ Simulate Failed Payment
-              </button>
-            </div>
             <div className="text-center pt-2">
               <Link
                 href="/owner/subscription"

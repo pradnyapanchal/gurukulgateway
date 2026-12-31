@@ -333,12 +333,39 @@ export function setActiveSubscription(
   } catch {}
 }
 
-/** Real-time React Hook for components in the Owner & Admin panels */
+/** Real-time React Hook for components in the Owner & Admin panels (synced from PostgreSQL + live storage fallback) */
 export function useSchoolSubscription(schoolId?: string | number) {
   const [sub, setSub] = useState<ActiveSubscriptionState>(() => getActiveSubscription(schoolId))
 
   const refresh = useCallback(() => {
     setSub(getActiveSubscription(schoolId))
+    if (typeof window === 'undefined') return
+    const qs = schoolId ? `?schoolId=${encodeURIComponent(String(schoolId))}` : ''
+    fetch(`/api/owner/billing${qs}`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        const subData = body?.data?.subscription || body?.subscription
+        const planData = body?.data?.plan || body?.plan || subData?.plan
+        const code = String(planData?.code || subData?.planCode || '').toLowerCase()
+        if (!code) return
+        const plans = getCustomizedPlans()
+        const matched = plans.find((p) => p.key === code) || {
+          ...(plans[0] ?? DEFAULT_PLANS[0]!),
+          key: code,
+          name: planData?.name || code.toUpperCase(),
+        }
+        const isPaid = code !== 'free' && ['active', 'trial', 'expiring_soon'].includes(String(subData?.status || 'active'))
+        setSub({
+          planKey: code,
+          plan: matched,
+          isPaid,
+          term: 'yearly',
+          activatedAt: subData?.startDate || new Date().toISOString(),
+          expiresAt: subData?.endDate || null,
+          daysLeft: typeof subData?.daysLeft === 'number' ? subData.daysLeft : (isPaid ? 365 : null),
+        })
+      })
+      .catch(() => {})
   }, [schoolId])
 
   useEffect(() => {

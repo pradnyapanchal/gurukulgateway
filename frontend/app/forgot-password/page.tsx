@@ -118,9 +118,8 @@ function ForgotPasswordContent() {
       })
 
       setStep(3)
-    } catch {
-      // Fallback
-      setStep(3)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Unable to verify code or update password. Please check the 6-digit code and try again.')
     } finally {
       setLoading(false)
     }

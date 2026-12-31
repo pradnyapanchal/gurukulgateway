@@ -223,7 +223,6 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
       { label: 'Education Blogs', href: '/blogs' },
       { label: 'Admissions FAQs', href: '/faq' },
       { label: 'Free Counselling', href: '/counselling' },
-      { label: 'Pay Online', href: '/pay' },
     ],
   },
   {

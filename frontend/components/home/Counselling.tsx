@@ -5,6 +5,7 @@ import { useEffect, useId, useState, type ChangeEvent, type FormEvent, type Reac
 import { Spinner } from '@/components/ui/Loading'
 import {
   DEFAULT_HOMEPAGE_IMAGES,
+  fetchPortalStore,
   getHomepageImagesConfig,
 } from '@/lib/site-settings-store'
 import { validateCounselling, type CounsellingErrors, type CounsellingValues } from '@/lib/validation'
@@ -41,6 +42,11 @@ export default function Counselling() {
     if (cfg.counsellingImageUrl) {
       setCounsellingImg(cfg.counsellingImageUrl)
     }
+    fetchPortalStore('homepage_images', DEFAULT_HOMEPAGE_IMAGES)
+      .then((remote) => {
+        if (remote?.counsellingImageUrl) setCounsellingImg(remote.counsellingImageUrl)
+      })
+      .catch(() => {})
   }, [])
 
   const set = (key: keyof CounsellingValues) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {

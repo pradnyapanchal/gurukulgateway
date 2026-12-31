@@ -82,9 +82,24 @@ class GurukulGatewayMultiGatewayTests(TestCase):
         self.assertNotIn('PayUSalt9988', str(gw_data))
         self.assertEqual(gw_data['salt_masked'][-4:], '9988')
 
-        # Public PayU post_form checkout creation without login
+        # Public / unauthenticated callers must be blocked from payment checkout creation
         pub_client = self.client_class()
-        chk = pub_client.post(
+        blocked_chk = pub_client.post(
+            '/api/payments/create-checkout',
+            data=json.dumps({
+                'purpose': 'custom_pay',
+                'gateway': 'payu',
+                'amount_inr': 2000,
+                'payer_name': 'Meera Sharma',
+                'payer_email': 'meera@test.com',
+            }),
+            content_type='application/json',
+            **hdr,
+        )
+        self.assertIn(blocked_chk.status_code, (401, 403))
+
+        # Super Admin PayU post_form checkout creation
+        chk = self.client.post(
             '/api/payments/create-checkout',
             data=json.dumps({
                 'purpose': 'custom_pay',
@@ -105,11 +120,11 @@ class GurukulGatewayMultiGatewayTests(TestCase):
         self.assertEqual(d['form_fields']['key'], 'PAYUKEY123')
         self.assertNotIn('PayUSalt9988', json.dumps(d))
 
-        # Test PayU reverse hash verification directly on /api/payments/verify
+        # Test PayU reverse hash verification directly on /api/payments/verify as Admin
         txnid = d['order_ref']
         rev_raw = f"PayUSalt9988|success|||||||||||meera@test.com|Meera Sharma|School Assessment Fee|2000.00|{txnid}|PAYUKEY123"
         rev_hash = hashlib.sha512(rev_raw.encode()).hexdigest()
-        ver = pub_client.post(
+        ver = self.client.post(
             '/api/payments/verify',
             data=json.dumps({
                 'order_ref': txnid,

@@ -172,7 +172,7 @@ export default function CategoryPicker({
       return setError("Please select a city to continue");
     const chosenState = state === "All India" ? undefined : state;
     const chosenCity =
-      needsCity && city && city !== "__ALL__" ? city : undefined;
+      city && city !== "__ALL__" ? city : undefined;
     router.push(
       buildScopedUrl({
         type,
@@ -258,12 +258,16 @@ export default function CategoryPicker({
                 ))}
               </select>
             </label>
-            {needsCity && (
+            {(needsCity || hasCities) && (
               <label className="block text-sm font-medium text-slate-700">
                 City{" "}
-                <span className="text-rose-600" aria-hidden="true">
-                  *
-                </span>
+                {needsCity ? (
+                  <span className="text-rose-600" aria-hidden="true">
+                    *
+                  </span>
+                ) : (
+                  <span className="text-xs font-normal text-slate-400">(Optional)</span>
+                )}
                 <select
                   value={city}
                   onChange={(e) => {
@@ -272,10 +276,10 @@ export default function CategoryPicker({
                   }}
                   disabled={!state}
                   className={SELECT}
-                  required
+                  required={needsCity}
                 >
                   <option value="">
-                    {state ? "Select city" : "Select a state first"}
+                    {state ? (needsCity ? "Select city" : "All cities (State-wide)") : "Select a state first"}
                   </option>
                   {cities.map((c) => (
                     <option key={c} value={c}>

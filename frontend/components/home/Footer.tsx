@@ -7,7 +7,7 @@ import { LeafLogo, MailIcon, PhoneIcon, PinIcon, SocialIcon, ThinArrow } from '.
 import FooterCities from './FooterCities'
 import FooterLink from './FooterLink'
 import FooterSearches from './FooterSearches'
-import { getFooterContact, type FooterContact } from '@/lib/site-settings-store'
+import { DEFAULT_FOOTER_CONTACT, fetchPortalStore, getFooterContact, type FooterContact } from '@/lib/site-settings-store'
 import { fixMediaUrl } from '@/lib/api'
 import { useSiteBrand } from './SiteBrandContext'
 
@@ -49,24 +49,30 @@ export default function Footer() {
   })
 
   useEffect(() => {
-    const baseContact = getFooterContact()
-    const d = ctxBrand
-    if (!d || typeof d !== 'object') {
-      setContact(baseContact)
-      return
+    const applyBrand = (baseContact: ReturnType<typeof getFooterContact>) => {
+      const d = ctxBrand
+      if (!d || typeof d !== 'object') {
+        setContact(baseContact)
+        return
+      }
+      setContact({
+        ...baseContact,
+        email: d.supportEmail || baseContact.email,
+        phone: d.supportPhone || baseContact.phone,
+        socials: {
+          facebook: d.socialFacebook || baseContact.socials.facebook,
+          instagram: d.socialInstagram || baseContact.socials.instagram,
+          youtube: d.socialYoutube || baseContact.socials.youtube,
+          linkedin: d.socialLinkedin || baseContact.socials.linkedin,
+          twitter: d.socialTwitter || baseContact.socials.twitter,
+        },
+      })
     }
-    setContact({
-      ...baseContact,
-      email: d.supportEmail || baseContact.email,
-      phone: d.supportPhone || baseContact.phone,
-      socials: {
-        facebook: d.socialFacebook || baseContact.socials.facebook,
-        instagram: d.socialInstagram || baseContact.socials.instagram,
-        youtube: d.socialYoutube || baseContact.socials.youtube,
-        linkedin: d.socialLinkedin || baseContact.socials.linkedin,
-        twitter: d.socialTwitter || baseContact.socials.twitter,
-      },
-    })
+    const baseContact = getFooterContact()
+    applyBrand(baseContact)
+    fetchPortalStore('footer_contact', DEFAULT_FOOTER_CONTACT).then((remote) => {
+      applyBrand(remote)
+    }).catch(() => {})
   }, [ctxBrand])
 
   return (

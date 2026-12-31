@@ -384,6 +384,38 @@ const STORAGE_KEYS = {
   OUR_STORY: 'gurukul_our_story_v1',
 }
 
+export async function fetchPortalStore<T>(key: string, fallback: T): Promise<T> {
+  if (typeof window === 'undefined') return fallback
+  try {
+    const res = await fetch(`/api/portal-store/${encodeURIComponent(key)}`, {
+      cache: 'no-store',
+      credentials: 'include',
+    })
+    if (!res.ok) return fallback
+    const body = (await res.json()) as { data?: { value?: T | null } }
+    const val = body?.data?.value
+    if (val && typeof val === 'object') {
+      return Array.isArray(fallback) ? (val as T) : ({ ...fallback, ...val } as T)
+    }
+  } catch {}
+  return fallback
+}
+
+export async function savePortalStore(key: string, value: unknown): Promise<void> {
+  if (typeof window === 'undefined') return
+  try {
+    await fetch(`/api/super-admin/portal-store/${encodeURIComponent(key)}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'gurukul',
+      },
+      body: JSON.stringify({ value }),
+    })
+  } catch {}
+}
+
 // Helpers
 export function getFooterContact(): FooterContact {
   if (typeof window === 'undefined') return DEFAULT_FOOTER_CONTACT
@@ -397,6 +429,7 @@ export function getFooterContact(): FooterContact {
 export function saveFooterContact(contact: FooterContact) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.FOOTER, JSON.stringify(contact))
+  void savePortalStore('footer_contact', contact)
 }
 
 export function getLegalPages(): Record<string, LegalPageContent> {
@@ -441,6 +474,7 @@ export function getRegisterPromptConfig(): RegisterPromptConfig {
 export function saveRegisterPromptConfig(cfg: RegisterPromptConfig) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.PROMPT, JSON.stringify(cfg))
+  void savePortalStore('register_prompt', cfg)
 }
 
 export function getContentLimits(): ContentLimitsConfig {
@@ -483,6 +517,7 @@ export function getHomepageImagesConfig(): HomepageImagesConfig {
 export function saveHomepageImagesConfig(cfg: HomepageImagesConfig) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.HOME_IMAGES, JSON.stringify(cfg))
+  void savePortalStore('homepage_images', cfg)
 }
 
 export function getUnansweredFaqs(): UnansweredFaqQuery[] {
@@ -560,6 +595,7 @@ export function getAdmissionProcessContent(): AdmissionProcessContent {
 export function saveAdmissionProcessContent(content: AdmissionProcessContent) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.ADMISSION_PROCESS, JSON.stringify(content))
+  void savePortalStore('admission_process', content)
   window.dispatchEvent(new Event('gg-admission-process-updated'))
 }
 
@@ -575,5 +611,6 @@ export function getOurStoryContent(): OurStoryContent {
 export function saveOurStoryContent(content: OurStoryContent) {
   if (typeof window === 'undefined') return
   localStorage.setItem(STORAGE_KEYS.OUR_STORY, JSON.stringify(content))
+  void savePortalStore('our_story', content)
   window.dispatchEvent(new Event('gg-our-story-updated'))
 }

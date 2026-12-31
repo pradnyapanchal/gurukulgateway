@@ -128,7 +128,7 @@ export default function OwnerMediaPage() {
   }
 
   // Add Handlers
-  const handleAddPhoto = (e: React.FormEvent) => {
+  const handleAddPhoto = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!photoUrl.trim()) return
     if (!canAddPhoto) {
@@ -139,6 +139,16 @@ export default function OwnerMediaPage() {
       url: photoUrl.trim(),
       caption: photoCaption.trim() || photoCategory,
       category: photoCategory,
+    }
+    if (primarySchool?.id) {
+      try {
+        await api(`/owner/schools/${primarySchool.id}/photos`, 'POST', {
+          role: 'gallery',
+          url: newP.url,
+          caption: newP.caption,
+          category: newP.category,
+        })
+      } catch {}
     }
     const updated = [newP, ...photos]
     setPhotos(updated)

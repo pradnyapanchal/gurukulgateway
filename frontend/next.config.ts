@@ -10,6 +10,7 @@ const BACKEND_URL = (
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
+  productionBrowserSourceMaps: false,
   experimental: {
     agentUpgrade: "security",
     inlineCss: true,
@@ -64,6 +65,18 @@ const nextConfig: NextConfig = {
         source: "/.well-known/:path*",
         headers: [
           { key: "Cache-Control", value: "public, max-age=3600" },
+        ],
+      },
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" },
         ],
       },
       {

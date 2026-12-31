@@ -99,30 +99,11 @@ def admission_file(request, id, fid):
     return resp
 
 
-# ------------------------------------------------------------------ simulated payment (no real gateway)
+# Disabled for public/parent users: transactions are restricted to Owner and Super Admin panels only.
 @user_view
 def admission_pay(request, id):
     def post(r):
-        a = _mine_or_404(r, id)
-        d = parse(PayBody, json_body(r))
-        if d['method'] not in ('upi', 'card', 'netbanking', 'wallet'):
-            raise ApiError(422, 'Choose a payment method')
-        if a.status not in ACTIVE + ['accepted']:
-            raise ApiError(409, 'This application is closed')
-        if a.payment_status != 'unpaid':
-            raise ApiError(409, 'The fee for this application is already paid')
-        have = set(a.files.values_list('kind', flat=True))
-        missing = [k for k in required_docs(a) if k not in have]
-        if missing:
-            raise ApiError(409, 'Upload the required documents first: ' + ', '.join(k.replace('_', ' ') for k in missing))
-        n = a.payments.count() + 1
-        p = Payment.objects.create(admission=a, amount=a.fee_amount, method=d['method'], status='success',
-                                   transaction_id='GGTXN' + ''.join(secrets.choice('0123456789') for _ in range(12)),
-                                   receipt_no=f'RCPT-{a.reference.rsplit("-", 1)[-1]}-{n}')
-        a.payment_status, a.paid_at = 'paid', p.paid_at
-        a.save(update_fields=['payment_status', 'paid_at'])
-        send_payment_mails(a, p)  # receipt + full admission details to parent, school and admins
-        return done(admission_json(a, detail=True), message='Payment successful')
+        raise ApiError(403, 'Public and parent fee payments are disabled. Transactions happen only inside Owner and Super Admin panels.')
     return by_method(request, POST=post)
 
 
@@ -175,9 +156,7 @@ def admission_track(request, slug):
 
     # 2. Search in Lead
     lead = Lead.objects.filter(
-        Q(id=clean_slug) |
-        Q(id__iendswith=ref_part) |
-        (Q(child_name__icontains='Ruhi') if 'ruhi' in clean_slug else Q(id='__none__'))
+        Q(id=clean_slug) | Q(id__iexact=ref_part)
     ).select_related('school').first()
     if lead:
         s = lead.school

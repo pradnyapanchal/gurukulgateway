@@ -5,6 +5,7 @@ import Link from 'next/link'
 import SectionHeading from './SectionHeading'
 import {
   getAdmissionProcessContent,
+  fetchPortalStore,
   type AdmissionProcessContent,
   DEFAULT_ADMISSION_PROCESS,
 } from '@/lib/site-settings-store'
@@ -16,6 +17,7 @@ export default function AdmissionProcessSection() {
 
   useEffect(() => {
     sync()
+    fetchPortalStore('admission_process', DEFAULT_ADMISSION_PROCESS).then((remote) => setData(remote)).catch(() => {})
     window.addEventListener('gg-admission-process-updated', sync)
     return () => window.removeEventListener('gg-admission-process-updated', sync)
   }, [])

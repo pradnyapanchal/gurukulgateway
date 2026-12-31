@@ -17,7 +17,11 @@ def add_photo(school_id: int, owner_id, b: dict, auto: bool) -> Photo:
         for old in Photo.objects.filter(school_id=school_id, role=role, status="pending"):
             delete_image(old.file_id)
             old.delete()
-    file_id, url = upload_image(b["data"], b["fileName"], f"/gurukul/schools/{school_id}")
+    raw_url = str(b.get("url") or b.get("imageUrl") or "").strip()
+    if raw_url and not b.get("data"):
+        file_id, url = "", raw_url[:500]
+    else:
+        file_id, url = upload_image(b["data"], b["fileName"], f"/gurukul/schools/{school_id}")
     photo = Photo.objects.create(school_id=school_id, url=url, file_id=file_id, role=role, owner_id=owner_id, caption=b.get("caption") or "",
                                  category=b.get("category") or ("Cover" if role == "cover" else "Other"), is_cover=role == "cover",
                                  status="approved" if auto else "pending")

@@ -30,7 +30,7 @@ export function SchoolsProvider({
     let cancelled = false
     const fetchSchools = async () => {
       try {
-        const res = await fetch('/api/schools?light=1&limit=180&sort=popularity&page=1')
+        const res = await fetch('/api/schools?light=1&limit=180&sort=-rating&page=1')
         if (!res.ok) return
         const first = await res.json()
         if (!Array.isArray(first?.data) || first.data.length === 0) return

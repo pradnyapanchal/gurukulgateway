@@ -748,7 +748,7 @@ def parent_offers(request):
     qs = Admission.objects.filter(
         applicant=user,
     ).filter(
-        status__in=['accepted', 'shortlisted']
+        Q(status__in=['accepted', 'under_review']) | ~Q(offer_status='')
     ).select_related('school', 'child').order_by('-updated_at')
 
     ch_id = request.GET.get('child_id')
@@ -1060,6 +1060,17 @@ def parent_enquiry_followup(request, id: str):
 
     enq.follow_up_message = follow_up
     enq.save(update_fields=['follow_up_message'])
+    if enq.school and enq.school.owner:
+        try:
+            Notification.objects.create(
+                user=enq.school.owner,
+                type='enquiry.followup',
+                title=f'Parent Follow-up: {enq.school.name}',
+                body=f'{user.first_name or "A parent"} sent a follow-up on their enquiry: {follow_up[:140]}',
+                link='/owner/leads',
+            )
+        except Exception:
+            pass
     return ok({'success': True, 'message': 'Follow-up delivered to school admissions desk'})
 
 
@@ -1707,8 +1718,15 @@ def parent_profile(request):
             user.consent_contact = bool(b['consentContact'])
         if 'commEmail' in b:
             user.consent_email_updates = bool(b['commEmail'])
-        if 'password' in b and b['password'] and len(str(b['password']).strip()) >= 6:
-            user.password_hash = hash_password(str(b['password']).strip())
+        if 'password' in b and b['password']:
+            raw_pw = str(b['password']).strip()
+            from django.contrib.auth.password_validation import validate_password
+            from django.core.exceptions import ValidationError
+            try:
+                validate_password(raw_pw)
+            except ValidationError as exc:
+                raise ApiError(400, ' '.join(exc.messages))
+            user.password_hash = hash_password(raw_pw)
         user.save()
 
         current_prefs = _load_student_prefs(user)

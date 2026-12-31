@@ -47,7 +47,7 @@ function CompareContent() {
 
   // 2. Load schools
   useEffect(() => {
-    browseSchools('limit=50')
+    browseSchools('light=1&limit=200')
       .then((res) => {
         const schools = res.schools || []
         setAllSchools(schools)
@@ -233,7 +233,7 @@ function CompareContent() {
             </p>
             <div className="mt-7 flex flex-col gap-3">
               <Link
-                href="/login?redirect=/compare"
+                href="/login?next=/compare"
                 className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition"
               >
                 Sign In to Continue →
