@@ -24,6 +24,7 @@ export default function OwnerTeamPage() {
   const [inviteName, setInviteName] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [invitePhone, setInvitePhone] = useState('')
+  const [invitePassword, setInvitePassword] = useState('')
   const [inviteRole, setInviteRole] = useState<TeamMember['role']>('Counselor')
   const [toast, setToast] = useState<string | null>(null)
   const [autoAssign, setAutoAssign] = useState(true)
@@ -63,6 +64,7 @@ export default function OwnerTeamPage() {
         name: inviteName.trim(),
         email: inviteEmail.trim(),
         phone: invitePhone.trim(),
+        password: invitePassword.trim() || undefined,
         role: apiRole,
       })
       const newMember: TeamMember = {
@@ -80,6 +82,7 @@ export default function OwnerTeamPage() {
       setInviteName('')
       setInviteEmail('')
       setInvitePhone('')
+      setInvitePassword('')
       showToast(`Added ${newMember.name} (${newMember.email}) to team.`)
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to add team member')
@@ -290,6 +293,17 @@ export default function OwnerTeamPage() {
                   placeholder="+91 98000 00000"
                   value={invitePhone}
                   onChange={(e) => setInvitePhone(e.target.value)}
+                  className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Initial Login Password (optional — OTP always works)</label>
+                <input
+                  type="password"
+                  placeholder="Min 8 chars (or leave blank for email OTP login)"
+                  value={invitePassword}
+                  onChange={(e) => setInvitePassword(e.target.value)}
                   className="w-full h-8.5 rounded-xl border border-slate-200 px-3 text-xs text-[#0e1f4d] outline-none focus:border-[#2563eb]"
                 />
               </div>

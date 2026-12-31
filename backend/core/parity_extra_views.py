@@ -717,6 +717,8 @@ PORTAL_STORE_ALLOWED = {
     'videos', 'admission_dates', 'admission_process', 'register_prompt',
     'our_story', 'institutions', 'enquiries_config', 'footer_contact',
     'homepage_images', 'faqs_extra', 'site_limits', 'duplicates_dismissed',
+    'gg_student_theme', 'gg_owner_theme', 'gg_admin_theme',
+    'gg_pending_date_requests', 'gg_approved_dates',
 }
 
 

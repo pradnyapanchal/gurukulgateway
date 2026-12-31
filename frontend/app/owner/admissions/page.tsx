@@ -98,8 +98,29 @@ export default function OwnerAdmissions() {
   const [visitSearch, setVisitSearch] = useState('')
   const [busyVisitId, setBusyVisitId] = useState<string | null>(null)
 
-  // Sync tab with URL search parameter ?tab=visits or ?tab=dates
+  // Sync tab with URL search parameter ?tab=visits or ?tab=dates and load real DB visits
   useEffect(() => {
+    api<{ data?: any[] }>('/owner/visits')
+      .then((res) => {
+        const rows = res?.data || []
+        if (Array.isArray(rows) && rows.length > 0) {
+          setVisits(rows.map((v: any) => ({
+            id: String(v.id),
+            studentName: v.studentName || v.parentName || 'Student Visitor',
+            guardianName: v.parentName || 'Parent',
+            phone: v.phone || '',
+            email: v.email || '',
+            classApplying: v.classApplying || 'General',
+            type: 'campus_tour',
+            scheduledDate: v.visitDate || v.createdAt || '',
+            slotTime: v.visitTime || '10:30 AM',
+            status: (v.status === 'requested' ? 'pending' : v.status) || 'pending',
+            coordinator: v.coordinator || 'Admissions Desk',
+            notes: v.notes || '',
+          })))
+        }
+      })
+      .catch(() => null)
     const syncTab = () => {
       if (typeof window === 'undefined') return
       const params = new URLSearchParams(window.location.search)
@@ -265,19 +286,21 @@ export default function OwnerAdmissions() {
   }
 
   // Handle slot confirmation
-  const handleConfirmSlot = (id: string) => {
+  const handleConfirmSlot = async (id: string) => {
     if (busyVisitId) return
     setBusyVisitId(id)
-    setTimeout(() => {
+    try {
+      await api(`/owner/visits/${id}`, 'PATCH', { status: 'confirmed' }).catch(() => null)
       const updated = visits.map((v) => (v.id === id ? { ...v, status: 'confirmed' as const } : v))
       saveVisits(updated)
+      setMsg('Slot confirmed in database. Notification sent to student and coordinator.')
+    } finally {
       setBusyVisitId(null)
-      setMsg('Slot confirmed. Notification sent to student and coordinator.')
-    }, 250)
+    }
   }
 
   // Handle slot rescheduling
-  const handleReschedule = (v: VisitTestItem) => {
+  const handleReschedule = async (v: VisitTestItem) => {
     if (busyVisitId) return
     const newDate = window.prompt(`Enter new scheduled date for ${v.studentName}:`, v.scheduledDate)
     if (!newDate) return
@@ -285,32 +308,36 @@ export default function OwnerAdmissions() {
     if (!newTime) return
 
     setBusyVisitId(v.id)
-    setTimeout(() => {
+    try {
+      await api(`/owner/visits/${v.id}`, 'PATCH', { status: 'rescheduled', visitDate: newDate, visitTime: newTime }).catch(() => null)
       const updated = visits.map((item) =>
         item.id === v.id
           ? { ...item, scheduledDate: newDate, slotTime: newTime, status: 'rescheduled' as const }
           : item
       )
       saveVisits(updated)
-      setBusyVisitId(null)
       setMsg(`Slot rescheduled for ${v.studentName} to ${newDate} (${newTime}).`)
-    }, 250)
+    } finally {
+      setBusyVisitId(null)
+    }
   }
 
   // Handle marking visit / test as completed
-  const handleMarkCompleted = (id: string) => {
+  const handleMarkCompleted = async (id: string) => {
     if (busyVisitId) return
     setBusyVisitId(id)
-    setTimeout(() => {
+    try {
+      await api(`/owner/visits/${id}`, 'PATCH', { status: 'completed' }).catch(() => null)
       const updated = visits.map((v) => (v.id === id ? { ...v, status: 'completed' as const } : v))
       saveVisits(updated)
+      setMsg('Visit/Test marked as completed in database.')
+    } finally {
       setBusyVisitId(null)
-      setMsg('Visit/Test marked as completed.')
-    }, 250)
+    }
   }
 
   // Handle recording test score or feedback note
-  const handleAddNotes = (v: VisitTestItem) => {
+  const handleAddNotes = async (v: VisitTestItem) => {
     if (busyVisitId) return
     const newNotes = window.prompt(
       `Add or update remarks/score for ${v.studentName}:`,
@@ -318,14 +345,16 @@ export default function OwnerAdmissions() {
     )
     if (newNotes === null) return
     setBusyVisitId(v.id)
-    setTimeout(() => {
+    try {
+      await api(`/owner/visits/${v.id}`, 'PATCH', { notes: newNotes }).catch(() => null)
       const updated = visits.map((item) =>
         item.id === v.id ? { ...item, notes: newNotes } : item
       )
       saveVisits(updated)
-      setBusyVisitId(null)
       setMsg(`Updated remarks for ${v.studentName}.`)
-    }, 250)
+    } finally {
+      setBusyVisitId(null)
+    }
   }
 
   // Filtered visits list

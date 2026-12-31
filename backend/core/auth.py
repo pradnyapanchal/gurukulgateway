@@ -688,6 +688,26 @@ def owner_access_block(owner_id: str) -> str | None:
     }.get(latest.status)
 
 
+def resolve_effective_owner(user: User | None) -> User | None:
+    """Resolve an invited Owner Team Member to the parent Owner account, or return user unchanged."""
+    if not user or getattr(user, 'role', '') != 'school_owner':
+        return user
+    from .models import SiteSetting
+    row = SiteSetting.objects.filter(key=f'team_owner_map:{user.pk}'[:60]).first()
+    if row and row.value:
+        try:
+            import json
+            meta = json.loads(row.value)
+            parent_id = meta.get('ownerId')
+            if meta.get('active', True) and parent_id:
+                parent = User.objects.filter(pk=parent_id, status='active').first()
+                if parent:
+                    return parent
+        except Exception:
+            pass
+    return user
+
+
 def revoke_all_sessions(user_id) -> None:
     """Signs a user out everywhere (suspend / reject / delete)."""
     RefreshSession.objects.filter(user_id=str(user_id), revoked_at__isnull=True).update(revoked_at=timezone.now())

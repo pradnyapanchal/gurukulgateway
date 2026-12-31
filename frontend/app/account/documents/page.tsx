@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { api } from '@/lib/admin-api'
 import { parentApi, type ParentApplication } from '@/lib/parent-api'
 
 const CHECKLIST = [
@@ -13,31 +14,72 @@ const CHECKLIST = [
   { key: 'medical_fitness', label: 'Medical & Immunization Record (Mandatory for Boarding)', required: false },
 ]
 
+interface StoredDocFile {
+  id: string
+  docType: string
+  title: string
+  fileUrl: string
+  uploadedAt?: string
+}
+
 export default function DocumentsVaultPage() {
   const [apps, setApps] = useState<ParentApplication[]>([])
   const [loading, setLoading] = useState(true)
   const [readyDocs, setReadyDocs] = useState<Record<string, boolean>>({})
+  const [files, setFiles] = useState<StoredDocFile[]>([])
+  const [docType, setDocType] = useState('Academic Report Card')
+  const [docTitle, setDocTitle] = useState('')
+  const [docUrl, setDocUrl] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    parentApi
-      .getApplications()
-      .then((res) => setApps(res?.data?.applications || []))
-      .catch(() => setApps([]))
+    Promise.all([
+      parentApi.getApplications().catch(() => ({ data: { applications: [] } })),
+      api<{ data?: { checklist?: Record<string, boolean>; files?: StoredDocFile[] } }>('/parent/documents').catch(() => null),
+    ])
+      .then(([appRes, docRes]) => {
+        setApps(appRes?.data?.applications || [])
+        const d = docRes?.data
+        if (d) {
+          setReadyDocs(d.checklist || {})
+          setFiles(Array.isArray(d.files) ? d.files : [])
+        }
+      })
       .finally(() => setLoading(false))
-    try {
-      const saved = localStorage.getItem('gg_parent_doc_checklist')
-      if (saved) setReadyDocs(JSON.parse(saved))
-    } catch {}
   }, [])
 
-  const toggleDoc = (key: string) => {
-    setReadyDocs((prev) => {
-      const next = { ...prev, [key]: !prev[key] }
-      try {
-        localStorage.setItem('gg_parent_doc_checklist', JSON.stringify(next))
-      } catch {}
-      return next
-    })
+  const toggleDoc = async (key: string) => {
+    const optimistic = { ...readyDocs, [key]: !readyDocs[key] }
+    setReadyDocs(optimistic)
+    try {
+      const res = await api<{ data?: { checklist?: Record<string, boolean>; files?: StoredDocFile[] } }>('/parent/documents', 'POST', { toggleKey: key })
+      if (res?.data?.checklist) setReadyDocs(res.data.checklist)
+    } catch {}
+  }
+
+  const handleAddFile = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!docUrl.trim() || saving) return
+    setSaving(true)
+    try {
+      const res = await api<{ data?: { checklist?: Record<string, boolean>; files?: StoredDocFile[] } }>('/parent/documents', 'POST', {
+        docType,
+        title: docTitle.trim() || docType,
+        fileUrl: docUrl.trim(),
+      })
+      if (res?.data?.files) setFiles(res.data.files)
+      setDocTitle('')
+      setDocUrl('')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleRemoveFile = async (id: string) => {
+    try {
+      const res = await api<{ data?: { files?: StoredDocFile[] } }>(`/parent/documents?id=${encodeURIComponent(id)}`, 'DELETE')
+      if (res?.data?.files) setFiles(res.data.files)
+    } catch {}
   }
 
   return (
@@ -46,7 +88,7 @@ export default function DocumentsVaultPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900">Admission Document Vault</h1>
           <p className="text-xs text-slate-500 mt-1">
-            Keep your admission checklist ready and jump directly to active application file uploads.
+            Keep your admission checklist synced to your account and store document links/URLs across devices.
           </p>
         </div>
         <Link href="/account/applications" className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700">
@@ -65,7 +107,7 @@ export default function DocumentsVaultPage() {
                   <input
                     type="checkbox"
                     checked={checked}
-                    onChange={() => toggleDoc(doc.key)}
+                    onChange={() => void toggleDoc(doc.key)}
                     className="h-4 w-4 rounded border-slate-300 text-blue-600"
                   />
                   <span className={checked ? 'line-through text-slate-400' : ''}>{doc.label}</span>
@@ -77,6 +119,54 @@ export default function DocumentsVaultPage() {
             )
           })}
         </div>
+      </div>
+
+      <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
+        <h2 className="text-sm font-bold text-slate-900">Saved Documents ({files.length})</h2>
+        <form onSubmit={handleAddFile} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <select value={docType} onChange={(e) => setDocType(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+            <option>Academic Report Card</option>
+            <option>Birth Certificate</option>
+            <option>Transfer Certificate (TC)</option>
+            <option>ID / Address Proof</option>
+            <option>Medical Record</option>
+          </select>
+          <input
+            type="text"
+            value={docTitle}
+            onChange={(e) => setDocTitle(e.target.value)}
+            placeholder="Title (e.g. Class 8 Term-2 Marksheet)"
+            className="rounded-xl border border-slate-300 px-3 py-2"
+          />
+          <div className="flex gap-2">
+            <input
+              type="url"
+              required
+              value={docUrl}
+              onChange={(e) => setDocUrl(e.target.value)}
+              placeholder="Document URL (Drive / PDF link)"
+              className="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2"
+            />
+            <button type="submit" disabled={saving} className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 font-bold text-white shrink-0 cursor-pointer">
+              {saving ? '...' : 'Save'}
+            </button>
+          </div>
+        </form>
+        {files.length > 0 && (
+          <div className="space-y-2">
+            {files.map((f) => (
+              <div key={f.id} className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 p-3 text-xs">
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 truncate">{f.title} <span className="text-[10px] text-blue-700">[{f.docType}]</span></div>
+                  <a href={f.fileUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-blue-600 hover:underline truncate block">{f.fileUrl}</a>
+                </div>
+                <button type="button" onClick={() => void handleRemoveFile(f.id)} className="rounded-lg border border-rose-200 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0">
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 space-y-3">
@@ -98,7 +188,7 @@ export default function DocumentsVaultPage() {
                   </p>
                 </div>
                 <Link href="/account/applications" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100">
-                  Manage Files →
+                  Manage Application →
                 </Link>
               </div>
             ))}

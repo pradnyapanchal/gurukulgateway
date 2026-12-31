@@ -32,7 +32,8 @@ urlpatterns = [
     re_path(r'^(?:api/)?super-admin/subscriptions/(?P<school_id>[0-9]+)' + OPT, vb.sa_subscription_detail),
     re_path(r'^(?:api/)?super-admin/subscriptions' + OPT, vb.sa_subscriptions),
     re_path(r'^(?:api/)?super-admin/payments/(?P<id>[^/]+)/approve-upi' + OPT, upv.sa_approve_manual_upi),
-    re_path(r'^(?:api/)?super-admin/payments/(?P<id>[a-f0-9]{24})/refund' + OPT, vb.sa_payment_refund),
+    re_path(r'^(?:api/)?super-admin/payments/(?P<id>[^/]+)/refund' + OPT, vb.sa_payment_refund),
+    re_path(r'^(?:api/)?super-admin/coupons' + OPT, vb.sa_coupons),
     re_path(r'^(?:api/)?payments/active-gateways' + OPT, upv.active_gateways_public),
     re_path(r'^(?:api/)?payments/create-checkout' + OPT, upv.create_unified_checkout),
     re_path(r'^(?:api/)?payments/verify' + OPT, upv.verify_unified_payment),
@@ -45,6 +46,7 @@ urlpatterns = [
 
     # ---- owner billing & subscriptions ----
     re_path(r'^(?:api/)?owner/billing/activate' + OPT, vb.owner_billing_activate),
+    re_path(r'^(?:api/)?owner/billing/validate-coupon' + OPT, vb.owner_validate_coupon),
     re_path(r'^(?:api/)?seo/redirect-map' + OPT, vseo.seo_redirect_map),
     re_path(r'^(?:api/)?seo/redirects/bulk-import' + OPT, vseo.seo_redirects_bulk_import),
     re_path(r'^(?:api/)?owner/razorpay/create-order' + OPT, vb.owner_razorpay_create_order),
@@ -148,7 +150,12 @@ urlpatterns = [
     re_path(r'^(?:api/)?parent/saved' + OPT, vp.parent_saved),
 
     re_path(r'^(?:api/)?parent/reviews' + OPT, vp.parent_reviews),
+    re_path(r'^(?:api/)?parent/documents' + OPT, vp.parent_documents),
     re_path(r'^(?:api/)?parent/profile' + OPT, vp.parent_profile),
+    re_path(r'^(?:api/)?parent/support/tickets' + OPT, vsupp.parent_support_tickets),
+    re_path(r'^(?:api/)?auth/change-password' + OPT, vp.auth_change_password),
+    re_path(r'^(?:api/)?auth/change-email/request' + OPT, vp.auth_change_email_request),
+    re_path(r'^(?:api/)?auth/change-email/confirm' + OPT, vp.auth_change_email_confirm),
     re_path(r'^(?:api/)?parent/privacy/download' + OPT, vp.parent_privacy_download),
 
     # --- auth ---

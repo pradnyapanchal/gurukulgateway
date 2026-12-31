@@ -76,7 +76,20 @@ def owner_support_tickets(request):
 
         return JsonResponse({'success': True, 'data': new_ticket})
 
+    elif request.method == 'DELETE':
+        body = json_body(request)
+        tid = str(request.GET.get('id') or body.get('id') or body.get('ticketId') or '').strip()
+        tickets = _get_all_tickets()
+        kept = [t for t in tickets if not (t.get('id') == tid and (str(t.get('userId')) == str(u.pk) or t.get('userEmail') == u.email))]
+        _save_tickets(kept)
+        return JsonResponse({'success': True, 'deleted': len(tickets) - len(kept)})
+
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+def parent_support_tickets(request):
+    """Dedicated Parent/Student support desk endpoint (scoped strictly to the signed-in user)."""
+    return owner_support_tickets(request)
 
 
 def sa_support_tickets(request):
@@ -163,4 +176,17 @@ def sa_support_tickets(request):
         _save_tickets(tickets)
         return JsonResponse({'success': True, 'data': target})
 
+    elif request.method == 'DELETE':
+        body = json_body(request)
+        tid = str(request.GET.get('id') or body.get('id') or body.get('ticketId') or '').strip()
+        tickets = _get_all_tickets()
+        kept = [t for t in tickets if not (t.get('id') == tid and (str(t.get('userId')) == str(u.pk) or t.get('userEmail') == u.email))]
+        _save_tickets(kept)
+        return JsonResponse({'success': True, 'deleted': len(tickets) - len(kept)})
+
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+def parent_support_tickets(request):
+    """Dedicated Parent/Student support desk endpoint (scoped strictly to the signed-in user)."""
+    return owner_support_tickets(request)

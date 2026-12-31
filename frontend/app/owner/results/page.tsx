@@ -62,10 +62,7 @@ export default function OwnerResultsPage() {
           }
         }
         setShowResults(false)
-        setResults([
-          { year: 2025, board: 'CBSE', level: 'Class 12', passPercent: 99.1, distinction: 68, topScore: '99.4%' },
-          { year: 2024, board: 'CBSE', level: 'Class 10', passPercent: 98.4, distinction: 62, topScore: '98.8%' },
-        ])
+        setResults([])
       } catch {}
     };
     loadResults();

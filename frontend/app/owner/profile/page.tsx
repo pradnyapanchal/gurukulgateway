@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
 import { submitOwnerEdit } from '@/lib/approvals'
+import AccountSecurityCard from '@/components/shared/AccountSecurityCard'
 
 type TabKey = 'basic' | 'campus' | 'leadership' | 'fees' | 'facilities' | 'faqs' | 'dates'
 
@@ -2625,6 +2626,8 @@ export default function OwnerProfilePage() {
           </div>
         </div>
       )}
+
+      <AccountSecurityCard email={owner?.email || ''} onEmailUpdated={() => void reload()} />
     </div>
   )
 }

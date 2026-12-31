@@ -143,12 +143,22 @@ def public_plans(request):
     plans = list(SchoolPlan.objects.filter(active=True).order_by('sort_order', 'price'))
     data = []
     for p in plans:
+        yearly_price = int(p.price or 0)
+        if p.duration_days and 0 < int(p.duration_days) <= 45:
+            monthly_price = yearly_price
+            yearly_price = yearly_price * 10
+        else:
+            monthly_price = max(0, int(round(yearly_price / 10))) if yearly_price >= 1000 else yearly_price
         data.append({
             'id': p.id,
             'key': p.code,
             'code': p.code,
             'name': p.name,
             'price': p.price,
+            'priceMonthly': monthly_price,
+            'priceYearly': yearly_price,
+            'price_monthly': monthly_price,
+            'price_yearly': yearly_price,
             'currency': p.currency,
             'durationDays': p.duration_days,
             'description': p.description,
@@ -1652,4 +1662,98 @@ def owner_razorpay_verify(request):
         'paymentId': payment_id,
         'entitlement': ent_public,
         'message': f'Razorpay payment verified! {school.name} is now on {plan.name}.',
+    })
+
+
+def _load_coupons() -> list[dict]:
+    from core.models import SiteSetting
+    row = SiteSetting.objects.filter(key='billing_coupons').first()
+    if not row or not row.value:
+        return []
+    try:
+        data = json.loads(row.value)
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def _save_coupons(items: list[dict]) -> None:
+    from core.models import SiteSetting
+    SiteSetting.objects.update_or_create(
+        key='billing_coupons',
+        defaults={'value': json.dumps(items), 'note': 'Promo & discount coupons'},
+    )
+
+
+def apply_coupon_discount(base_amount: float, coupon_code: str) -> tuple[float, dict | None]:
+    code = str(coupon_code or '').strip().upper()
+    if not code or base_amount <= 0:
+        return base_amount, None
+    for cp in _load_coupons():
+        if str(cp.get('code') or '').upper() == code and cp.get('active', True):
+            max_u = int(cp.get('maxUses') or 0)
+            used_u = int(cp.get('usedCount') or 0)
+            if max_u > 0 and used_u >= max_u:
+                return base_amount, None
+            pct = float(cp.get('discountPercent') or 0)
+            flat = float(cp.get('discountAmount') or 0)
+            discount = (base_amount * pct / 100.0) if pct > 0 else flat
+            return max(1.0, float(base_amount) - discount), cp
+    return base_amount, None
+
+
+@csrf_exempt
+def sa_coupons(request):
+    err = _require_admin(request)
+    if err:
+        return err
+    if request.method == 'GET':
+        return JsonResponse({'success': True, 'data': _load_coupons()})
+    if request.method == 'POST':
+        body = _json_body(request)
+        code = str(body.get('code') or '').strip().upper()
+        if not code:
+            return JsonResponse({'error': 'Coupon code is required'}, status=400)
+        items = [c for c in _load_coupons() if str(c.get('code') or '').upper() != code]
+        entry = {
+            'code': code,
+            'discountPercent': int(body.get('discountPercent') or 0),
+            'discountAmount': int(body.get('discountAmount') or 0),
+            'maxUses': int(body.get('maxUses') or 100),
+            'usedCount': int(body.get('usedCount') or 0),
+            'active': bool(body.get('active', True)),
+            'createdAt': timezone.now().isoformat(),
+        }
+        items.insert(0, entry)
+        _save_coupons(items)
+        return JsonResponse({'success': True, 'data': entry})
+    if request.method == 'DELETE':
+        code = str(request.GET.get('code') or _json_body(request).get('code') or '').strip().upper()
+        items = [c for c in _load_coupons() if str(c.get('code') or '').upper() != code]
+        _save_coupons(items)
+        return JsonResponse({'success': True})
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@csrf_exempt
+def owner_validate_coupon(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    err = _require_owner(request)
+    if err:
+        return err
+    body = _json_body(request)
+    code = str(body.get('code') or '').strip().upper()
+    base_amt = float(body.get('amount') or body.get('amountInr') or 0)
+    if not code:
+        return JsonResponse({'valid': False, 'error': 'Coupon code is required.'}, status=400)
+    new_amt, cp = apply_coupon_discount(max(1.0, base_amt), code)
+    if not cp:
+        return JsonResponse({'valid': False, 'error': 'Invalid, inactive, or exhausted coupon code.'}, status=404)
+    return JsonResponse({
+        'valid': True,
+        'code': cp['code'],
+        'discountPercent': cp.get('discountPercent', 0),
+        'discountAmount': cp.get('discountAmount', 0),
+        'finalAmount': int(round(new_amt)) if base_amt > 0 else 0,
     })

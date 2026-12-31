@@ -251,6 +251,10 @@ def create_unified_checkout(request):
             return JsonResponse({'success': True, 'data': {'free_plan': True, 'planCode': plan.code}})
         monthly = max(0, int(round((plan.price or 0) / 10))) if int(plan.price or 0) >= 1000 else int(plan.price or 0)
         base_inr = float(plan.price if term == 'yearly' else monthly)
+        coupon_code = str(d.get('coupon_code') or d.get('couponCode') or '').strip().upper()
+        if coupon_code:
+            from .views_billing import apply_coupon_discount
+            base_inr, _ = apply_coupon_discount(base_inr, coupon_code)
         purpose_label = f'{plan.name} ({term})'
     else:
         try:

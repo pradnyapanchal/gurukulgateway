@@ -630,7 +630,7 @@ export default function OwnerLeadsPage() {
           leads={leads}
           isFreePlan={isFreePlan}
           onSelectLead={(id) => {
-            if (isFreePlan) setShowPaywallModal(true)
+            if (isFreePlan && !entitlement?.canUnlockMore) setShowPaywallModal(true)
             setActiveLeadId(id)
           }}
           onMoveStage={handleMoveStage}
@@ -639,7 +639,7 @@ export default function OwnerLeadsPage() {
         <LeadsList
           leads={leads}
           onSelectLead={(id) => {
-            if (isFreePlan) setShowPaywallModal(true)
+            if (isFreePlan && !entitlement?.canUnlockMore) setShowPaywallModal(true)
             setActiveLeadId(id)
           }}
           onBulkStageChange={handleBulkStageChange}
@@ -677,6 +677,25 @@ export default function OwnerLeadsPage() {
             <p className="mt-2 text-xs text-slate-600 leading-relaxed max-w-sm mx-auto">
               You are currently on the Free Starter plan. Parent phone numbers and verified email addresses are hidden. Upgrade to a Paid Plan to unlock direct calling, WhatsApp, and instant student follow-up.
             </p>
+            {entitlement?.canUnlockMore && activeLeadId ? (
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await api(`/owner/leads/${activeLeadId}/unlock`, 'POST', {})
+                      setShowPaywallModal(false)
+                      loadLeads()
+                    } catch (e: unknown) {
+                      triggerGlobalToast({ type: 'error', title: 'Unlock Failed', description: e instanceof Error ? e.message : 'Unable to unlock lead.' })
+                    }
+                  }}
+                  className="rounded-xl bg-blue-600 hover:bg-blue-700 px-6 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                >
+                  Unlock Contact ({entitlement.leadsRemaining ?? 0} Remaining) →
+                </button>
+              </div>
+            ) : (
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
@@ -692,6 +711,7 @@ export default function OwnerLeadsPage() {
                 Upgrade to Paid Plan →
               </Link>
             </div>
+            )}
           </div>
         </div>
       )}

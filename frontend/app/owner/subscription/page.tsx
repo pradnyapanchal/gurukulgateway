@@ -34,11 +34,16 @@ export default function OwnerSubscriptionPage() {
     api<{ data?: Array<any> }>('/plans')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mapped: PlanDefinition[] = res.data.map((p: any) => ({
+          const mapped: PlanDefinition[] = res.data.map((p: any) => {
+            const rawPrice = Number(p.price ?? 0)
+            const dur = Number(p.durationDays ?? p.duration_days ?? 365)
+            const yearly = Number(p.priceYearly ?? p.price_yearly ?? (dur > 0 && dur <= 45 ? rawPrice * 10 : rawPrice))
+            const monthly = Number(p.priceMonthly ?? p.price_monthly ?? (dur > 0 && dur <= 45 ? rawPrice : (yearly >= 1000 ? Math.round(yearly / 10) : yearly)))
+            return {
             key: p.code || p.key,
             name: p.name,
-            monthlyPrice: p.priceMonthly ?? p.price_monthly ?? 0,
-            yearlyPrice: p.priceYearly ?? p.price_yearly ?? 0,
+            monthlyPrice: monthly,
+            yearlyPrice: yearly,
             desc: p.description || '',
             photosLimit: p.limits?.photos ?? 10,
             videosLimit: p.limits?.videos ?? 0,
@@ -52,7 +57,7 @@ export default function OwnerSubscriptionPage() {
             btnClass: (p.code || p.key) === 'free'
               ? 'border border-slate-200 text-slate-700 bg-slate-50'
               : 'bg-brand text-white hover:bg-brand/90',
-          }))
+          }})
           setPlans(mapped)
         }
       })

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParent } from '@/components/account/ParentShell'
 import { parentApi } from '@/lib/parent-api'
+import AccountSecurityCard from '@/components/shared/AccountSecurityCard'
 
 const CLASSES = [
   'Playgroup',
@@ -382,6 +383,9 @@ export default function ProfilePage() {
           </div>
         </div>
       </form>
+
+      {/* Account Security & Credentials */}
+      <AccountSecurityCard email={user?.email || ''} onEmailUpdated={() => void refreshData()} />
 
       {/* Privacy & Compliance */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4">

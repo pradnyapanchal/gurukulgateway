@@ -11,7 +11,7 @@ from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
 from . import conf
-from .auth import authenticate, clear_session_cookies, hash_password, require_roles, revoke_all_sessions
+from .auth import authenticate, clear_session_cookies, hash_password, require_roles, resolve_effective_owner, revoke_all_sessions
 from .captcha import consume_captcha, issue_captcha
 from .email_check import check_email_domain
 from .errors import ApiError
@@ -552,8 +552,9 @@ def owner_dashboard(request):
             resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp
 
+    eff_owner = resolve_effective_owner(request.me)
     schools_list = list(
-        School.objects.filter(owner=request.me)
+        School.objects.filter(owner=eff_owner)
         .only('id', 'name', 'city', 'status', 'review_note', 'verification', 'website', 'image', 'gallery', 'description')
         .order_by('id')[:20]
     )

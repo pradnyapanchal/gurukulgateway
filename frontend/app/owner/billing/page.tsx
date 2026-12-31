@@ -4,11 +4,9 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useOwner } from '@/components/owner/OwnerContext'
 import { api } from '@/lib/admin-api'
-import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel'
 import {
   useSchoolSubscription,
   getActiveSubscription,
-  recordSubscriptionPaymentAndInvoice,
 } from '@/lib/subscription'
 
 interface BillingProfile {
@@ -141,18 +139,10 @@ export default function OwnerBillingPage() {
 
     if (typeof window === 'undefined') return
 
-    // 1. Read stored invoices & payments from local persistence
+    // Read any previously cached client invoices as initial placeholder while DB requests resolve
     try {
-      let storedInvoices: InvoiceItem[] = JSON.parse(localStorage.getItem('gurukul_owner_invoices') || '[]')
-      let storedPayments: PaymentItem[] = JSON.parse(localStorage.getItem('gurukul_owner_payments') || '[]')
-
-      // If active plan is paid (e.g. Basic Plan) and no invoice yet exists, generate it automatically!
-      if (activeSub.isPaid && storedInvoices.length === 0) {
-        recordSubscriptionPaymentAndInvoice(activeSchoolId, activeSub.planKey, activeSub.term)
-        storedInvoices = JSON.parse(localStorage.getItem('gurukul_owner_invoices') || '[]')
-        storedPayments = JSON.parse(localStorage.getItem('gurukul_owner_payments') || '[]')
-      }
-
+      const storedInvoices: InvoiceItem[] = JSON.parse(localStorage.getItem('gurukul_owner_invoices') || '[]')
+      const storedPayments: PaymentItem[] = JSON.parse(localStorage.getItem('gurukul_owner_payments') || '[]')
       if (storedInvoices.length > 0) setInvoices(storedInvoices)
       if (storedPayments.length > 0) setPayments(storedPayments)
     } catch {}
@@ -732,11 +722,15 @@ export default function OwnerBillingPage() {
                     </tr>
                     <tr className="bg-slate-50/50">
                       <td className="py-2 px-3 text-slate-600" colSpan={2}>CGST (9.00%)</td>
-                      <td className="py-2 px-3 text-right text-slate-700 font-mono">₹449.91</td>
+                      <td className="py-2 px-3 text-right text-slate-700 font-mono">
+                        ₹{((viewingInvoice.amount - Math.round(viewingInvoice.amount / 1.18)) / 2).toFixed(2)}
+                      </td>
                     </tr>
                     <tr className="bg-slate-50/50">
                       <td className="py-2 px-3 text-slate-600" colSpan={2}>SGST (9.00%)</td>
-                      <td className="py-2 px-3 text-right text-slate-700 font-mono">₹449.91</td>
+                      <td className="py-2 px-3 text-right text-slate-700 font-mono">
+                        ₹{((viewingInvoice.amount - Math.round(viewingInvoice.amount / 1.18)) / 2).toFixed(2)}
+                      </td>
                     </tr>
                     <tr className="border-t-2 border-slate-300 bg-blue-50/40">
                       <td className="py-2.5 px-3 font-bold text-blue-950 text-sm" colSpan={2}>Total Amount Paid (Inclusive of 18% GST)</td>
@@ -766,7 +760,10 @@ export default function OwnerBillingPage() {
           </div>
         </div>
       )}
-      <PaymentGatewayPanel title="School Payment Gateways" />
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span>Subscription billing and GST invoices are processed through active Super Admin payment gateways.</span>
+        <Link href="/owner/subscription" className="font-bold text-blue-700 hover:underline">Manage Subscription Plan →</Link>
+      </div>
     </div>
   )
 }

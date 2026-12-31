@@ -5,7 +5,7 @@ from django.db.models import Q, Avg, Count
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from .auth import authenticate, start_session, hash_password
+from .auth import authenticate, start_session, hash_password, resolve_effective_owner
 from .errors import ApiError
 from .validators import json_body
 from .middleware import client_ip
@@ -155,17 +155,18 @@ def _get_base_queryset(request, is_superadmin: bool):
         if getattr(u, 'owner_status', 'approved') != 'approved':
             raise ApiError(403, f'Your owner account is not verified yet (status: {u.owner_status}). Complete your profile and wait for Super Admin verification to view platform leads.')
 
-        # 2. Real School Owner:
+        # 2. Real School Owner (or invited Team Member resolved to parent Owner):
         # STRICT PER-SCHOOL SECURITY CHECK: If schoolId is requested and owned, filter by that school!
+        eff_owner = resolve_effective_owner(u)
         base = Lead.objects.filter(is_merged=False).select_related('school', 'assigned_to')
         base = base.filter(deleted_at__isnull=False) if trashed else base.filter(deleted_at__isnull=True)
         if school_id and str(school_id).isdigit():
             target_id = int(school_id)
-            if School.objects.filter(pk=target_id, owner=u).exists():
+            if School.objects.filter(pk=target_id, owner=eff_owner).exists():
                 return base.filter(school_id=target_id)
 
         # Fallback to all schools owned by this owner
-        owned_schools = School.objects.filter(owner=u)
+        owned_schools = School.objects.filter(owner=eff_owner)
         return base.filter(school__in=owned_schools)
 
 

@@ -2367,3 +2367,153 @@ def important_dates_feed(request):
     })
     resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return resp
+
+
+def parent_documents(request):
+    """DB-persisted document readiness checklist and uploaded files for parents/students."""
+    from .models import SiteSetting
+    user = _require_user(request)
+    skey = f'parent_documents:{user.id}'[:60]
+
+    def _read_store():
+        row = SiteSetting.objects.filter(key=skey).first()
+        if row and row.value:
+            try:
+                parsed = json.loads(row.value)
+                if isinstance(parsed, dict):
+                    parsed.setdefault('checklist', {})
+                    parsed.setdefault('files', [])
+                    return parsed
+            except Exception:
+                pass
+        return {'checklist': {}, 'files': []}
+
+    def _write_store(data):
+        SiteSetting.objects.update_or_create(
+            key=skey,
+            defaults={'value': json.dumps(data), 'note': f'Documents for user {user.id}'},
+        )
+
+    if request.method == 'GET':
+        return ok(_read_store())
+    if request.method == 'POST':
+        import secrets
+        data = _read_store()
+        b = json_body(request)
+        if 'checklist' in b and isinstance(b['checklist'], dict):
+            data['checklist'] = {str(k): bool(v) for k, v in b['checklist'].items()}
+        if 'toggleKey' in b:
+            tk = str(b['toggleKey']).strip()
+            if tk:
+                data['checklist'][tk] = not bool(data['checklist'].get(tk))
+        if b.get('fileUrl'):
+            entry = {
+                'id': secrets.token_hex(6),
+                'docType': str(b.get('docType') or 'Document').strip()[:80],
+                'title': str(b.get('title') or b.get('docType') or 'Document').strip()[:160],
+                'fileUrl': str(b.get('fileUrl')).strip()[:500],
+                'uploadedAt': timezone.now().isoformat(),
+            }
+            data['files'] = [entry, *data['files']][:50]
+        _write_store(data)
+        return ok(data)
+    if request.method == 'DELETE':
+        doc_id = str(request.GET.get('id') or json_body(request).get('id') or '').strip()
+        data = _read_store()
+        data['files'] = [f for f in data['files'] if str(f.get('id')) != doc_id]
+        _write_store(data)
+        return ok(data)
+    return fail(405, 'Method not allowed')
+
+
+def auth_change_password(request):
+    """POST /api/auth/change-password — update password after verifying current password."""
+    if request.method != 'POST':
+        return fail(405, 'Method not allowed')
+    user = request.get_user() if callable(getattr(request, 'get_user', None)) else getattr(request, 'me', None)
+    if not user:
+        return fail(401, 'Authentication required')
+    from .auth import hash_password, revoke_all_sessions, verify_password
+    from .models import AuditLog
+    b = json_body(request)
+    cur_pw = str(b.get('currentPassword') or b.get('current_password') or '')
+    new_pw = str(b.get('newPassword') or b.get('new_password') or '')
+    if not cur_pw or not new_pw:
+        return fail(400, 'Current password and new password are required.')
+    if not verify_password(user.password_hash or '', cur_pw):
+        return fail(400, 'Current password is incorrect.')
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    try:
+        validate_password(new_pw)
+    except ValidationError as exc:
+        return fail(400, ' '.join(exc.messages))
+    user.password_hash = hash_password(new_pw)
+    user.save(update_fields=['password_hash'])
+    AuditLog.objects.create(actor=user, action='auth.password_changed', target_type='User', target_id=str(user.pk))
+    return ok({'message': 'Password updated successfully.'})
+
+
+def auth_change_email_request(request):
+    """POST /api/auth/change-email/request — send 6-digit OTP to new email after verifying password."""
+    if request.method != 'POST':
+        return fail(405, 'Method not allowed')
+    user = request.get_user() if callable(getattr(request, 'get_user', None)) else getattr(request, 'me', None)
+    if not user:
+        return fail(401, 'Authentication required')
+    from .auth import verify_password
+    from .signup_codes import issue_signup_code
+    b = json_body(request)
+    new_email = str(b.get('newEmail') or b.get('new_email') or '').strip().lower()
+    cur_pw = str(b.get('currentPassword') or b.get('current_password') or '')
+    if not new_email or '@' not in new_email:
+        return fail(400, 'Please enter a valid new email address.')
+    if new_email == (user.email or '').strip().lower():
+        return fail(400, 'New email must differ from your current email.')
+    if not verify_password(user.password_hash or '', cur_pw):
+        return fail(400, 'Current password is incorrect.')
+    if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+        return fail(409, 'This email address is already registered to another account.')
+    code = issue_signup_code('email', new_email)
+    sent = send_mail(
+        new_email,
+        f'{code} is your GurukulGateway Email Verification Code',
+        f'<p>Your 6-digit verification code to change your GurukulGateway email address is <strong>{code}</strong>. It expires in 15 minutes.</p>',
+    )
+    if not sent:
+        return fail(503, 'Could not deliver OTP email to the new address. Check SMTP configuration in Super Admin.')
+    return ok({'message': f'6-digit verification OTP sent to {new_email}.'})
+
+
+def auth_change_email_confirm(request):
+    """POST /api/auth/change-email/confirm — verify OTP and commit new email address."""
+    if request.method != 'POST':
+        return fail(405, 'Method not allowed')
+    user = request.get_user() if callable(getattr(request, 'get_user', None)) else getattr(request, 'me', None)
+    if not user:
+        return fail(401, 'Authentication required')
+    from .signup_codes import verify_signup_code
+    from .models import AuditLog
+    b = json_body(request)
+    new_email = str(b.get('newEmail') or b.get('new_email') or '').strip().lower()
+    otp = str(b.get('otp') or b.get('otp_code') or b.get('code') or '').strip()
+    if not new_email or not otp:
+        return fail(400, 'New email and 6-digit OTP are required.')
+    if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+        return fail(409, 'That email address is already in use.')
+    if not verify_signup_code('email', new_email, otp):
+        return fail(400, 'Invalid or expired OTP code.')
+    old_email = user.email
+    user.email = new_email
+    user.email_verified = True
+    user.save(update_fields=['email', 'email_verified'])
+    if old_email and '@' in old_email and old_email.lower() != new_email:
+        try:
+            send_mail(old_email, 'GurukulGateway Email Changed', f'<p>Your account email was updated from {old_email} to {new_email}.</p>')
+        except Exception:
+            pass
+    AuditLog.objects.create(
+        actor=user, action='auth.email_changed', target_type='User', target_id=str(user.pk),
+        meta={'oldEmail': old_email, 'newEmail': new_email},
+    )
+    return ok({'email': new_email, 'message': 'Login email updated & verified.'})

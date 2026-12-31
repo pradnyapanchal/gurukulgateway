@@ -204,9 +204,12 @@ def sa_impersonate_exit(request):
 
 
 def owner_team_view(request, id=None):
-    """GET/POST/PATCH/DELETE /api/owner/team — DB-persisted owner team & permissions."""
+    """GET/POST/PATCH/DELETE /api/owner/team — DB-persisted owner team & real loginable staff accounts."""
+    from .auth import hash_password, resolve_effective_owner
+    import secrets
     u = require_roles(request, 'school_owner', 'admin')
-    key = f'owner_team:{u.id}'
+    effective = resolve_effective_owner(u) or u
+    key = f'owner_team:{effective.id}'[:60]
     members = _read_setting_json(key, [])
 
     if request.method == 'GET' and id is None:
@@ -217,23 +220,63 @@ def owner_team_view(request, id=None):
         name = str(body.get('name') or '').strip()
         email = str(body.get('email') or '').strip().lower()
         role = str(body.get('role') or 'counsellor').strip().lower()
+        raw_pw = str(body.get('password') or '').strip()
         if role not in ('admin', 'counsellor', 'viewer'):
             role = 'counsellor'
         if not name or not email:
             raise ApiError(400, 'Name and email are required')
         if any(str(m.get('email') or '').lower() == email for m in members):
             raise ApiError(409, 'Team member with this email already exists')
+        parts = name.split(' ', 1)
+        staff_user = User.objects.filter(email__iexact=email).first()
+        created_user = False
+        if not staff_user:
+            pw_to_set = raw_pw if len(raw_pw) >= 8 else f'GgStaff@{secrets.token_hex(4)}!'
+            staff_user = User.objects.create(
+                first_name=parts[0][:60],
+                last_name=(parts[1] if len(parts) > 1 else 'Staff')[:60],
+                email=email,
+                phone=str(body.get('phone') or '').strip()[:40] or None,
+                password_hash=hash_password(pw_to_set),
+                role='school_owner',
+                owner_status='approved',
+                email_verified=True,
+                status='active',
+                institution_name=getattr(effective, 'institution_name', '') or '',
+            )
+            created_user = True
+        elif staff_user.role == 'school_owner' and raw_pw and len(raw_pw) >= 8:
+            staff_user.password_hash = hash_password(raw_pw)
+            staff_user.save(update_fields=['password_hash'])
+        if staff_user.pk != effective.pk:
+            _write_setting_json(
+                f'team_owner_map:{staff_user.pk}'[:60],
+                {'ownerId': effective.id, 'teamRole': role, 'active': True},
+                f'Team link to owner {effective.id}',
+            )
         entry = {
             'id': f'tm-{int(datetime.now().timestamp() * 1000)}',
+            'userId': staff_user.id,
             'name': name,
             'email': email,
             'phone': str(body.get('phone') or '').strip()[:30],
             'role': role,
             'active': True,
+            'loginEnabled': staff_user.role == 'school_owner',
             'addedAt': timezone.now().isoformat(),
         }
         members = [entry, *members]
-        _write_setting_json(key, members, f'Team members for owner {u.id}')
+        _write_setting_json(key, members, f'Team members for owner {effective.id}')
+        if created_user:
+            try:
+                from .mail import send_mail
+                send_mail(
+                    email,
+                    'You were added to GurukulGateway School Team',
+                    f'<p>Hello {name},</p><p>You have been added as <strong>{role}</strong> to your school workspace on GurukulGateway. Sign in at the Owner Portal using OTP or your assigned password.</p>',
+                )
+            except Exception:
+                pass
         return JsonResponse({'success': True, 'data': entry}, status=201)
 
     target_id = str(id or '').strip()
@@ -248,18 +291,28 @@ def owner_team_view(request, id=None):
                     m['active'] = bool(body['active'])
                 if 'name' in body and str(body['name']).strip():
                     m['name'] = str(body['name']).strip()
+                if m.get('userId'):
+                    _write_setting_json(
+                        f"team_owner_map:{m['userId']}"[:60],
+                        {'ownerId': effective.id, 'teamRole': m.get('role', 'counsellor'), 'active': bool(m.get('active', True))},
+                        f'Team link to owner {effective.id}',
+                    )
                 found = m
                 break
         if not found:
             raise ApiError(404, 'Team member not found')
-        _write_setting_json(key, members, f'Team members for owner {u.id}')
+        _write_setting_json(key, members, f'Team members for owner {effective.id}')
         return JsonResponse({'success': True, 'data': found})
 
     if request.method == 'DELETE' and target_id:
+        removed = [m for m in members if str(m.get('id')) == target_id]
         new_members = [m for m in members if str(m.get('id')) != target_id]
         if len(new_members) == len(members):
             raise ApiError(404, 'Team member not found')
-        _write_setting_json(key, new_members, f'Team members for owner {u.id}')
+        for r in removed:
+            if r.get('userId'):
+                SiteSetting.objects.filter(key=f"team_owner_map:{r['userId']}"[:60]).delete()
+        _write_setting_json(key, new_members, f'Team members for owner {effective.id}')
         return JsonResponse({'success': True})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)

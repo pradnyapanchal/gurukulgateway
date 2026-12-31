@@ -24,7 +24,7 @@ export default function SupportPage() {
   const loadTickets = useCallback(async () => {
     setLoadingTickets(true)
     try {
-      const res = await fetch('/api/owner/support/tickets', { credentials: 'include' })
+      const res = await fetch('/api/parent/support/tickets', { credentials: 'include' })
       if (res.ok) {
         const body = await res.json().catch(() => null)
         if (Array.isArray(body?.data)) setTickets(body.data)
@@ -62,7 +62,7 @@ export default function SupportPage() {
     setSubmitting(true)
     setErrorMsg('')
     try {
-      const res = await fetch('/api/owner/support/tickets', {
+      const res = await fetch('/api/parent/support/tickets', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'gurukul' },
