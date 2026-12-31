@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Badge, btn, btnPrimary, Card } from '@/components/admin/ui'
+import { Badge, btn, Card } from '@/components/admin/ui'
 import { api } from '@/lib/admin-api'
 import { API_ORIGIN, DOC_KINDS, docToDataUrl, type Admission } from '@/lib/admissions'
 

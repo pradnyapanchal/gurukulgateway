@@ -50,7 +50,6 @@ from .signup_codes import (
     verify_signup_code,
 )
 from .views import (
-    _failed_logins,
     _login_throttled,
     hash_password,
     json_body,
