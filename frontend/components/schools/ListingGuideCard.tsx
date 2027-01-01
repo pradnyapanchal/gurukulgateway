@@ -83,7 +83,7 @@ export default function ListingGuideCard({
           {helplinePhone && (
             <a
               href={`tel:${helplinePhone.replace(/[^\d+]/g, '')}`}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[10.5px] font-bold shadow-xs transition whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 text-[10.5px] font-bold shadow-xs transition whitespace-nowrap"
             >
               <span>📞</span>
               <span>{helplinePhone}</span>

@@ -100,7 +100,26 @@ export default function FeaturedListingCarousel({
     };
   }, [type, state, city, board, hide]);
 
-  if (hide || !loaded || schools.length === 0) return null;
+  if (hide) return null;
+
+  if (!loaded) {
+    return (
+      <section
+        aria-label="Featured Schools"
+        aria-busy="true"
+        className="mt-6 h-[388px] sm:h-[404px] rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-indigo-50/40 p-4 sm:p-5 shadow-xs"
+      >
+        <div className="h-5 w-44 rounded bg-amber-100/80" />
+        <div className="mt-4 flex gap-4 overflow-hidden">
+          {[0, 1, 2].map((k) => (
+            <div key={k} className="shrink-0 w-[285px] sm:w-[310px] h-[306px] rounded-2xl border border-slate-200/70 bg-white/80" />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (schools.length === 0) return null;
 
   const scrollTrack = (direction: -1 | 1) => {
     const el = trackRef.current;
@@ -116,7 +135,7 @@ export default function FeaturedListingCarousel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#f4c430] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0e1f4d]">
               ★ Featured
             </span>
             <h2 className="text-base sm:text-lg font-bold text-[#0e1f4d]">
@@ -178,6 +197,8 @@ export default function FeaturedListingCarousel({
                   <img
                     src={safeImage}
                     alt={school.name}
+                    width={310}
+                    height={160}
                     loading="lazy"
                     onError={() =>
                       setFailedImages((prev) => ({ ...prev, [String(school.id)]: true }))
@@ -223,7 +244,7 @@ export default function FeaturedListingCarousel({
                         {school.classes}
                       </span>
                     ) : null}
-                    <span className="ml-auto text-[11px] text-slate-500 tabular-nums">
+                    <span className="ml-auto text-[11px] text-slate-600 tabular-nums">
                       {profileViews(school)}
                     </span>
                   </div>
@@ -231,7 +252,7 @@ export default function FeaturedListingCarousel({
 
                 <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">
                       {fee.label}
                     </div>
                     <div className="text-[0.82rem] font-extrabold text-[#0e1f4d] truncate">{fee.value}</div>
@@ -239,12 +260,14 @@ export default function FeaturedListingCarousel({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Link
                       href={`${href}?counselling=1#admissions`}
+                      aria-label={`Enquire about ${school.name}`}
                       className="rounded-lg border border-[#0e1f4d]/20 bg-[#f8faff] hover:bg-[#eef3ff] px-2.5 py-1.5 text-[11px] font-bold text-[#0e1f4d] transition whitespace-nowrap cursor-pointer"
                     >
                       Enquire
                     </Link>
                     <Link
                       href={href}
+                      aria-label={`Explore ${school.name}`}
                       className="rounded-lg bg-[#0e1f4d] hover:bg-[#1d4ed8] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition whitespace-nowrap"
                     >
                       Explore →

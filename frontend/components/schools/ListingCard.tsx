@@ -60,6 +60,8 @@ export default function ListingCard({
             <img
               src={safeImage}
               alt={school.name}
+              width={250}
+              height={260}
               loading="lazy"
               onError={() => setImgFailed(true)}
               className="absolute inset-0 h-full w-full object-cover"
@@ -74,6 +76,8 @@ export default function ListingCard({
               <img
                 src={safeLogo}
                 alt={`${school.name} logo`}
+                width={80}
+                height={80}
                 onError={() => setLogoFailed(true)}
                 className="h-full w-full object-contain"
               />
@@ -100,6 +104,8 @@ export default function ListingCard({
             <img
               src={safeLogo}
               alt={`${school.name} logo`}
+              width={44}
+              height={44}
               onError={() => setLogoFailed(true)}
               className="h-full w-full object-contain"
             />
@@ -142,7 +148,7 @@ export default function ListingCard({
             </div>
           </div>
         </div>
-        <p className="mt-2 flex items-center gap-2 text-[0.828rem] text-slate-500">
+        <p className="mt-2 flex items-center gap-2 text-[0.828rem] text-slate-600">
           <svg
             className="h-4 w-4 shrink-0 text-[#f59e0b]"
             viewBox="0 0 24 24"
@@ -161,7 +167,7 @@ export default function ListingCard({
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-slate-200 py-4 sm:grid-cols-4">
           {facts.map(([label, value]) => (
             <div key={label} className="min-w-0">
-              <dt className="text-[0.78rem] text-slate-500">{label}</dt>
+              <dt className="text-[0.78rem] text-slate-600">{label}</dt>
               <dd className="mt-0.5 text-[0.874rem] font-bold leading-snug text-[#0e1f4d]">
                 {value}
               </dd>
@@ -197,7 +203,7 @@ export default function ListingCard({
       {/* Fee and actions */}
       <div className="flex flex-col justify-center gap-3 border-t border-slate-200 bg-[#fafbff] p-5 md:col-span-1 lg:border-l lg:border-t-0">
         <div>
-          <p className="text-[0.78rem] text-slate-500">{fee.label}</p>
+          <p className="text-[0.78rem] text-slate-600">{fee.label}</p>
           <p className="mt-0.5 text-[1.161rem] font-bold leading-tight text-[#0e1f4d]">
             {fee.value}
           </p>
@@ -205,19 +211,21 @@ export default function ListingCard({
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
           <Link
             href={`${profileHref(school)}?counselling=1#admissions`}
+            aria-label={`Enquire about ${school.name}`}
             className="rounded-lg bg-[#3441d6] py-3 text-[0.874rem] font-semibold text-white transition duration-200 hover:bg-[#2a35b8] hover:shadow-lg hover:shadow-indigo-600/25 active:scale-[0.98] text-center cursor-pointer"
           >
             Enquire
           </Link>
           <Link
             href={profileHref(school)}
+            aria-label={`View profile of ${school.name}`}
             className="rounded-lg border border-slate-200 bg-white py-3 text-[0.874rem] font-semibold text-[#0e1f4d] transition duration-200 hover:border-[#3441d6] hover:text-[#3441d6] active:scale-[0.98] text-center"
           >
             View profile
           </Link>
         </div>
         <div className="flex items-center justify-between text-[0.828rem]">
-          <label className="flex cursor-pointer items-center gap-2 text-slate-500">
+          <label className="flex cursor-pointer items-center gap-2 text-slate-600">
             <input
               type="checkbox"
               checked={compared}

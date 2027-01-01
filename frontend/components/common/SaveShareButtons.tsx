@@ -19,7 +19,7 @@ export function resetSavedSnapshotCache() {
   _savedCache = null
 }
 
-async function getSavedSnapshot(): Promise<SavedCacheEntry> {
+export async function getSavedSnapshot(): Promise<SavedCacheEntry> {
   if (_savedCache && Date.now() - _savedCache.at < 15_000) {
     return _savedCache
   }

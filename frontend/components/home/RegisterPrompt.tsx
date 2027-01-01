@@ -156,6 +156,7 @@ export default function RegisterPrompt() {
                   className="w-3/5 rounded-lg border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-800 outline-none focus:bg-white focus:border-brand"
                 />
                 <select
+                  aria-label="Class applying for"
                   value={studentClass}
                   onChange={(e) => setStudentClass(e.target.value)}
                   className="w-2/5 rounded-lg border border-slate-300 bg-slate-50/50 px-2 py-2 text-xs text-slate-800 outline-none focus:bg-white focus:border-brand"

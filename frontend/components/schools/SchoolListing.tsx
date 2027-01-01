@@ -32,14 +32,16 @@ import SmartBackButton from "@/components/ui/SmartBackButton";
 import CategoryContactBar from "@/components/common/CategoryContactBar";
 import {
   applyGuideSectionVars,
+  fetchListingGuideConfig,
   getDefaultTopGuideSections,
-  getGgApiOrigin,
+  invalidateListingGuideCache,
   resolveEffectiveGuideConfig,
   resolveGGCategory,
   type ListingGuideConfig,
 } from "@/lib/listing-guide-defaults";
 import type { DynamicLandingPage } from "@/lib/landing-cms";
 import { parentApi } from "@/lib/parent-api";
+import { getSavedSnapshot } from "@/components/common/SaveShareButtons";
 
 interface Props {
   /** First page, loaded on the server (so the page is not empty before the browser asks again). */
@@ -124,25 +126,22 @@ export default function SchoolListing({
   const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null);
 
   useEffect(() => {
-    const loadGuide = () => {
-      fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((raw) => {
-          const d = raw?.data && typeof raw.data === "object" ? raw.data : raw;
-          if (d && typeof d === "object") setGuideCfg(d as ListingGuideConfig);
-        })
-        .catch(() => null);
+    const loadGuide = (bust = false) => {
+      if (bust) invalidateListingGuideCache();
+      void fetchListingGuideConfig(bust).then((d) => {
+        if (d) setGuideCfg(d);
+      });
     };
-    loadGuide();
+    loadGuide(false);
     let ch: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== "undefined") {
         ch = new BroadcastChannel("gg_listing_guide_sync");
-        ch.onmessage = () => loadGuide();
+        ch.onmessage = () => loadGuide(true);
       }
     } catch {}
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "gg_listing_guide_ts") loadGuide();
+      if (e.key === "gg_listing_guide_ts") loadGuide(true);
     };
     window.addEventListener("storage", onStorage);
     return () => {
@@ -152,11 +151,17 @@ export default function SchoolListing({
   }, []);
 
   useEffect(() => {
-    parentApi.getSaved().then((res) => {
-      if (res.data?.saved) {
-        setSavedIds(res.data.saved.map((s) => s.schoolId));
-      }
-    }).catch(() => null);
+    let alive = true;
+    getSavedSnapshot()
+      .then((snap) => {
+        if (alive && snap.authenticated) {
+          setSavedIds(Array.from(snap.bySchool.keys()));
+        }
+      })
+      .catch(() => null);
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Everything the visitor chose is in the address bar + locked scope.
@@ -527,24 +532,24 @@ export default function SchoolListing({
                   {crumb.href ? (
                     <Link
                       href={crumb.href}
-                      className="text-slate-500 hover:text-[#3441d6] hover:underline"
+                      className="text-slate-700 hover:text-[#3441d6] hover:underline"
                     >
                       {crumb.label}
                     </Link>
                   ) : (
-                    <span className="font-semibold text-slate-700">
+                    <span className="font-semibold text-slate-800">
                       {crumb.label}
                     </span>
                   )}
                   {idx < breadcrumbs.length - 1 && (
-                    <span className="text-slate-400" aria-hidden="true">
+                    <span className="text-slate-500" aria-hidden="true">
                       ›
                     </span>
                   )}
                 </span>
               ))
             ) : (
-              <span className="font-semibold text-slate-500">
+              <span className="font-semibold text-slate-700">
                 Search results
               </span>
             )}
@@ -607,7 +612,7 @@ export default function SchoolListing({
         >
           <b className="text-[#0e1f4d]">{total}</b>{" "}
           {total === 1 ? "school" : "schools"} found
-          <span className="text-[0.828rem] text-slate-500">
+          <span className="text-[0.828rem] text-slate-600">
             {" "}
             · updated {DATA_UPDATED}
           </span>

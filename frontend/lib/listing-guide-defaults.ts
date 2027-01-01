@@ -61,6 +61,56 @@ export function resolveGGCategory(type?: string | null): GGCategoryKey {
   return 'all';
 }
 
+const _guideConfigInFlight = new Map<boolean, Promise<ListingGuideConfig | null>>();
+const _contactInFlight = new Map<string, Promise<unknown>>();
+
+export function invalidateListingGuideCache(): void {
+  _guideConfigInFlight.clear();
+  _contactInFlight.clear();
+}
+
+export async function fetchListingGuideConfig(bust = false): Promise<ListingGuideConfig | null> {
+  if (typeof window === 'undefined') return null;
+  if (bust) _guideConfigInFlight.delete(false);
+  const existing = !bust ? _guideConfigInFlight.get(false) : undefined;
+  if (existing) return existing;
+  const url = `${getGgApiOrigin()}/api/listing-guide-config${bust ? `?_t=${Date.now()}` : ''}`;
+  const job = fetch(url, bust ? { cache: 'no-store' } : undefined)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((raw) => {
+      const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw;
+      return d && typeof d === 'object' ? (d as ListingGuideConfig) : null;
+    })
+    .catch(() => null);
+  if (!bust) _guideConfigInFlight.set(false, job);
+  return job;
+}
+
+export async function fetchCategoryContactCached<T>(
+  category: string,
+  state: string,
+  city: string,
+  placement: string,
+  bust = false,
+): Promise<T | null> {
+  if (typeof window === 'undefined') return null;
+  const key = `${category}|${state}|${city}|${placement}`;
+  if (bust) _contactInFlight.delete(key);
+  const existing = !bust ? _contactInFlight.get(key) : undefined;
+  if (existing) return existing as Promise<T | null>;
+  const qs = new URLSearchParams({ category, state, city, placement });
+  if (bust) qs.set('_t', String(Date.now()));
+  const job = fetch(`${getGgApiOrigin()}/api/contact?${qs.toString()}`, bust ? { cache: 'no-store' } : undefined)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((raw) => {
+      const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw;
+      return d && typeof d === 'object' ? (d as T) : null;
+    })
+    .catch(() => null);
+  if (!bust) _contactInFlight.set(key, job);
+  return job;
+}
+
 export function getGgApiOrigin(): string {
   const apiUrl = resolveClientApiUrl();
   if (apiUrl === '/api') return '';

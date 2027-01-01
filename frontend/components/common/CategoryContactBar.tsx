@@ -1,7 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getGgApiOrigin, resolveEffectiveGuideConfig, resolveGGCategory, type ListingGuideConfig } from '@/lib/listing-guide-defaults'
+import {
+  fetchCategoryContactCached,
+  fetchListingGuideConfig,
+  invalidateListingGuideCache,
+  resolveEffectiveGuideConfig,
+  resolveGGCategory,
+} from '@/lib/listing-guide-defaults'
 
 interface PublicContactResp {
   visible: boolean
@@ -35,23 +41,14 @@ export default function CategoryContactBar({
   }, [])
 
   useEffect(() => {
-    const apiOrigin = getGgApiOrigin()
-    const load = async () => {
+    const load = async (bust = false) => {
       try {
-        const [contactRes, guideRes] = await Promise.all([
-          fetch(
-            `${apiOrigin}/api/contact?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}&_t=${Date.now()}`,
-            { cache: 'no-store' }
-          )
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
-          fetch(`${apiOrigin}/api/listing-guide-config?_t=${Date.now()}`, { cache: 'no-store' })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
+        if (bust) invalidateListingGuideCache()
+        const [d, g] = await Promise.all([
+          fetchCategoryContactCached<PublicContactResp>(category, state, city, placement, bust),
+          fetchListingGuideConfig(bust),
         ])
 
-        const d = (contactRes?.data && typeof contactRes.data === 'object' ? contactRes.data : contactRes) as PublicContactResp | null
-        const g = (guideRes?.data && typeof guideRes.data === 'object' ? guideRes.data : guideRes) as ListingGuideConfig | null
         const catKey = resolveGGCategory(category)
         const pathname = typeof window !== 'undefined' ? window.location.pathname : ''
         const resolved = resolveEffectiveGuideConfig(g, catKey, pathname, city, state)
@@ -73,16 +70,16 @@ export default function CategoryContactBar({
         setData(null)
       }
     }
-    void load()
+    void load(false)
     let ch: BroadcastChannel | null = null
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         ch = new BroadcastChannel('gg_listing_guide_sync')
-        ch.onmessage = () => void load()
+        ch.onmessage = () => void load(true)
       }
     } catch {}
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'gg_listing_guide_ts') void load()
+      if (e.key === 'gg_listing_guide_ts') void load(true)
     }
     window.addEventListener('storage', onStorage)
     return () => {
@@ -102,7 +99,7 @@ export default function CategoryContactBar({
           href={`tel:${cleanTel}`}
           aria-label={`Call ${data.phone}`}
           style={{ color: '#ffffff' }}
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#059669] via-[#0d9488] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-2.5 text-xs font-extrabold tracking-wide shadow-[0_12px_30px_rgba(29,78,216,0.45)] ring-2 ring-white/95 whitespace-nowrap no-underline transition"
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#047857] via-[#0f766e] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-2.5 text-xs font-extrabold tracking-wide shadow-[0_12px_30px_rgba(29,78,216,0.45)] ring-2 ring-white/95 whitespace-nowrap no-underline transition"
           title={data.label ? `${data.label}: ${data.phone}` : `Call ${data.phone}`}
         >
           <span aria-hidden="true">📞</span>
@@ -117,7 +114,7 @@ export default function CategoryContactBar({
       <a
         href={`tel:${cleanTel}`}
         style={{ color: '#ffffff' }}
-        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#059669] via-[#0d9488] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-2.5 text-xs font-extrabold tracking-wide shadow-[0_12px_30px_rgba(29,78,216,0.45)] ring-2 ring-white/95 whitespace-nowrap no-underline transition"
+        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#047857] via-[#0f766e] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-2.5 text-xs font-extrabold tracking-wide shadow-[0_12px_30px_rgba(29,78,216,0.45)] ring-2 ring-white/95 whitespace-nowrap no-underline transition"
         title={data.label ? `${data.label}: ${data.phone}` : `Call ${data.phone}`}
       >
         <span aria-hidden="true">📞</span>

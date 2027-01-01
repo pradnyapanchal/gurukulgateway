@@ -10,8 +10,9 @@ import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
 import ListingGuideCard from './ListingGuideCard'
 import {
   applyGuideSectionVars,
+  fetchListingGuideConfig,
   getDefaultBottomGuideSections,
-  getGgApiOrigin,
+  invalidateListingGuideCache,
   resolveEffectiveGuideConfig,
   resolveGGCategory,
   type ListingGuideConfig,
@@ -208,25 +209,22 @@ export default function DirectorySeoContent({
   const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null)
 
   useEffect(() => {
-    const loadGuide = () => {
-      fetch(`${getGgApiOrigin()}/api/listing-guide-config?_t=${Date.now()}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((raw) => {
-          const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
-          if (d && typeof d === 'object') setGuideCfg(d as ListingGuideConfig)
-        })
-        .catch(() => null)
+    const loadGuide = (bust = false) => {
+      if (bust) invalidateListingGuideCache()
+      void fetchListingGuideConfig(bust).then((d) => {
+        if (d) setGuideCfg(d)
+      })
     }
-    loadGuide()
+    loadGuide(false)
     let ch: BroadcastChannel | null = null
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         ch = new BroadcastChannel('gg_listing_guide_sync')
-        ch.onmessage = () => loadGuide()
+        ch.onmessage = () => loadGuide(true)
       }
     } catch {}
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'gg_listing_guide_ts') loadGuide()
+      if (e.key === 'gg_listing_guide_ts') loadGuide(true)
     }
     window.addEventListener('storage', onStorage)
     return () => {
@@ -243,7 +241,7 @@ export default function DirectorySeoContent({
 
   useEffect(() => {
     const ctrl = new AbortController()
-    const qs = new URLSearchParams({ includeShared: '1', _t: String(Date.now()) })
+    const qs = new URLSearchParams({ includeShared: '1' })
     const cleanPath = (pathname || '').replace(/^\/+|\/+$/g, '')
     if (cleanPath && cleanPath !== 'explore-schools' && cleanPath !== 'schools') {
       qs.set('slug', cleanPath)
@@ -254,7 +252,6 @@ export default function DirectorySeoContent({
     if (board) qs.set('board', board)
     if (!qs.get('slug') && !city && !state && !type && !board) return
     fetch(`${API_URL}/landing-pages/resolve?${qs.toString()}`, {
-      cache: 'no-store',
       signal: ctrl.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -269,8 +266,7 @@ export default function DirectorySeoContent({
 
   useEffect(() => {
     const ctrl = new AbortController()
-    fetch(`${API_URL}/landing-pages/shared-below?_t=${Date.now()}`, {
-      cache: 'no-store',
+    fetch(`${API_URL}/landing-pages/shared-below`, {
       signal: ctrl.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -699,7 +695,7 @@ export default function DirectorySeoContent({
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-500 italic">
+          <p className="text-xs text-slate-600 italic">
             Note: The fee structures mentioned here are to the best of our knowledge. For the most accurate and detailed breakdown of costs, we strongly recommend that you cross-check the latest fee structure directly with the school&apos;s admissions office or connect with GurukulGateway admission counsellors.
           </p>
         </div>
@@ -977,17 +973,17 @@ export default function DirectorySeoContent({
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               Official Sources:{' '}
-              <a href="https://dsel.education.gov.in/en/nvs" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">
+              <a href="https://dsel.education.gov.in/en/nvs" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">
                 Jawahar Navodaya Vidyalaya Samiti
               </a>
               ,{' '}
-              <a href="https://sainikschoolsociety.in/schools" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">
+              <a href="https://sainikschoolsociety.in/schools" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">
                 Sainik Schools Society
               </a>
               ,{' '}
-              <a href="https://tribal.nic.in/EMRS.aspx" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">
+              <a href="https://tribal.nic.in/EMRS.aspx" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">
                 Ministry of Tribal Affairs
               </a>
             </p>
@@ -1093,13 +1089,13 @@ export default function DirectorySeoContent({
               GurukulGateway ranks schools using a transparent weighted scoring model combining <b>Verified Parent Ratings &amp; Reviews</b>, <b>Fee Transparency &amp; Value</b>, <b>Academic Record &amp; Faculty Ratio</b>, <b>Campus Infrastructure &amp; Safety</b>, and <b>Institutional Verification</b>.
             </p>
           )}
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             Data is verified against official school mandatory disclosures,{' '}
-            <a href="https://www.cbse.gov.in/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">CBSE</a>,{' '}
-            <a href="https://cisce.org/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">CISCE</a>,{' '}
-            <a href="https://www.ibo.org/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">IB</a>,{' '}
-            <a href="https://www.cambridgeinternational.org/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">Cambridge</a>, and{' '}
-            <a href="https://udiseplus.gov.in/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] hover:underline">UDISE+</a>.
+            <a href="https://www.cbse.gov.in/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">CBSE</a>,{' '}
+            <a href="https://cisce.org/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">CISCE</a>,{' '}
+            <a href="https://www.ibo.org/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">IB</a>,{' '}
+            <a href="https://www.cambridgeinternational.org/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">Cambridge</a>, and{' '}
+            <a href="https://udiseplus.gov.in/" target="_blank" rel="noopener noreferrer" className="text-[#3441d6] underline font-medium">UDISE+</a>.
           </p>
         </div>
       </div>
@@ -1155,7 +1151,7 @@ export default function DirectorySeoContent({
                   className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-[#0e1f4d] hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   <span>Q. {item.q}</span>
-                  <span className="text-lg font-normal text-slate-400 shrink-0">
+                  <span className="text-lg font-normal text-slate-600 shrink-0" aria-hidden="true">
                     {isOpen ? '–' : '+'}
                   </span>
                 </button>
@@ -1252,7 +1248,7 @@ export default function DirectorySeoContent({
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-700">
                           ★ {rev.rating} out of 5
                         </span>
-                        <div className="mt-1 text-[11px] text-slate-400">
+                        <div className="mt-1 text-[11px] text-slate-600">
                           {relativeTimeLabel(rev.reviewedOn)}
                         </div>
                       </div>
@@ -1297,7 +1293,7 @@ export default function DirectorySeoContent({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-600">
                     <div className="flex items-center gap-4">
                       <button
                         type="button"
@@ -1338,7 +1334,7 @@ export default function DirectorySeoContent({
             <p className="text-sm font-bold text-[#0e1f4d]">
               No published parent reviews yet for the exact schools shown on this page
             </p>
-            <p className="text-xs text-slate-500 max-w-xl mx-auto">
+            <p className="text-xs text-slate-600 max-w-xl mx-auto">
               Only genuine, verified parent reviews approved in the database are displayed here—never auto-generated text. Click any school below to read or submit a verified parent review.
             </p>
             {top10.length > 0 && (
@@ -1404,12 +1400,14 @@ export default function DirectorySeoContent({
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
+                  aria-label="Search school or city in table"
                   value={tblQuery}
                   onChange={(e) => setTblQuery(e.target.value)}
                   placeholder="Search school or city..."
                   className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
                 />
                 <select
+                  aria-label="Filter comparison table by board"
                   value={tblBoard}
                   onChange={(e) => setTblBoard(e.target.value)}
                   className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
@@ -1420,6 +1418,7 @@ export default function DirectorySeoContent({
                   ))}
                 </select>
                 <select
+                  aria-label="Filter comparison table by fee range"
                   value={tblFee}
                   onChange={(e) => setTblFee(e.target.value)}
                   className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
@@ -1430,6 +1429,7 @@ export default function DirectorySeoContent({
                   <option value="above_5l">Above ₹5L / yr</option>
                 </select>
                 <select
+                  aria-label="Sort comparison table"
                   value={tblSort}
                   onChange={(e) => setTblSort(e.target.value as 'rating' | 'fee_asc' | 'fee_desc')}
                   className="rounded-xl border border-[#d6dcef] bg-[#f8faff] px-3 py-2 text-xs text-[#0e1f4d] outline-none focus:border-[#3441d6]"
@@ -1462,7 +1462,7 @@ export default function DirectorySeoContent({
                       <td className="px-4 py-3 text-[#4a5568]">{[s.city, s.state].filter(Boolean).join(', ')}</td>
                       <td className="px-4 py-3 text-[#4a5568]">{(s.boards || []).join(', ') || '—'}</td>
                       <td className="px-4 py-3 font-semibold text-[#0e1f4d]">{formatAnnualFee(s)}</td>
-                      <td className="px-4 py-3 font-bold text-[#3441d6]">{Number(s.rating) > 0 ? `★ ${Number(s.rating).toFixed(1)}` : <span className="text-xs font-normal text-slate-400">No reviews yet</span>}</td>
+                      <td className="px-4 py-3 font-bold text-[#3441d6]">{Number(s.rating) > 0 ? `★ ${Number(s.rating).toFixed(1)}` : <span className="text-xs font-normal text-slate-600">No reviews yet</span>}</td>
                     </tr>
                   ))}
                   {filtered.length === 0 && (
@@ -1513,6 +1513,8 @@ export default function DirectorySeoContent({
                     <img
                       src={post.coverImage.url}
                       alt={post.coverImage.alt || post.title}
+                      width={400}
+                      height={160}
                       className="h-full w-full object-cover transition duration-300 hover:scale-105"
                       loading="lazy"
                     />
@@ -1524,7 +1526,7 @@ export default function DirectorySeoContent({
                 </Link>
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <div className="flex items-center gap-2 text-[11px] text-slate-600">
                       <span className="rounded bg-indigo-50 px-2 py-0.5 font-bold text-[#3441d6]">
                         {post.categoryName}
                       </span>
@@ -1543,7 +1545,7 @@ export default function DirectorySeoContent({
                     )}
                   </div>
                   <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-                    <span className="text-slate-500">{post.authorName}</span>
+                    <span className="text-slate-600">{post.authorName}</span>
                     <Link
                       href={`/blogs/${encodeURIComponent(post.slug)}`}
                       className="font-bold text-[#3441d6] hover:underline"

@@ -187,6 +187,7 @@ function InteractiveComparisonBlock({ section }: { section: LandingSection }) {
         {cfg.enableSearch !== false && (
           <input
             type="text"
+            aria-label="Search school or area"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search school or area..."
@@ -195,6 +196,7 @@ function InteractiveComparisonBlock({ section }: { section: LandingSection }) {
         )}
         {cfg.enableBoardFilter !== false && (
           <select
+            aria-label="Filter by board"
             value={board}
             onChange={(e) => setBoard(e.target.value)}
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
@@ -209,6 +211,7 @@ function InteractiveComparisonBlock({ section }: { section: LandingSection }) {
         )}
         {cfg.enableFeeFilter !== false && (
           <select
+            aria-label="Filter by fee range"
             value={feeBand}
             onChange={(e) => setFeeBand(e.target.value)}
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
@@ -222,6 +225,7 @@ function InteractiveComparisonBlock({ section }: { section: LandingSection }) {
         )}
         {cfg.enableSort !== false && (
           <select
+            aria-label="Sort schools"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
@@ -235,7 +239,7 @@ function InteractiveComparisonBlock({ section }: { section: LandingSection }) {
         )}
       </div>
 
-      <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+      <div className="mb-2 flex items-center justify-between text-xs text-slate-600">
         <span>
           Showing <strong className="text-slate-900">{filtered.length}</strong> of {schools.length} schools
         </span>
