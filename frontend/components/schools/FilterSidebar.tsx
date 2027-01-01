@@ -45,7 +45,7 @@ function Accordion({
       >
         <span className="min-w-0">{title}</span>
         <span
-          className="text-[1.032rem] font-normal leading-none text-slate-500 ml-2"
+          className="text-[1.032rem] font-normal leading-none text-slate-700 ml-2"
           aria-hidden="true"
         >
           {open ? "–" : "+"}
@@ -58,7 +58,7 @@ function Accordion({
 
 function Count({ n }: Readonly<{ n: number | null }>) {
   return (
-    <span className="ml-auto rounded-md bg-slate-100 px-2 py-0.5 text-[0.78rem] tabular-nums text-slate-500">
+    <span className="ml-auto rounded-md bg-slate-100 px-2 py-0.5 text-[0.78rem] tabular-nums text-slate-700">
       {n === null ? "·" : n}
     </span>
   );

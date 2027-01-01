@@ -69,7 +69,7 @@
   @keyframes hero-building { from { opacity: 0; } to { opacity: 1; } }
   @keyframes hero-grow { from { opacity: 0; } to { opacity: 1; } }
   @keyframes hero-drop { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes hero-light { 0% { opacity: 0; } 55% { opacity: 1; filter: brightness(1.9); } 100% { opacity: 1; filter: none; } }
+  @keyframes hero-light { 0% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 0.94; } }
   @keyframes hero-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
   @keyframes hero-twinkle { 0%, 100% { opacity: .12; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.3); } }
   @keyframes hero-cloud { from { transform: translateX(-120px); } to { transform: translateX(480px); } }

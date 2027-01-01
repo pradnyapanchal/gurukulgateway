@@ -143,6 +143,8 @@ export default function Counselling() {
             <img
               src={counsellingImg}
               alt="Students in a classroom"
+              width={500}
+              height={480}
               className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
               loading="lazy"
             />

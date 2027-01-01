@@ -107,7 +107,7 @@ export default function FeaturedListingCarousel({
       <section
         aria-label="Featured Schools"
         aria-busy="true"
-        className="mt-6 h-[388px] sm:h-[404px] rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-indigo-50/40 p-4 sm:p-5 shadow-xs"
+        className="mt-6 h-[436px] sm:h-[448px] rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-indigo-50/40 p-4 sm:p-5 shadow-xs"
       >
         <div className="h-5 w-44 rounded bg-amber-100/80" />
         <div className="mt-4 flex gap-4 overflow-hidden">

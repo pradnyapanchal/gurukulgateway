@@ -26,6 +26,7 @@ export interface SiteBrandData {
   socialTwitter?: string
   sections?: SectionMap
   sectionOrder?: string[]
+  listingGuideConfig?: Record<string, unknown> | null
   [key: string]: unknown
 }
 

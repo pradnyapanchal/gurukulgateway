@@ -203,6 +203,7 @@ export default function BoardSchools() {
                     <h4 className="mt-2.5 sm:mt-3 font-serif text-[15px] sm:text-lg font-bold leading-snug text-[#0e1f4d]">
                       <Link
                         href={`/affiliated/${bSlug}/state`}
+                        aria-label={`${b.name} ${activeType.trim()}s Directory`}
                         tabIndex={isClone ? -1 : undefined}
                         onClick={(e) => {
                           e.stopPropagation();

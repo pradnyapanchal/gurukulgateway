@@ -125,7 +125,7 @@ export default function ListingGuideCard({
       >
         <div
           className={`relative transition-all ${
-            !expanded ? 'max-h-[144px] overflow-hidden' : ''
+            !expanded ? 'h-[144px] overflow-hidden' : ''
           }`}
         >
           <div

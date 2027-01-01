@@ -28,6 +28,7 @@ import FeaturedListingCarousel from "./FeaturedListingCarousel";
 import Pagination from "./Pagination";
 import DirectorySeoContent from "./DirectorySeoContent";
 import ListingGuideCard from "./ListingGuideCard";
+import { useSiteBrand } from "@/components/home/SiteBrandContext";
 import SmartBackButton from "@/components/ui/SmartBackButton";
 import CategoryContactBar from "@/components/common/CategoryContactBar";
 import {
@@ -123,7 +124,11 @@ export default function SchoolListing({
   const [drawer, setDrawer] = useState(false);
   const [toast, setToast] = useState("");
   const [retry, setRetry] = useState(0);
-  const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null);
+  const ctxBrand = useSiteBrand();
+  const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(() => {
+    const g = ctxBrand?.listingGuideConfig;
+    return g && typeof g === "object" ? (g as unknown as ListingGuideConfig) : null;
+  });
 
   useEffect(() => {
     const loadGuide = (bust = false) => {
@@ -695,7 +700,7 @@ export default function SchoolListing({
                 {c.label}
                 {c.count !== null && (
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[0.78rem] font-medium tabular-nums ${c.active ? "bg-white text-[#3441d6]" : "bg-slate-100 text-slate-500"}`}
+                    className={`rounded-full px-2.5 py-0.5 text-[0.78rem] font-medium tabular-nums ${c.active ? "bg-white text-[#3441d6]" : "bg-slate-100 text-slate-700"}`}
                   >
                     {c.count}
                   </span>

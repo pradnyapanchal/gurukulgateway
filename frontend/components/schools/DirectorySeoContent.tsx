@@ -8,6 +8,7 @@ import type { DynamicLandingPage, SharedBelowContentMap } from '@/lib/landing-cm
 import { LandingSectionsRenderer } from '@/components/landing-editor/LandingSectionsRenderer'
 import { formatIstDateShort, type BlogPost } from '@/lib/blog-types'
 import ListingGuideCard from './ListingGuideCard'
+import { useSiteBrand } from '@/components/home/SiteBrandContext'
 import {
   applyGuideSectionVars,
   fetchListingGuideConfig,
@@ -206,7 +207,11 @@ export default function DirectorySeoContent({
   const pathname = usePathname()
   const [digest, setDigest] = useState<SeoDigestPayload | null>(null)
   const [relatedBlogs, setRelatedBlogs] = useState<BlogPost[]>([])
-  const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(null)
+  const ctxBrand = useSiteBrand()
+  const [guideCfg, setGuideCfg] = useState<ListingGuideConfig | null>(() => {
+    const g = ctxBrand?.listingGuideConfig
+    return g && typeof g === 'object' ? (g as unknown as ListingGuideConfig) : null
+  })
 
   useEffect(() => {
     const loadGuide = (bust = false) => {
@@ -1548,6 +1553,7 @@ export default function DirectorySeoContent({
                     <span className="text-slate-600">{post.authorName}</span>
                     <Link
                       href={`/blogs/${encodeURIComponent(post.slug)}`}
+                      aria-label={`Read guide: ${post.title}`}
                       className="font-bold text-[#3441d6] hover:underline"
                     >
                       Read guide →

@@ -1410,7 +1410,10 @@ def _read_site_brand(draft: bool = False):
         except Exception:
             out = dict(DEFAULT_SITE_BRAND)
     if not draft:
+        out['listingGuideConfig'] = _read_listing_guide_config()
         cache.set(CACHE_KEY_SITE_BRAND, out, timeout=60)
+    else:
+        out['listingGuideConfig'] = _read_listing_guide_config()
     return dict(out)
 
 
@@ -2588,6 +2591,11 @@ def sa_listing_guide_config(request):
             key='listing_guide_config',
             defaults={'value': json.dumps(cur), 'note': 'Listing page above/below guide, category & single-page contact config'},
         )
+        try:
+            from django.core.cache import cache
+            cache.delete(CACHE_KEY_SITE_BRAND)
+        except Exception:
+            pass
         try:
             audit(request.me, 'listing_guide.update', 'SiteSetting', 'listing_guide_config', {'updated': True}, request)
             from .parity_extra_views import record_change_and_notify

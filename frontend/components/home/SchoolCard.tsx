@@ -100,6 +100,7 @@ export default function SchoolCard({
             ) : (
               <Link
                 href={`${href}${href.includes('?') ? '&' : '?'}counselling=1#admissions`}
+                aria-label={`Enquire now about ${school.name}`}
                 className="btn-shine flex h-10 sm:h-10.5 items-center justify-center gap-1.5 rounded-full bg-[#2b4fd8] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-blue-900/30 transition hover:bg-[#2340b8] active:scale-[0.97] whitespace-nowrap cursor-pointer"
               >
                 Enquire now <Arrow className="h-3.5 w-3.5 shrink-0" />
