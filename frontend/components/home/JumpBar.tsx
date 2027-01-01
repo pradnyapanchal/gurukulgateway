@@ -23,29 +23,44 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
   const isFirstMount = useRef(true)
   const prevMenuOpen = useRef(menuOpen)
 
+  const rafCentreRef = useRef<number>(0)
+
   const centreActive = useCallback((id: string | null, smooth = false) => {
-    const bar = barRef.current
-    if (!id || !bar || bar.scrollWidth <= bar.clientWidth) return
-    const chip = bar.querySelector<HTMLElement>(`[data-id="${id}"]`)
-    if (!chip) return
-    bar.scrollTo({
-      left: Math.max(0, chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2),
-      behavior: smooth ? 'smooth' : 'auto',
+    if (rafCentreRef.current) window.cancelAnimationFrame(rafCentreRef.current)
+    rafCentreRef.current = window.requestAnimationFrame(() => {
+      rafCentreRef.current = 0
+      const bar = barRef.current
+      if (!id || !bar || bar.scrollWidth <= bar.clientWidth) return
+      const chip = bar.querySelector<HTMLElement>(`[data-id="${id}"]`)
+      if (!chip) return
+      const left = Math.max(0, chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2)
+      bar.scrollTo({
+        left,
+        behavior: smooth ? 'smooth' : 'auto',
+      })
     })
   }, [])
 
-  // Keep the current chip centred. When menu opens/closes or on first mount, use instant positioning (no animated scrolling).
-  // Only smooth-scroll if the user explicitly clicked a chip.
+  // Keep the current chip centred. When menu opens/closes or on first mount, avoid unnecessary forced reflows.
   useEffect(() => {
     if (menuOpen) return
     const wasMenuClosed = prevMenuOpen.current && !menuOpen
     prevMenuOpen.current = menuOpen
 
     if (!pointerOver.current) {
-      // If the user clicked a chip, smooth scroll. If page naturally scrolled or menu just closed, instant center.
+      if (isFirstMount.current && (!active || active === 'home')) {
+        isFirstMount.current = false
+        return
+      }
       const shouldSmooth = Boolean(clicked) && !wasMenuClosed && !isFirstMount.current
       centreActive(active, shouldSmooth)
       isFirstMount.current = false
+    }
+    return () => {
+      if (rafCentreRef.current) {
+        window.cancelAnimationFrame(rafCentreRef.current)
+        rafCentreRef.current = 0
+      }
     }
   }, [active, clicked, menuOpen, centreActive])
 
@@ -125,7 +140,7 @@ export default function JumpBar({ menuOpen = false }: Readonly<JumpBarProps>) {
         className="jump-bar relative w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div className="mx-auto flex h-11 sm:h-[3rem] w-max min-w-full items-center justify-start xl:justify-center gap-1.5 sm:gap-2 px-4 sm:px-6 lg:px-8 xl:px-10">
-          <span className="mr-1 shrink-0 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <span className="mr-1 shrink-0 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-600">
             Jump to
           </span>
           {JUMP.map(([label, id]) => {

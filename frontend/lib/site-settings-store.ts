@@ -384,25 +384,33 @@ const STORAGE_KEYS = {
   OUR_STORY: 'gurukul_our_story_v1',
 }
 
+const _portalStoreInFlight = new Map<string, Promise<unknown>>()
+
 export async function fetchPortalStore<T>(key: string, fallback: T): Promise<T> {
   if (typeof window === 'undefined') return fallback
-  try {
-    const res = await fetch(`/api/portal-store/${encodeURIComponent(key)}`, {
-      cache: 'no-store',
-      credentials: 'include',
-    })
-    if (!res.ok) return fallback
-    const body = (await res.json()) as { data?: { value?: T | null } }
-    const val = body?.data?.value
-    if (val && typeof val === 'object') {
-      return Array.isArray(fallback) ? (val as T) : ({ ...fallback, ...val } as T)
-    }
-  } catch {}
-  return fallback
+  const existing = _portalStoreInFlight.get(key)
+  if (existing) return existing as Promise<T>
+  const job = (async () => {
+    try {
+      const res = await fetch(`/api/portal-store/${encodeURIComponent(key)}`, {
+        credentials: 'include',
+      })
+      if (!res.ok) return fallback
+      const body = (await res.json()) as { data?: { value?: T | null } }
+      const val = body?.data?.value
+      if (val && typeof val === 'object') {
+        return Array.isArray(fallback) ? (val as T) : ({ ...fallback, ...val } as T)
+      }
+    } catch {}
+    return fallback
+  })()
+  _portalStoreInFlight.set(key, job)
+  return job
 }
 
 export async function savePortalStore(key: string, value: unknown): Promise<void> {
   if (typeof window === 'undefined') return
+  _portalStoreInFlight.delete(key)
   try {
     await fetch(`/api/super-admin/portal-store/${encodeURIComponent(key)}`, {
       method: 'POST',

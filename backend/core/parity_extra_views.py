@@ -753,7 +753,7 @@ def sa_portal_store(request, key):
         bump_cache_epoch()
         return _ok({'key': clean_key, 'value': val, 'saved': True})
 
-    return route(request, {'GET': get, 'POST': post, 'PUT': post}, key)
+    return route(request, {'GET': get, 'POST': post, 'PUT': post})
 
 
 def sa_duplicates_view(request):

@@ -273,9 +273,9 @@ export type CityTabKey = (typeof CITY_TABS)[number]['key']
 
 export const SEARCH_TABS = [
   { board: 'CBSE', label: 'Popular CBSE School Searches', color: '#1d4ed8' },
-  { board: 'ICSE', label: 'Popular ICSE School Searches', color: '#1f9d7a' },
-  { board: 'IGCSE', label: 'Popular IGCSE School Searches', color: '#7048c8' },
-  { board: 'IB', label: 'Popular IB School Searches', color: '#e0a93a' },
+  { board: 'ICSE', label: 'Popular ICSE School Searches', color: '#047857' },
+  { board: 'IGCSE', label: 'Popular IGCSE School Searches', color: '#5b21b6' },
+  { board: 'IB', label: 'Popular IB School Searches', color: '#92400e' },
 ] as const
 export type SearchBoard = (typeof SEARCH_TABS)[number]['board']
 

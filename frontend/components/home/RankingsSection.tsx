@@ -58,7 +58,7 @@ export default function RankingsSection() {
           sectionKey="rankings"
           eyebrow={city ? `Rankings in ${city}` : "Rankings"}
           title={title}
-          eyebrowClass="text-[#4d84ff]"
+          eyebrowClass="text-[#93c5fd]"
           titleClass="text-white"
         />
 

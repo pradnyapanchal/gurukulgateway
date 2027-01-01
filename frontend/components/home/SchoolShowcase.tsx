@@ -52,7 +52,7 @@ export default function SchoolShowcase({
         <SectionHeading {...(secKey ? { sectionKey: secKey } : {})} eyebrow={eyebrow} title={title} />
 
         <div className="mt-5 flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
-          <p className="min-w-0 max-w-[760px] text-lead text-slate-500 md:flex-1">
+          <p className="min-w-0 max-w-[760px] text-lead text-slate-600 md:flex-1">
             {finalSubtitle}
           </p>
           <Link
@@ -77,14 +77,14 @@ export default function SchoolShowcase({
             ))}
           </div>
         ) : (
-          <p className="mt-6 rounded-2xl bg-white p-8 text-[0.84rem] text-slate-500">
+          <p className="mt-6 rounded-2xl bg-white p-8 text-[0.84rem] text-slate-600">
             No schools match this filter yet. Try another school type.
           </p>
         )}
 
         {showFooter && (
           <div className="mt-8 flex flex-col items-center gap-4">
-            <p className="text-[0.78rem] text-slate-500" aria-live="polite">
+            <p className="text-[0.78rem] text-slate-600" aria-live="polite">
               Showing <b className="text-[#0e1f4d]">{visible.length}</b> of{" "}
               <b className="text-[#0e1f4d]">{matches.length}</b> schools
             </p>

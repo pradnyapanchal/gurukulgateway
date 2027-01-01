@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fixMediaUrl } from "@/lib/api";
-import SectionHeading, { getCachedSectionMap } from "./SectionHeading";
+import SectionHeading, { useHomeSection } from "./SectionHeading";
 import type { Article, SchoolType } from "./types";
 import { getStoredNews } from "@/lib/media-content-store";
 import { formatIstDateShort, type BlogPost } from "@/lib/blog-types";
@@ -14,7 +14,7 @@ type HomeBlogItem = Article & {
   showReadingTime?: boolean | undefined;
 };
 
-function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
+function BlogCard({ article, isClone = false }: Readonly<{ article: HomeBlogItem; isClone?: boolean }>) {
   const [imgFailed, setImgFailed] = useState(false);
   const safeImage = fixMediaUrl(article.image);
   const icon =
@@ -31,7 +31,7 @@ function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
   return (
     <article className="group relative flex w-[min(88vw,350px)] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0e1f4d] shadow-[0_4px_20px_rgba(14,31,77,.06)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(14,31,77,.12)]">
       {/* Banner / Cover Image */}
-      <Link href={blogHref} className="relative block h-36 w-full overflow-hidden bg-[#0e1f4d] shrink-0">
+      <Link href={blogHref} tabIndex={isClone ? -1 : undefined} className="relative block h-36 w-full overflow-hidden bg-[#0e1f4d] shrink-0">
         {safeImage && !imgFailed ? (
           <img
             src={safeImage}
@@ -54,7 +54,7 @@ function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
       <div className="flex flex-1 flex-col justify-between p-4">
         <div>
           {(article.showDate !== false || article.showReadingTime !== false) && (article.date || article.readTime) && (
-            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-600">
               {article.showDate !== false && article.date && <span>{article.date}</span>}
               {article.showReadingTime !== false && article.readTime && (
                 <span>· {article.readTime}</span>
@@ -63,7 +63,7 @@ function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
           )}
 
           <h3 className="text-[0.94rem] font-bold leading-snug tracking-tight text-[#0e1f4d] line-clamp-2">
-            <Link href={blogHref} className="hover:text-[#1d4ed8]">
+            <Link href={blogHref} tabIndex={isClone ? -1 : undefined} className="hover:text-[#1d4ed8]">
               {article.title}
             </Link>
           </h3>
@@ -75,7 +75,8 @@ function BlogCard({ article }: Readonly<{ article: HomeBlogItem }>) {
         <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
           <Link
             href={blogHref}
-            className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-[#1e40af] transition-colors group-hover:text-amber-600"
+            tabIndex={isClone ? -1 : undefined}
+            className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-[#1e40af] transition-colors group-hover:text-amber-700"
           >
             <span>Read blog article</span>
             <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
@@ -94,9 +95,9 @@ const TYPE_TABS: (SchoolType | "All")[] = [
 ];
 
 export default function NewsBlogs() {
+  const blogsSec = useHomeSection("blogs");
   const [blogs, setBlogs] = useState<HomeBlogItem[]>(() => getStoredNews());
   const [selectedType, setSelectedType] = useState<SchoolType | "All">("All");
-  const [blogSub, setBlogSub] = useState<string>("");
   const [marqueeHovered, setMarqueeHovered] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
   const marqueeRef = useRef<HTMLDivElement | null>(null);
@@ -112,8 +113,9 @@ export default function NewsBlogs() {
     return () => document.removeEventListener("pointerdown", onOutside);
   }, [marqueePaused]);
 
-  const syncBlogs = () => {
-    fetch(`${getGgApiOrigin()}/api/blogs?limit=12&_t=${Date.now()}`, { cache: "no-store" })
+  const syncBlogs = (bust = false) => {
+    const url = `${getGgApiOrigin()}/api/blogs?limit=12${bust ? `&_t=${Date.now()}` : ""}`;
+    fetch(url, bust ? { cache: "no-store" } : undefined)
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => {
         if (body && Array.isArray(body.data)) {
@@ -141,12 +143,10 @@ export default function NewsBlogs() {
   };
 
   useEffect(() => {
-    syncBlogs();
-    void getCachedSectionMap().then((m) => {
-      if (m?.blogs?.subtitle?.trim()) setBlogSub(m.blogs.subtitle);
-    });
-    window.addEventListener("gg-media-updated", syncBlogs);
-    return () => window.removeEventListener("gg-media-updated", syncBlogs);
+    syncBlogs(false);
+    const onUpdated = () => syncBlogs(true);
+    window.addEventListener("gg-media-updated", onUpdated);
+    return () => window.removeEventListener("gg-media-updated", onUpdated);
   }, []);
 
   const availableTypeTabs = useMemo(
@@ -176,11 +176,11 @@ export default function NewsBlogs() {
               sectionKey="blogs"
               eyebrow="Blogs"
               title="Latest educational blogs & parenting guides"
-              eyebrowClass="text-[#4d84ff]"
+              eyebrowClass="text-[#93c5fd]"
               titleClass="text-white"
             />
-            <p className="mt-2 text-lead text-blue-200">
-              {blogSub || "Insightful admissions guidance, fee breakdowns, and curriculum comparisons."}
+            <p className="mt-2 text-lead text-blue-100">
+              {blogsSec?.subtitle?.trim() || "Insightful admissions guidance, fee breakdowns, and curriculum comparisons."}
             </p>
           </div>
         </div>
@@ -228,7 +228,7 @@ export default function NewsBlogs() {
                 aria-hidden={copy === 1}
               >
                 {articles.map((a) => (
-                  <BlogCard key={`${a.id}-${copy}`} article={a} />
+                  <BlogCard key={`${a.id}-${copy}`} article={a} isClone={copy === 1} />
                 ))}
               </div>
             ))}

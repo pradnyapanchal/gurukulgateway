@@ -14,8 +14,8 @@ export default function HomepageEditorial() {
 
   useEffect(() => {
     const apiBase = resolveClientApiUrl();
-    const load = () => {
-      fetch(`${apiBase}/site/homepage-editorial?_t=${Date.now()}`, { cache: 'no-store' })
+    const load = (bust = false) => {
+      fetch(`${apiBase}/site/homepage-editorial${bust ? `?_t=${Date.now()}` : ''}`, bust ? { cache: 'no-store' } : undefined)
         .then((r) => (r.ok ? r.json() : null))
         .then((raw) => {
           const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw;
@@ -25,17 +25,17 @@ export default function HomepageEditorial() {
         })
         .catch(() => null);
     };
-    load();
+    load(false);
 
     let ch: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         ch = new BroadcastChannel('gg_homepage_editorial_sync');
-        ch.onmessage = () => load();
+        ch.onmessage = () => load(true);
       }
     } catch {}
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'gg_homepage_editorial_ts') load();
+      if (e.key === 'gg_homepage_editorial_ts') load(true);
     };
     window.addEventListener('storage', onStorage);
     return () => {

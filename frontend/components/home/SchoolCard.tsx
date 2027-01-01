@@ -107,7 +107,7 @@ export default function SchoolCard({
             )}
             <Link
               href={href}
-              className="flex h-10 sm:h-10.5 items-center justify-center gap-1 rounded-full bg-[#f59e0b] px-2 text-[0.76rem] sm:text-[0.82rem] font-semibold text-white shadow-md shadow-amber-900/20 transition hover:bg-[#d98a06] active:scale-[0.97] whitespace-nowrap"
+              className="flex h-10 sm:h-10.5 items-center justify-center gap-1 rounded-full bg-[#f5c542] px-2 text-[0.76rem] sm:text-[0.82rem] font-bold text-[#0e1f4d] shadow-md shadow-amber-900/20 transition hover:bg-[#eab308] active:scale-[0.97] whitespace-nowrap"
             >
               View profile ↗
             </Link>

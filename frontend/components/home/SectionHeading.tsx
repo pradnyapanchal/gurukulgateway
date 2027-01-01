@@ -20,17 +20,22 @@ export type SectionMap = Record<string, { eyebrow?: string; title?: string; subt
 
 const HomeSectionsContext = createContext<SectionMap | null>(null)
 
+let _cachedSectionPromise: Promise<SectionMap | null> | null = null
+
 export function getCachedSectionMap(): Promise<SectionMap | null> {
   if (typeof window === 'undefined') return Promise.resolve(null)
   const preview = new URLSearchParams(window.location.search).get('preview') === 'draft'
+  if (!preview && _cachedSectionPromise) return _cachedSectionPromise
   const apiBase = resolveClientApiUrl()
-  return fetch(`${apiBase}/site-brand${preview ? '?preview=draft&' : '?'}_t=${Date.now()}`, { cache: 'no-store' })
+  const p = fetch(`${apiBase}/site-brand${preview ? `?preview=draft&_t=${Date.now()}` : ''}`, preview ? { cache: 'no-store' } : undefined)
     .then((r) => (r.ok ? r.json() : null))
     .then((raw) => {
       const d = raw?.data && typeof raw.data === 'object' ? raw.data : raw
       return d?.sections && typeof d.sections === 'object' ? (d.sections as SectionMap) : null
     })
     .catch(() => null)
+  if (!preview) _cachedSectionPromise = p
+  return p
 }
 
 export function HomeSectionsProvider({

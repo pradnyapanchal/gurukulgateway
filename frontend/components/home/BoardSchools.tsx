@@ -111,7 +111,7 @@ export default function BoardSchools() {
     <section id="boards" className="bg-[#f6f8fc] py-14 md:py-20">
       <div className="container-x">
         <SectionHeading sectionKey="boards" eyebrow="Curriculum" title="Find schools by board" />
-        <p className="mt-6 text-[0.9375rem] text-slate-500">
+        <p className="mt-6 text-[0.9375rem] text-slate-600">
           {sec?.subtitle?.trim() || "Filter schools by the curriculum that fits your child."}
         </p>
 
@@ -213,7 +213,7 @@ export default function BoardSchools() {
                         {`${b.name} ${activeType.trim()}s`}
                       </Link>
                     </h4>
-                    <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs leading-relaxed text-slate-500">
+                    <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs leading-relaxed text-slate-600">
                       State-wise &amp; city-wise {b.name} {activeType.trim().toLowerCase()} campuses across India.
                     </p>
                   </div>
@@ -221,6 +221,7 @@ export default function BoardSchools() {
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                     <Link
                       href={`/affiliated/${bSlug}/state`}
+                      aria-label={`Explore ${b.name} ${activeType.trim()}s State Wise`}
                       tabIndex={isClone ? -1 : undefined}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -232,6 +233,7 @@ export default function BoardSchools() {
                     </Link>
                     <Link
                       href={`/affiliated/${bSlug}/city`}
+                      aria-label={`Explore ${b.name} ${activeType.trim()}s City Wise`}
                       tabIndex={isClone ? -1 : undefined}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -250,7 +252,7 @@ export default function BoardSchools() {
 
         <h3 className="mt-10 text-h4 font-bold text-[#0e1f4d]">
           {effectiveBoard ? `${effectiveBoard} ${activeType.trim()}s` : "Schools"}{" "}
-          <span className="text-[0.84rem] font-medium text-slate-500">
+          <span className="text-[0.84rem] font-medium text-slate-600">
             ({visible.length})
           </span>
         </h3>
@@ -264,7 +266,7 @@ export default function BoardSchools() {
         )}
 
         <div className="mt-8 flex flex-col items-center gap-3">
-          <p className="text-[0.78rem] text-slate-500" aria-live="polite">
+          <p className="text-[0.78rem] text-slate-600" aria-live="polite">
             Showing <b className="text-[#0e1f4d]">{shown.length}</b> of{" "}
             <b className="text-[#0e1f4d]">{visible.length}</b> matching schools
           </p>

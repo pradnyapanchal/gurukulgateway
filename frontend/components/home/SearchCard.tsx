@@ -72,13 +72,13 @@ export default function SearchCard() {
           </svg>
         </div>
         <div className="leading-tight">
-          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-600">
             SCHOOL TYPE
           </span>
           <span className="block text-xs sm:text-[0.82rem] font-bold text-[#0e1f4d] flex items-center gap-1">
             {TYPES.find((t) => t.value === type)?.label ?? "All schools"}
             <svg
-              className={`h-3 w-3 text-slate-400 transition-transform ${showTypeDropdown ? "rotate-180" : ""}`}
+              className={`h-3 w-3 text-slate-600 transition-transform ${showTypeDropdown ? "rotate-180" : ""}`}
               viewBox="0 0 20 20"
               fill="currentColor"
             >

@@ -114,31 +114,44 @@ const MEDIA_API_URL =
         process.env.NEXT_PUBLIC_API_URL ||
         "http://127.0.0.1:8005/api").replace(/\/+$/, "");
 
-export async function fetchSiteMediaFromApi(): Promise<{
+let _mediaFetchPromise: Promise<{
+  videos: VideoItem[];
+  stories: ParentStory[];
+  press: PressItem[];
+  settings: MediaSettings;
+}> | null = null;
+
+export async function fetchSiteMediaFromApi(bust = false): Promise<{
   videos: VideoItem[];
   stories: ParentStory[];
   press: PressItem[];
   settings: MediaSettings;
 }> {
-  try {
-    const res = await fetch(`${MEDIA_API_URL}/site/media?_t=${Date.now()}`, { cache: "no-store" });
-    if (res.ok) {
-      const json = await res.json();
-      const d = json?.data;
-      if (d) {
-        if (Array.isArray(d.videos)) saveStoredVideos(d.videos);
-        if (Array.isArray(d.stories)) saveStoredStories(d.stories);
-        if (Array.isArray(d.press)) saveStoredPress(d.press);
-        if (d.settings && typeof d.settings === "object") {
-          saveStoredMediaSettings(d.settings);
+  if (!bust && _mediaFetchPromise) return _mediaFetchPromise;
+  const run = (async () => {
+    try {
+      const url = `${MEDIA_API_URL}/site/media${bust ? `?_t=${Date.now()}` : ""}`;
+      const res = await fetch(url, bust ? { cache: "no-store" } : undefined);
+      if (res.ok) {
+        const json = await res.json();
+        const d = json?.data;
+        if (d) {
+          if (Array.isArray(d.videos)) saveStoredVideos(d.videos);
+          if (Array.isArray(d.stories)) saveStoredStories(d.stories);
+          if (Array.isArray(d.press)) saveStoredPress(d.press);
+          if (d.settings && typeof d.settings === "object") {
+            saveStoredMediaSettings(d.settings);
+          }
         }
       }
-    }
-  } catch {}
-  return {
-    videos: getStoredVideos(),
-    stories: getStoredStories(),
-    press: getStoredPress(),
-    settings: getStoredMediaSettings(),
-  };
+    } catch {}
+    return {
+      videos: getStoredVideos(),
+      stories: getStoredStories(),
+      press: getStoredPress(),
+      settings: getStoredMediaSettings(),
+    };
+  })();
+  if (!bust) _mediaFetchPromise = run;
+  return run;
 }

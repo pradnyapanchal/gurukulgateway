@@ -7,19 +7,25 @@ export function useActiveSection(ids: readonly string[]): string | null {
   useEffect(() => {
     if (typeof window === 'undefined' || ids.length === 0) return undefined
     let rafId = 0
+    let headerH = 124
+
+    const readHeaderHeight = () => {
+      headerH = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 124
+    }
 
     const update = () => {
       rafId = 0
-      const headerH =
-        Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 124
+      if ((window.scrollY || 0) <= 20) {
+        const firstId = ids[0] ?? null
+        setActive((prev) => (prev === firstId ? prev : firstId))
+        return
+      }
       const focusY = headerH + 36
-
       let chosen: string | null = ids[0] ?? null
       for (const id of ids) {
         const el = id === 'home' ? document.getElementById('top') : document.getElementById(id)
         if (!el) continue
-        const rect = el.getBoundingClientRect()
-        if (rect.top <= focusY) {
+        if (el.getBoundingClientRect().top <= focusY) {
           chosen = id
         }
       }
@@ -31,19 +37,29 @@ export function useActiveSection(ids: readonly string[]): string | null {
       rafId = window.requestAnimationFrame(update)
     }
 
-    update()
-    const t1 = window.setTimeout(update, 180)
-    const t2 = window.setTimeout(update, 600)
+    const onResize = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(() => {
+        readHeaderHeight()
+        update()
+      })
+    }
+
+    if ((window.scrollY || 0) > 20) {
+      rafId = window.requestAnimationFrame(() => {
+        readHeaderHeight()
+        update()
+      })
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
     window.addEventListener('gg-media-updated', onScroll)
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
-      window.clearTimeout(t1)
-      window.clearTimeout(t2)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('gg-media-updated', onScroll)
     }
   }, [ids])

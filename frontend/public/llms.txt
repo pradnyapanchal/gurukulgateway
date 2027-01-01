@@ -1,25 +1,33 @@
-# GurukulGateway
+# GurukulGateway.com
 
-> Verified discovery and admissions comparison platform for Boarding Schools, Day Schools, and Play Schools across India.
+> India's verified school discovery and admissions comparison platform for Boarding Schools, Day Schools, and Play Schools across all Indian states and cities.
 
-## Public Directory Pages
-- Home: /home
-- Explore All Schools: /explore-schools
-- Boarding Schools: /boarding-schools
-- Day Schools: /day-schools
-- Play Schools: /play-schools
-- Affiliation Boards: /boards
-- Top Ranked Schools: /top-schools
-- School Comparison Tool: /compare
-- Free Counselling: /counselling
-- School Profile URL Format: /schools/<school-name>-<city>-<state>
+## Key Directories
+- [Home](https://www.gurukulgateway.com/home): Explore featured, recommended, and top-ranked schools across India
+- [Explore All Schools](https://www.gurukulgateway.com/explore-schools): Search and filter verified schools by state, city, board, fees, gender, and hostel
+- [Boarding Schools in India](https://www.gurukulgateway.com/boarding-schools): Residential campuses with hostel life and 24x7 pastoral care
+- [Day Schools in India](https://www.gurukulgateway.com/day-schools): Top Nursery to Class 12 day schools close to home
+- [Play Schools in India](https://www.gurukulgateway.com/play-schools): Verified playgroup, nursery, and kindergarten centers
+- [Top Ranked Schools](https://www.gurukulgateway.com/top-schools): Curated national and city school rankings
+- [Compare Schools](https://www.gurukulgateway.com/compare): Side-by-side comparison of fees, facilities, and boards
+- [Admissions Guide](https://www.gurukulgateway.com/admissions): Step-by-step roadmap, documents checklist, and 2027-28 deadlines
+- [Blogs & Articles](https://www.gurukulgateway.com/blogs): Fee breakdowns, board comparisons, and admissions advice
+- [About GurukulGateway](https://www.gurukulgateway.com/about): Platform methodology and mission
+- [Frequently Asked Questions](https://www.gurukulgateway.com/faq): Common parent questions answered
 
-## Public Read APIs
-- /api/schools — Paginated directory of approved schools with board, state, city, fee, and rating filters
-- /api/schools/facets — Live facet counts by state, city, affiliation board, and category
-- /api/seo/sitemap — Live school sitemap feed
+## Affiliated School Boards (State & City Directories)
+- [CBSE Schools by State](https://www.gurukulgateway.com/affiliated/cbse/state): Verified CBSE schools across Indian states
+- [ICSE Schools by State](https://www.gurukulgateway.com/affiliated/icse/state): Verified ICSE / CISCE schools across Indian states
+- [IB Schools by State](https://www.gurukulgateway.com/affiliated/ib/state): International Baccalaureate schools across Indian states
+- [IGCSE / Cambridge Schools by State](https://www.gurukulgateway.com/affiliated/igcse/state): Cambridge International schools across Indian states
 
-## Machine-Readable Discovery
-- ARD Manifest: /.well-known/ard.json
-- AI Catalog: /.well-known/ai-catalog.json
-- Sitemap: /sitemap.xml
+## Public Read APIs & Discovery
+- [Schools Directory API](https://www.gurukulgateway.com/api/schools): Paginated directory with board, state, city, fee, and rating filters
+- [School Location & Board Facets API](https://www.gurukulgateway.com/api/schools/facets): Live facet counts by state, city, board, and category
+- [ARD Manifest](https://www.gurukulgateway.com/.well-known/ard.json): Machine-readable Agentic Resource Discovery manifest
+- [AI Catalog](https://www.gurukulgateway.com/.well-known/ai-catalog.json): Structured AI service catalog
+- [XML Sitemap](https://www.gurukulgateway.com/sitemap.xml): Full canonical URL index
+
+## Contact
+- Website: https://www.gurukulgateway.com
+- Admissions Support: info@gurukulgateway.com

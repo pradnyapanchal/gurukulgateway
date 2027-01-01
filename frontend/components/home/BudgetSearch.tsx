@@ -215,7 +215,7 @@ export default function BudgetSearch() {
               title="Search by Budget, Gender and Category"
             />
             {budgetSec?.subtitle?.trim() && (
-              <p className="mt-3 text-[0.9375rem] text-slate-500">{budgetSec.subtitle}</p>
+              <p className="mt-3 text-[0.9375rem] text-slate-600">{budgetSec.subtitle}</p>
             )}
           </div>
         </div>
@@ -270,7 +270,7 @@ export default function BudgetSearch() {
           />
         </div>
 
-        <p className="mt-2.5 text-[0.72rem] text-slate-400">
+        <p className="mt-2.5 text-[0.72rem] text-slate-600">
           * Day and play school fees are converted to yearly (monthly × 12).
         </p>
 
@@ -278,11 +278,11 @@ export default function BudgetSearch() {
         <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-slate-200/60 pt-4">
           <h3 className="text-[0.98rem] font-bold text-[#0e1f4d]">
             Matching schools{" "}
-            <span className="text-[0.82rem] font-semibold text-slate-500">
+            <span className="text-[0.82rem] font-semibold text-slate-600">
               ({matches.length})
             </span>
           </h3>
-          <span className="text-[0.76rem] font-medium text-slate-500">
+          <span className="text-[0.76rem] font-medium text-slate-600">
             Showing top {shown.length} matching schools for your selected filters
           </span>
         </div>
@@ -295,7 +295,7 @@ export default function BudgetSearch() {
           </div>
         ) : (
           <p
-            className="mt-4 rounded-xl bg-white p-6 text-[0.84rem] text-slate-500 border border-slate-200/80"
+            className="mt-4 rounded-xl bg-white p-6 text-[0.84rem] text-slate-600 border border-slate-200/80"
             aria-live="polite"
           >
             No schools match these filters yet. Try choosing a different option above.
