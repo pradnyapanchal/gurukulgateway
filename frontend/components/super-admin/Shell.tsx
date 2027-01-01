@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
-import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 
 import PageLoader from '@/components/ui/Loading'
 
@@ -36,7 +36,7 @@ export type NavGroup = {
   defaultOpen?: boolean
 }
 
-function LiveClockWidget({
+const LiveClockWidget = memo(function LiveClockWidget({
   collapsed,
   onHover,
   onLeave,
@@ -89,120 +89,147 @@ function LiveClockWidget({
       )}
     </div>
   )
+})
+
+function isNavItemActive(
+  href: string,
+  path: string,
+  searchParams: ReturnType<typeof useSearchParams>,
+): boolean {
+  const cleanHref = href.split('?')[0] || ''
+  const currentTab = searchParams?.get('tab') || ''
+  const currentSec = searchParams?.get('section') || ''
+  if (href === '/super-admin') return path === '/super-admin'
+  if (href === '/super-admin/submissions') return path === '/super-admin/submissions' && (!currentTab || currentTab === 'inbox' || currentTab === 'all')
+  if (href === '/super-admin/submissions?tab=submissions') return path === '/super-admin/submissions' && currentTab === 'submissions'
+  if (href === '/super-admin/submissions?tab=edits') return path === '/super-admin/submissions' && currentTab === 'edits'
+  if (href === '/super-admin/reviews?section=counts') return path === '/super-admin/reviews' && currentSec === 'counts'
+  if (href === '/super-admin/reviews?section=reviews') return path === '/super-admin/reviews' && currentSec !== 'counts'
+  if (href.includes('?')) {
+    const qs = searchParams?.toString()
+    return (qs ? `${path}?${qs}` : path) === href
+  }
+  return path === cleanHref || (path.startsWith(cleanHref + '/') && cleanHref !== '/super-admin')
 }
 
 const GROUPS: ReadonlyArray<NavGroup> = [
   {
     id: 'overview',
-    title: 'Dashboard & Activity History',
+    title: 'Overview & Control',
     defaultOpen: true,
     items: [
-      { href: '/super-admin', label: 'Overview & Dashboard', Icon: IconDashboard },
+      { href: '/super-admin', label: 'Dashboard', Icon: IconDashboard },
       { href: '/super-admin/notifications', label: 'Notification History', Icon: IconBell },
-      { href: '/super-admin/audit', label: 'Change History & Revert', Icon: IconFileText },
-    ],
-  },
-  {
-    id: 'leads',
-    title: 'Students, Enquiries & Counselling',
-    defaultOpen: true,
-    items: [
-      { href: '/super-admin/enquiries', label: 'All Parent Enquiries', Icon: IconBell, count: 'newEnquiries' },
-      { href: '/super-admin/leads', label: 'Profile Counselling Leads (Paid / Unpaid)', Icon: IconUsers },
-      { href: '/super-admin/bdm-leads', label: 'BDM Outreach Leads', Icon: IconUsers },
-      { href: '/super-admin/counsellor-leads', label: 'Counsellor Desk Leads', Icon: IconUsers },
-      { href: '/super-admin/users', label: 'Registered Parents & Students', Icon: IconUsers },
-      { href: '/super-admin/support', label: 'Support Tickets', Icon: IconInfo },
-      { href: '/super-admin/admissions', label: 'Admission Applications', Icon: IconClipboard },
-      { href: '/super-admin/admission-dates', label: 'Admission Dates Directory', Icon: IconClock },
+      { href: '/super-admin/audit', label: 'History & Revert', Icon: IconFileText },
     ],
   },
   {
     id: 'approvals',
-    title: 'School Profile Owners & Approvals',
+    title: 'Approvals & Moderation',
     defaultOpen: true,
     items: [
-      { href: '/super-admin/owners', label: 'School Profile Owners & Plans', Icon: IconUsers },
-      { href: '/super-admin/school-registrations', label: 'Registration & Claim Approvals', Icon: IconClipboard, count: 'pendingRegistrations' },
-      { href: '/super-admin/submissions', label: 'Approval Inbox (All)', Icon: IconClipboard, count: 'pendingSubmissions' },
-      { href: '/super-admin/submissions?tab=submissions', label: 'School Profile Submissions', Icon: IconSchool, count: 'pendingSubmissions' },
-      { href: '/super-admin/submissions?tab=edits', label: 'Profile Data Changes', Icon: IconFileText, count: 'pendingEdits' },
-      { href: '/super-admin/review-queue', label: 'Profile Data Review Queue', Icon: IconInfo },
+      { href: '/super-admin/submissions', label: 'Approval Inbox', Icon: IconClipboard, count: 'pendingSubmissions' },
+      { href: '/super-admin/school-registrations', label: 'Registrations & Claims', Icon: IconClipboard, count: 'pendingRegistrations' },
+      { href: '/super-admin/submissions?tab=submissions', label: 'Institution Submissions', Icon: IconSchool, count: 'pendingSubmissions' },
+      { href: '/super-admin/submissions?tab=edits', label: 'Profile Changes', Icon: IconFileText, count: 'pendingEdits' },
+      { href: '/super-admin/review-queue', label: 'Data Review Queue', Icon: IconInfo },
       { href: '/super-admin/photos', label: 'Photos & Media Approvals', Icon: IconPhoto, count: 'pendingPhotos' },
-      { href: '/super-admin/reviews?section=reviews', label: 'Manage Parent Reviews', Icon: IconStar, count: 'pendingReviews' },
-    ],
-  },
-  {
-    id: 'directory',
-    title: 'Schools Directory',
-    items: [
-      { href: '/super-admin/schools', label: 'Schools Directory (Boarding, Day & Play)', Icon: IconSchool },
-      { href: '/super-admin/all-schools', label: 'All School Data (Incl. Hidden)', Icon: IconLayers },
-      { href: '/super-admin/rank-schools', label: 'Rank Schools', Icon: IconStar },
-      { href: '/super-admin/duplicates', label: 'Duplicates Manager', Icon: IconSearch },
-    ],
-  },
-  {
-    id: 'email-studio',
-    title: 'Email Studio & Gmail SMTP',
-    items: [
-      { href: '/super-admin/email-templates', label: 'Email Templates, Gmail SMTP & DNS', Icon: IconFileText },
-      { href: '/super-admin/broadcast', label: 'School Profile Owner Campaigns', Icon: IconBell },
-      { href: '/super-admin/notification-settings', label: 'Notification & Bell Controls', Icon: IconBell },
-    ],
-  },
-  {
-    id: 'billing',
-    title: 'Plans, Billing & Staff',
-    items: [
-      { href: '/super-admin/plans', label: 'Subscription Plans', Icon: IconStar },
-      { href: '/super-admin/plan-settings', label: 'Plan Quotas & Feature Rules', Icon: IconSettings },
-      { href: '/super-admin/subscriptions', label: 'Active Subscriptions', Icon: IconStar },
-      { href: '/super-admin/payments', label: 'Payments & Transactions', Icon: IconClipboard },
-      { href: '/super-admin/invoices', label: 'Coupons & Invoices', Icon: IconFileText },
-      { href: '/super-admin/staff', label: 'Staff Roles & Permissions', Icon: IconUsers },
-      { href: '/super-admin/institutions', label: 'Admin Users & Roles', Icon: IconUsers },
+      { href: '/super-admin/reviews?section=reviews', label: 'Manage Reviews', Icon: IconStar, count: 'pendingReviews' },
     ],
   },
   {
     id: 'seo-content',
-    title: 'SEO, Blogs & Site Content',
+    title: 'SEO & Landing Content',
+    defaultOpen: true,
     items: [
       { href: '/super-admin/landing-pages', label: 'Listing & Landing Page SEO Content', Icon: IconLayers },
       { href: '/super-admin/listing-guide', label: 'Listing Guide & Contact Numbers', Icon: IconFileText },
-      { href: '/super-admin/seo', label: 'School Meta & URL SEO', Icon: IconSearch },
+      { href: '/super-admin/seo', label: 'School Meta & Page SEO', Icon: IconSearch },
       { href: '/super-admin/seo-health', label: 'SEO Health & CWV Suite', Icon: IconSearch },
       { href: '/super-admin/top-schools', label: 'Top Schools & Curated Lists', Icon: IconStar },
       { href: '/super-admin/reviews?section=featured', label: 'Featured Schools', Icon: IconStar },
       { href: '/super-admin/reviews?section=counts', label: 'Featured Views & Counts', Icon: IconLayers },
       { href: '/super-admin/reviews?section=history', label: 'Featured History & Revert', Icon: IconClipboard },
       { href: '/super-admin/placements', label: 'Featured Placements', Icon: IconStar },
-      { href: '/super-admin/news-desk', label: 'Blogs & News Desk', Icon: IconFileText },
+      { href: '/super-admin/news-desk', label: 'Blogs Management', Icon: IconFileText },
       { href: '/super-admin/our-story', label: 'Our Story & Wallpaper', Icon: IconFileText },
       { href: '/super-admin/why-us', label: 'Videos & Parent Stories', Icon: IconStar },
       { href: '/super-admin/videos', label: 'School Video Showcase', Icon: IconPhoto },
       { href: '/super-admin/results', label: 'Board Results Moderator', Icon: IconClipboard },
       { href: '/super-admin/admission-process', label: 'Admission Process Steps', Icon: IconLayers },
       { href: '/super-admin/faqs', label: 'FAQs Manager', Icon: IconClipboard },
-      { href: '/super-admin/pages', label: 'Legal Pages (Privacy, Terms & Refund)', Icon: IconFileText },
+      { href: '/super-admin/pages', label: 'Legal Pages (Privacy / Terms / Refund)', Icon: IconFileText },
       { href: '/super-admin/careers', label: 'Careers & Hiring', Icon: IconFileText },
     ],
   },
   {
+    id: 'directory',
+    title: 'Directory & Institutions',
+    items: [
+      { href: '/super-admin/schools', label: 'Schools Directory (Boarding/Day/Play)', Icon: IconSchool },
+      { href: '/super-admin/all-schools', label: 'All Data (Incl. Hidden)', Icon: IconLayers },
+      { href: '/super-admin/rank-schools', label: 'Rank Schools', Icon: IconStar },
+      { href: '/super-admin/duplicates', label: 'Duplicates Manager', Icon: IconSearch },
+    ],
+  },
+  {
+    id: 'users-support',
+    title: 'Users, Owners & Support',
+    items: [
+      { href: '/super-admin/owners', label: 'Institution Owners & Plans', Icon: IconUsers },
+      { href: '/super-admin/users', label: 'Parents & Students', Icon: IconUsers },
+      { href: '/super-admin/support', label: 'Support Tickets', Icon: IconInfo },
+      { href: '/super-admin/broadcast', label: 'Broadcast Messages', Icon: IconBell },
+    ],
+  },
+  {
+    id: 'leads',
+    title: 'Leads & Admissions',
+    items: [
+      { href: '/super-admin/leads', label: 'Leads & Profile Counselling (Paid/Unpaid)', Icon: IconUsers },
+      { href: '/super-admin/enquiries', label: 'Parent Enquiries & Leads', Icon: IconBell, count: 'newEnquiries' },
+      { href: '/super-admin/bdm-leads', label: 'BDM Outreach Leads', Icon: IconUsers },
+      { href: '/super-admin/counsellor-leads', label: 'Counsellor Desk Leads', Icon: IconUsers },
+      { href: '/super-admin/admissions', label: 'Applications', Icon: IconClipboard },
+      { href: '/super-admin/admission-dates', label: 'Admission Dates Directory', Icon: IconClock },
+    ],
+  },
+  {
+    id: 'media',
+    title: 'Media & Branding',
+    items: [
+      { href: '/super-admin/watermark', label: 'Watermark Studio', Icon: IconPhoto },
+      { href: '/super-admin/media', label: 'Photo Library', Icon: IconPhoto },
+    ],
+  },
+  {
+    id: 'billing',
+    title: 'Plans & Billing',
+    items: [
+      { href: '/super-admin/plans', label: 'Subscription Plans', Icon: IconStar },
+      { href: '/super-admin/plan-settings', label: 'Plan Quotas & Feature Rules', Icon: IconSettings },
+      { href: '/super-admin/subscriptions', label: 'Active Subscriptions', Icon: IconStar },
+      { href: '/super-admin/payments', label: 'Payments', Icon: IconClipboard },
+      { href: '/super-admin/invoices', label: 'Coupons & Invoices', Icon: IconFileText },
+    ],
+  },
+  {
     id: 'site-settings',
-    title: 'Platform Appearance & Security',
+    title: 'Site Settings & Security',
     items: [
       { href: '/super-admin/homepage-brand', label: 'Website Studio (Brand & Theme)', Icon: IconPalette },
       { href: '/super-admin/appearance', label: 'Admin Appearance & Themes', Icon: IconPalette },
-      { href: '/super-admin/category-contacts', label: 'Category Helpline Contacts', Icon: IconBell },
+      { href: '/super-admin/email-templates', label: 'Email Templates, Gmail SMTP & DNS', Icon: IconFileText },
+      { href: '/super-admin/category-contacts', label: 'Category Contacts (Show/Hide)', Icon: IconBell },
       { href: '/super-admin/fee-tiers', label: 'Fee Tiers (Low / Average / Elite)', Icon: IconSettings },
-      { href: '/super-admin/watermark', label: 'Watermark Studio', Icon: IconPhoto },
-      { href: '/super-admin/media', label: 'Photo Library', Icon: IconPhoto },
+      { href: '/super-admin/notification-settings', label: 'Notification Controls', Icon: IconBell },
       { href: '/super-admin/settings', label: 'Platform Controls & Limits', Icon: IconSettings },
       { href: '/super-admin/home-sections', label: 'Locations & Home Sections', Icon: IconLayers },
       { href: '/super-admin/register-prompt', label: 'Entry Popup & Register Prompt', Icon: IconBell },
+      { href: '/super-admin/staff', label: 'Staff & Roles (RBAC)', Icon: IconUsers },
+      { href: '/super-admin/institutions', label: 'Admin Users & Roles', Icon: IconUsers },
       { href: '/super-admin/security', label: 'Security & Audit', Icon: IconShield },
-      { href: '/super-admin/account', label: 'Super Admin Account & System Health', Icon: IconClock },
+      { href: '/super-admin/account', label: 'System Health & Account', Icon: IconClock },
       { href: '/super-admin/import', label: 'Exports & Imports', Icon: IconUpload },
     ],
   },
@@ -459,7 +486,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
       {open && <button aria-label="Close menu" className="fixed inset-0 z-30 bg-[#0f1b3d]/40 md:hidden" onClick={() => setOpen(false)} />}
 
-      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex transform flex-col overflow-hidden text-white transition-all duration-200 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'md:w-[72px] p-3' : 'w-[272px] md:w-[272px] p-4'}`}>
+      <aside className={`ad-sidebar fixed inset-y-0 left-0 z-40 flex transform flex-col overflow-hidden text-white transition-all duration-200 ease-in-out md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'md:w-[72px] p-3' : 'md:w-72 p-5'}`}>
 
         {/* Brand header & collapse toggle (No logo images) */}
         {!collapsed ? (
@@ -514,10 +541,10 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                   <button
                     type="button"
                     onClick={() => toggleGroup(g.id)}
-                    className="sticky top-0 z-10 w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#0d1c44]/95 backdrop-blur-xs text-[0.68rem] font-bold uppercase tracking-[0.12em] text-white/60 hover:text-white transition cursor-pointer text-left"
+                    className="w-full flex items-center justify-between px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-white/40 hover:text-white/80 transition cursor-pointer whitespace-nowrap"
                   >
-                    <span className="flex items-center gap-1.5 min-w-0 leading-snug">
-                      <span>{g.title}</span>
+                    <span className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                      <span className="truncate">{g.title}</span>
                       {groupCountTotal > 0 && (
                         <span className="rounded-full bg-(--ad-rose) px-1.5 py-0.2 text-[9px] font-bold text-white shadow-2xs">
                           {groupCountTotal}
@@ -535,34 +562,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                 {(isGroupOpen || collapsed) && (
                   <div className="space-y-1 pl-0.5">
                     {filteredItems.map(({ href, label, Icon, count }) => {
-                      const cleanHref = href.split('?')[0] || ''
-                      const currentTab = searchParams?.get('tab') || ''
-                      let active = false
-
-                      if (href === '/super-admin') {
-                        active = path === '/super-admin'
-                      } else if (href === '/super-admin/submissions') {
-                        // Approval inbox: ONLY active when on /super-admin/submissions AND tab is NOT submissions AND tab is NOT edits
-                        active = path === '/super-admin/submissions' && (!currentTab || currentTab === 'inbox' || currentTab === 'all')
-                      } else if (href === '/super-admin/submissions?tab=submissions') {
-                        // School submissions: ONLY active when on /super-admin/submissions AND tab === 'submissions'
-                        active = path === '/super-admin/submissions' && currentTab === 'submissions'
-                      } else if (href === '/super-admin/submissions?tab=edits') {
-                        // Profile changes: ONLY active when on /super-admin/submissions AND tab === 'edits'
-                        active = path === '/super-admin/submissions' && currentTab === 'edits'
-                      } else if (href === '/super-admin/reviews?section=counts') {
-                        const currentSec = searchParams?.get('section') || ''
-                        active = path === '/super-admin/reviews' && currentSec === 'counts'
-                      } else if (href === '/super-admin/reviews?section=reviews') {
-                        const currentSec = searchParams?.get('section') || ''
-                        active = path === '/super-admin/reviews' && currentSec !== 'counts'
-                      } else if (href.includes('?')) {
-                        const currentSearch = searchParams?.toString()
-                        const currentFull = currentSearch ? `${path}?${currentSearch}` : path
-                        active = currentFull === href
-                      } else {
-                        active = path === cleanHref || (path.startsWith(cleanHref + '/') && cleanHref !== '/super-admin')
-                      }
+                      const active = isNavItemActive(href, path, searchParams)
                       const n = count ? (counts[count] ?? 0) : 0
 
                       return (
@@ -596,7 +596,7 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
                             </div>
                             {!collapsed && (
                               <>
-                                <span className="flex-1 leading-snug break-words text-left">{label}</span>
+                                <span className="flex-1 truncate text-left">{label}</span>
                                 {n > 0 && (
                                   <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-(--ad-rose) px-1 text-[0.6rem] font-bold text-white shadow-2xs">
                                     {n}
@@ -646,16 +646,15 @@ export default function SuperAdminShell({ children }: Readonly<{ children: React
 
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
 
             <button
               type="button"
               onClick={() => setShowDirectLoginModal(true)}
-              className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-amber-900 transition shadow-2xs cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900 transition shadow-2xs cursor-pointer whitespace-nowrap"
               title="Sign in directly to any School Owner panel or Parent portal"
             >
-              <span className="sm:hidden">🔑 Switch Portal</span>
-              <span className="hidden sm:inline">🔑 Login as Owner / Parent</span>
+              <span>🔑 Login as Owner / Parent</span>
             </button>
 
             <a href="/home" target="_blank" rel="noreferrer" className="hidden rounded-xl border border-(--ad-line) bg-(--ad-card) px-3.5 py-2 text-sm font-medium text-(--ad-ink) transition hover:border-(--ad-primary) hover:text-(--ad-primary) hover:bg-(--ad-primary-soft)/30 active:bg-(--ad-primary-soft)/50 active:scale-[0.98] sm:inline-block">View website ↗</a>
